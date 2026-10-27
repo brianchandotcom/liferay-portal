@@ -36,6 +36,11 @@ function refresh_workspaces {
 			--exclude .github \
 			--exclude .gradle \
 			--exclude .idea \
+			--exclude /package.json \
+			--exclude /playwright/.env.local \
+			--exclude /playwright/env \
+			--exclude /playwright/tests \
+			--exclude /yarn.lock \
 			--exclude Jenkinsfile \
 			--exclude README.md \
 			--exclude build.gradle \
@@ -48,12 +53,10 @@ function refresh_workspaces {
 			--exclude modules \
 			--exclude node_modules \
 			--exclude node_modules_cache \
-			--exclude package.json \
 			--exclude poshi \
 			--exclude quickstart \
 			--exclude test.properties \
 			--exclude themes \
-			--exclude yarn.lock \
 			--filter "risk /.*/liferay-managed-*" \
 			--filter "risk /.*/*/liferay-managed-*" \
 			--filter "risk /.*/*/liferay-managed-*/**" \

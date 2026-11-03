@@ -36,13 +36,13 @@ function refresh_workspaces {
 			--exclude .github \
 			--exclude .gradle \
 			--exclude .idea \
+			--exclude /README.md \
 			--exclude /package.json \
 			--exclude /playwright/.env.local \
 			--exclude /playwright/env \
 			--exclude /playwright/tests \
 			--exclude /yarn.lock \
 			--exclude Jenkinsfile \
-			--exclude README.md \
 			--exclude build.gradle \
 			--exclude bundles \
 			--exclude client-extensions \

@@ -23,6 +23,7 @@ import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.NodeMetric;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.Process;
 import com.liferay.portal.workflow.metrics.rest.client.pagination.Page;
 import com.liferay.portal.workflow.metrics.rest.client.pagination.Pagination;
+import com.liferay.portal.workflow.metrics.rest.client.resource.v1_0.NodeMetricResource;
 import com.liferay.portal.workflow.metrics.rest.resource.v1_0.test.helper.WorkflowMetricsRESTTestHelper;
 
 import java.util.Arrays;
@@ -51,6 +52,10 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 
 		_process = _workflowMetricsRESTTestHelper.addProcess(
 			testGroup.getCompanyId());
+
+		_userNodeMetricResource =
+			_workflowMetricsRESTTestHelper.getUserWithoutResourcePermissions(
+				NodeMetricResource.class, testCompany);
 	}
 
 	@After
@@ -462,6 +467,7 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 		Assert.assertEquals(0, page.getTotalCount());
 
 		_testGetProcessNodeMetricsPageWithParallelTasks();
+		_testGetProcessNodeMetricsPageWithoutPermission();
 	}
 
 	@Override
@@ -605,6 +611,16 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 			testGroup.getCompanyId(), _process.getId());
 	}
 
+	private void _testGetProcessNodeMetricsPageWithoutPermission()
+		throws Exception {
+
+		assertHttpResponseStatusCode(
+			404,
+			_userNodeMetricResource.getProcessNodeMetricsPageHttpResponse(
+				_process.getId(), null, null, null, null, null,
+				Pagination.of(1, 10), null));
+	}
+
 	private void _testGetProcessNodeMetricsPageWithParallelTasks()
 		throws Exception {
 
@@ -639,6 +655,7 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 	}
 
 	private Process _process;
+	private NodeMetricResource _userNodeMetricResource;
 
 	@Inject
 	private WorkflowMetricsRESTTestHelper _workflowMetricsRESTTestHelper;

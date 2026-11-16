@@ -112,6 +112,8 @@ import com.liferay.portal.kernel.security.auth.FullNameValidator;
 import com.liferay.portal.kernel.security.auth.PasswordModificationThreadLocal;
 import com.liferay.portal.kernel.security.auth.ScreenNameGenerator;
 import com.liferay.portal.kernel.security.auth.ScreenNameValidator;
+import com.liferay.portal.kernel.security.fips.FIPSAuditEventFactory;
+import com.liferay.portal.kernel.security.fips.FIPSAuditUtil;
 import com.liferay.portal.kernel.security.fips.FIPSModeValidator;
 import com.liferay.portal.kernel.security.ldap.LDAPSettingsUtil;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
@@ -6105,7 +6107,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 
 				PwdAuthenticator.pretendToAuthenticate();
 
-				_sendPasswordReset(user);
+				_sendPassword(user);
 
 				authResult = Authenticator.FAILURE;
 			}
@@ -6117,15 +6119,25 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			else if (PwdAuthenticator.authenticate(
 						login, password, user.getPassword())) {
 
+				String encryptedPasswordAlgorithmSettings =
+					PasswordEncryptorUtil.getEncryptedPasswordAlgorithmSettings(
+						user.getPassword());
+
 				if (!StringUtil.equalsIgnoreCase(
-						PasswordEncryptorUtil.
-							getEncryptedPasswordAlgorithmSettings(
-								user.getPassword()),
+						encryptedPasswordAlgorithmSettings,
 						_PASSWORDS_ENCRYPTION_ALGORITHM)) {
 
 					user.setPassword(
 						PasswordEncryptorUtil.encrypt(
 							password, user.getPassword(), true));
+
+					if (PropsValues.FIPS_ENABLED) {
+						FIPSAuditUtil.write(
+							FIPSAuditEventFactory.createPasswordRehash(
+								encryptedPasswordAlgorithmSettings,
+								_PASSWORDS_ENCRYPTION_ALGORITHM,
+								String.valueOf(user.getUserId())));
+					}
 				}
 
 				authResult = Authenticator.SUCCESS;
@@ -7576,33 +7588,69 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		}
 	}
 
-	private void _sendPasswordReset(User user) {
-		try {
-			Company company = _companyPersistence.findByPrimaryKey(
-				user.getCompanyId());
-			PasswordPolicy passwordPolicy = user.getPasswordPolicy();
-			ServiceContext serviceContext =
-				ServiceContextThreadLocal.getServiceContext();
+	private void _sendPassword(User user) throws PortalException {
+		Company company = _companyPersistence.findByPrimaryKey(
+			user.getCompanyId());
 
-			if (!company.isSendPasswordResetLink() ||
-				(passwordPolicy == null) || !passwordPolicy.isChangeable() ||
-				(serviceContext == null) ||
-				Validator.isNull(serviceContext.getPortalURL())) {
+		if (!company.isSendPasswordResetLink()) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to send the password reset email to user ",
+						user.getUserId(),
+						" because password reset links are disabled"));
+			}
 
+			return;
+		}
+
+		PasswordPolicy passwordPolicy = user.getPasswordPolicy();
+
+		if ((passwordPolicy == null) || !passwordPolicy.isChangeable()) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to send the password reset email to user ",
+						user.getUserId(),
+						" because the password policy is not changeable"));
+			}
+
+			return;
+		}
+
+		ServiceContext serviceContext =
+			ServiceContextThreadLocal.getServiceContext();
+
+		if ((serviceContext == null) ||
+			Validator.isNull(serviceContext.getPortalURL())) {
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to send the password reset email to user ",
+						user.getUserId(),
+						" because the request has no portal URL"));
+			}
+
+			return;
+		}
+
+		List<Ticket> tickets = _ticketPersistence.findByC_C_C_T(
+			user.getCompanyId(),
+			_classNameLocalService.getClassNameId(User.class.getName()),
+			user.getUserId(), TicketConstants.TYPE_PASSWORD);
+
+		for (Ticket ticket : tickets) {
+			if (!ticket.isExpired()) {
 				return;
 			}
+		}
 
-			List<Ticket> tickets = _ticketPersistence.findByC_C_C_T(
-				user.getCompanyId(),
-				_classNameLocalService.getClassNameId(User.class.getName()),
-				user.getUserId(), TicketConstants.TYPE_PASSWORD);
+		FIPSAuditUtil.write(
+			FIPSAuditEventFactory.createPasswordResetNotification(
+				String.valueOf(user.getUserId())));
 
-			for (Ticket ticket : tickets) {
-				if (!ticket.isExpired()) {
-					return;
-				}
-			}
-
+		try {
 			userLocalService.sendPassword(
 				user.getCompanyId(), user.getEmailAddress(), null, null, null,
 				null, serviceContext);

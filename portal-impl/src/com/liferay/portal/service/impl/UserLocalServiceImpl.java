@@ -6094,8 +6094,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 
 		// Authenticate against the User_ table
 
-		boolean passwordReset = false;
-
 		if (authResult == Authenticator.SKIP_LIFERAY_CHECK) {
 			authResult = Authenticator.SUCCESS;
 		}
@@ -6111,17 +6109,19 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 
 				authResult = Authenticator.FAILURE;
 			}
+			else if (FIPSModeValidator.isNotAllowedPassword(password)) {
+				PwdAuthenticator.pretendToAuthenticate();
+
+				authResult = Authenticator.FAILURE;
+			}
 			else if (PwdAuthenticator.authenticate(
 						login, password, user.getPassword())) {
 
-				if (FIPSModeValidator.isNotAllowedPassword(password)) {
-					passwordReset = true;
-				}
-				else if (!StringUtil.equalsIgnoreCase(
-							PasswordEncryptorUtil.
-								getEncryptedPasswordAlgorithmSettings(
-									user.getPassword()),
-							_PASSWORDS_ENCRYPTION_ALGORITHM)) {
+				if (!StringUtil.equalsIgnoreCase(
+						PasswordEncryptorUtil.
+							getEncryptedPasswordAlgorithmSettings(
+								user.getPassword()),
+						_PASSWORDS_ENCRYPTION_ALGORITHM)) {
 
 					user.setPassword(
 						PasswordEncryptorUtil.encrypt(
@@ -6166,10 +6166,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 					companyId, authType, login, user, headerMap, parameterMap);
 
 				throw portalException;
-			}
-
-			if (passwordReset) {
-				user.setPasswordReset(true);
 			}
 		}
 

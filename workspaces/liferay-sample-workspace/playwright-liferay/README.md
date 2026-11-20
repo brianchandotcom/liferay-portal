@@ -10,7 +10,7 @@ Run from `playwright`:
 
 ```bash
 yarn install
-npx playwright install chromium
+yarn install-browsers
 npx playwright test
 ```
 

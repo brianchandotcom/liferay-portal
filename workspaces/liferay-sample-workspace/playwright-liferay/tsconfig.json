@@ -18,6 +18,7 @@
 	},
 	"include": [
 		"*.ts",
+		"../playwright-custom/playwright.config.ts",
 		"../playwright-custom/tests/**/*.ts",
 		"core/**/*.ts"
 	]

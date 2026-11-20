@@ -1,7 +1,7 @@
 .DS_Store
 /.idea
 /bundles
-/playwright-liferay/.env.local
+/playwright-*/.env.local
 /playwright-liferay/playwright-report
 /playwright-liferay/test-results
 /poshi/poshi-ext.properties

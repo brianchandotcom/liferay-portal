@@ -29,6 +29,7 @@ import com.liferay.object.exception.ObjectRelationshipReverseException;
 import com.liferay.object.exception.ObjectRelationshipSystemException;
 import com.liferay.object.exception.ObjectRelationshipTypeException;
 import com.liferay.object.internal.dao.db.ObjectDBManagerUtil;
+import com.liferay.object.internal.definition.util.ObjectDefinitionPriorityUtil;
 import com.liferay.object.internal.info.collection.provider.ManyToManyObjectRelationshipRelatedInfoCollectionProvider;
 import com.liferay.object.internal.info.collection.provider.OneToManyObjectRelationshipRelatedInfoCollectionProvider;
 import com.liferay.object.internal.info.collection.provider.OneToOneObjectRelationshipRelatedInfoCollectionProvider;
@@ -1280,6 +1281,8 @@ public class ObjectRelationshipLocalServiceImpl
 		objectField.setIndexedLanguageId(null);
 		objectField.setLabelMap(labelMap, LocaleUtil.getSiteDefault());
 		objectField.setName(dbColumnName);
+		objectField.setPriority(
+			_getNextPriority(objectDefinition2.getObjectDefinitionId()));
 		objectField.setReadOnly(readOnly);
 		objectField.setReadOnlyConditionExpression(readOnlyConditionExpression);
 		objectField.setRelationshipType(relationshipType);
@@ -1473,6 +1476,9 @@ public class ObjectRelationshipLocalServiceImpl
 				parameterObjectFieldId, deletionType, descriptionMap, false,
 				labelMap, name, true, system, type, objectField);
 
+			objectRelationship.setPriority(
+				_getNextPriority(objectRelationship.getObjectDefinitionId1()));
+
 			return objectRelationshipLocalService.
 				createManyToManyObjectRelationshipTable(
 					user.getUserId(), objectRelationship);
@@ -1488,6 +1494,9 @@ public class ObjectRelationshipLocalServiceImpl
 				_objectDefinitionSettingLocalService, _objectEntryLocalService,
 				objectRelationship, objectRelationshipLocalService);
 		}
+
+		objectRelationship.setPriority(
+			_getNextPriority(objectRelationship.getObjectDefinitionId1()));
 
 		return objectRelationshipLocalService.updateObjectRelationship(
 			objectRelationship);
@@ -1608,6 +1617,12 @@ public class ObjectRelationshipLocalServiceImpl
 		}
 
 		return classPKs.size();
+	}
+
+	private int _getNextPriority(long objectDefinitionId) {
+		return ObjectDefinitionPriorityUtil.getNextPriority(
+			objectDefinitionId, _objectFieldPersistence,
+			objectRelationshipPersistence);
 	}
 
 	private long _getObjectEntryGroupId(

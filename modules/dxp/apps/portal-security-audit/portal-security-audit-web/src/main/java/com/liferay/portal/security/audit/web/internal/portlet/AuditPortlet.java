@@ -5,14 +5,28 @@
 
 package com.liferay.portal.security.audit.web.internal.portlet;
 
+import com.liferay.account.constants.AccountRoleConstants;
+import com.liferay.account.model.AccountEntryUserRel;
+import com.liferay.account.model.AccountRole;
+import com.liferay.account.service.AccountEntryUserRelLocalService;
+import com.liferay.account.service.AccountRoleLocalService;
+import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
+import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.RoleLocalService;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.security.audit.AuditEvent;
+import com.liferay.portal.security.audit.storage.model.AuditEventAccountEntryRel;
+import com.liferay.portal.security.audit.storage.service.AuditEventLocalService;
 import com.liferay.portal.security.audit.web.internal.AuditEventManagerUtil;
 import com.liferay.portal.security.audit.web.internal.constants.AuditPortletKeys;
+import com.liferay.portal.security.audit.web.internal.constants.AuditWebKeys;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -26,7 +40,10 @@ import jakarta.portlet.ResourceResponse;
 
 import java.io.IOException;
 
+import java.util.List;
+
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Brian Greenwald
@@ -56,7 +73,7 @@ public class AuditPortlet extends MVCPortlet {
 			ActionRequest actionRequest, ActionResponse actionResponse)
 		throws IOException, PortletException {
 
-		_checkCompanyAdmin(actionRequest);
+		_checkPermission(actionRequest);
 
 		super.processAction(actionRequest, actionResponse);
 	}
@@ -66,7 +83,7 @@ public class AuditPortlet extends MVCPortlet {
 			RenderRequest renderRequest, RenderResponse renderResponse)
 		throws IOException, PortletException {
 
-		_checkCompanyAdmin(renderRequest);
+		_checkPermission(renderRequest);
 
 		super.render(renderRequest, renderResponse);
 	}
@@ -76,42 +93,134 @@ public class AuditPortlet extends MVCPortlet {
 			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
 		throws IOException, PortletException {
 
-		_checkCompanyAdmin(resourceRequest);
+		_checkPermission(resourceRequest);
 
 		super.serveResource(resourceRequest, resourceResponse);
 	}
 
-	private void _checkCompanyAdmin(PortletRequest portletRequest)
+	private void _checkPermission(PortletRequest portletRequest)
 		throws PortletException {
 
-		PermissionChecker permissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
+		try {
+			PermissionChecker permissionChecker =
+				PermissionThreadLocal.getPermissionChecker();
 
-		long auditEventId = ParamUtil.getLong(portletRequest, "auditEventId");
+			long[] accountEntryIds = _getAdministeredAccountEntryIds(
+				permissionChecker);
 
-		if (auditEventId > 0) {
+			if ((accountEntryIds != null) && (accountEntryIds.length == 0)) {
+				throw new PrincipalException();
+			}
+
+			portletRequest.setAttribute(
+				AuditWebKeys.ADMINISTERED_ACCOUNT_ENTRY_IDS, accountEntryIds);
+
+			long auditEventId = ParamUtil.getLong(
+				portletRequest, "auditEventId");
+
+			if (auditEventId <= 0) {
+				return;
+			}
+
 			AuditEvent auditEvent = AuditEventManagerUtil.fetchAuditEvent(
 				auditEventId);
 
-			if ((auditEvent != null) &&
-				(permissionChecker.getCompanyId() !=
-					auditEvent.getCompanyId())) {
+			if (auditEvent == null) {
+				return;
+			}
 
-				PrincipalException principalException =
-					new PrincipalException.MustBeCompanyAdmin(
-						permissionChecker.getUserId());
+			if ((permissionChecker.getCompanyId() !=
+					auditEvent.getCompanyId()) ||
+				((accountEntryIds != null) &&
+				 !_hasAccountEntryId(accountEntryIds, auditEvent))) {
 
-				throw new PortletException(principalException);
+				throw new PrincipalException();
+			}
+		}
+		catch (PortalException portalException) {
+			throw new PortletException(portalException);
+		}
+	}
+
+	private long[] _getAdministeredAccountEntryIds(
+			PermissionChecker permissionChecker)
+		throws PortalException {
+
+		if (permissionChecker.isCompanyAdmin()) {
+			return null;
+		}
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				permissionChecker.getCompanyId(), "LPD-113659")) {
+
+			return new long[0];
+		}
+
+		List<AccountEntryUserRel> accountEntryUserRels =
+			_accountEntryUserRelLocalService.
+				getAccountEntryUserRelsByAccountUserId(
+					permissionChecker.getUserId());
+
+		if (accountEntryUserRels.isEmpty()) {
+			return new long[0];
+		}
+
+		Role role = _roleLocalService.getRole(
+			permissionChecker.getCompanyId(),
+			AccountRoleConstants.REQUIRED_ROLE_NAME_ACCOUNT_ADMINISTRATOR);
+
+		AccountRole accountRole =
+			_accountRoleLocalService.getAccountRoleByRoleId(role.getRoleId());
+
+		return TransformUtil.unsafeTransformToLongArray(
+			accountEntryUserRels,
+			accountEntryUserRel -> {
+				if (!_accountRoleLocalService.hasUserAccountRole(
+						accountEntryUserRel.getAccountEntryId(),
+						accountRole.getAccountRoleId(),
+						permissionChecker.getUserId())) {
+
+					return null;
+				}
+
+				return accountEntryUserRel.getAccountEntryId();
+			});
+	}
+
+	private boolean _hasAccountEntryId(
+		long[] accountEntryIds, AuditEvent auditEvent) {
+
+		if (ArrayUtil.contains(
+				accountEntryIds, auditEvent.getAccountEntryId())) {
+
+			return true;
+		}
+
+		for (AuditEventAccountEntryRel auditEventAccountEntryRel :
+				_auditEventLocalService.getAuditEventAccountEntryRels(
+					auditEvent.getAuditEventId())) {
+
+			if (ArrayUtil.contains(
+					accountEntryIds,
+					auditEventAccountEntryRel.getAccountEntryId())) {
+
+				return true;
 			}
 		}
 
-		if (!permissionChecker.isCompanyAdmin()) {
-			PrincipalException principalException =
-				new PrincipalException.MustBeCompanyAdmin(
-					permissionChecker.getUserId());
-
-			throw new PortletException(principalException);
-		}
+		return false;
 	}
+
+	@Reference
+	private AccountEntryUserRelLocalService _accountEntryUserRelLocalService;
+
+	@Reference
+	private AccountRoleLocalService _accountRoleLocalService;
+
+	@Reference
+	private AuditEventLocalService _auditEventLocalService;
+
+	@Reference
+	private RoleLocalService _roleLocalService;
 
 }

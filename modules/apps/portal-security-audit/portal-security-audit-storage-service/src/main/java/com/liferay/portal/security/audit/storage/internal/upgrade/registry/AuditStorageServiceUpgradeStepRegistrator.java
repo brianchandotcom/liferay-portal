@@ -90,6 +90,8 @@ public class AuditStorageServiceUpgradeStepRegistrator
 				"VARCHAR(254) null"),
 			UpgradeProcessFactory.alterColumnType(
 				"Audit_AuditEvent", "userEmailAddress", "VARCHAR(254) null"));
+
+		registry.register("2.6.1", "2.6.2", new DummyUpgradeStep());
 	}
 
 	@Reference

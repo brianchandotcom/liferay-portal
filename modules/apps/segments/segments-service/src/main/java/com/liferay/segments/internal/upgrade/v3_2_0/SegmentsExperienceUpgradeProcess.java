@@ -16,7 +16,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Eudaldo Alonso
@@ -41,7 +43,7 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		List<long[]> segmentsExperienceIdsList = new ArrayList<>();
 
 		try (PreparedStatement preparedStatement1 = connection.prepareStatement(
-				"select * from SegmentsExperience");
+				"select * from SegmentsExperience order by ctCollectionId");
 			PreparedStatement preparedStatement2 =
 				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
 					connection,
@@ -57,6 +59,8 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 
 			ResultSet resultSet = preparedStatement1.executeQuery()) {
 
+			Map<Long, Long> draftLayoutSegmentsExperienceIds = new HashMap<>();
+
 			while (resultSet.next()) {
 				Layout draftLayout = _fetchDraftLayout(
 					resultSet.getLong("plid"));
@@ -67,6 +71,8 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 
 				long ctCollectionId = resultSet.getLong("ctCollectionId");
 				long groupId = resultSet.getLong("groupId");
+				long segmentsExperienceId = resultSet.getLong(
+					"segmentsExperienceId");
 				String segmentsExperienceKey = resultSet.getString(
 					"segmentsExperienceKey");
 
@@ -74,6 +80,12 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 					_getDraftLayoutSegmentsExperienceId(
 						ctCollectionId, groupId, segmentsExperienceKey,
 						draftLayout.getPlid());
+
+				if (draftLayoutSegmentsExperienceId == 0) {
+					draftLayoutSegmentsExperienceId =
+						draftLayoutSegmentsExperienceIds.getOrDefault(
+							segmentsExperienceId, 0L);
+				}
 
 				if (draftLayoutSegmentsExperienceId <= 0) {
 					preparedStatement2.setLong(1, 0);
@@ -117,10 +129,14 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 					preparedStatement2.addBatch();
 				}
 
+				if (ctCollectionId == 0) {
+					draftLayoutSegmentsExperienceIds.put(
+						segmentsExperienceId, draftLayoutSegmentsExperienceId);
+				}
+
 				segmentsExperienceIdsList.add(
 					new long[] {
-						ctCollectionId, groupId,
-						resultSet.getLong("segmentsExperienceId"),
+						ctCollectionId, groupId, segmentsExperienceId,
 						draftLayoutSegmentsExperienceId, draftLayout.getPlid()
 					});
 			}
@@ -167,8 +183,17 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		}
 	}
 
+	private String _getProductionSegmentsExperienceSQL(String tableName) {
+		return StringBundler.concat(
+			"(ctCollectionId = 0 or not exists (select 1 from ",
+			"SegmentsExperience where SegmentsExperience.ctCollectionId = ",
+			tableName,
+			".ctCollectionId and SegmentsExperience.segmentsExperienceId = ",
+			tableName, ".segmentsExperienceId)) and ");
+	}
+
 	private String _getUpdateFragmentEntryLinkSQL(
-		String columnName, boolean hasCTCollectionId) {
+		String columnName, boolean hasCTCollectionId, boolean productionMode) {
 
 		StringBundler sb = new StringBundler(6);
 
@@ -176,7 +201,13 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		sb.append("where groupId = ? and ");
 
 		if (hasCTCollectionId) {
-			sb.append("ctCollectionId = ? and ");
+			if (productionMode) {
+				sb.append(
+					_getProductionSegmentsExperienceSQL("FragmentEntryLink"));
+			}
+			else {
+				sb.append("ctCollectionId = ? and ");
+			}
 		}
 
 		sb.append("segmentsExperienceId = ? and ");
@@ -187,7 +218,7 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 	}
 
 	private String _getUpdateLayoutPageTemplateStructureRelSQL(
-		String columnName, boolean hasCTCollectionId) {
+		String columnName, boolean hasCTCollectionId, boolean productionMode) {
 
 		StringBundler sb = new StringBundler(9);
 
@@ -195,7 +226,14 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		sb.append("segmentsExperienceId = ? where ");
 
 		if (hasCTCollectionId) {
-			sb.append("ctCollectionId = ? and ");
+			if (productionMode) {
+				sb.append(
+					_getProductionSegmentsExperienceSQL(
+						"LayoutPageTemplateStructureRel"));
+			}
+			else {
+				sb.append("ctCollectionId = ? and ");
+			}
 		}
 
 		sb.append("segmentsExperienceId = ? and ");
@@ -236,13 +274,27 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 					connection,
 					_getUpdateFragmentEntryLinkSQL(
 						fragmentEntryLinkColumnName,
-						hasFragmentEntryLinkCTCollectionId));
+						hasFragmentEntryLinkCTCollectionId, false));
 			PreparedStatement preparedStatement2 =
 				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
 					connection,
 					_getUpdateLayoutPageTemplateStructureRelSQL(
 						layoutPageTemplateStructureColumnName,
-						hasLayoutPageTemplateStructureRelCTCollectionId))) {
+						hasLayoutPageTemplateStructureRelCTCollectionId,
+						false));
+			PreparedStatement preparedStatement3 =
+				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
+					connection,
+					_getUpdateFragmentEntryLinkSQL(
+						fragmentEntryLinkColumnName,
+						hasFragmentEntryLinkCTCollectionId, true));
+			PreparedStatement preparedStatement4 =
+				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
+					connection,
+					_getUpdateLayoutPageTemplateStructureRelSQL(
+						layoutPageTemplateStructureColumnName,
+						hasLayoutPageTemplateStructureRelCTCollectionId,
+						true))) {
 
 			for (long[] segmentsExperienceIds : segmentsExperienceIdsList) {
 				long ctCollectionId = segmentsExperienceIds[0];
@@ -254,39 +306,59 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 				int index = 1;
 
 				if (hasFragmentEntryLinkSegmentsExperienceId) {
-					preparedStatement1.setLong(
-						index++, draftLayoutSegmentsExperienceId);
-					preparedStatement1.setLong(index++, groupId);
+					PreparedStatement preparedStatement = preparedStatement1;
 
-					if (hasFragmentEntryLinkCTCollectionId) {
-						preparedStatement1.setLong(index++, ctCollectionId);
+					if (ctCollectionId == 0) {
+						preparedStatement = preparedStatement3;
 					}
 
-					preparedStatement1.setLong(index++, segmentsExperienceId);
-					preparedStatement1.setLong(index, draftPlid);
+					preparedStatement.setLong(
+						index++, draftLayoutSegmentsExperienceId);
+					preparedStatement.setLong(index++, groupId);
 
-					preparedStatement1.addBatch();
+					if (hasFragmentEntryLinkCTCollectionId &&
+						(ctCollectionId != 0)) {
+
+						preparedStatement.setLong(index++, ctCollectionId);
+					}
+
+					preparedStatement.setLong(index++, segmentsExperienceId);
+					preparedStatement.setLong(index, draftPlid);
+
+					preparedStatement.addBatch();
 
 					index = 1;
 				}
 
-				preparedStatement2.setLong(
-					index++, draftLayoutSegmentsExperienceId);
+				PreparedStatement preparedStatement = preparedStatement2;
 
-				if (hasLayoutPageTemplateStructureRelCTCollectionId) {
-					preparedStatement2.setLong(index++, ctCollectionId);
+				if (ctCollectionId == 0) {
+					preparedStatement = preparedStatement4;
 				}
 
-				preparedStatement2.setLong(index++, segmentsExperienceId);
-				preparedStatement2.setLong(index++, groupId);
-				preparedStatement2.setLong(index, draftPlid);
+				preparedStatement.setLong(
+					index++, draftLayoutSegmentsExperienceId);
 
-				preparedStatement2.addBatch();
+				if (hasLayoutPageTemplateStructureRelCTCollectionId &&
+					(ctCollectionId != 0)) {
+
+					preparedStatement.setLong(index++, ctCollectionId);
+				}
+
+				preparedStatement.setLong(index++, segmentsExperienceId);
+				preparedStatement.setLong(index++, groupId);
+				preparedStatement.setLong(index, draftPlid);
+
+				preparedStatement.addBatch();
 			}
 
 			preparedStatement1.executeBatch();
 
 			preparedStatement2.executeBatch();
+
+			preparedStatement3.executeBatch();
+
+			preparedStatement4.executeBatch();
 		}
 	}
 

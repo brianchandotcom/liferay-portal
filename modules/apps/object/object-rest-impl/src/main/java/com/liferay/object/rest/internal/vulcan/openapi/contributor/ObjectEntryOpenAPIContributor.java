@@ -992,7 +992,8 @@ public class ObjectEntryOpenAPIContributor extends BaseOpenAPIContributor {
 				continue;
 			}
 
-			if (Objects.equals(
+			if (ObjectFieldUtil.isImmutable(objectField) ||
+				Objects.equals(
 					objectField.getReadOnly(),
 					ObjectFieldConstants.READ_ONLY_CONDITIONAL) ||
 				Objects.equals(

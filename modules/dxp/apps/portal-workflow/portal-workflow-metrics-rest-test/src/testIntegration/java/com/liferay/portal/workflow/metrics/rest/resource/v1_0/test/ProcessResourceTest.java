@@ -8,7 +8,6 @@ package com.liferay.portal.workflow.metrics.rest.resource.v1_0.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.headless.batch.engine.client.http.HttpInvoker.HttpResponse;
 import com.liferay.headless.batch.engine.client.resource.v1_0.ImportTaskResource;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -261,8 +260,6 @@ public class ProcessResourceTest extends BaseProcessResourceTestCase {
 	private void _testGraphQLGetProcessWithoutPermission() throws Exception {
 		String password = RandomTestUtil.randomString();
 
-		User user = UserTestUtil.addUser(testCompany, password);
-
 		GraphQLField processGraphQLField = new GraphQLField(
 			"process",
 			HashMapBuilder.<String, Object>put(
@@ -275,37 +272,43 @@ public class ProcessResourceTest extends BaseProcessResourceTestCase {
 			).build(),
 			getGraphQLFields());
 
-		for (GraphQLField graphQLField :
-				new GraphQLField[] {
-					processGraphQLField,
-					new GraphQLField(
-						"portalWorkflowMetrics_v1_0", processGraphQLField)
-				}) {
+		User user = UserTestUtil.addUser(testCompany, password);
 
-			HttpInvoker httpInvoker = HttpInvoker.newHttpInvoker();
+		_testGraphQLGetProcessWithoutPermission(
+			new GraphQLField("portalWorkflowMetrics_v1_0", processGraphQLField),
+			password, user);
+		_testGraphQLGetProcessWithoutPermission(
+			processGraphQLField, password, user);
+	}
 
-			httpInvoker.body(
-				JSONUtil.put(
-					"query",
-					String.valueOf(new GraphQLField("query", graphQLField))
-				).toString(),
-				"application/json");
-			httpInvoker.httpMethod(HttpInvoker.HttpMethod.POST);
-			httpInvoker.path(
-				"http://localhost:" + PortalUtil.getPortalServerPort(false) +
-					"/o/graphql");
-			httpInvoker.userNameAndPassword(
-				user.getEmailAddress() + ":" + password);
+	private void _testGraphQLGetProcessWithoutPermission(
+			GraphQLField graphQLField, String password, User user)
+		throws Exception {
 
-			HttpInvoker.HttpResponse httpResponse = httpInvoker.invoke();
+		HttpInvoker httpInvoker = HttpInvoker.newHttpInvoker();
 
-			JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-				httpResponse.getContent());
+		httpInvoker.body(
+			JSONUtil.put(
+				"query", String.valueOf(new GraphQLField("query", graphQLField))
+			).toString(),
+			"application/json");
+		httpInvoker.httpMethod(HttpInvoker.HttpMethod.POST);
+		httpInvoker.path(
+			"http://localhost:" + PortalUtil.getPortalServerPort(false) +
+				"/o/graphql");
+		httpInvoker.userNameAndPassword(
+			user.getEmailAddress() + ":" + password);
 
-			JSONArray errorsJSONArray = jsonObject.getJSONArray("errors");
+		HttpInvoker.HttpResponse httpResponse = httpInvoker.invoke();
 
-			Assert.assertTrue(errorsJSONArray.length() > 0);
-		}
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
+			httpResponse.getContent());
+
+		Assert.assertEquals(
+			"Not Found",
+			JSONUtil.getValueAsString(
+				jsonObject, "JSONArray/errors", "Object/0",
+				"JSONObject/extensions", "Object/code"));
 	}
 
 	private void _testPostProcessWithoutPermission() throws Exception {

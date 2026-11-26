@@ -63,7 +63,7 @@ describe('BasePage', () => {
 		const {getByText} = render(
 			<Provider store={mockStore()}>
 				<WorkspacePage>
-					<BasePage groupId='23' pageActions={mockPageActions} />
+					<BasePage pageActions={mockPageActions} />
 				</WorkspacePage>
 			</Provider>
 		);
@@ -75,7 +75,7 @@ describe('BasePage', () => {
 		const {getByText} = render(
 			<Provider store={mockStore()}>
 				<WorkspacePage>
-					<BasePage groupId='23' pageTitle='testPageTitle' />
+					<BasePage pageTitle='testPageTitle' />
 				</WorkspacePage>
 			</Provider>
 		);
@@ -88,7 +88,6 @@ describe('BasePage', () => {
 			<Provider store={mockStore()}>
 				<WorkspacePage>
 					<BasePage
-						groupId='23'
 						pageTitle='testPageTitle'
 						subTitle='mysubtitle'
 					/>

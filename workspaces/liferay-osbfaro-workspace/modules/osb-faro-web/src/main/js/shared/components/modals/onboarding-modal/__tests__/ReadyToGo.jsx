@@ -8,7 +8,7 @@ describe('ReadyToGo', () => {
 
 	it('renders', () => {
 		const {container} = render(
-			<ReadyToGo groupId='123' onClose={noop} />
+			<ReadyToGo onClose={noop} />
 		);
 
 		expect(container).toMatchSnapshot();
@@ -18,7 +18,7 @@ describe('ReadyToGo', () => {
 		const spy = jest.fn();
 
 		const {queryByText} = render(
-			<ReadyToGo groupId='123' onClose={spy} />
+			<ReadyToGo onClose={spy} />
 		);
 
 		expect(spy).not.toBeCalled();

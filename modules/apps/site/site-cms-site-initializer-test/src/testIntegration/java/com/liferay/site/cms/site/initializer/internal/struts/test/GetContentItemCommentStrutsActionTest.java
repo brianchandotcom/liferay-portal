@@ -23,6 +23,7 @@ import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
@@ -124,8 +125,10 @@ public class GetContentItemCommentStrutsActionTest {
 
 		Comment comment = _addComment(depotEntry, objectEntry);
 
-		JSONArray jsonArray = _execute(
-			_addLayout(), objectEntry, _addUser(objectEntry, ActionKeys.VIEW));
+		JSONArray jsonArray = _jsonFactory.createJSONArray(
+			_execute(
+				_addLayout(), objectEntry,
+				_addUser(objectEntry, ActionKeys.VIEW)));
 
 		JSONObject jsonObject = jsonArray.getJSONObject(0);
 
@@ -133,6 +136,15 @@ public class GetContentItemCommentStrutsActionTest {
 			comment.getCommentId(), jsonObject.getLong("commentId"));
 
 		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
+	}
+
+	@Test
+	public void testExecuteWithoutComments() throws Exception {
+		Assert.assertEquals(
+			JSONUtil.toString(_jsonFactory.createJSONArray()),
+			_execute(
+				_addLayout(), _addObjectEntry(_addDepotEntry()),
+				TestPropsValues.getUser()));
 	}
 
 	@Test
@@ -265,8 +277,7 @@ public class GetContentItemCommentStrutsActionTest {
 		return user;
 	}
 
-	private JSONArray _execute(
-			Layout layout, ObjectEntry objectEntry, User user)
+	private String _execute(Layout layout, ObjectEntry objectEntry, User user)
 		throws Exception {
 
 		MockHttpServletRequest mockHttpServletRequest =
@@ -306,8 +317,7 @@ public class GetContentItemCommentStrutsActionTest {
 				mockHttpServletRequest, mockHttpServletResponse);
 		}
 
-		return _jsonFactory.createJSONArray(
-			mockHttpServletResponse.getContentAsString());
+		return mockHttpServletResponse.getContentAsString();
 	}
 
 	private void _testExecute(
@@ -315,7 +325,8 @@ public class GetContentItemCommentStrutsActionTest {
 			boolean thumbUp, User user)
 		throws Exception {
 
-		JSONArray jsonArray = _execute(layout, objectEntry, user);
+		JSONArray jsonArray = _jsonFactory.createJSONArray(
+			_execute(layout, objectEntry, user));
 
 		JSONObject jsonObject = jsonArray.getJSONObject(0);
 

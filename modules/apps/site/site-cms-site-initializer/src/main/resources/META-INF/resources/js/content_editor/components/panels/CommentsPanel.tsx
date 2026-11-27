@@ -377,7 +377,7 @@ export default function CommentsPanel({
 									? Liferay.Language.get(
 											'you-do-not-have-permission-to-add-comments'
 										)
-									: undefined
+									: ''
 							}
 							imgSrc={getImage('no_comments.svg')}
 							imgSrcReducedMotion={null}

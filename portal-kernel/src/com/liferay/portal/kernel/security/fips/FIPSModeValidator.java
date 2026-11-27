@@ -134,7 +134,14 @@ public class FIPSModeValidator {
 				PropsKeys.PASSWORDS_ENCRYPTION_ALGORITHM_LEGACY);
 		}
 
-		return !StringUtil.startsWith(algorithm, PasswordEncryptor.TYPE_PBKDF2);
+		if (Validator.isNull(algorithm) ||
+			!algorithm.startsWith(PasswordEncryptor.TYPE_PBKDF2) ||
+			!algorithm.contains("SHA")) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	public static boolean isNotAllowedPassword(String password) {

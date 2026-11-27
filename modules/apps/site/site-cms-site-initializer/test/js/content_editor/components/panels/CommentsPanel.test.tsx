@@ -184,6 +184,9 @@ describe('CommentsPanel', () => {
 		expect(
 			screen.queryByText('you-do-not-have-permission-to-add-comments')
 		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
 	});
 
 	it('does not tell that there are no comments when there are comments', () => {

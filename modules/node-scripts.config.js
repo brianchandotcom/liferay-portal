@@ -10,7 +10,7 @@
  */
 
 module.exports = {
-	hash: '5f153e06c8dc9583eee15e6af29e816b272cef5d4463b08adcb34e24c7b0a953',
+	hash: '5954b86487ee2b607ab79f0ae563f32bb1614a07933407a93b7d3f2cbe9ca0b0',
 	imports: {
 		'@liferay/accessibility-menu-web': [],
 		'@liferay/accessibility-settings-state-web': [],
@@ -214,7 +214,6 @@ module.exports = {
 			'react-dom-18/client',
 		],
 		'@liferay/frontend-js-state-web': ['./react'],
-		'@liferay/frontend-js-walkthrough-sample-web': [],
 		'@liferay/frontend-js-walkthrough-web': [],
 		'@liferay/frontend-taglib': [],
 		'@liferay/frontend-theme-dialect-style-guide-sample-web': [],

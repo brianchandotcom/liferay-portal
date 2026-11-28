@@ -29,6 +29,7 @@ import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.test.rule.Inject;
@@ -135,6 +136,30 @@ public class BookmarksEntryServiceTest {
 				ActionKeys.ADD_ENTRY,
 				() -> BookmarksEntryServiceUtil.moveEntryFromTrash(
 					entry.getEntryId(), folder.getFolderId()));
+		}
+	}
+
+	@Test
+	@TestInfo("LPD-117356")
+	public void testUpdateEntry() throws Exception {
+		BookmarksEntry entry = BookmarksTestUtil.addEntry(
+			_group.getGroupId(), true);
+		BookmarksFolder folder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		User user = _addUser(entry);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_assertMustHavePermission(
+				ActionKeys.ADD_ENTRY,
+				() -> BookmarksEntryServiceUtil.updateEntry(
+					entry.getEntryId(), _group.getGroupId(),
+					folder.getFolderId(), entry.getName(), entry.getUrl(),
+					entry.getDescription(),
+					ServiceContextTestUtil.getServiceContext(
+						_group.getGroupId(), user.getUserId())));
 		}
 	}
 

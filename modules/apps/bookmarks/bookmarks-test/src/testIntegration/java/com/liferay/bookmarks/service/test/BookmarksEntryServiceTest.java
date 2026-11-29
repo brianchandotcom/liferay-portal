@@ -144,6 +144,7 @@ public class BookmarksEntryServiceTest {
 	public void testUpdateEntry() throws Exception {
 		BookmarksEntry entry = BookmarksTestUtil.addEntry(
 			_group.getGroupId(), true);
+
 		User user = _addUser(entry);
 
 		BookmarksFolder folder = BookmarksTestUtil.addFolder(

@@ -6,6 +6,7 @@
 package com.liferay.portal.security.audit.router.internal.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -23,6 +24,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.UserGroup;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.service.RoleLocalService;
+import com.liferay.portal.kernel.service.UserGroupGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -186,6 +188,12 @@ public class DefaultAuditRouterTest {
 			_user.getUserId(), _group.getGroupId(),
 			new long[] {_siteRole.getRoleId()});
 
+		_inheritedSiteRole = RoleTestUtil.addRole(RoleConstants.TYPE_SITE);
+
+		_userGroupGroupRoleLocalService.addUserGroupGroupRoles(
+			_userGroup.getUserGroupId(), _group.getGroupId(),
+			new long[] {_inheritedSiteRole.getRoleId()});
+
 		_organization = OrganizationTestUtil.addOrganization();
 		_organizationRole = RoleTestUtil.addRole(
 			RoleConstants.TYPE_ORGANIZATION);
@@ -209,7 +217,12 @@ public class DefaultAuditRouterTest {
 			JSONFactoryUtil.createJSONArray(auditMessage.getRoles()));
 
 		Assert.assertEquals(
-			new ArrayList<>(new TreeSet<>(roleNames)), roleNames);
+			new ArrayList<>(
+				new TreeSet<>(
+					TransformUtil.transform(
+						_user.getAllRoles(), Role::getName))),
+			roleNames);
+		Assert.assertTrue(roleNames.contains(_inheritedSiteRole.getName()));
 		Assert.assertTrue(roleNames.contains(_organizationRole.getName()));
 		Assert.assertTrue(roleNames.contains(_regularRole.getName()));
 		Assert.assertTrue(roleNames.contains(_siteRole.getName()));
@@ -390,6 +403,9 @@ public class DefaultAuditRouterTest {
 	private Group _group;
 
 	@DeleteAfterTestRun
+	private Role _inheritedSiteRole;
+
+	@DeleteAfterTestRun
 	private Organization _organization;
 
 	@DeleteAfterTestRun
@@ -411,6 +427,9 @@ public class DefaultAuditRouterTest {
 
 	@DeleteAfterTestRun
 	private UserGroup _userGroup;
+
+	@Inject
+	private UserGroupGroupRoleLocalService _userGroupGroupRoleLocalService;
 
 	@Inject
 	private UserGroupRoleLocalService _userGroupRoleLocalService;

@@ -124,10 +124,10 @@ public class BookmarksEntryServiceTest {
 		BookmarksEntryLocalServiceUtil.moveEntryToTrash(
 			TestPropsValues.getUserId(), entry.getEntryId());
 
+		User user = _addUser(entry);
+
 		BookmarksFolder folder = BookmarksTestUtil.addFolder(
 			_group.getGroupId(), RandomTestUtil.randomString());
-
-		User user = _addUser(entry);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user, PermissionCheckerFactoryUtil.create(user))) {
@@ -144,10 +144,10 @@ public class BookmarksEntryServiceTest {
 	public void testUpdateEntry() throws Exception {
 		BookmarksEntry entry = BookmarksTestUtil.addEntry(
 			_group.getGroupId(), true);
+		User user = _addUser(entry);
+
 		BookmarksFolder folder = BookmarksTestUtil.addFolder(
 			_group.getGroupId(), RandomTestUtil.randomString());
-
-		User user = _addUser(entry);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user, PermissionCheckerFactoryUtil.create(user))) {

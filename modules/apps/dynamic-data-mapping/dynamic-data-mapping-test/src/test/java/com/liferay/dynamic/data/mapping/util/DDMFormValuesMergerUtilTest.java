@@ -5,7 +5,6 @@
 
 package com.liferay.dynamic.data.mapping.util;
 
-import com.liferay.dynamic.data.mapping.internal.util.DDMFormValuesMergerImpl;
 import com.liferay.dynamic.data.mapping.model.DDMForm;
 import com.liferay.dynamic.data.mapping.model.DDMFormField;
 import com.liferay.dynamic.data.mapping.model.LocalizedValue;
@@ -28,7 +27,7 @@ import org.junit.Test;
 /**
  * @author Inácio Nery
  */
-public class DDMFormValuesMergerTest {
+public class DDMFormValuesMergerUtilTest {
 
 	@ClassRule
 	@Rule
@@ -76,7 +75,7 @@ public class DDMFormValuesMergerTest {
 		DDMFormValues newDDMFormValues = createDDMFormValues(
 			ddmForm, text2DDMFormFieldValue);
 
-		DDMFormValues mergedDDMFormValues = _ddmFormValuesMerger.merge(
+		DDMFormValues mergedDDMFormValues = DDMFormValuesMergerUtil.merge(
 			newDDMFormValues, existingDDMFormValues);
 
 		List<DDMFormFieldValue> mergedDDMFormFieldValues =
@@ -139,7 +138,7 @@ public class DDMFormValuesMergerTest {
 		DDMFormValues newDDMFormValues = createDDMFormValues(
 			ddmForm, textDDMFormFieldValue);
 
-		DDMFormValues mergedFormValues = _ddmFormValuesMerger.merge(
+		DDMFormValues mergedFormValues = DDMFormValuesMergerUtil.merge(
 			newDDMFormValues, existingDDMFormValues);
 
 		List<DDMFormFieldValue> mergedDDMFormFieldValues =
@@ -191,7 +190,7 @@ public class DDMFormValuesMergerTest {
 		DDMFormValues newDDMFormValues = createDDMFormValues(
 			ddmForm, text2DDMFormFieldValue);
 
-		DDMFormValues mergedDDMFormValues = _ddmFormValuesMerger.merge(
+		DDMFormValues mergedDDMFormValues = DDMFormValuesMergerUtil.merge(
 			newDDMFormValues, existingDDMFormValues);
 
 		List<DDMFormFieldValue> mergedDDMFormFieldValues =
@@ -246,7 +245,7 @@ public class DDMFormValuesMergerTest {
 		DDMFormValues newDDMFormValues = createDDMFormValues(
 			ddmForm, textDDMFormFieldValue);
 
-		DDMFormValues mergedFormValues = _ddmFormValuesMerger.merge(
+		DDMFormValues mergedFormValues = DDMFormValuesMergerUtil.merge(
 			newDDMFormValues, existingDDMFormValues);
 
 		List<DDMFormFieldValue> mergedDDMFormFieldValues =
@@ -303,7 +302,7 @@ public class DDMFormValuesMergerTest {
 		DDMFormValues newDDMFormValues = createDDMFormValues(
 			ddmForm, textDDMFormFieldValue);
 
-		DDMFormValues mergedFormValues = _ddmFormValuesMerger.merge(
+		DDMFormValues mergedFormValues = DDMFormValuesMergerUtil.merge(
 			newDDMFormValues, existingDDMFormValues);
 
 		List<DDMFormFieldValue> mergedDDMFormFieldValues =
@@ -334,8 +333,5 @@ public class DDMFormValuesMergerTest {
 
 		return ddmFormValues;
 	}
-
-	private final DDMFormValuesMerger _ddmFormValuesMerger =
-		new DDMFormValuesMergerImpl();
 
 }

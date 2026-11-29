@@ -86,241 +86,9 @@ public class BatchEnginePortletDataHandlerRegistrarTest {
 	public void testBatchEnginePortletDataHandlerRegistration()
 		throws Exception {
 
-		String portletId1 = RandomTestUtil.randomString();
-
-		Assert.assertNull(
-			_portletDataHandlerProvider.provide(
-				TestPropsValues.getCompanyId(), portletId1));
-
-		String portletId2 = RandomTestUtil.randomString();
-
-		Assert.assertNull(
-			_portletDataHandlerProvider.provide(
-				TestPropsValues.getCompanyId(), portletId2));
-
-		String className1 = RandomTestUtil.randomString();
-		String className2 = RandomTestUtil.randomString();
-		String className3 = RandomTestUtil.randomString();
-
-		String key1 = RandomTestUtil.randomString();
-		String key2 = RandomTestUtil.randomString();
-		String key3 = RandomTestUtil.randomString();
-
-		String languageKey1 = RandomTestUtil.randomString();
-		String languageKey2 = RandomTestUtil.randomString();
-		String languageKey3 = RandomTestUtil.randomString();
-
-		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
-				Portlet.class,
-				new GenericPortlet() {
-				},
-				MapUtil.singletonDictionary(
-					"jakarta.portlet.name", portletId1));
-			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
-				Portlet.class,
-				new GenericPortlet() {
-				},
-				MapUtil.singletonDictionary(
-					"jakarta.portlet.name", portletId2));
-			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className1, null, key1, languageKey1, portletId1),
-				HashMapDictionaryBuilder.put(
-					"batch.engine.task.item.delegate", "true"
-				).put(
-					"batch.engine.task.item.delegate.class.name", className1
-				).put(
-					"export.import.vulcan.batch.engine.task.item.delegate",
-					"true"
-				).build());
-			SafeCloseable safeCloseable4 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className2, null, key2, languageKey2, portletId1),
-				HashMapDictionaryBuilder.put(
-					"batch.engine.task.item.delegate", "true"
-				).put(
-					"batch.engine.task.item.delegate.class.name", className2
-				).put(
-					"export.import.vulcan.batch.engine.task.item.delegate",
-					"true"
-				).build());
-			SafeCloseable safeCloseable5 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className2, null, key3, languageKey3, portletId1),
-				HashMapDictionaryBuilder.put(
-					"batch.engine.task.item.delegate", "true"
-				).put(
-					"batch.engine.task.item.delegate.class.name", className2
-				).put(
-					"export.import.vulcan.batch.engine.task.item.delegate",
-					"true"
-				).build());
-			SafeCloseable safeCloseable6 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className3, null, RandomTestUtil.randomString(),
-					RandomTestUtil.randomString(), portletId2),
-				HashMapDictionaryBuilder.put(
-					"batch.engine.task.item.delegate", "true"
-				).put(
-					"batch.engine.task.item.delegate.class.name", className3
-				).put(
-					"companyId", String.valueOf(TestPropsValues.getCompanyId())
-				).put(
-					"export.import.vulcan.batch.engine.task.item.delegate",
-					"true"
-				).build());
-			SafeCloseable safeCloseable7 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className3, null, RandomTestUtil.randomString(),
-					RandomTestUtil.randomString(), portletId2),
-				HashMapDictionaryBuilder.put(
-					"batch.engine.task.item.delegate", "true"
-				).put(
-					"batch.engine.task.item.delegate.class.name", className3
-				).put(
-					"companyId", String.valueOf(TestPropsValues.getCompanyId())
-				).put(
-					"export.import.vulcan.batch.engine.task.item.delegate",
-					"true"
-				).build())) {
-
-			Assert.assertEquals(
-				1, _getRegisteredPortletDataHandlersCount(portletId1));
-			Assert.assertEquals(
-				1, _getRegisteredPortletDataHandlersCount(portletId2));
-
-			Assert.assertNotNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId1));
-			Assert.assertNotNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId2));
-
-			Assert.assertNotNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					RandomTestUtil.randomLong(), portletId1));
-			Assert.assertNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					RandomTestUtil.randomLong(), portletId2));
-
-			safeCloseable7.close();
-
-			Assert.assertNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId2));
-
-			_assertPortletDataHandler(
-				TestPropsValues.getCompanyId(), portletId1,
-				portletDataHandler ->
-					StringUtil.contains(
-						ClassUtil.getClassName(portletDataHandler),
-						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
-					Arrays.equals(
-						new String[] {className1, className2},
-						portletDataHandler.getClassNames()) &&
-					_hasPortletDataHandlerControls(
-						new PortletDataHandlerControl[] {
-							new PortletDataHandlerBoolean(
-								portletId1, key1, languageKey1, true, false,
-								null, key1, null),
-							new PortletDataHandlerBoolean(
-								portletId1, key2, languageKey2, true, false,
-								null, key2, null),
-							new PortletDataHandlerBoolean(
-								portletId1, key3, languageKey3, true, false,
-								null, key3, null)
-						},
-						portletDataHandler.
-							getExportPortletDataHandlerControls()));
-			_assertPortletDataHandler(
-				TestPropsValues.getCompanyId(), portletId2,
-				portletDataHandler ->
-					StringUtil.contains(
-						ClassUtil.getClassName(portletDataHandler),
-						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
-					Arrays.equals(
-						new String[] {className3},
-						portletDataHandler.getClassNames()) &&
-					_hasPortletDataHandlerControls(
-						new PortletDataHandlerControl[0],
-						portletDataHandler.
-							getExportPortletDataHandlerControls()));
-
-			_assertPortletDataHandler(
-				RandomTestUtil.randomLong(), portletId1,
-				portletDataHandler ->
-					StringUtil.contains(
-						ClassUtil.getClassName(portletDataHandler),
-						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
-					Arrays.equals(
-						new String[] {className1, className2},
-						portletDataHandler.getClassNames()));
-			_assertPortletDataHandler(
-				RandomTestUtil.randomLong(), portletId2,
-				portletDataHandler -> portletDataHandler instanceof
-					DefaultConfigurationPortletDataHandler);
-
-			safeCloseable3.close();
-
-			Assert.assertNotNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId1));
-
-			_assertPortletDataHandler(
-				TestPropsValues.getCompanyId(), portletId1,
-				portletDataHandler ->
-					StringUtil.contains(
-						ClassUtil.getClassName(portletDataHandler),
-						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
-					Arrays.equals(
-						new String[] {className2},
-						portletDataHandler.getClassNames()) &&
-					_hasPortletDataHandlerControls(
-						new PortletDataHandlerControl[] {
-							new PortletDataHandlerBoolean(
-								portletId1, key2, languageKey2, true, false,
-								null, key2, null),
-							new PortletDataHandlerBoolean(
-								portletId1, key3, languageKey3, true, false,
-								null, key3, null)
-						},
-						portletDataHandler.
-							getExportPortletDataHandlerControls()));
-
-			safeCloseable4.close();
-
-			Assert.assertNull(
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId1));
-
-			_assertPortletDataHandler(
-				TestPropsValues.getCompanyId(), portletId1,
-				portletDataHandler ->
-					StringUtil.contains(
-						ClassUtil.getClassName(portletDataHandler),
-						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
-					Arrays.equals(
-						new String[] {className2},
-						portletDataHandler.getClassNames()) &&
-					_hasPortletDataHandlerControls(
-						new PortletDataHandlerControl[0],
-						portletDataHandler.
-							getExportPortletDataHandlerControls()));
-
-			safeCloseable5.close();
-
-			_assertPortletDataHandler(
-				TestPropsValues.getCompanyId(), portletId1,
-				portletDataHandler -> portletDataHandler instanceof
-					DefaultConfigurationPortletDataHandler);
-		}
-
+		_testBatchEnginePortletDataHandlerRegistrationCompanyScoped();
 		_testBatchEnginePortletDataHandlerRegistrationExcludedObjectDefinitions();
+		_testBatchEnginePortletDataHandlerRegistrationSystemScoped();
 	}
 
 	@Test
@@ -624,6 +392,89 @@ public class BatchEnginePortletDataHandlerRegistrarTest {
 		};
 	}
 
+	private void _testBatchEnginePortletDataHandlerRegistrationCompanyScoped()
+		throws Exception {
+
+		String portletId = RandomTestUtil.randomString();
+
+		Assert.assertNull(
+			_portletDataHandlerProvider.provide(
+				TestPropsValues.getCompanyId(), portletId));
+
+		String className = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
+				Portlet.class,
+				new GenericPortlet() {
+				},
+				MapUtil.singletonDictionary("jakarta.portlet.name", portletId));
+			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className, null, RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), portletId),
+				HashMapDictionaryBuilder.put(
+					"batch.engine.task.item.delegate", "true"
+				).put(
+					"batch.engine.task.item.delegate.class.name", className
+				).put(
+					"companyId", String.valueOf(TestPropsValues.getCompanyId())
+				).put(
+					"export.import.vulcan.batch.engine.task.item.delegate",
+					"true"
+				).build());
+			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className, null, RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), portletId),
+				HashMapDictionaryBuilder.put(
+					"batch.engine.task.item.delegate", "true"
+				).put(
+					"batch.engine.task.item.delegate.class.name", className
+				).put(
+					"companyId", String.valueOf(TestPropsValues.getCompanyId())
+				).put(
+					"export.import.vulcan.batch.engine.task.item.delegate",
+					"true"
+				).build())) {
+
+			Assert.assertEquals(
+				1, _getRegisteredPortletDataHandlersCount(portletId));
+
+			Assert.assertNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					RandomTestUtil.randomLong(), portletId));
+			Assert.assertNotNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId));
+
+			safeCloseable3.close();
+
+			Assert.assertNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId));
+
+			_assertPortletDataHandler(
+				RandomTestUtil.randomLong(), portletId,
+				portletDataHandler -> portletDataHandler instanceof
+					DefaultConfigurationPortletDataHandler);
+			_assertPortletDataHandler(
+				TestPropsValues.getCompanyId(), portletId,
+				portletDataHandler ->
+					StringUtil.contains(
+						ClassUtil.getClassName(portletDataHandler),
+						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
+					Arrays.equals(
+						new String[] {className},
+						portletDataHandler.getClassNames()) &&
+					_hasPortletDataHandlerControls(
+						new PortletDataHandlerControl[0],
+						portletDataHandler.
+							getExportPortletDataHandlerControls()));
+		}
+	}
+
 	private void _testBatchEnginePortletDataHandlerRegistrationExcludedObjectDefinitions()
 		throws Exception {
 
@@ -647,6 +498,167 @@ public class BatchEnginePortletDataHandlerRegistrarTest {
 			0, ObjectEntry.class.getName(), "L_REMOTE_INSTANCE");
 		_assertRegisteredPortletDataHandlersCount(
 			1, RandomTestUtil.randomString(), "L_REMOTE_INSTANCE");
+	}
+
+	private void _testBatchEnginePortletDataHandlerRegistrationSystemScoped()
+		throws Exception {
+
+		String portletId = RandomTestUtil.randomString();
+
+		Assert.assertNull(
+			_portletDataHandlerProvider.provide(
+				TestPropsValues.getCompanyId(), portletId));
+
+		String className1 = RandomTestUtil.randomString();
+		String className2 = RandomTestUtil.randomString();
+
+		String key1 = RandomTestUtil.randomString();
+		String key2 = RandomTestUtil.randomString();
+		String key3 = RandomTestUtil.randomString();
+
+		String languageKey1 = RandomTestUtil.randomString();
+		String languageKey2 = RandomTestUtil.randomString();
+		String languageKey3 = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
+				Portlet.class,
+				new GenericPortlet() {
+				},
+				MapUtil.singletonDictionary("jakarta.portlet.name", portletId));
+			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className1, null, key1, languageKey1, portletId),
+				HashMapDictionaryBuilder.put(
+					"batch.engine.task.item.delegate", "true"
+				).put(
+					"batch.engine.task.item.delegate.class.name", className1
+				).put(
+					"export.import.vulcan.batch.engine.task.item.delegate",
+					"true"
+				).build());
+			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className2, null, key2, languageKey2, portletId),
+				HashMapDictionaryBuilder.put(
+					"batch.engine.task.item.delegate", "true"
+				).put(
+					"batch.engine.task.item.delegate.class.name", className2
+				).put(
+					"export.import.vulcan.batch.engine.task.item.delegate",
+					"true"
+				).build());
+			SafeCloseable safeCloseable4 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className2, null, key3, languageKey3, portletId),
+				HashMapDictionaryBuilder.put(
+					"batch.engine.task.item.delegate", "true"
+				).put(
+					"batch.engine.task.item.delegate.class.name", className2
+				).put(
+					"export.import.vulcan.batch.engine.task.item.delegate",
+					"true"
+				).build())) {
+
+			Assert.assertEquals(
+				1, _getRegisteredPortletDataHandlersCount(portletId));
+
+			Assert.assertNotNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					RandomTestUtil.randomLong(), portletId));
+			Assert.assertNotNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId));
+
+			_assertPortletDataHandler(
+				RandomTestUtil.randomLong(), portletId,
+				portletDataHandler ->
+					StringUtil.contains(
+						ClassUtil.getClassName(portletDataHandler),
+						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
+					Arrays.equals(
+						new String[] {className1, className2},
+						portletDataHandler.getClassNames()));
+			_assertPortletDataHandler(
+				TestPropsValues.getCompanyId(), portletId,
+				portletDataHandler ->
+					StringUtil.contains(
+						ClassUtil.getClassName(portletDataHandler),
+						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
+					Arrays.equals(
+						new String[] {className1, className2},
+						portletDataHandler.getClassNames()) &&
+					_hasPortletDataHandlerControls(
+						new PortletDataHandlerControl[] {
+							new PortletDataHandlerBoolean(
+								portletId, key1, languageKey1, true, false,
+								null, key1, null),
+							new PortletDataHandlerBoolean(
+								portletId, key2, languageKey2, true, false,
+								null, key2, null),
+							new PortletDataHandlerBoolean(
+								portletId, key3, languageKey3, true, false,
+								null, key3, null)
+						},
+						portletDataHandler.
+							getExportPortletDataHandlerControls()));
+
+			safeCloseable2.close();
+
+			Assert.assertNotNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId));
+
+			_assertPortletDataHandler(
+				TestPropsValues.getCompanyId(), portletId,
+				portletDataHandler ->
+					StringUtil.contains(
+						ClassUtil.getClassName(portletDataHandler),
+						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
+					Arrays.equals(
+						new String[] {className2},
+						portletDataHandler.getClassNames()) &&
+					_hasPortletDataHandlerControls(
+						new PortletDataHandlerControl[] {
+							new PortletDataHandlerBoolean(
+								portletId, key2, languageKey2, true, false,
+								null, key2, null),
+							new PortletDataHandlerBoolean(
+								portletId, key3, languageKey3, true, false,
+								null, key3, null)
+						},
+						portletDataHandler.
+							getExportPortletDataHandlerControls()));
+
+			safeCloseable3.close();
+
+			Assert.assertNull(
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId));
+
+			_assertPortletDataHandler(
+				TestPropsValues.getCompanyId(), portletId,
+				portletDataHandler ->
+					StringUtil.contains(
+						ClassUtil.getClassName(portletDataHandler),
+						"BatchEnginePortletDataHandler", StringPool.PERIOD) &&
+					Arrays.equals(
+						new String[] {className2},
+						portletDataHandler.getClassNames()) &&
+					_hasPortletDataHandlerControls(
+						new PortletDataHandlerControl[0],
+						portletDataHandler.
+							getExportPortletDataHandlerControls()));
+
+			safeCloseable4.close();
+
+			_assertPortletDataHandler(
+				TestPropsValues.getCompanyId(), portletId,
+				portletDataHandler -> portletDataHandler instanceof
+					DefaultConfigurationPortletDataHandler);
+		}
 	}
 
 	@Inject

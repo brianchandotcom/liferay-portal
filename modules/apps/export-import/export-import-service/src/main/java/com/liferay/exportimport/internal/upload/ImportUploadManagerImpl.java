@@ -407,11 +407,11 @@ public class ImportUploadManagerImpl implements ImportUploadManager {
 			long groupId, String importUploadId, long userId)
 		throws PortalException {
 
-		int uploadedChunksCount = 0;
-
 		Set<String> tempFileNames = SetUtil.fromArray(
 			TempFileEntryUtil.getTempFileNames(
 				groupId, userId, _getFolderName(importUploadId)));
+
+		int uploadedChunksCount = 0;
 
 		while (tempFileNames.contains(_getChunkFileName(uploadedChunksCount))) {
 			uploadedChunksCount++;

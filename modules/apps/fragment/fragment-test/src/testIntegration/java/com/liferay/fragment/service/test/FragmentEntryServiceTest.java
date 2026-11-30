@@ -214,66 +214,6 @@ public class FragmentEntryServiceTest {
 	}
 
 	@Test
-	public void testGetAnyFragmentCompositionsAndFragmentEntriesCount()
-		throws Exception {
-
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		Assert.assertEquals(
-			5,
-			_fragmentEntryService.
-				getFragmentCompositionsAndFragmentEntriesCount(
-					_fragmentCollection.getGroupId(),
-					_fragmentCollection.getFragmentCollectionId(),
-					WorkflowConstants.STATUS_ANY));
-	}
-
-	@Test
-	public void testGetApprovedFragmentCompositionsAndFragmentEntriesCount()
-		throws Exception {
-
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		Assert.assertEquals(
-			5,
-			_fragmentEntryService.
-				getFragmentCompositionsAndFragmentEntriesCount(
-					_fragmentCollection.getGroupId(),
-					_fragmentCollection.getFragmentCollectionId(),
-					WorkflowConstants.STATUS_APPROVED));
-	}
-
-	@Test
 	public void testGetFragmentCompositionsAndFragmentEntries()
 		throws Exception {
 
@@ -285,62 +225,12 @@ public class FragmentEntryServiceTest {
 	}
 
 	@Test
-	public void testGetFragmentCompositionsAndFragmentEntriesCountWithName()
+	public void testGetFragmentCompositionsAndFragmentEntriesCount()
 		throws Exception {
 
-		String keyword = "text";
-
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(), keyword);
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString() + keyword +
-				RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			keyword + RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentCompositionTestUtil.addFragmentComposition(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(), keyword);
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString() + keyword +
-				RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			keyword + RandomTestUtil.randomString());
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			RandomTestUtil.randomString());
-
-		Assert.assertEquals(
-			6,
-			_fragmentEntryService.
-				getFragmentCompositionsAndFragmentEntriesCount(
-					_fragmentCollection.getGroupId(),
-					_fragmentCollection.getFragmentCollectionId(), keyword,
-					WorkflowConstants.STATUS_APPROVED));
+		_testGetAnyFragmentCompositionsAndFragmentEntriesCount();
+		_testGetApprovedFragmentCompositionsAndFragmentEntriesCount();
+		_testGetFragmentCompositionsAndFragmentEntriesCountWithName();
 	}
 
 	@Test
@@ -1679,6 +1569,70 @@ public class FragmentEntryServiceTest {
 		}
 	}
 
+	private void _testGetAnyFragmentCompositionsAndFragmentEntriesCount()
+		throws Exception {
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			5,
+			_fragmentEntryService.
+				getFragmentCompositionsAndFragmentEntriesCount(
+					fragmentCollection.getGroupId(),
+					fragmentCollection.getFragmentCollectionId(),
+					WorkflowConstants.STATUS_ANY));
+	}
+
+	private void _testGetApprovedFragmentCompositionsAndFragmentEntriesCount()
+		throws Exception {
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			5,
+			_fragmentEntryService.
+				getFragmentCompositionsAndFragmentEntriesCount(
+					fragmentCollection.getGroupId(),
+					fragmentCollection.getFragmentCollectionId(),
+					WorkflowConstants.STATUS_APPROVED));
+	}
+
 	private void _testGetFragmentCompositionsAndFragmentEntries()
 		throws Exception {
 
@@ -1915,6 +1869,67 @@ public class FragmentEntryServiceTest {
 		Assert.assertEquals(
 			fragmentCompositionsAndFragmentEntries,
 			upperCaseFragmentCompositionsAndFragmentEntries);
+	}
+
+	private void _testGetFragmentCompositionsAndFragmentEntriesCountWithName()
+		throws Exception {
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		String keyword = "text";
+
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(), keyword);
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString() + keyword +
+				RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			keyword + RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentCompositionTestUtil.addFragmentComposition(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(), keyword);
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString() + keyword +
+				RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			keyword + RandomTestUtil.randomString());
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			6,
+			_fragmentEntryService.
+				getFragmentCompositionsAndFragmentEntriesCount(
+					fragmentCollection.getGroupId(),
+					fragmentCollection.getFragmentCollectionId(), keyword,
+					WorkflowConstants.STATUS_APPROVED));
 	}
 
 	private void _testGetFragmentCompositionsAndFragmentEntriesOrderByModifiedDate()

@@ -215,7 +215,7 @@ public class ObjectEntryInfoItemFieldValuesProviderTest {
 			_childObjectDefinition.getObjectDefinitionId(), 0,
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-			"oneToManyRelationshipName", false,
+			"oneToManyRelationshipName", 0, false,
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 	}
 
@@ -961,7 +961,7 @@ public class ObjectEntryInfoItemFieldValuesProviderTest {
 				childObjectDefinition.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, edge,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				"relationshipName", false, type, null);
+				"relationshipName", 0, false, type, null);
 
 		ObjectEntry parentObjectEntry = _objectEntryLocalService.addObjectEntry(
 			_group.getGroupId(), TestPropsValues.getUserId(),
@@ -1037,7 +1037,7 @@ public class ObjectEntryInfoItemFieldValuesProviderTest {
 				objectRelationship.getObjectRelationshipId(),
 				objectRelationship.getParameterObjectFieldId(),
 				objectRelationship.getDeletionType(), null, false,
-				objectRelationship.getLabelMap(), null);
+				objectRelationship.getLabelMap(), 0, null);
 
 		_objectRelationshipLocalService.deleteObjectRelationship(
 			objectRelationship);

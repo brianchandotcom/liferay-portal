@@ -1319,7 +1319,7 @@ public class ObjectDefinitionGraphQLTest {
 				_childObjectDefinition.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				_RELATIONSHIP_NAME, false, type, null);
+				_RELATIONSHIP_NAME, 0, false, type, null);
 
 		ObjectEntry childObjectEntry =
 			ObjectEntryLocalServiceUtil.addObjectEntry(

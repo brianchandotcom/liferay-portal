@@ -438,7 +438,7 @@ public class ObjectEntryResourceValidationTest
 					null,
 					LocalizedMapUtil.getLocalizedMap(
 						RandomTestUtil.randomString()),
-					false, "nameRequired", null, null, true, false,
+					false, "nameRequired", 0, null, null, true, false,
 					Arrays.asList(
 						new ObjectFieldSettingBuilder(
 						).name(

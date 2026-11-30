@@ -1,0 +1,28 @@
+.location-map {
+	min-height: 150px;
+}
+
+.location-map-container {
+	flex-basis: 300px;
+	min-height: 150px;
+}
+
+.location-map-container .leaflet-marker-icon {
+	cursor: inherit;
+}
+
+.location-map-container .object-field__location-map {
+	flex-grow: 1;
+	height: auto;
+}
+
+.location-map-container--inert {
+	position: relative;
+}
+
+.location-map-container--inert::after {
+	content: '';
+	inset: 0;
+	position: absolute;
+	z-index: 1001;
+}

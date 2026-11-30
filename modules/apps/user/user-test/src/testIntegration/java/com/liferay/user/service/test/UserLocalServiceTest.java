@@ -2931,7 +2931,6 @@ public class UserLocalServiceTest {
 			Assert.assertEquals(
 				initialInboxSize + expectedMailMessagesCount,
 				MailServiceTestUtil.getInboxSize());
-
 			Assert.assertEquals(
 				Authenticator.FAILURE,
 				_userLocalService.authenticateByEmailAddress(

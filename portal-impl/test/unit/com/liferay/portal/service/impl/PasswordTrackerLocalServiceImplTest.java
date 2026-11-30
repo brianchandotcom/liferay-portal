@@ -5,6 +5,7 @@
 
 package com.liferay.portal.service.impl;
 
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.model.PasswordPolicy;
 import com.liferay.portal.kernel.model.PasswordTracker;
@@ -18,7 +19,6 @@ import com.liferay.portal.kernel.test.util.PropsValuesTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Assert;
@@ -167,15 +167,15 @@ public class PasswordTrackerLocalServiceImplTest {
 		User user = Mockito.mock(User.class);
 
 		Mockito.when(
-			user.isPasswordEncrypted()
-		).thenReturn(
-			true
-		);
-
-		Mockito.when(
 			user.getPassword()
 		).thenReturn(
 			encryptedPassword
+		);
+
+		Mockito.when(
+			user.isPasswordEncrypted()
+		).thenReturn(
+			true
 		);
 
 		Mockito.when(
@@ -209,20 +209,20 @@ public class PasswordTrackerLocalServiceImplTest {
 			passwordPolicy
 		);
 
-		List<PasswordTracker> passwordTrackers = new ArrayList<>();
+		List<PasswordTracker> passwordTrackers = TransformUtil.transformToList(
+			encryptedPasswords,
+			encryptedPassword -> {
+				PasswordTracker passwordTracker = Mockito.mock(
+					PasswordTracker.class);
 
-		for (String encryptedPassword : encryptedPasswords) {
-			PasswordTracker passwordTracker = Mockito.mock(
-				PasswordTracker.class);
+				Mockito.when(
+					passwordTracker.getPassword()
+				).thenReturn(
+					encryptedPassword
+				);
 
-			Mockito.when(
-				passwordTracker.getPassword()
-			).thenReturn(
-				encryptedPassword
-			);
-
-			passwordTrackers.add(passwordTracker);
-		}
+				return passwordTracker;
+			});
 
 		Mockito.when(
 			_passwordTrackerPersistence.findByUserId(_USER_ID)

@@ -15,6 +15,7 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.audit.AuditException;
 import com.liferay.portal.kernel.audit.AuditMessage;
 import com.liferay.portal.kernel.audit.AuditRouter;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -22,7 +23,14 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.UserGroupGroupRole;
+import com.liferay.portal.kernel.model.UserGroupRole;
+import com.liferay.portal.kernel.security.permission.UserBag;
+import com.liferay.portal.kernel.service.RoleLocalService;
+import com.liferay.portal.kernel.service.UserGroupGroupRoleLocalService;
+import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.AuditMessageProcessor;
@@ -30,6 +38,7 @@ import com.liferay.portal.security.audit.configuration.AuditConfiguration;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
 import com.liferay.portal.security.audit.router.internal.constants.AuditConstants;
+import com.liferay.portal.security.permission.UserBagFactoryUtil;
 
 import java.util.List;
 import java.util.Map;
@@ -129,6 +138,45 @@ public class DefaultAuditRouter implements AuditRouter {
 		_auditEnabled = auditConfiguration.enabled();
 	}
 
+	private String _getRoleNamesJSON(User user) throws PortalException {
+		UserBag userBag = UserBagFactoryUtil.create(user);
+
+		Set<Long> roleIds = SetUtil.fromArray(userBag.getRoleIds());
+
+		for (UserGroupRole userGroupRole :
+				_userGroupRoleLocalService.getUserGroupRoles(
+					user.getUserId())) {
+
+			if (!userGroupRole.hasOrganizationRole() &&
+				!userGroupRole.hasSiteRole()) {
+
+				continue;
+			}
+
+			roleIds.add(userGroupRole.getRoleId());
+		}
+
+		for (long userGroupId : userBag.getUserUserGroupsIds()) {
+			for (UserGroupGroupRole userGroupGroupRole :
+					_userGroupGroupRoleLocalService.getUserGroupGroupRoles(
+						userGroupId)) {
+
+				roleIds.add(userGroupGroupRole.getRoleId());
+			}
+		}
+
+		Set<String> roleNames = new TreeSet<>(
+			TransformUtil.transform(
+				roleIds,
+				roleId -> {
+					Role role = _roleLocalService.getRole(roleId);
+
+					return role.getName();
+				}));
+
+		return String.valueOf(JSONUtil.putAll(roleNames.toArray()));
+	}
+
 	private void _populateAuditMessage(AuditMessage auditMessage)
 		throws AuditException {
 
@@ -158,12 +206,7 @@ public class DefaultAuditRouter implements AuditRouter {
 					auditMessage.getUserId());
 
 				if (user != null) {
-					Set<String> roleNames = new TreeSet<>(
-						TransformUtil.transform(
-							user.getAllRoles(), Role::getName));
-
-					auditMessage.setRoles(
-						String.valueOf(JSONUtil.putAll(roleNames.toArray())));
+					auditMessage.setRoles(_getRoleNamesJSON(user));
 				}
 			}
 			catch (Exception exception) {
@@ -237,8 +280,18 @@ public class DefaultAuditRouter implements AuditRouter {
 		"[a-z0-9_]+\\.[a-z0-9_]+\\.[a-z0-9_]+");
 
 	private volatile boolean _auditEnabled;
+
+	@Reference
+	private RoleLocalService _roleLocalService;
+
 	private ServiceTrackerMap<String, List<AuditMessageProcessor>>
 		_serviceTrackerMap;
+
+	@Reference
+	private UserGroupGroupRoleLocalService _userGroupGroupRoleLocalService;
+
+	@Reference
+	private UserGroupRoleLocalService _userGroupRoleLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

@@ -74,7 +74,7 @@ dependencies {
 	compileInclude project(":apps:login:login-web-api")
 	compileInclude project(":apps:message-boards:message-boards-api")
 	compileInclude project(":apps:message-boards:message-boards-service")
-	compileInclude project(":apps:normalizer:normalizer-api")
+	compileInclude project(":apps:normalizer:normalizer-util")
 	compileInclude project(":apps:notification:notification-api")
 	compileInclude project(":apps:notification:notification-service")
 	compileInclude project(":apps:object:object-api")

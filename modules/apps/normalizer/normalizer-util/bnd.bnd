@@ -1,0 +1,4 @@
+Bundle-Name: Liferay Normalizer Utilities
+Bundle-SymbolicName: com.liferay.normalizer.util
+Bundle-Version: 1.0.0
+Export-Package: com.liferay.normalizer.util

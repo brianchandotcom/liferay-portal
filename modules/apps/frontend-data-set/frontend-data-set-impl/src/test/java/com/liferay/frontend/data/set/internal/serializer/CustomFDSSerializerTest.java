@@ -491,7 +491,8 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 			}
 		);
 
-		_customFDSSerializer.cetManager = cetManager;
+		ReflectionTestUtil.setFieldValue(
+			_customFDSSerializer, "_cetManager", cetManager);
 
 		_mockSerializeFilters(
 			FDS_NAMES[0],
@@ -1725,7 +1726,8 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 			fdsVisualizationModeCET
 		);
 
-		_customFDSSerializer.cetManager = cetManager;
+		ReflectionTestUtil.setFieldValue(
+			_customFDSSerializer, "_cetManager", cetManager);
 
 		jsonArray = _customFDSSerializer.serializeViews(
 			FDS_NAMES[0], httpServletRequest);
@@ -1807,7 +1809,8 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 		_mockSerializeViewsCardsOrList(
 			FDS_NAMES[0], sectionsMap, "dataSetToDataSetListSections");
 
-		_customFDSSerializer.cetManager = cetManager;
+		ReflectionTestUtil.setFieldValue(
+			_customFDSSerializer, "_cetManager", cetManager);
 
 		_mockVisualizationModeSectionFields(
 			cetExternalReferenceCode, JSONUtil.put("removed", "name"));
@@ -2500,7 +2503,8 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 				}
 			);
 
-			_customFDSSerializer.cetManager = cetManager;
+			ReflectionTestUtil.setFieldValue(
+				_customFDSSerializer, "_cetManager", cetManager);
 		}
 
 		Mockito.when(

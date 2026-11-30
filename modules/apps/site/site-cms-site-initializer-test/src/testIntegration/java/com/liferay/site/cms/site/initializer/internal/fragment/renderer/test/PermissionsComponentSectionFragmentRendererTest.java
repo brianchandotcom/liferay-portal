@@ -22,6 +22,7 @@ import com.liferay.object.test.util.ObjectEntryFolderTestUtil;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
@@ -160,6 +161,19 @@ public class PermissionsComponentSectionFragmentRendererTest {
 
 	@Test
 	@TestInfo("LPD-116791")
+	public void testGetPropsWithUnregisteredClassName() throws Exception {
+		PrincipalException principalException = Assert.assertThrows(
+			PrincipalException.class,
+			() -> _getProps(
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomLong()));
+
+		Assert.assertEquals(
+			PrincipalException.class, principalException.getClass());
+	}
+
+	@Test
+	@TestInfo("LPD-116791")
 	public void testGetPropsWithoutPermissionsPermission() throws Exception {
 		ObjectEntryFolder objectEntryFolder =
 			ObjectEntryFolderTestUtil.addObjectEntryFolder(
@@ -173,12 +187,21 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		PermissionThreadLocal.setPermissionChecker(
 			PermissionCheckerFactoryUtil.create(_user));
 
-		Assert.assertThrows(
-			PrincipalException.class,
-			() -> _getProps(
-				RandomTestUtil.randomString(),
-				ObjectEntryFolder.class.getName(),
-				objectEntryFolder.getObjectEntryFolderId()));
+		PrincipalException.MustHavePermission mustHavePermission =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _getProps(
+					RandomTestUtil.randomString(),
+					ObjectEntryFolder.class.getName(),
+					objectEntryFolder.getObjectEntryFolderId()));
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.PERMISSIONS}, mustHavePermission.actionId);
+		Assert.assertEquals(
+			objectEntryFolder.getObjectEntryFolderId(),
+			mustHavePermission.resourceId);
+		Assert.assertEquals(
+			ObjectEntryFolder.class.getName(), mustHavePermission.resourceName);
 	}
 
 	private ObjectEntry _addObjectEntry(long objectEntryFolderId)

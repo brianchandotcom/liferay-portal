@@ -55,7 +55,7 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 	@Test
 	@TestInfo("LPD-112720")
 	public void testUpgradeCompanyWithNewPlanningStructure() throws Exception {
-		Company company = CompanyTestUtil.addCompany(true);
+		Company company = CompanyTestUtil.addCompany();
 
 		Group group = _groupLocalService.fetchGroup(
 			company.getCompanyId(), GroupConstants.CMS);
@@ -104,7 +104,7 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 	@Test
 	@TestInfo("LPD-112720")
 	public void testUpgradeCompanyWithOldPlanningStructure() throws Exception {
-		Company company = CompanyTestUtil.addCompany(true);
+		Company company = CompanyTestUtil.addCompany();
 
 		Group group = _groupLocalService.fetchGroup(
 			company.getCompanyId(), GroupConstants.CMS);

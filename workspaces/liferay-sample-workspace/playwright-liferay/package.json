@@ -1,6 +1,6 @@
 {
 	"devDependencies": {
-		"@playwright/test": "1.55.1",
+		"@playwright/test": "1.63.0",
 		"@types/node": "24.19.2",
 		"dotenv": "16.6.1",
 		"typescript": "5.7.2"

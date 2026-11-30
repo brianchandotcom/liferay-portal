@@ -10,7 +10,6 @@ import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.instance.lifecycle.PortalInstanceLifecycleListener;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
@@ -56,9 +55,7 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 	@Test
 	@TestInfo("LPD-112720")
 	public void testUpgradeCompanyWithNewPlanningStructure() throws Exception {
-		Company company = CompanyTestUtil.addCompany(false);
-
-		_portalInstanceLifecycleListener.portalInstanceRegistered(company);
+		Company company = CompanyTestUtil.addCompany(true);
 
 		Group group = _groupLocalService.fetchGroup(
 			company.getCompanyId(), GroupConstants.CMS);
@@ -107,9 +104,7 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 	@Test
 	@TestInfo("LPD-112720")
 	public void testUpgradeCompanyWithOldPlanningStructure() throws Exception {
-		Company company = CompanyTestUtil.addCompany(false);
-
-		_portalInstanceLifecycleListener.portalInstanceRegistered(company);
+		Company company = CompanyTestUtil.addCompany(true);
 
 		Group group = _groupLocalService.fetchGroup(
 			company.getCompanyId(), GroupConstants.CMS);
@@ -259,11 +254,6 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 
 	@Inject
 	private LayoutLocalService _layoutLocalService;
-
-	@Inject(
-		filter = "component.name=com.liferay.content.marketing.platform.web.internal.instance.lifecycle.AddDefaultLayoutInitialRequestPortalInstanceLifecycleListener"
-	)
-	private PortalInstanceLifecycleListener _portalInstanceLifecycleListener;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;

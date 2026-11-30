@@ -49,6 +49,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.dao.search.SearchContainer;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -56,6 +57,7 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.module.configuration.ConfigurationException;
@@ -1165,6 +1167,17 @@ public class EditAssetListDisplayContext {
 		}
 	}
 
+	public boolean isSegmentsEntryDeprecated(long segmentsEntryId) {
+		if ((segmentsEntryId == SegmentsEntryConstants.ID_DEFAULT) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				CompanyConstants.SYSTEM, "LPD-78863")) {
+
+			return false;
+		}
+
+		return true;
+	}
+
 	public boolean isSubtypeFieldsFilterEnabled() {
 		if (_subtypeFieldsFilterEnabled != null) {
 			return _subtypeFieldsFilterEnabled;
@@ -1314,6 +1327,10 @@ public class EditAssetListDisplayContext {
 				"deleteAssetListEntryVariationURL",
 				_getDeleteAssetListEntryVariationURL(
 					liferayPortletResponse, assetListEntrySegmentsEntryRel)
+			).put(
+				"deprecated",
+				isSegmentsEntryDeprecated(
+					assetListEntrySegmentsEntryRel.getSegmentsEntryId())
 			).put(
 				"editAssetListEntryURL",
 				PortletURLBuilder.createRenderURL(

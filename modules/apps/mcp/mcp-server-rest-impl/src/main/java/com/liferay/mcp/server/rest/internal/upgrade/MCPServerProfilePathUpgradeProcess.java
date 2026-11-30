@@ -85,7 +85,7 @@ public class MCPServerProfilePathUpgradeProcess extends UpgradeProcess {
 			ObjectFieldConstants.BUSINESS_TYPE_TEXT, null, null,
 			ObjectFieldConstants.DB_TYPE_STRING, null, true, false, "en_US",
 			Collections.singletonMap(LocaleUtil.US, "Profile Path"), false,
-			"profilePath", ObjectFieldConstants.READ_ONLY_FALSE, null, false,
+			"profilePath", 0, ObjectFieldConstants.READ_ONLY_FALSE, null, false,
 			false, Collections.singletonList(objectFieldSetting));
 	}
 

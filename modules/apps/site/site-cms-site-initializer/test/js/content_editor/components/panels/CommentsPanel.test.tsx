@@ -228,6 +228,56 @@ describe('CommentsPanel', () => {
 		).toBeInTheDocument();
 	});
 
+	it('does not tell that there are no comments when they cannot be loaded', async () => {
+		const error = 'Unexpected error loading the comments';
+
+		(CommentService.getComments as jest.Mock).mockResolvedValue({
+			data: null,
+			error,
+		});
+
+		render(
+			<CommentsPanel
+				addCommentURL="addCommentURL"
+				deleteCommentURL="deleteCommentURL"
+				editCommentURL="editCommentURL"
+				editorConfig={{}}
+				getCommentsURL="getCommentsURL"
+			/>
+		);
+
+		expect(await screen.findByText(error)).toBeInTheDocument();
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+
+		await closeToast();
+	});
+
+	it('tells that there are no comments after deleting the last one', async () => {
+		(CommentService.deleteComment as jest.Mock).mockResolvedValue({
+			data: {},
+		});
+
+		renderComponent('addCommentURL', false, [
+			{...initialComments[0], children: []},
+		]);
+
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByTitle('actions'));
+		await userEvent.click(screen.getByText('delete'));
+
+		expect(
+			await screen.findByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(screen.queryByText('Parent comment')).not.toBeInTheDocument();
+
+		await closeToast();
+	});
+
 	it('hides the edit action when the comment cannot be updated', async () => {
 		renderComponent('addCommentURL', false, [
 			{...initialComments[0], children: [], hasUpdatePermission: false},

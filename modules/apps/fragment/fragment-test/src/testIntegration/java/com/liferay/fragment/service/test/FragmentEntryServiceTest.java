@@ -347,103 +347,15 @@ public class FragmentEntryServiceTest {
 	}
 
 	@Test
-	public void testUpdateFragmentEntryName() throws Exception {
-		FragmentEntry fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId(),
-			"Fragment Name Original");
-
-		fragmentEntry = _fragmentEntryService.updateFragmentEntry(
-			fragmentEntry.getFragmentEntryId(), "Fragment Name Updated");
-
-		Assert.assertEquals("Fragment Name Updated", fragmentEntry.getName());
-	}
-
-	@Test
-	public void testUpdateFragmentEntryValues() throws Exception {
-		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
-			null, _group.getGroupId(),
-			_fragmentCollection.getFragmentCollectionId(), "FRAGMENTENTRYKEY",
-			"Fragment Entry Original", RandomTestUtil.randomString(),
-			"<div>Original</div>", RandomTestUtil.randomString(), false,
-			StringPool.BLANK, null, 0, false, false,
-			FragmentConstants.TYPE_COMPONENT, null,
-			WorkflowConstants.STATUS_DRAFT,
-			ServiceContextTestUtil.getServiceContext(
-				_group.getGroupId(), TestPropsValues.getUserId()));
-
-		fragmentEntry = _fragmentEntryService.updateFragmentEntry(
-			fragmentEntry.getFragmentEntryId(),
-			fragmentEntry.getFragmentCollectionId(), "Fragment Entry Updated",
-			"div {\ncolor: red;\n}", "<div>Updated</div>", "alert(\"test\");",
-			fragmentEntry.isCacheable(), "{\n\t\"fieldSets\": [\n\t]\n}",
-			fragmentEntry.getIcon(), fragmentEntry.getPreviewFileEntryId(),
-			false, fragmentEntry.getTypeOptions(),
-			WorkflowConstants.STATUS_APPROVED);
-
-		Assert.assertEquals("Fragment Entry Updated", fragmentEntry.getName());
-		Assert.assertEquals("div {\ncolor: red;\n}", fragmentEntry.getCss());
-		Assert.assertEquals("<div>Updated</div>", fragmentEntry.getHtml());
-		Assert.assertEquals("alert(\"test\");", fragmentEntry.getJs());
-		Assert.assertEquals(
-			WorkflowConstants.STATUS_APPROVED, fragmentEntry.getStatus());
-	}
-
-	@Test
-	public void testUpdateFragmentEntryValuesAndPreviewFileEntryId()
-		throws Exception {
-
-		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
-			null, _group.getGroupId(),
-			_fragmentCollection.getFragmentCollectionId(), "FRAGMENTENTRYKEY",
-			"Fragment Entry Original", RandomTestUtil.randomString(),
-			"<div>Original</div>", RandomTestUtil.randomString(), false,
-			StringPool.BLANK, null, 0, false, false,
-			FragmentConstants.TYPE_COMPONENT, null,
-			WorkflowConstants.STATUS_DRAFT,
-			ServiceContextTestUtil.getServiceContext(
-				_group.getGroupId(), TestPropsValues.getUserId()));
-
-		Assert.assertEquals(0, fragmentEntry.getPreviewFileEntryId());
-
-		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
-			_group.getGroupId());
-
-		fragmentEntry = _fragmentEntryService.updateFragmentEntry(
-			fragmentEntry.getFragmentEntryId(),
-			fragmentEntry.getFragmentCollectionId(), "Fragment Entry Updated",
-			"div {\ncolor: red;\n}", "<div>Updated</div>", "alert(\"test\");",
-			fragmentEntry.isCacheable(), "{\n\t\"fieldSets\": [\n\t]\n}",
-			fragmentEntry.getIcon(), previewFileEntry.getFileEntryId(), false,
-			fragmentEntry.getTypeOptions(), WorkflowConstants.STATUS_APPROVED);
-
-		Assert.assertEquals("Fragment Entry Updated", fragmentEntry.getName());
-		Assert.assertEquals("div {\ncolor: red;\n}", fragmentEntry.getCss());
-		Assert.assertEquals("<div>Updated</div>", fragmentEntry.getHtml());
-		Assert.assertEquals("alert(\"test\");", fragmentEntry.getJs());
-		Assert.assertEquals(
-			previewFileEntry.getFileEntryId(),
-			fragmentEntry.getPreviewFileEntryId());
-		Assert.assertEquals(
-			WorkflowConstants.STATUS_APPROVED, fragmentEntry.getStatus());
-	}
-
-	@Test
 	@TestInfo("LPD-115706")
-	public void testUpdateFragmentEntryWithPreviewFileEntryFromDifferentGroup()
-		throws Exception {
+	public void testUpdateFragmentEntry() throws Exception {
+		_testUpdateFragmentEntryName();
 
-		FragmentEntry fragmentEntry =
-			FragmentEntryTestUtil.addFragmentEntryByStatus(
-				_fragmentCollection.getFragmentCollectionId(),
-				WorkflowConstants.STATUS_APPROVED);
-		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
-			TestPropsValues.getGroupId());
+		FragmentEntry fragmentEntry = _testUpdateFragmentEntryValues();
 
-		fragmentEntry.setPreviewFileEntryId(previewFileEntry.getFileEntryId());
+		_testUpdateFragmentEntryValuesAndPreviewFileEntryId(fragmentEntry);
 
-		Assert.assertThrows(
-			FragmentEntryPreviewFileEntryIdException.class,
-			() -> _fragmentEntryService.updateFragmentEntry(fragmentEntry));
+		_testUpdateFragmentEntryWithPreviewFileEntryFromDifferentGroup();
 	}
 
 	@Test
@@ -2277,6 +2189,90 @@ public class FragmentEntryServiceTest {
 		finally {
 			UserTestUtil.setUser(TestPropsValues.getUser());
 		}
+	}
+
+	private void _testUpdateFragmentEntryName() throws Exception {
+		FragmentEntry fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
+			_fragmentCollection.getFragmentCollectionId(),
+			"Fragment Name Original");
+
+		fragmentEntry = _fragmentEntryService.updateFragmentEntry(
+			fragmentEntry.getFragmentEntryId(), "Fragment Name Updated");
+
+		Assert.assertEquals("Fragment Name Updated", fragmentEntry.getName());
+	}
+
+	private FragmentEntry _testUpdateFragmentEntryValues() throws Exception {
+		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
+			null, _group.getGroupId(),
+			_fragmentCollection.getFragmentCollectionId(), "FRAGMENTENTRYKEY",
+			"Fragment Entry Original", RandomTestUtil.randomString(),
+			"<div>Original</div>", RandomTestUtil.randomString(), false,
+			StringPool.BLANK, null, 0, false, false,
+			FragmentConstants.TYPE_COMPONENT, null,
+			WorkflowConstants.STATUS_DRAFT,
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId()));
+
+		fragmentEntry = _fragmentEntryService.updateFragmentEntry(
+			fragmentEntry.getFragmentEntryId(),
+			fragmentEntry.getFragmentCollectionId(), "Fragment Entry Updated",
+			"div {\ncolor: red;\n}", "<div>Updated</div>", "alert(\"test\");",
+			fragmentEntry.isCacheable(), "{\n\t\"fieldSets\": [\n\t]\n}",
+			fragmentEntry.getIcon(), fragmentEntry.getPreviewFileEntryId(),
+			false, fragmentEntry.getTypeOptions(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		Assert.assertEquals("Fragment Entry Updated", fragmentEntry.getName());
+		Assert.assertEquals("div {\ncolor: red;\n}", fragmentEntry.getCss());
+		Assert.assertEquals("<div>Updated</div>", fragmentEntry.getHtml());
+		Assert.assertEquals("alert(\"test\");", fragmentEntry.getJs());
+		Assert.assertEquals(
+			WorkflowConstants.STATUS_APPROVED, fragmentEntry.getStatus());
+
+		return fragmentEntry;
+	}
+
+	private void _testUpdateFragmentEntryValuesAndPreviewFileEntryId(
+			FragmentEntry fragmentEntry)
+		throws Exception {
+
+		Assert.assertEquals(0, fragmentEntry.getPreviewFileEntryId());
+
+		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
+			_group.getGroupId());
+
+		FragmentEntry updatedFragmentEntry =
+			_fragmentEntryService.updateFragmentEntry(
+				fragmentEntry.getFragmentEntryId(),
+				fragmentEntry.getFragmentCollectionId(),
+				fragmentEntry.getName(), fragmentEntry.getCss(),
+				fragmentEntry.getHtml(), fragmentEntry.getJs(),
+				fragmentEntry.isCacheable(), fragmentEntry.getConfiguration(),
+				fragmentEntry.getIcon(), previewFileEntry.getFileEntryId(),
+				false, fragmentEntry.getTypeOptions(),
+				fragmentEntry.getStatus());
+
+		Assert.assertEquals(
+			previewFileEntry.getFileEntryId(),
+			updatedFragmentEntry.getPreviewFileEntryId());
+	}
+
+	private void _testUpdateFragmentEntryWithPreviewFileEntryFromDifferentGroup()
+		throws Exception {
+
+		FragmentEntry fragmentEntry =
+			FragmentEntryTestUtil.addFragmentEntryByStatus(
+				_fragmentCollection.getFragmentCollectionId(),
+				WorkflowConstants.STATUS_APPROVED);
+		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
+			TestPropsValues.getGroupId());
+
+		fragmentEntry.setPreviewFileEntryId(previewFileEntry.getFileEntryId());
+
+		Assert.assertThrows(
+			FragmentEntryPreviewFileEntryIdException.class,
+			() -> _fragmentEntryService.updateFragmentEntry(fragmentEntry));
 	}
 
 	private void _testUpdatePreviewFileEntryId(FragmentEntry fragmentEntry)

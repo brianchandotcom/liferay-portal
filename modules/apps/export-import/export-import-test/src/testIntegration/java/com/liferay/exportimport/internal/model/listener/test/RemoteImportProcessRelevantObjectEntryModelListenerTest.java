@@ -13,6 +13,7 @@ import com.liferay.portal.background.task.model.BackgroundTask;
 import com.liferay.portal.kernel.backgroundtask.constants.BackgroundTaskConstants;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
@@ -62,7 +63,7 @@ public class RemoteImportProcessRelevantObjectEntryModelListenerTest {
 			RemoteImportProcessTestUtil.addRemoteImportProcessObjectEntry(
 				_exportBackgroundTask,
 				BackgroundTaskConstants.STATUS_SUCCESSFUL,
-				_remoteInstanceObjectEntry);
+				_remoteInstanceObjectEntry, TestPropsValues.getUserId());
 
 		Date expirationDate = objectEntry.getExpirationDate();
 

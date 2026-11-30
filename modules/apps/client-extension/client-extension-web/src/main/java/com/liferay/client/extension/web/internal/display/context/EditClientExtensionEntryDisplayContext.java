@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.PortletCategory;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -129,9 +130,11 @@ public class EditClientExtensionEntryDisplayContext<T extends CET> {
 
 			selectOptions.add(
 				new SelectOption(
-					LanguageUtil.get(
-						themeDisplay.getLocale(), portletCategory.getName()),
-					portletCategory.getName(),
+					HtmlUtil.escape(
+						LanguageUtil.get(
+							themeDisplay.getLocale(),
+							portletCategory.getName())),
+					HtmlUtil.escapeAttribute(portletCategory.getName()),
 					selectedPortletCategoryName.equals(
 						portletCategory.getName())));
 

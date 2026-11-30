@@ -151,54 +151,8 @@ public class FragmentEntryServiceTest {
 
 	@Test
 	public void testCopyFragmentEntry() throws Exception {
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(
-				_group.getGroupId(), TestPropsValues.getUserId());
-
-		String name = RandomTestUtil.randomString();
-
-		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
-			null, _group.getGroupId(),
-			_fragmentCollection.getFragmentCollectionId(), StringPool.BLANK,
-			name, "div {\ncolor: red\n}", "<div>Test</div>", "alert(\"test\")",
-			false, StringPool.BLANK, null, 0, false, false,
-			FragmentConstants.TYPE_COMPONENT, null,
-			WorkflowConstants.STATUS_APPROVED, serviceContext);
-
-		FragmentEntry copyFragmentEntry =
-			_fragmentEntryService.copyFragmentEntry(
-				_group.getGroupId(), fragmentEntry.getFragmentEntryId(),
-				fragmentEntry.getFragmentCollectionId(), serviceContext);
-
-		_assertCopiedFragment(fragmentEntry, copyFragmentEntry);
-	}
-
-	@Test
-	public void testCopyFragmentEntryToDifferentCollection() throws Exception {
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(
-				_group.getGroupId(), TestPropsValues.getUserId());
-
-		FragmentCollection targetFragmentCollection =
-			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
-
-		String name = RandomTestUtil.randomString();
-
-		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
-			null, _group.getGroupId(),
-			_fragmentCollection.getFragmentCollectionId(), StringPool.BLANK,
-			name, "div {\ncolor: red\n}", "<div>Test</div>", "alert(\"test\")",
-			false, StringPool.BLANK, null, 0, false, false,
-			FragmentConstants.TYPE_COMPONENT, null,
-			WorkflowConstants.STATUS_APPROVED, serviceContext);
-
-		FragmentEntry copyFragmentEntry =
-			_fragmentEntryService.copyFragmentEntry(
-				_group.getGroupId(), fragmentEntry.getFragmentEntryId(),
-				targetFragmentCollection.getFragmentCollectionId(),
-				serviceContext);
-
-		_assertCopiedFragment(fragmentEntry, copyFragmentEntry);
+		_testCopyFragmentEntry();
+		_testCopyFragmentEntryToDifferentCollection();
 	}
 
 	@Test
@@ -2173,6 +2127,58 @@ public class FragmentEntryServiceTest {
 		finally {
 			UserTestUtil.setUser(TestPropsValues.getUser());
 		}
+	}
+
+	private void _testCopyFragmentEntry() throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId());
+
+		String name = RandomTestUtil.randomString();
+
+		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
+			null, _group.getGroupId(),
+			_fragmentCollection.getFragmentCollectionId(), StringPool.BLANK,
+			name, "div {\ncolor: red\n}", "<div>Test</div>", "alert(\"test\")",
+			false, StringPool.BLANK, null, 0, false, false,
+			FragmentConstants.TYPE_COMPONENT, null,
+			WorkflowConstants.STATUS_APPROVED, serviceContext);
+
+		FragmentEntry copyFragmentEntry =
+			_fragmentEntryService.copyFragmentEntry(
+				_group.getGroupId(), fragmentEntry.getFragmentEntryId(),
+				fragmentEntry.getFragmentCollectionId(), serviceContext);
+
+		_assertCopiedFragment(fragmentEntry, copyFragmentEntry);
+	}
+
+	private void _testCopyFragmentEntryToDifferentCollection()
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId());
+
+		FragmentCollection targetFragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		String name = RandomTestUtil.randomString();
+
+		FragmentEntry fragmentEntry = _fragmentEntryService.addFragmentEntry(
+			null, _group.getGroupId(),
+			_fragmentCollection.getFragmentCollectionId(), StringPool.BLANK,
+			name, "div {\ncolor: red\n}", "<div>Test</div>", "alert(\"test\")",
+			false, StringPool.BLANK, null, 0, false, false,
+			FragmentConstants.TYPE_COMPONENT, null,
+			WorkflowConstants.STATUS_APPROVED, serviceContext);
+
+		FragmentEntry copyFragmentEntry =
+			_fragmentEntryService.copyFragmentEntry(
+				_group.getGroupId(), fragmentEntry.getFragmentEntryId(),
+				targetFragmentCollection.getFragmentCollectionId(),
+				serviceContext);
+
+		_assertCopiedFragment(fragmentEntry, copyFragmentEntry);
 	}
 
 	private void _testUpdatePreviewFileEntryId(FragmentEntry fragmentEntry)

@@ -182,6 +182,10 @@ public class MaxRequestLengthFilterTest {
 		}
 
 		ReflectionTestUtil.setFieldValue(
+			PropsValues.class, "MAX_REQUEST_LENGTH", 0L);
+		ReflectionTestUtil.setFieldValue(
+			PropsValues.class, "MAX_REQUEST_LENGTH_BATCH", 0L);
+		ReflectionTestUtil.setFieldValue(
 			PropsValues.class, "MAX_REQUEST_LENGTH_SIGNED_IN", 0L);
 
 		try (MockedStatic<UploadServletRequestConfigurationProviderUtil>
@@ -192,9 +196,38 @@ public class MaxRequestLengthFilterTest {
 			_testProcessFilter(
 				_BYTES, -1, ContentTypes.APPLICATION_JSON,
 				HttpServletResponse.SC_OK, false);
+			_testProcessFilter(
+				new byte[(1024 * 1024) + 1], -1, ContentTypes.APPLICATION_JSON,
+				HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, false);
+			_testProcessFilter(
+				new byte[1024 * 1024], -1, ContentTypes.APPLICATION_JSON,
+				HttpServletResponse.SC_OK, false);
 
 			uploadServletRequestConfigurationProviderUtilMockedStatic.
 				verifyNoInteractions();
+
+			uploadServletRequestConfigurationProviderUtilMockedStatic.when(
+				UploadServletRequestConfigurationProviderUtil::getMaxSize
+			).thenReturn(
+				(long)_BYTES.length
+			);
+
+			PermissionThreadLocal.setPermissionChecker(permissionChecker);
+
+			try {
+				_testProcessFilter(
+					_BYTES, -1, ContentTypes.APPLICATION_JSON,
+					HttpServletResponse.SC_OK, false);
+				_testProcessFilter(
+					bytes, -1, ContentTypes.APPLICATION_JSON,
+					HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, false);
+				_testProcessFilterWithBatch(_BYTES, HttpServletResponse.SC_OK);
+				_testProcessFilterWithBatch(
+					bytes, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+			}
+			finally {
+				PermissionThreadLocal.setPermissionChecker(null);
+			}
 		}
 	}
 

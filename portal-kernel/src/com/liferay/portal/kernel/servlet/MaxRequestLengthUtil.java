@@ -62,6 +62,14 @@ public class MaxRequestLengthUtil {
 		return UploadServletRequestConfigurationProviderUtil.getMaxSize();
 	}
 
+	public static boolean isMaxRequestLengthExceeded(
+		HttpServletRequest httpServletRequest) {
+
+		return GetterUtil.getBoolean(
+			httpServletRequest.getAttribute(
+				WebKeys.MAX_REQUEST_LENGTH_EXCEEDED));
+	}
+
 	public static byte[] read(HttpServletRequest httpServletRequest)
 		throws IOException {
 

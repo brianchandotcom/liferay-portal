@@ -8,8 +8,7 @@ package com.liferay.portal.vulcan.internal.jaxrs.exception.mapper;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.module.service.Snapshot;
-import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portal.kernel.servlet.MaxRequestLengthUtil;
 import com.liferay.portal.vulcan.accept.language.AcceptLanguage;
 import com.liferay.portal.vulcan.jaxrs.exception.mapper.BaseExceptionMapper;
 import com.liferay.portal.vulcan.jaxrs.exception.mapper.Problem;
@@ -30,9 +29,8 @@ public class ExceptionMapper extends BaseExceptionMapper<Exception> {
 
 	@Override
 	public Response toResponse(Exception exception) {
-		if (GetterUtil.getBoolean(
-				_httpServletRequest.getAttribute(
-					WebKeys.MAX_REQUEST_LENGTH_EXCEEDED))) {
+		if (MaxRequestLengthUtil.isMaxRequestLengthExceeded(
+				_httpServletRequest)) {
 
 			if (_log.isDebugEnabled()) {
 				_log.debug(exception);

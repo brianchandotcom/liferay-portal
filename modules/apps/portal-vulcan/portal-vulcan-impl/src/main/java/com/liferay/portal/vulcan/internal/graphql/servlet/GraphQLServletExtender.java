@@ -49,7 +49,6 @@ import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.TextFormatter;
-import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.odata.filter.ExpressionConvert;
 import com.liferay.portal.odata.filter.FilterParserProvider;
 import com.liferay.portal.odata.sort.SortParserProvider;
@@ -1451,9 +1450,8 @@ public class GraphQLServletExtender {
 			return MaxRequestLengthUtil.read(httpServletRequest);
 		}
 		catch (IOException ioException) {
-			if (!GetterUtil.getBoolean(
-					httpServletRequest.getAttribute(
-						WebKeys.MAX_REQUEST_LENGTH_EXCEEDED))) {
+			if (!MaxRequestLengthUtil.isMaxRequestLengthExceeded(
+					httpServletRequest)) {
 
 				throw ioException;
 			}

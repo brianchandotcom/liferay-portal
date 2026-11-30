@@ -1,0 +1,44 @@
+{
+	"fieldSets": [
+		{
+			"customComponentModule": "{LocationMapConfigurationFields} from @liferay/fragment-impl/api",
+			"fields": [
+				{
+					"label": "item",
+					"name": "item",
+					"type": "itemSelector"
+				},
+				{
+					"dataType": "string",
+					"defaultValue": "",
+					"label": "field",
+					"name": "fieldName",
+					"type": "text"
+				}
+			],
+			"label": "location-map-options"
+		},
+		{
+			"fields": [
+				{
+					"defaultValue": false,
+					"label": "display-popover-on-hover",
+					"name": "displayPopoverOnHover",
+					"type": "checkbox",
+					"typeOptions": {
+						"displayType": "toggle"
+					}
+				},
+				{
+					"defaultValue": false,
+					"label": "keep-popover-open-in-edit-mode",
+					"name": "keepPopoverOpenInEditMode",
+					"type": "checkbox",
+					"typeOptions": {
+						"displayType": "toggle"
+					}
+				}
+			]
+		}
+	]
+}

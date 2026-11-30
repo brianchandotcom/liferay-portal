@@ -4,6 +4,8 @@
  */
 
 export {LocalizationSelect} from './LocalizationSelect';
+export {LocationMap} from './LocationMap';
+export {LocationMapConfigurationFields} from './LocationMapConfigurationFields';
 
 export {focusInput} from './focusInput';
 export {getTranslationInput} from './getTranslationInput';

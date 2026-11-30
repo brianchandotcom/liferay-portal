@@ -319,6 +319,8 @@ public class EditAssetListDisplayContext {
 		).put(
 			"deprecatedVariations", () -> _getDeprecatedVariations()
 		).put(
+			"getAvailableAudiencesURL", _getAvailableAudiencesURL()
+		).put(
 			"updateVariationsPriorityURL",
 			() -> PortletURLBuilder.create(
 				PortalUtil.getControlPanelPortletURL(
@@ -1388,6 +1390,21 @@ public class EditAssetListDisplayContext {
 		}
 
 		return audiencesEntry.getName();
+	}
+
+	private String _getAvailableAudiencesURL() {
+		LiferayPortletResponse liferayPortletResponse =
+			PortalUtil.getLiferayPortletResponse(_portletResponse);
+
+		LiferayPortletURL liferayPortletURL =
+			(LiferayPortletURL)liferayPortletResponse.createResourceURL();
+
+		liferayPortletURL.setCopyCurrentRenderParameters(false);
+		liferayPortletURL.setParameter(
+			"assetListEntryId", String.valueOf(getAssetListEntryId()));
+		liferayPortletURL.setResourceID("/asset_list/get_available_audiences");
+
+		return liferayPortletURL.toString();
 	}
 
 	private Long[] _getClassTypeIds(

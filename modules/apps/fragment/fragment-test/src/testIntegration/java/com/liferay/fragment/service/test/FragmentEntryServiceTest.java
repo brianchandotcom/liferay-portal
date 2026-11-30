@@ -250,154 +250,11 @@ public class FragmentEntryServiceTest {
 
 	@Test
 	public void testGetFragmentEntriesCount() throws Exception {
-		int originalFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCount(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId());
-
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId());
-
-		FragmentEntryTestUtil.addFragmentEntry(
-			_fragmentCollection.getFragmentCollectionId());
-
-		int actualFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCount(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId());
-
-		Assert.assertEquals(
-			originalFragmentCollectionsCount + 2,
-			actualFragmentCollectionsCount);
-	}
-
-	@Test
-	public void testGetFragmentEntriesCountByName() throws Exception {
-		int originalFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByName(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				"Fragment Entry");
-
-		FragmentEntryTestUtil.addFragmentEntryByType(
-			_fragmentCollection.getFragmentCollectionId(), "Fragment Entry One",
-			WorkflowConstants.STATUS_APPROVED);
-
-		FragmentEntryTestUtil.addFragmentEntryByType(
-			_fragmentCollection.getFragmentCollectionId(), "Fragment Entry Two",
-			WorkflowConstants.STATUS_DENIED);
-
-		int actualFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByName(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				"Fragment Entry");
-
-		Assert.assertEquals(
-			originalFragmentCollectionsCount + 2,
-			actualFragmentCollectionsCount);
-	}
-
-	@Test
-	public void testGetFragmentEntriesCountByNameAndStatus() throws Exception {
-		int originalFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByNameAndStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(), "Fragment Entry",
-				WorkflowConstants.STATUS_APPROVED);
-
-		FragmentEntryTestUtil.addFragmentEntryByStatus(
-			_fragmentCollection.getFragmentCollectionId(), "Fragment Entry One",
-			WorkflowConstants.STATUS_APPROVED);
-
-		FragmentEntryTestUtil.addFragmentEntryByStatus(
-			_fragmentCollection.getFragmentCollectionId(), "Fragment Entry Two",
-			WorkflowConstants.STATUS_DENIED);
-
-		int actualFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByNameAndStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(), "Fragment Entry",
-				WorkflowConstants.STATUS_APPROVED);
-
-		Assert.assertEquals(
-			originalFragmentCollectionsCount + 1,
-			actualFragmentCollectionsCount);
-	}
-
-	@Test
-	public void testGetFragmentEntriesCountByStatus() throws Exception {
-		int originalApprovedFragmentEntryCount =
-			_fragmentEntryService.getFragmentEntriesCountByStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				WorkflowConstants.STATUS_APPROVED);
-
-		int originalDraftFragmentEntryCount =
-			_fragmentEntryService.getFragmentEntriesCountByStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				WorkflowConstants.STATUS_DRAFT);
-
-		FragmentEntryTestUtil.addFragmentEntryByStatus(
-			_fragmentCollection.getFragmentCollectionId(),
-			WorkflowConstants.STATUS_APPROVED);
-
-		FragmentEntryTestUtil.addFragmentEntryByStatus(
-			_fragmentCollection.getFragmentCollectionId(),
-			WorkflowConstants.STATUS_APPROVED);
-
-		FragmentEntryTestUtil.addFragmentEntryByStatus(
-			_fragmentCollection.getFragmentCollectionId(),
-			WorkflowConstants.STATUS_DRAFT);
-
-		List<FragmentEntry> approvedFragmentEntries =
-			_fragmentEntryService.getFragmentEntriesByStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				WorkflowConstants.STATUS_APPROVED);
-
-		List<FragmentEntry> draftFragmentEntries =
-			_fragmentEntryService.getFragmentEntriesByStatus(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				WorkflowConstants.STATUS_DRAFT);
-
-		Assert.assertEquals(
-			approvedFragmentEntries.toString(),
-			originalApprovedFragmentEntryCount + 2,
-			approvedFragmentEntries.size());
-
-		Assert.assertEquals(
-			draftFragmentEntries.toString(),
-			originalDraftFragmentEntryCount + 1, draftFragmentEntries.size());
-	}
-
-	@Test
-	public void testGetFragmentEntriesCountByType() throws Exception {
-		int originalFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByType(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				FragmentConstants.TYPE_COMPONENT);
-
-		FragmentEntryTestUtil.addFragmentEntryByType(
-			_fragmentCollection.getFragmentCollectionId(),
-			FragmentConstants.TYPE_COMPONENT);
-
-		FragmentEntryTestUtil.addFragmentEntryByType(
-			_fragmentCollection.getFragmentCollectionId(),
-			FragmentConstants.TYPE_SECTION);
-
-		int actualFragmentCollectionsCount =
-			_fragmentEntryService.getFragmentEntriesCountByType(
-				_group.getGroupId(),
-				_fragmentCollection.getFragmentCollectionId(),
-				FragmentConstants.TYPE_COMPONENT);
-
-		Assert.assertEquals(
-			originalFragmentCollectionsCount + 1,
-			actualFragmentCollectionsCount);
+		_testGetFragmentEntriesCount();
+		_testGetFragmentEntriesCountByName();
+		_testGetFragmentEntriesCountByNameAndStatus();
+		_testGetFragmentEntriesCountByStatus();
+		_testGetFragmentEntriesCountByType();
 	}
 
 	@Test
@@ -2163,6 +2020,168 @@ public class FragmentEntryServiceTest {
 		Assert.assertEquals(
 			fragmentEntries.toString(), fragmentEntry.getName(),
 			firstFragmentEntry.getName());
+	}
+
+	private void _testGetFragmentEntriesCount() throws Exception {
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		int originalFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCount(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId());
+
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId());
+
+		FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId());
+
+		int actualFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCount(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId());
+
+		Assert.assertEquals(
+			originalFragmentCollectionsCount + 2,
+			actualFragmentCollectionsCount);
+	}
+
+	private void _testGetFragmentEntriesCountByName() throws Exception {
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		int originalFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByName(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(), "Fragment Entry");
+
+		FragmentEntryTestUtil.addFragmentEntryByType(
+			fragmentCollection.getFragmentCollectionId(), "Fragment Entry One",
+			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryTestUtil.addFragmentEntryByType(
+			fragmentCollection.getFragmentCollectionId(), "Fragment Entry Two",
+			WorkflowConstants.STATUS_DENIED);
+
+		int actualFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByName(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(), "Fragment Entry");
+
+		Assert.assertEquals(
+			originalFragmentCollectionsCount + 2,
+			actualFragmentCollectionsCount);
+	}
+
+	private void _testGetFragmentEntriesCountByNameAndStatus()
+		throws Exception {
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		int originalFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByNameAndStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(), "Fragment Entry",
+				WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryTestUtil.addFragmentEntryByStatus(
+			fragmentCollection.getFragmentCollectionId(), "Fragment Entry One",
+			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryTestUtil.addFragmentEntryByStatus(
+			fragmentCollection.getFragmentCollectionId(), "Fragment Entry Two",
+			WorkflowConstants.STATUS_DENIED);
+
+		int actualFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByNameAndStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(), "Fragment Entry",
+				WorkflowConstants.STATUS_APPROVED);
+
+		Assert.assertEquals(
+			originalFragmentCollectionsCount + 1,
+			actualFragmentCollectionsCount);
+	}
+
+	private void _testGetFragmentEntriesCountByStatus() throws Exception {
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		int originalApprovedFragmentEntryCount =
+			_fragmentEntryService.getFragmentEntriesCountByStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				WorkflowConstants.STATUS_APPROVED);
+
+		int originalDraftFragmentEntryCount =
+			_fragmentEntryService.getFragmentEntriesCountByStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				WorkflowConstants.STATUS_DRAFT);
+
+		FragmentEntryTestUtil.addFragmentEntryByStatus(
+			fragmentCollection.getFragmentCollectionId(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryTestUtil.addFragmentEntryByStatus(
+			fragmentCollection.getFragmentCollectionId(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryTestUtil.addFragmentEntryByStatus(
+			fragmentCollection.getFragmentCollectionId(),
+			WorkflowConstants.STATUS_DRAFT);
+
+		List<FragmentEntry> approvedFragmentEntries =
+			_fragmentEntryService.getFragmentEntriesByStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				WorkflowConstants.STATUS_APPROVED);
+
+		List<FragmentEntry> draftFragmentEntries =
+			_fragmentEntryService.getFragmentEntriesByStatus(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				WorkflowConstants.STATUS_DRAFT);
+
+		Assert.assertEquals(
+			approvedFragmentEntries.toString(),
+			originalApprovedFragmentEntryCount + 2,
+			approvedFragmentEntries.size());
+
+		Assert.assertEquals(
+			draftFragmentEntries.toString(),
+			originalDraftFragmentEntryCount + 1, draftFragmentEntries.size());
+	}
+
+	private void _testGetFragmentEntriesCountByType() throws Exception {
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
+
+		int originalFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByType(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				FragmentConstants.TYPE_COMPONENT);
+
+		FragmentEntryTestUtil.addFragmentEntryByType(
+			fragmentCollection.getFragmentCollectionId(),
+			FragmentConstants.TYPE_COMPONENT);
+
+		FragmentEntryTestUtil.addFragmentEntryByType(
+			fragmentCollection.getFragmentCollectionId(),
+			FragmentConstants.TYPE_SECTION);
+
+		int actualFragmentCollectionsCount =
+			_fragmentEntryService.getFragmentEntriesCountByType(
+				_group.getGroupId(),
+				fragmentCollection.getFragmentCollectionId(),
+				FragmentConstants.TYPE_COMPONENT);
+
+		Assert.assertEquals(
+			originalFragmentCollectionsCount + 1,
+			actualFragmentCollectionsCount);
 	}
 
 	private void _testGetFragmentEntriesOrderByCreateDateComparator()

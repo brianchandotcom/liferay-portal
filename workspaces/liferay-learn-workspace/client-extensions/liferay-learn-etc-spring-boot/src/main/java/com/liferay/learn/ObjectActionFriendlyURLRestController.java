@@ -17,9 +17,6 @@ import com.liferay.portal.kernel.util.Validator;
 import java.util.Map;
 import java.util.Objects;
 
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -46,13 +43,11 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 	public ResponseEntity<String> post(
 		@AuthenticationPrincipal Jwt jwt, @RequestBody String json) {
 
-		log(jwt, _log, json);
-
 		JSONObject jsonObject = new JSONObject(json);
 
-		String objectName = _getObjectName(jsonObject);
+		String objectDefinitionName = _getObjectDefinitionName(jsonObject);
 
-		ObjectInfo objectInfo = _objectInfoMap.get(objectName);
+		ObjectInfo objectInfo = _objectInfoMap.get(objectDefinitionName);
 
 		if (Objects.equals(
 				jsonObject.getString("objectActionTriggerKey"),
@@ -65,8 +60,8 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 		JSONObject objectEntryJSONObject = _getObjectEntryJSONObject(
 			jsonObject.getLong("classPK"), objectInfo.getRESTPath());
 
-		_propagateFriendlyURL(
-			objectEntryJSONObject, objectName,
+		_updateFriendlyURLPath(
+			objectEntryJSONObject, objectDefinitionName,
 			_getParentFriendlyURLPath(objectEntryJSONObject, objectInfo));
 
 		return new ResponseEntity<>(json, HttpStatus.OK);
@@ -95,6 +90,16 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 		return parentFriendlyURLPath + StringPool.SLASH + urlTitle;
 	}
 
+	private String _getObjectDefinitionName(JSONObject jsonObject) {
+		for (String objectDefinitionName : _objectInfoMap.keySet()) {
+			if (jsonObject.has("objectEntryDTO" + objectDefinitionName)) {
+				return objectDefinitionName;
+			}
+		}
+
+		return null;
+	}
+
 	private JSONObject _getObjectEntryJSONObject(
 		long objectEntryId, String restPath) {
 
@@ -107,28 +112,18 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 				).toUri()));
 	}
 
-	private String _getObjectName(JSONObject jsonObject) {
-		for (String objectName : _objectInfoMap.keySet()) {
-			if (jsonObject.has("objectEntryDTO" + objectName)) {
-				return objectName;
-			}
-		}
-
-		return null;
-	}
-
 	private String _getParentFriendlyURLPath(
-		JSONObject objectEntryJSONObject, ObjectInfo objectInfo) {
+		JSONObject jsonObject, ObjectInfo objectInfo) {
 
-		long parentObjectEntryId = objectEntryJSONObject.optLong(
-			objectInfo.getParentRelationshipFieldName());
+		long parentObjectEntryId = jsonObject.optLong(
+			objectInfo.getParentObjectRelationshipFieldName());
 
 		if (parentObjectEntryId == 0) {
 			return StringPool.BLANK;
 		}
 
 		ObjectInfo parentObjectInfo = _objectInfoMap.get(
-			objectInfo.getParentObjectName());
+			objectInfo.getParentObjectDefinitionName());
 
 		JSONObject parentObjectEntryJSONObject = _getObjectEntryJSONObject(
 			parentObjectEntryId, parentObjectInfo.getRESTPath());
@@ -137,16 +132,17 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 	}
 
 	private boolean _isChanged(JSONObject jsonObject, ObjectInfo objectInfo) {
-		JSONObject originalValuesJSONObject = jsonObject.getJSONObject(
-			"originalObjectEntry"
-		).getJSONObject(
-			"values"
-		);
-		JSONObject valuesJSONObject = jsonObject.getJSONObject(
-			"objectEntry"
-		).getJSONObject(
-			"values"
-		);
+		JSONObject originalObjectEntryJSONObject = jsonObject.getJSONObject(
+			"originalObjectEntry");
+
+		JSONObject originalValuesJSONObject =
+			originalObjectEntryJSONObject.getJSONObject("values");
+
+		JSONObject objectEntryJSONObject = jsonObject.getJSONObject(
+			"objectEntry");
+
+		JSONObject valuesJSONObject = objectEntryJSONObject.getJSONObject(
+			"values");
 
 		if (!Objects.equals(
 				originalValuesJSONObject.optString("title"),
@@ -155,23 +151,28 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 			return true;
 		}
 
-		String parentRelationshipFieldName =
-			objectInfo.getParentRelationshipFieldName();
+		String parentObjectRelationshipFieldName =
+			objectInfo.getParentObjectRelationshipFieldName();
 
-		if (originalValuesJSONObject.optLong(parentRelationshipFieldName) !=
-				valuesJSONObject.optLong(parentRelationshipFieldName)) {
+		long originalParentObjectEntryId = originalValuesJSONObject.optLong(
+			parentObjectRelationshipFieldName);
+		long parentObjectEntryId = valuesJSONObject.optLong(
+			parentObjectRelationshipFieldName);
 
+		if (originalParentObjectEntryId != parentObjectEntryId) {
 			return true;
 		}
 
 		return false;
 	}
 
-	private String _patch(
-		String friendlyURLPath, JSONObject objectEntryJSONObject,
-		ObjectInfo objectInfo) {
+	private void _updateFriendlyURLPath(
+		JSONObject jsonObject, String objectDefinitionName,
+		String parentFriendlyURLPath) {
 
-		return new JSONObject(
+		ObjectInfo objectInfo = _objectInfoMap.get(objectDefinitionName);
+
+		String friendlyURLPath = new JSONObject(
 			patch(
 				_getAuthorization(),
 				new JSONObject(
@@ -179,34 +180,28 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 					"friendlyUrlPath_i18n",
 					new JSONObject(
 					).put(
-						objectEntryJSONObject.getString("defaultLanguageId"),
-						friendlyURLPath
+						jsonObject.getString("defaultLanguageId"),
+						_getFriendlyURLPath(jsonObject, parentFriendlyURLPath)
 					)
 				).put(
-					"status", objectEntryJSONObject.getJSONObject("status")
+					"status", jsonObject.getJSONObject("status")
 				).toString(),
 				UriComponentsBuilder.fromPath(
 					objectInfo.getRESTPath() + StringPool.SLASH +
-						objectEntryJSONObject.getLong("id")
+						jsonObject.getLong("id")
 				).build(
 				).toUri())
 		).getString(
 			"friendlyUrlPath"
 		);
-	}
-
-	private void _propagateFriendlyURL(
-		JSONObject objectEntryJSONObject, String objectName,
-		String parentFriendlyURLPath) {
-
-		String friendlyURLPath = _patch(
-			_getFriendlyURLPath(objectEntryJSONObject, parentFriendlyURLPath),
-			objectEntryJSONObject, _objectInfoMap.get(objectName));
 
 		for (Map.Entry<String, ObjectInfo> entry : _objectInfoMap.entrySet()) {
-			ObjectInfo objectInfo = entry.getValue();
+			ObjectInfo value = entry.getValue();
 
-			if (!Objects.equals(objectName, objectInfo.getParentObjectName())) {
+			if (!Objects.equals(
+					objectDefinitionName,
+					value.getParentObjectDefinitionName())) {
+
 				continue;
 			}
 
@@ -214,12 +209,12 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 				get(
 					_getAuthorization(),
 					UriComponentsBuilder.fromPath(
-						objectInfo.getRESTPath()
+						value.getRESTPath()
 					).queryParam(
 						"filter",
 						StringBundler.concat(
-							objectInfo.getParentRelationshipFieldName(),
-							" eq '", objectEntryJSONObject.getLong("id"), "'")
+							value.getParentObjectRelationshipFieldName(),
+							" eq '", jsonObject.getLong("id"), "'")
 					).queryParam(
 						"pageSize", -1
 					).build(
@@ -229,15 +224,12 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 			);
 
 			for (int i = 0; i < itemsJSONArray.length(); i++) {
-				_propagateFriendlyURL(
+				_updateFriendlyURLPath(
 					itemsJSONArray.getJSONObject(i), entry.getKey(),
 					friendlyURLPath);
 			}
 		}
 	}
-
-	private static final Log _log = LogFactory.getLog(
-		ObjectActionFriendlyURLRestController.class);
 
 	private static final Map<String, ObjectInfo> _objectInfoMap =
 		TreeMapBuilder.put(
@@ -269,28 +261,29 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 		}
 
 		public ObjectInfo(
-			String parentObjectName, String parentRelationshipFieldName,
-			String restPath) {
+			String parentObjectDefinitionName,
+			String parentObjectRelationshipFieldName, String restPath) {
 
-			_parentObjectName = parentObjectName;
-			_parentRelationshipFieldName = parentRelationshipFieldName;
+			_parentObjectDefinitionName = parentObjectDefinitionName;
+			_parentObjectRelationshipFieldName =
+				parentObjectRelationshipFieldName;
 			_restPath = restPath;
 		}
 
-		public String getParentObjectName() {
-			return _parentObjectName;
+		public String getParentObjectDefinitionName() {
+			return _parentObjectDefinitionName;
 		}
 
-		public String getParentRelationshipFieldName() {
-			return _parentRelationshipFieldName;
+		public String getParentObjectRelationshipFieldName() {
+			return _parentObjectRelationshipFieldName;
 		}
 
 		public String getRESTPath() {
 			return _restPath;
 		}
 
-		private final String _parentObjectName;
-		private final String _parentRelationshipFieldName;
+		private final String _parentObjectDefinitionName;
+		private final String _parentObjectRelationshipFieldName;
 		private final String _restPath;
 
 	}

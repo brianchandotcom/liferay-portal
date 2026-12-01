@@ -16,7 +16,7 @@ import com.liferay.portal.kernel.util.ResourceBundleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.opensearch2.configuration.OpenSearchConnectionConfiguration;
-import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnectionsHolder;
+import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnectionManager;
 
 import java.util.Dictionary;
 import java.util.ResourceBundle;
@@ -31,7 +31,7 @@ import org.osgi.service.component.annotations.Reference;
  * @author Petteri Karttunen
  */
 @Component(
-	property = "model.class.name=com.liferay.portal.search.opensearch.configuration.OpenSearchConnectionConfiguration",
+	property = "model.class.name=com.liferay.portal.search.opensearch2.configuration.OpenSearchConnectionConfiguration",
 	service = ConfigurationModelListener.class
 )
 public class OpenSearchConnectionConfigurationModelListener
@@ -42,8 +42,8 @@ public class OpenSearchConnectionConfigurationModelListener
 		throws ConfigurationModelListenerException {
 
 		try {
-			_openSearchConnectionConfigurationWrapper.
-				removeOpenSearchConnection(_getConnectionId(pid));
+			openSearchConnectionManager.removeOpenSearchConnection(
+				_getConnectionId(pid));
 		}
 		catch (Exception exception) {
 			throw new ConfigurationModelListenerException(
@@ -63,6 +63,15 @@ public class OpenSearchConnectionConfigurationModelListener
 			_validateUniqueConnectionId(pid, connectionId);
 
 			_validateNetworkHostAddresses(properties);
+
+			String previousConnectionId = _getConnectionId(pid);
+
+			if ((previousConnectionId != null) &&
+				!previousConnectionId.equals(connectionId)) {
+
+				openSearchConnectionManager.removeOpenSearchConnection(
+					previousConnectionId);
+			}
 		}
 		catch (Exception exception) {
 			throw new ConfigurationModelListenerException(
@@ -73,6 +82,9 @@ public class OpenSearchConnectionConfigurationModelListener
 
 	@Reference
 	protected ConfigurationAdmin configurationAdmin;
+
+	@Reference
+	protected OpenSearchConnectionManager openSearchConnectionManager;
 
 	private String _getConnectionId(String pid) throws Exception {
 		Configuration configuration = configurationAdmin.getConfiguration(
@@ -143,15 +155,6 @@ public class OpenSearchConnectionConfigurationModelListener
 			filterString);
 
 		if (configurations == null) {
-			String previousConnectionId = _getConnectionId(pid);
-
-			if ((previousConnectionId != null) &&
-				!previousConnectionId.equals(connectionId)) {
-
-				_openSearchConnectionConfigurationWrapper.
-					removeOpenSearchConnection(previousConnectionId);
-			}
-
 			return;
 		}
 
@@ -171,9 +174,5 @@ public class OpenSearchConnectionConfigurationModelListener
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		OpenSearchConnectionConfigurationModelListener.class);
-
-	@Reference
-	private OpenSearchConnectionsHolder
-		_openSearchConnectionConfigurationWrapper;
 
 }

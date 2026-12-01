@@ -372,6 +372,7 @@ public class ExportImportTestUtil {
 			HttpHeaders.AUTHORIZATION,
 			"Basic " +
 				Base64.encode(credentials.getBytes(StandardCharsets.UTF_8)));
+
 		httpURLConnection.setRequestProperty(
 			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_OCTET_STREAM);
 

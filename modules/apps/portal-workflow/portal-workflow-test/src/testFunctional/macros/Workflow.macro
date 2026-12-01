@@ -359,6 +359,8 @@ definition {
 
 		LexiconEntry.gotoVerticalEllipsisMenuItemNoError(menuItem = "Assign to Me");
 
+		WaitForElementPresent(locator1 = "IFrame#MODAL_BODY");
+
 		Workflow.confirmWorkflowAction();
 
 		SelectFrameTop();
@@ -1124,6 +1126,8 @@ definition {
 		}
 
 		Workflow.confirmWorkflowAction();
+
+		SelectFrameTop();
 
 		Workflow.viewTaskAssignedToMyRoles(
 			ddlDataDefinitionName = ${ddlDataDefinitionName},

@@ -26,6 +26,7 @@ import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LinkedHashMapBuilder;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -100,6 +101,21 @@ public class ViewAllSectionDisplayContextTest
 		Assert.assertTrue(
 			additionalAPIURLParameters,
 			additionalAPIURLParameters.contains("&search=test-query"));
+	}
+
+	@FeatureFlag("LPD-103654")
+	@Test
+	@TestInfo("LPD-118526")
+	public void testGetAdditionalAPIURLParametersWithSubscriptionsEnabled()
+		throws Exception {
+
+		String additionalAPIURLParameters = ReflectionTestUtil.invoke(
+			getSectionDisplayContext(getMockHttpServletRequest()),
+			"getAdditionalAPIURLParameters", new Class<?>[0]);
+
+		Assert.assertTrue(
+			additionalAPIURLParameters.contains(
+				",systemProperties.subscribedObjectEntryFolderBrief&"));
 	}
 
 	@Test

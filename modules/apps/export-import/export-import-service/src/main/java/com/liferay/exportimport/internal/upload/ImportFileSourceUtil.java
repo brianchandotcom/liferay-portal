@@ -69,7 +69,6 @@ public class ImportFileSourceUtil {
 
 		long importUploadGroupId = MapUtil.getLong(
 			taskContextMap, "importUploadGroupId");
-
 		ImportUploadManager importUploadManager =
 			_importUploadManagerSnapshot.get();
 

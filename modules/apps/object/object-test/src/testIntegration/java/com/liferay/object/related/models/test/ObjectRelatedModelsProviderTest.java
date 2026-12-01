@@ -173,9 +173,9 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
 		_testMoveObjectEntryToTrash(
 			ObjectRelationshipConstants.TYPE_ONE_TO_ONE);
-		_testMoveObjectEntryToTrashWithCascadeObjectEntries(
+		_testMoveObjectEntryToTrashWithRelatedObjectEntries(
 			ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
-		_testMoveObjectEntryToTrashWithCascadeObjectEntries(
+		_testMoveObjectEntryToTrashWithRelatedObjectEntries(
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
 	}
 
@@ -878,9 +878,9 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
 		_testRestoreObjectEntryFromTrash(
 			ObjectRelationshipConstants.TYPE_ONE_TO_ONE);
-		_testRestoreObjectEntryFromTrashWithCascadeObjectEntries(
+		_testRestoreObjectEntryFromTrashWithRelatedObjectEntries(
 			ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
-		_testRestoreObjectEntryFromTrashWithCascadeObjectEntries(
+		_testRestoreObjectEntryFromTrashWithRelatedObjectEntries(
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
 	}
 
@@ -894,7 +894,52 @@ public class ObjectRelatedModelsProviderTest {
 			ServiceContextTestUtil.getServiceContext());
 	}
 
-	private List<ObjectEntry> _addCascadeObjectEntries(String relationshipType)
+	private ObjectEntry _addObjectEntry(
+			ObjectDefinition objectDefinition, Map<String, Serializable> values)
+		throws Exception {
+
+		long groupId = 0;
+
+		if (ObjectDefinitionConstants.SCOPE_SITE.equals(
+				objectDefinition.getScope())) {
+
+			groupId = TestPropsValues.getGroupId();
+		}
+
+		return ObjectEntryTestUtil.addObjectEntry(
+			groupId, objectDefinition.getObjectDefinitionId(), values);
+	}
+
+	private void _addObjectRelationship(
+			ObjectDefinition objectDefinition1,
+			ObjectDefinition objectDefinition2, String deletionType,
+			String relationshipType)
+		throws Exception {
+
+		_objectRelationship =
+			_objectRelationshipLocalService.addObjectRelationship(
+				null, TestPropsValues.getUserId(),
+				objectDefinition1.getObjectDefinitionId(),
+				objectDefinition2.getObjectDefinitionId(), 0, deletionType,
+				null, false,
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
+				StringUtil.randomId(), false, relationshipType, null);
+
+		if (!StringUtil.equals(
+				relationshipType,
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+			_relationshipObjectField = _objectFieldLocalService.getObjectField(
+				_objectRelationship.getObjectFieldId2());
+		}
+
+		_objectRelatedModelsProvider =
+			_objectRelatedModelsProviderRegistry.getObjectRelatedModelsProvider(
+				objectDefinition2.getClassName(),
+				objectDefinition2.getCompanyId(), relationshipType);
+	}
+
+	private List<ObjectEntry> _addRelatedObjectEntries(String relationshipType)
 		throws Exception {
 
 		ObjectDefinition objectDefinition1 =
@@ -975,51 +1020,6 @@ public class ObjectRelatedModelsProviderTest {
 			).build());
 
 		return Arrays.asList(objectEntry1, objectEntry2, objectEntry3);
-	}
-
-	private ObjectEntry _addObjectEntry(
-			ObjectDefinition objectDefinition, Map<String, Serializable> values)
-		throws Exception {
-
-		long groupId = 0;
-
-		if (ObjectDefinitionConstants.SCOPE_SITE.equals(
-				objectDefinition.getScope())) {
-
-			groupId = TestPropsValues.getGroupId();
-		}
-
-		return ObjectEntryTestUtil.addObjectEntry(
-			groupId, objectDefinition.getObjectDefinitionId(), values);
-	}
-
-	private void _addObjectRelationship(
-			ObjectDefinition objectDefinition1,
-			ObjectDefinition objectDefinition2, String deletionType,
-			String relationshipType)
-		throws Exception {
-
-		_objectRelationship =
-			_objectRelationshipLocalService.addObjectRelationship(
-				null, TestPropsValues.getUserId(),
-				objectDefinition1.getObjectDefinitionId(),
-				objectDefinition2.getObjectDefinitionId(), 0, deletionType,
-				null, false,
-				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false, relationshipType, null);
-
-		if (!StringUtil.equals(
-				relationshipType,
-				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
-
-			_relationshipObjectField = _objectFieldLocalService.getObjectField(
-				_objectRelationship.getObjectFieldId2());
-		}
-
-		_objectRelatedModelsProvider =
-			_objectRelatedModelsProviderRegistry.getObjectRelatedModelsProvider(
-				objectDefinition2.getClassName(),
-				objectDefinition2.getCompanyId(), relationshipType);
 	}
 
 	private ObjectEntry _addRelatedObjectEntry(
@@ -1110,7 +1110,7 @@ public class ObjectRelatedModelsProviderTest {
 	private void _testDeleteObjectEntry(String relationshipType)
 		throws Exception {
 
-		List<ObjectEntry> objectEntries = _addCascadeObjectEntries(
+		List<ObjectEntry> objectEntries = _addRelatedObjectEntries(
 			relationshipType);
 
 		_objectEntryLocalService.deleteObjectEntry(objectEntries.get(0));
@@ -1225,11 +1225,11 @@ public class ObjectRelatedModelsProviderTest {
 				ServiceContextTestUtil.getServiceContext()));
 	}
 
-	private void _testMoveObjectEntryToTrashWithCascadeObjectEntries(
+	private void _testMoveObjectEntryToTrashWithRelatedObjectEntries(
 			String relationshipType)
 		throws Exception {
 
-		List<ObjectEntry> objectEntries = _addCascadeObjectEntries(
+		List<ObjectEntry> objectEntries = _addRelatedObjectEntries(
 			relationshipType);
 
 		_objectEntryLocalService.moveObjectEntryToTrash(
@@ -1241,7 +1241,7 @@ public class ObjectRelatedModelsProviderTest {
 				WorkflowConstants.STATUS_IN_TRASH, objectEntry);
 		}
 
-		objectEntries = _addCascadeObjectEntries(relationshipType);
+		objectEntries = _addRelatedObjectEntries(relationshipType);
 
 		_objectEntryLocalService.moveObjectEntryToTrash(
 			TestPropsValues.getUserId(), objectEntries.get(2),
@@ -1609,11 +1609,11 @@ public class ObjectRelatedModelsProviderTest {
 			WorkflowConstants.STATUS_APPROVED, objectEntry2);
 	}
 
-	private void _testRestoreObjectEntryFromTrashWithCascadeObjectEntries(
+	private void _testRestoreObjectEntryFromTrashWithRelatedObjectEntries(
 			String relationshipType)
 		throws Exception {
 
-		List<ObjectEntry> objectEntries = _addCascadeObjectEntries(
+		List<ObjectEntry> objectEntries = _addRelatedObjectEntries(
 			relationshipType);
 
 		_objectEntryLocalService.restoreObjectEntryFromTrash(

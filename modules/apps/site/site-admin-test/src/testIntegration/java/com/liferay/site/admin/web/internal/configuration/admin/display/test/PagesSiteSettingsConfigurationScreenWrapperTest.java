@@ -9,25 +9,36 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.configuration.admin.display.ConfigurationScreen;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.portal.kernel.exception.NoSuchGroupException;
+import com.liferay.portal.kernel.exception.NoSuchLayoutSetPrototypeException;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.LayoutSet;
 import com.liferay.portal.kernel.model.LayoutSetPrototype;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.LayoutSetLocalService;
+import com.liferay.portal.kernel.service.LayoutSetPrototypeLocalService;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.sites.kernel.util.Sites;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Dictionary;
+import java.util.List;
 
 import org.junit.Assert;
-import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -46,55 +57,448 @@ public class PagesSiteSettingsConfigurationScreenWrapperTest {
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
 
-	@Before
-	public void setUp() throws Exception {
-		_layoutSetPrototype = LayoutTestUtil.addLayoutSetPrototype(
-			RandomTestUtil.randomString());
+	@Test
+	public void testExportProperties() throws Exception {
+		_testExportPropertiesWithPrivateLayoutSet();
+		_testExportPropertiesWithPublicLayoutSet();
+		_testExportPropertiesWithStagedGroup();
+		_testExportPropertiesWithUnlinkedGroup();
 	}
 
 	@Test
-	public void testExportProperties() throws Exception {
+	public void testImportProperties() throws Exception {
+		_testImportPropertiesWithCustomLocales();
+		_testImportPropertiesWithExportedProperties();
+		_testImportPropertiesWithGroupAdminUser();
+		_testImportPropertiesWithInactiveLayoutSetPrototype();
+		_testImportPropertiesWithLayouts();
+		_testImportPropertiesWithLayoutSetPrototypeLinkEnabled();
+		_testImportPropertiesWithLinkedGroup();
+		_testImportPropertiesWithoutProperties();
+		_testImportPropertiesWithPrivateLayoutSet();
+		_testImportPropertiesWithSiteExternalReferenceCode();
+		_testImportPropertiesWithStagedGroup();
+	}
+
+	private Group _addGroup() throws Exception {
 		Group group = GroupTestUtil.addGroup();
+
+		_groups.add(group);
+
+		return group;
+	}
+
+	private LayoutSetPrototype _addLayoutSetPrototype() throws Exception {
+		LayoutSetPrototype layoutSetPrototype =
+			LayoutTestUtil.addLayoutSetPrototype(RandomTestUtil.randomString());
+
+		_layoutSetPrototypes.add(layoutSetPrototype);
+
+		return layoutSetPrototype;
+	}
+
+	private void _assertImportProperties(
+		String expectedMessage, Group group,
+		Dictionary<String, Object> properties) {
+
+		PortalException portalException = Assert.assertThrows(
+			PortalException.class,
+			() -> _configurationScreen.importProperties(
+				properties, group.getGroupId()));
+
+		Assert.assertEquals(expectedMessage, portalException.getMessage());
+	}
+
+	private void _assertLayoutSet(
+			LayoutSetPrototype expectedLayoutSetPrototype,
+			boolean expectedLayoutSetPrototypeLinkEnabled, Group group,
+			boolean privateLayout)
+		throws Exception {
+
+		LayoutSet layoutSet = _layoutSetLocalService.getLayoutSet(
+			group.getGroupId(), privateLayout);
+
+		Assert.assertEquals(
+			expectedLayoutSetPrototypeLinkEnabled,
+			layoutSet.isLayoutSetPrototypeLinkEnabled());
+
+		String expectedLayoutSetPrototypeUuid = null;
+
+		if (expectedLayoutSetPrototype != null) {
+			expectedLayoutSetPrototypeUuid =
+				expectedLayoutSetPrototype.getUuid();
+		}
+
+		Assert.assertEquals(
+			GetterUtil.getString(expectedLayoutSetPrototypeUuid),
+			GetterUtil.getString(layoutSet.getLayoutSetPrototypeUuid()));
+	}
+
+	private String _getSiteExternalReferenceCode(
+			LayoutSetPrototype layoutSetPrototype)
+		throws Exception {
+
+		Group group = layoutSetPrototype.getGroup();
+
+		return group.getExternalReferenceCode();
+	}
+
+	private void _testExportPropertiesWithPrivateLayoutSet() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group, false, 0, layoutSetPrototype.getLayoutSetPrototypeId(),
+			false, true);
+
+		Dictionary<String, Object> properties =
+			_configurationScreen.exportProperties(group.getGroupId());
+
+		Assert.assertTrue(
+			(boolean)properties.get("privateLayoutSetPrototypeLinkEnabled"));
+		Assert.assertEquals(
+			_getSiteExternalReferenceCode(layoutSetPrototype),
+			properties.get(
+				"privateLayoutSetPrototypeSiteExternalReferenceCode"));
+		Assert.assertEquals(2, properties.size());
+	}
+
+	private void _testExportPropertiesWithPublicLayoutSet() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0, true,
+			false);
+
+		Dictionary<String, Object> properties =
+			_configurationScreen.exportProperties(group.getGroupId());
+
+		Assert.assertTrue(
+			(boolean)properties.get("publicLayoutSetPrototypeLinkEnabled"));
+		Assert.assertEquals(
+			_getSiteExternalReferenceCode(layoutSetPrototype),
+			properties.get(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode"));
+		Assert.assertEquals(2, properties.size());
+	}
+
+	private void _testExportPropertiesWithStagedGroup() throws Exception {
+		Group group = _addGroup();
+
+		GroupTestUtil.enableLocalStaging(group);
+
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group.getStagingGroup(), false,
+			layoutSetPrototype.getLayoutSetPrototypeId(), 0, false, false);
+
+		Dictionary<String, Object> properties =
+			_configurationScreen.exportProperties(group.getGroupId());
+
+		Assert.assertFalse(
+			(boolean)properties.get("publicLayoutSetPrototypeLinkEnabled"));
+		Assert.assertEquals(
+			_getSiteExternalReferenceCode(layoutSetPrototype),
+			properties.get(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode"));
+	}
+
+	private void _testExportPropertiesWithUnlinkedGroup() throws Exception {
+		Group group = _addGroup();
 
 		Dictionary<String, Object> properties =
 			_configurationScreen.exportProperties(group.getGroupId());
 
 		Assert.assertTrue(properties.isEmpty());
-
-		_sites.updateLayoutSetPrototypesLinks(
-			group, false, _layoutSetPrototype.getLayoutSetPrototypeId(), 0,
-			true, false);
-
-		properties = _configurationScreen.exportProperties(group.getGroupId());
-
-		Assert.assertTrue(
-			(boolean)properties.get("publicLayoutSetPrototypeLinkEnabled"));
-
-		Group layoutSetPrototypeGroup = _layoutSetPrototype.getGroup();
-
-		Assert.assertEquals(
-			layoutSetPrototypeGroup.getExternalReferenceCode(),
-			properties.get(
-				"publicLayoutSetPrototypeSiteExternalReferenceCode"));
 	}
 
-	@Test
-	public void testImportProperties() throws Exception {
-		Group sourceGroup = GroupTestUtil.addGroup();
+	private void _testImportPropertiesWithCustomLocales() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		GroupTestUtil.updateDisplaySettings(
+			group.getGroupId(), Collections.singleton(LocaleUtil.US),
+			LocaleUtil.US);
+
+		_assertImportProperties(
+			"A site template cannot be linked to a site with custom languages",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build());
+
+		_assertLayoutSet(null, false, group, false);
+
+		group = _addGroup();
 
 		_sites.updateLayoutSetPrototypesLinks(
-			sourceGroup, false, _layoutSetPrototype.getLayoutSetPrototypeId(),
-			0, true, false);
+			group, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0,
+			false, false);
 
-		Group targetGroup = GroupTestUtil.addGroup();
+		GroupTestUtil.updateDisplaySettings(
+			group.getGroupId(), Collections.singleton(LocaleUtil.US),
+			LocaleUtil.US);
+
+		_assertImportProperties(
+			"Propagation of changes from a site template cannot be enabled " +
+				"on a site with custom languages",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeLinkEnabled", true
+			).build());
+
+		_assertLayoutSet(layoutSetPrototype, false, group, false);
+	}
+
+	private void _testImportPropertiesWithExportedProperties()
+		throws Exception {
+
+		Group sourceGroup = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			sourceGroup, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0,
+			true, false);
+
+		Dictionary<String, Object> properties =
+			_configurationScreen.exportProperties(sourceGroup.getGroupId());
+
+		Group targetGroup = _addGroup();
 
 		_configurationScreen.importProperties(
-			_configurationScreen.exportProperties(sourceGroup.getGroupId()),
-			targetGroup.getGroupId());
+			properties, targetGroup.getGroupId());
 
-		_assertLayoutSet(true, targetGroup);
+		_assertLayoutSet(layoutSetPrototype, true, targetGroup, false);
 
-		Group group = GroupTestUtil.addGroup();
+		LayoutTestUtil.addTypePortletLayout(targetGroup);
+
+		_configurationScreen.importProperties(
+			properties, targetGroup.getGroupId());
+
+		_assertLayoutSet(layoutSetPrototype, true, targetGroup, false);
+	}
+
+	private void _testImportPropertiesWithGroupAdminUser() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0,
+			false, false);
+
+		User user = UserTestUtil.addGroupAdminUser(group);
+
+		_users.add(user);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			Assert.assertThrows(
+				PrincipalException.class,
+				() -> _configurationScreen.importProperties(
+					HashMapDictionaryBuilder.<String, Object>put(
+						"publicLayoutSetPrototypeLinkEnabled", true
+					).build(),
+					group.getGroupId()));
+		}
+
+		_assertLayoutSet(layoutSetPrototype, false, group, false);
+	}
+
+	private void _testImportPropertiesWithInactiveLayoutSetPrototype()
+		throws Exception {
+
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		layoutSetPrototype.setActive(false);
+
+		layoutSetPrototype =
+			_layoutSetPrototypeLocalService.updateLayoutSetPrototype(
+				layoutSetPrototype);
+
+		Group group = _addGroup();
+
+		_assertImportProperties(
+			"Site template " + layoutSetPrototype.getLayoutSetPrototypeId() +
+				" is inactive",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build());
+
+		_assertLayoutSet(null, false, group, false);
+	}
+
+	private void _testImportPropertiesWithLayoutSetPrototypeLinkEnabled()
+		throws Exception {
+
+		Group group = _addGroup();
+
+		_assertImportProperties(
+			"Propagation of changes cannot be enabled without a site template",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeLinkEnabled", true
+			).build());
+
+		_assertLayoutSet(null, false, group, false);
+
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0,
+			false, false);
+
+		_configurationScreen.importProperties(
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeLinkEnabled", true
+			).build(),
+			group.getGroupId());
+
+		_assertLayoutSet(layoutSetPrototype, true, group, false);
+
+		_configurationScreen.importProperties(
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeLinkEnabled", false
+			).build(),
+			group.getGroupId());
+
+		_assertLayoutSet(layoutSetPrototype, false, group, false);
+	}
+
+	private void _testImportPropertiesWithLayouts() throws Exception {
+		Group group = _addGroup();
+
+		LayoutTestUtil.addTypePortletLayout(group);
+
+		_assertImportProperties(
+			"A site template cannot be linked to pages that already exist or " +
+				"are linked to another site template",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(_addLayoutSetPrototype())
+			).build());
+
+		_assertLayoutSet(null, false, group, false);
+	}
+
+	private void _testImportPropertiesWithLinkedGroup() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_sites.updateLayoutSetPrototypesLinks(
+			group, false, layoutSetPrototype.getLayoutSetPrototypeId(), 0, true,
+			false);
+
+		_assertImportProperties(
+			"A site template cannot be linked to pages that already exist or " +
+				"are linked to another site template",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(_addLayoutSetPrototype())
+			).build());
+
+		_assertLayoutSet(layoutSetPrototype, true, group, false);
+	}
+
+	private void _testImportPropertiesWithPrivateLayoutSet() throws Exception {
+		Group group = _addGroup();
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_configurationScreen.importProperties(
+			HashMapDictionaryBuilder.<String, Object>put(
+				"privateLayoutSetPrototypeLinkEnabled", true
+			).put(
+				"privateLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build(),
+			group.getGroupId());
+
+		_assertLayoutSet(layoutSetPrototype, true, group, true);
+
+		_assertLayoutSet(null, false, group, false);
+	}
+
+	private void _testImportPropertiesWithSiteExternalReferenceCode()
+		throws Exception {
+
+		Group group = _addGroup();
+
+		Assert.assertThrows(
+			NoSuchGroupException.class,
+			() -> _configurationScreen.importProperties(
+				HashMapDictionaryBuilder.<String, Object>put(
+					"publicLayoutSetPrototypeSiteExternalReferenceCode",
+					RandomTestUtil.randomString()
+				).build(),
+				group.getGroupId()));
+
+		Assert.assertThrows(
+			NoSuchLayoutSetPrototypeException.class,
+			() -> _configurationScreen.importProperties(
+				HashMapDictionaryBuilder.<String, Object>put(
+					"publicLayoutSetPrototypeSiteExternalReferenceCode",
+					() -> {
+						Group siteGroup = _addGroup();
+
+						return siteGroup.getExternalReferenceCode();
+					}
+				).build(),
+				group.getGroupId()));
+
+		_assertLayoutSet(null, false, group, false);
+
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_configurationScreen.importProperties(
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build(),
+			group.getGroupId());
+
+		_assertLayoutSet(layoutSetPrototype, true, group, false);
+	}
+
+	private void _testImportPropertiesWithStagedGroup() throws Exception {
+		Group group = _addGroup();
+
+		GroupTestUtil.enableLocalStaging(group);
+
+		LayoutSetPrototype layoutSetPrototype = _addLayoutSetPrototype();
+
+		_assertImportProperties(
+			"Propagation of changes from a site template cannot be updated " +
+				"on a staged site",
+			group,
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeLinkEnabled", true
+			).put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build());
+
+		_assertLayoutSet(null, false, group.getStagingGroup(), false);
+
+		_configurationScreen.importProperties(
+			HashMapDictionaryBuilder.<String, Object>put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				_getSiteExternalReferenceCode(layoutSetPrototype)
+			).build(),
+			group.getGroupId());
+
+		_assertLayoutSet(
+			layoutSetPrototype, false, group.getStagingGroup(), false);
+	}
+
+	private void _testImportPropertiesWithoutProperties() throws Exception {
+		Group group = _addGroup();
 
 		_configurationScreen.importProperties(
 			new HashMapDictionary<>(), group.getGroupId());
@@ -103,71 +507,6 @@ public class PagesSiteSettingsConfigurationScreenWrapperTest {
 			_configurationScreen.exportProperties(group.getGroupId());
 
 		Assert.assertTrue(properties.isEmpty());
-
-		Group layoutSetPrototypeGroup = _layoutSetPrototype.getGroup();
-
-		_configurationScreen.importProperties(
-			HashMapDictionaryBuilder.<String, Object>put(
-				"publicLayoutSetPrototypeSiteExternalReferenceCode",
-				layoutSetPrototypeGroup.getExternalReferenceCode()
-			).build(),
-			group.getGroupId());
-
-		_assertLayoutSet(false, group);
-
-		_configurationScreen.importProperties(
-			HashMapDictionaryBuilder.<String, Object>put(
-				"publicLayoutSetPrototypeLinkEnabled", true
-			).build(),
-			group.getGroupId());
-
-		_assertLayoutSet(true, group);
-
-		try {
-			_configurationScreen.importProperties(
-				HashMapDictionaryBuilder.<String, Object>put(
-					"publicLayoutSetPrototypeSiteExternalReferenceCode",
-					RandomTestUtil.randomString()
-				).build(),
-				group.getGroupId());
-
-			Assert.fail();
-		}
-		catch (NoSuchGroupException noSuchGroupException) {
-			Assert.assertNotNull(noSuchGroupException);
-		}
-
-		_assertLayoutSet(true, group);
-
-		Group stagedGroup = GroupTestUtil.addGroup();
-
-		GroupTestUtil.enableLocalStaging(stagedGroup);
-
-		_configurationScreen.importProperties(
-			HashMapDictionaryBuilder.<String, Object>put(
-				"publicLayoutSetPrototypeLinkEnabled", true
-			).put(
-				"publicLayoutSetPrototypeSiteExternalReferenceCode",
-				layoutSetPrototypeGroup.getExternalReferenceCode()
-			).build(),
-			stagedGroup.getGroupId());
-
-		_assertLayoutSet(true, stagedGroup.getStagingGroup());
-	}
-
-	private void _assertLayoutSet(
-			boolean expectedLayoutSetPrototypeLinkEnabled, Group group)
-		throws Exception {
-
-		LayoutSet layoutSet = _layoutSetLocalService.getLayoutSet(
-			group.getGroupId(), false);
-
-		Assert.assertEquals(
-			expectedLayoutSetPrototypeLinkEnabled,
-			layoutSet.isLayoutSetPrototypeLinkEnabled());
-		Assert.assertEquals(
-			_layoutSetPrototype.getUuid(),
-			layoutSet.getLayoutSetPrototypeUuid());
 	}
 
 	@Inject(
@@ -175,13 +514,23 @@ public class PagesSiteSettingsConfigurationScreenWrapperTest {
 	)
 	private ConfigurationScreen _configurationScreen;
 
+	@DeleteAfterTestRun
+	private final List<Group> _groups = new ArrayList<>();
+
 	@Inject
 	private LayoutSetLocalService _layoutSetLocalService;
 
+	@Inject
+	private LayoutSetPrototypeLocalService _layoutSetPrototypeLocalService;
+
 	@DeleteAfterTestRun
-	private LayoutSetPrototype _layoutSetPrototype;
+	private final List<LayoutSetPrototype> _layoutSetPrototypes =
+		new ArrayList<>();
 
 	@Inject
 	private Sites _sites;
+
+	@DeleteAfterTestRun
+	private final List<User> _users = new ArrayList<>();
 
 }

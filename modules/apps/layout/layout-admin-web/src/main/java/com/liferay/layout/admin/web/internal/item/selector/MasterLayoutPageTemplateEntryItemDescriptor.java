@@ -9,9 +9,11 @@ import com.liferay.frontend.taglib.clay.servlet.taglib.VerticalCard;
 import com.liferay.item.selector.ItemSelectorViewDescriptor;
 import com.liferay.layout.admin.web.internal.frontend.taglib.clay.servlet.taglib.SelectMasterLayoutVerticalCard;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.util.LayoutPageTemplateEntryUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.search.RowChecker;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 
 import jakarta.portlet.RenderRequest;
 
@@ -24,9 +26,12 @@ public class MasterLayoutPageTemplateEntryItemDescriptor
 	implements ItemSelectorViewDescriptor.ItemDescriptor {
 
 	public MasterLayoutPageTemplateEntryItemDescriptor(
-		LayoutPageTemplateEntry layoutPageTemplateEntry) {
+		long groupId, LayoutPageTemplateEntry layoutPageTemplateEntry,
+		ThemeDisplay themeDisplay) {
 
+		_groupId = groupId;
 		_layoutPageTemplateEntry = layoutPageTemplateEntry;
+		_themeDisplay = themeDisplay;
 	}
 
 	@Override
@@ -44,6 +49,14 @@ public class MasterLayoutPageTemplateEntryItemDescriptor
 		return JSONUtil.put(
 			"masterLayoutPageTemplateEntryERC",
 			_layoutPageTemplateEntry.getExternalReferenceCode()
+		).put(
+			"masterLayoutPageTemplateEntryScopeERC",
+			LayoutPageTemplateEntryUtil.getScopeERC(
+				_groupId, _layoutPageTemplateEntry)
+		).put(
+			"masterLayoutPageTemplateEntryScopeLabel",
+			LayoutPageTemplateEntryUtil.getScopeLabel(
+				_groupId, _layoutPageTemplateEntry, _themeDisplay.getLocale())
 		).put(
 			"name", _layoutPageTemplateEntry.getName()
 		).put(
@@ -66,9 +79,11 @@ public class MasterLayoutPageTemplateEntryItemDescriptor
 		RenderRequest renderRequest, RowChecker rowChecker) {
 
 		return new SelectMasterLayoutVerticalCard(
-			_layoutPageTemplateEntry, renderRequest);
+			_groupId, _layoutPageTemplateEntry, renderRequest);
 	}
 
+	private final long _groupId;
 	private final LayoutPageTemplateEntry _layoutPageTemplateEntry;
+	private final ThemeDisplay _themeDisplay;
 
 }

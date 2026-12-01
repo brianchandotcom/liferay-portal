@@ -23,7 +23,7 @@ import org.osgi.service.component.annotations.Reference;
 @Component(
 	property = {
 		"configuration.field.name=remoteClusterConnectionId",
-		"configuration.pid=com.liferay.portal.search.opensearch.configuration.OpenSearchConfiguration"
+		"configuration.pid=com.liferay.portal.search.opensearch2.configuration.OpenSearchConfiguration"
 	},
 	service = ConfigurationFieldOptionsProvider.class
 )

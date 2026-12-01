@@ -253,6 +253,21 @@ public class PlaywrightBatchTestClassGroupTest
 	}
 
 	@Test
+	public void testIsDatabaseTypeSupportedWorkspace() throws Exception {
+		_testIsDatabaseTypeSupportedWorkspace(
+			"playwright-js-tomcat101-mysql84", "jdbc:mysql://database/lportal",
+			true);
+		_testIsDatabaseTypeSupportedWorkspace(
+			"playwright-js-tomcat101-mysql84",
+			"jdbc:postgresql://database/lportal", false);
+		_testIsDatabaseTypeSupportedWorkspace(
+			"playwright-js-tomcat101-mysql84", null, true);
+		_testIsDatabaseTypeSupportedWorkspace(
+			"playwright-js-tomcat101-postgresql163",
+			"jdbc:postgresql://database/lportal", true);
+	}
+
+	@Test
 	public void testLoadPlaywrightJSONObjectCachesEachBaseDir()
 		throws Exception {
 
@@ -696,9 +711,7 @@ public class PlaywrightBatchTestClassGroupTest
 	public void testSetTestClassesWorkspace() throws Exception {
 		File workingDirectory = temporaryFolder.newFolder();
 
-		JenkinsResultsParserUtil.write(
-			new File(workingDirectory, "test.properties"),
-			"database.postgresql.version=16.3");
+		_writeTestProperties(workingDirectory);
 
 		String portalProjectName = RandomTestUtil.randomString();
 
@@ -940,12 +953,7 @@ public class PlaywrightBatchTestClassGroupTest
 
 		File workingDirectory = temporaryFolder.newFolder();
 
-		JenkinsResultsParserUtil.write(
-			new File(workingDirectory, "test.properties"),
-			JenkinsResultsParserUtil.combine(
-				"database.db2.version=11.5\n", "database.mysql.version=8.4\n",
-				"database.oracle.version=19.3\n",
-				"database.postgresql.version=16.3"));
+		_writeTestProperties(workingDirectory);
 
 		File playwrightDir = new File(
 			workingDirectory, "modules/test/playwright");
@@ -1037,6 +1045,58 @@ public class PlaywrightBatchTestClassGroupTest
 			Assert.assertTrue(
 				message, message.startsWith("Invalid database type \"MySQL\""));
 		}
+	}
+
+	private void _testIsDatabaseTypeSupportedWorkspace(
+			String batchName, String jdbcDefaultURL, boolean expected)
+		throws Exception {
+
+		File workingDirectory = temporaryFolder.newFolder();
+
+		_writeTestProperties(workingDirectory);
+
+		String workspaceName = RandomTestUtil.randomString();
+
+		_writePlaywrightConfig(workingDirectory, workspaceName);
+
+		File workspaceDir = new File(
+			workingDirectory, "workspaces/" + workspaceName);
+
+		if (jdbcDefaultURL != null) {
+			JenkinsResultsParserUtil.write(
+				new File(workspaceDir, "configs/local/portal-env.properties"),
+				"jdbc.default.url=" + jdbcDefaultURL);
+		}
+
+		_setPlaywrightJSONObject(
+			new File(workspaceDir, "playwright-liferay"),
+			_newPlaywrightJSONObject(
+				workspaceName, new File(workspaceDir, "playwright-custom"),
+				RandomTestUtil.randomString()));
+
+		setShellCommandOutput(
+			"git remote -v", mockShell(),
+			"upstream\tgit@github.com:liferay/liferay-portal.git (fetch)\n" +
+				"upstream\tgit@github.com:liferay/liferay-portal.git (push)\n");
+
+		mockEnvironment(
+			Collections.singletonMap("PLAYWRIGHT_PROJECT_NAME", workspaceName));
+
+		Properties jobProperties = new Properties();
+
+		jobProperties.setProperty("test.relevant.changes", "false");
+
+		PlaywrightBatchTestClassGroup playwrightBatchTestClassGroup =
+			new PlaywrightBatchTestClassGroup(
+				batchName,
+				BatchTestClassGroupTestUtil.getPortalTestClassJob(
+					jobProperties, Collections.emptyList(), workingDirectory));
+
+		List<TestClass> testClasses =
+			playwrightBatchTestClassGroup.getTestClasses();
+
+		Assert.assertEquals(
+			batchName + " " + jdbcDefaultURL, expected, !testClasses.isEmpty());
 	}
 
 	private void _testLoadPlaywrightJSONObjects(
@@ -1254,6 +1314,15 @@ public class PlaywrightBatchTestClassGroupTest
 					"workspaces/", workspaceName,
 					"/playwright-liferay/playwright.config.ts")),
 			"export default {};");
+	}
+
+	private void _writeTestProperties(File workingDirectory) throws Exception {
+		JenkinsResultsParserUtil.write(
+			new File(workingDirectory, "test.properties"),
+			JenkinsResultsParserUtil.combine(
+				"database.db2.version=11.5\n", "database.mysql.version=8.4\n",
+				"database.oracle.version=19.3\n",
+				"database.postgresql.version=16.3"));
 	}
 
 	private static final Pattern _playwrightJSONOutputNamePattern =

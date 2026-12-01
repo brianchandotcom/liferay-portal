@@ -6,6 +6,8 @@
 package com.liferay.site.cms.site.initializer.internal.servlet.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.depot.constants.DepotConstants;
+import com.liferay.depot.model.DepotEntry;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFileEntryTypeConstants;
 import com.liferay.document.library.kernel.model.DLFolder;
@@ -56,6 +58,7 @@ import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -72,6 +75,7 @@ import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +104,7 @@ public class DownloadObjectEntryFolderCMSServletTest
 	@Test
 	public void testDownloadBulkAction() throws Exception {
 		_testDownloadBulkActionWithBulkActionItems();
+		_testDownloadBulkActionWithDuplicateNames();
 		_testDownloadBulkActionWithMultipleAttachmentObjectFields();
 		_testDownloadBulkActionWithObjectEntryDownloadPermission();
 		_testDownloadBulkActionWithSelectAll();
@@ -113,16 +118,16 @@ public class DownloadObjectEntryFolderCMSServletTest
 		_testDownloadFolderWithPermissions();
 	}
 
-	private long _addFileEntry() throws Exception {
-		DLFolder dlFolder = DLTestUtil.addDLFolder(depotEntry.getGroupId());
+	private long _addFileEntry(String fileName, long groupId) throws Exception {
+		DLFolder dlFolder = DLTestUtil.addDLFolder(groupId);
 
 		DLFileEntry dlFileEntry = _dlFileEntryLocalService.addFileEntry(
 			null, TestPropsValues.getUserId(), dlFolder.getGroupId(),
-			dlFolder.getRepositoryId(), dlFolder.getFolderId(),
-			RandomTestUtil.randomString(), null, RandomTestUtil.randomString(),
-			RandomTestUtil.randomString(), null, null,
-			DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_BASIC_DOCUMENT, null,
-			null, new ByteArrayInputStream(TestDataConstants.TEST_BYTE_ARRAY),
+			dlFolder.getRepositoryId(), dlFolder.getFolderId(), fileName, null,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
+			null, DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_BASIC_DOCUMENT,
+			null, null,
+			new ByteArrayInputStream(TestDataConstants.TEST_BYTE_ARRAY),
 			TestDataConstants.TEST_BYTE_ARRAY.length, null, null, null,
 			ServiceContextTestUtil.getServiceContext(dlFolder.getGroupId()));
 
@@ -134,11 +139,21 @@ public class DownloadObjectEntryFolderCMSServletTest
 			ServiceContext serviceContext)
 		throws Exception {
 
+		return _addObjectEntry(
+			RandomTestUtil.randomString(), depotEntry.getGroupId(),
+			objectDefinitionId, objectEntryFolderId, serviceContext);
+	}
+
+	private ObjectEntry _addObjectEntry(
+			String fileName, long groupId, long objectDefinitionId,
+			long objectEntryFolderId, ServiceContext serviceContext)
+		throws Exception {
+
 		return _objectEntryLocalService.addObjectEntry(
-			depotEntry.getGroupId(), depotEntry.getUserId(), objectDefinitionId,
+			groupId, TestPropsValues.getUserId(), objectDefinitionId,
 			objectEntryFolderId, "en_US",
 			HashMapBuilder.<String, Serializable>put(
-				"file", String.valueOf(_addFileEntry())
+				"file", String.valueOf(_addFileEntry(fileName, groupId))
 			).put(
 				"title_i18n",
 				HashMapBuilder.put(
@@ -204,11 +219,19 @@ public class DownloadObjectEntryFolderCMSServletTest
 			long parentObjectEntryFolderId)
 		throws Exception {
 
+		return _addObjectEntryFolder(
+			depotEntry.getGroupId(), parentObjectEntryFolderId,
+			StringUtil.randomString());
+	}
+
+	private ObjectEntryFolder _addObjectEntryFolder(
+			long groupId, long parentObjectEntryFolderId, String name)
+		throws Exception {
+
 		return _objectEntryFolderLocalService.addObjectEntryFolder(
-			StringUtil.randomString(), depotEntry.getGroupId(),
-			TestPropsValues.getUserId(), parentObjectEntryFolderId,
-			RandomTestUtil.randomString(), null, StringUtil.randomString(),
-			ServiceContextTestUtil.getServiceContext());
+			StringUtil.randomString(), groupId, TestPropsValues.getUserId(),
+			parentObjectEntryFolderId, RandomTestUtil.randomString(), null,
+			name, ServiceContextTestUtil.getServiceContext());
 	}
 
 	private FileEntry _addTempFileEntry(ObjectDefinition objectDefinition)
@@ -404,6 +427,134 @@ public class DownloadObjectEntryFolderCMSServletTest
 			mockHttpServletResponse.getContentType());
 		Assert.assertEquals(
 			HttpServletResponse.SC_OK, mockHttpServletResponse.getStatus());
+	}
+
+	private void _testDownloadBulkActionWithDuplicateNames() throws Exception {
+		ObjectDefinition objectDefinition =
+			_objectDefinitionLocalService.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_CMS_BASIC_DOCUMENT", group.getCompanyId());
+
+		_depotEntry = depotEntryLocalService.addDepotEntry(
+			Collections.singletonMap(
+				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
+			null, DepotConstants.TYPE_SPACE,
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+		ObjectEntryFolder parentObjectEntryFolder1 =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					"L_FILES", depotEntry.getGroupId(),
+					depotEntry.getCompanyId());
+		ObjectEntryFolder parentObjectEntryFolder2 =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					"L_FILES", _depotEntry.getGroupId(),
+					_depotEntry.getCompanyId());
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext();
+
+		serviceContext.setAttribute(
+			"friendlyUrlMap", new HashMap<String, String>());
+
+		String fileName = RandomTestUtil.randomString() + ".txt";
+
+		ObjectEntry objectEntry1 = _addObjectEntry(
+			fileName, depotEntry.getGroupId(),
+			objectDefinition.getObjectDefinitionId(),
+			parentObjectEntryFolder1.getObjectEntryFolderId(), serviceContext);
+		ObjectEntry objectEntry2 = _addObjectEntry(
+			fileName, _depotEntry.getGroupId(),
+			objectDefinition.getObjectDefinitionId(),
+			parentObjectEntryFolder2.getObjectEntryFolderId(), serviceContext);
+
+		String objectEntryFolderName = StringUtil.randomString();
+
+		ObjectEntryFolder objectEntryFolder1 = _addObjectEntryFolder(
+			depotEntry.getGroupId(),
+			parentObjectEntryFolder1.getObjectEntryFolderId(),
+			objectEntryFolderName);
+
+		ObjectEntry objectEntry3 = _addObjectEntry(
+			RandomTestUtil.randomString(), depotEntry.getGroupId(),
+			objectDefinition.getObjectDefinitionId(),
+			objectEntryFolder1.getObjectEntryFolderId(), serviceContext);
+
+		ObjectEntryFolder objectEntryFolder2 = _addObjectEntryFolder(
+			_depotEntry.getGroupId(),
+			parentObjectEntryFolder2.getObjectEntryFolderId(),
+			objectEntryFolderName);
+
+		ObjectEntry objectEntry4 = _addObjectEntry(
+			RandomTestUtil.randomString(), _depotEntry.getGroupId(),
+			objectDefinition.getObjectDefinitionId(),
+			objectEntryFolder2.getObjectEntryFolderId(), serviceContext);
+
+		MockHttpServletRequest mockHttpServletRequest =
+			_getMockHttpServletRequest(
+				JSONUtil.put(
+					"bulkActionItems",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"className", objectEntry1.getModelClassName()
+						).put(
+							"classPK", objectEntry1.getObjectEntryId()
+						),
+						JSONUtil.put(
+							"className", objectEntry2.getModelClassName()
+						).put(
+							"classPK", objectEntry2.getObjectEntryId()
+						),
+						JSONUtil.put(
+							"className", ObjectEntryFolder.class.getName()
+						).put(
+							"classPK",
+							objectEntryFolder1.getObjectEntryFolderId()
+						),
+						JSONUtil.put(
+							"className", ObjectEntryFolder.class.getName()
+						).put(
+							"classPK",
+							objectEntryFolder2.getObjectEntryFolderId()
+						))
+				).put(
+					"selectionScope", JSONUtil.put("selectAll", false)
+				).put(
+					"type", "DownloadBulkAction"
+				).toString(
+				).getBytes(),
+				HttpMethods.POST, 0, TestPropsValues.getUser());
+
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		_servlet.service(mockHttpServletRequest, mockHttpServletResponse);
+
+		Assert.assertEquals(
+			ContentTypes.APPLICATION_ZIP,
+			mockHttpServletResponse.getContentType());
+		Assert.assertEquals(
+			HttpServletResponse.SC_OK, mockHttpServletResponse.getStatus());
+
+		try (ZipReader zipReader = new ZipReader(
+				new ByteArrayInputStream(
+					mockHttpServletResponse.getContentAsByteArray()))) {
+
+			Assert.assertEquals(
+				ListUtil.sort(
+					ListUtil.fromArray(
+						fileName,
+						FileUtil.appendParentheticalSuffix(fileName, "1"),
+						StringBundler.concat(
+							objectEntryFolderName, StringPool.SLASH,
+							_getFileName(objectEntry3)),
+						StringBundler.concat(
+							StringUtil.appendParentheticalSuffix(
+								objectEntryFolderName, 1),
+							StringPool.SLASH, _getFileName(objectEntry4)))),
+				zipReader.getEntries());
+		}
 	}
 
 	private void _testDownloadBulkActionWithMultipleAttachmentObjectFields()
@@ -818,6 +969,9 @@ public class DownloadObjectEntryFolderCMSServletTest
 
 	private ObjectEntry _deniedObjectEntry;
 	private ObjectEntryFolder _deniedObjectEntryFolder;
+
+	@DeleteAfterTestRun
+	private DepotEntry _depotEntry;
 
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;

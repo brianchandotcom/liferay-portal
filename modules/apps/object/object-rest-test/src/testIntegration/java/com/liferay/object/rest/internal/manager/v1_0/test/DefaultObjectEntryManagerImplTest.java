@@ -108,6 +108,7 @@ import com.liferay.object.rest.dto.v1_0.ObjectEntry;
 import com.liferay.object.rest.dto.v1_0.ParentTaxonomyCategory;
 import com.liferay.object.rest.dto.v1_0.ParentTaxonomyVocabulary;
 import com.liferay.object.rest.dto.v1_0.Status;
+import com.liferay.object.rest.dto.v1_0.SubscribedObjectEntryFolderBrief;
 import com.liferay.object.rest.dto.v1_0.SystemProperties;
 import com.liferay.object.rest.dto.v1_0.TaxonomyCategoryBrief;
 import com.liferay.object.rest.dto.v1_0.Version;
@@ -7637,6 +7638,130 @@ public class DefaultObjectEntryManagerImplTest
 	}
 
 	@Test
+	public void testGetObjectEntryWithSubscribedObjectEntryFolder()
+		throws Exception {
+
+		ObjectDefinition objectDefinition = _addObjectDefinition(
+			true,
+			Collections.singletonList(
+				new TextObjectFieldBuilder(
+				).labelMap(
+					RandomTestUtil.randomLocaleStringMap()
+				).name(
+					"textObjectFieldName"
+				).build()),
+			ObjectDefinitionConstants.SCOPE_SITE);
+
+		ObjectEntryFolder objectEntryFolder1 =
+			ObjectEntryFolderTestUtil.addObjectEntryFolder(_group.getGroupId());
+
+		ObjectEntryFolder objectEntryFolder2 =
+			ObjectEntryFolderTestUtil.addObjectEntryFolder(
+				_group.getGroupId(),
+				objectEntryFolder1.getObjectEntryFolderId());
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			objectDefinition,
+			new ObjectEntry() {
+				{
+					objectEntryFolderExternalReferenceCode =
+						objectEntryFolder2.getExternalReferenceCode();
+					properties = Collections.emptyMap();
+				}
+			},
+			_group.getGroupKey());
+
+		_assertActions(
+			ListUtil.fromArray("subscribe"), ListUtil.fromArray("unsubscribe"),
+			objectDefinition, objectEntry.getId());
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			null, objectDefinition, objectEntry.getId());
+
+		_objectEntryFolderLocalService.subscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+
+		_assertActions(
+			null, ListUtil.fromArray("subscribe", "unsubscribe"),
+			objectDefinition, objectEntry.getId());
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			objectEntryFolder1, objectDefinition, objectEntry.getId());
+
+		_objectEntryFolderLocalService.unsubscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+
+		_assertActions(
+			ListUtil.fromArray("subscribe"), ListUtil.fromArray("unsubscribe"),
+			objectDefinition, objectEntry.getId());
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			null, objectDefinition, objectEntry.getId());
+
+		_objectEntryFolderLocalService.subscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT);
+
+		_assertActions(
+			null, ListUtil.fromArray("subscribe", "unsubscribe"),
+			objectDefinition, objectEntry.getId());
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			null, objectDefinition, objectEntry.getId());
+
+		_objectEntryFolderLocalService.unsubscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT);
+
+		_objectEntryFolderLocalService.subscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder2.getObjectEntryFolderId());
+
+		_objectEntryFolderLocalService.subscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			objectEntryFolder1, objectDefinition, objectEntry.getId());
+
+		_objectEntryFolderLocalService.unsubscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+		_objectEntryFolderLocalService.unsubscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder2.getObjectEntryFolderId());
+
+		_objectEntryFolderLocalService.subscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+
+		objectDefinition.setEnableObjectEntrySubscription(false);
+
+		objectDefinition = objectDefinitionLocalService.updateObjectDefinition(
+			objectDefinition);
+
+		_testGetObjectEntryWithSubscribedObjectEntryFolder(
+			null, objectDefinition, objectEntry.getId());
+
+		objectDefinition.setEnableObjectEntrySubscription(true);
+
+		objectDefinition = objectDefinitionLocalService.updateObjectDefinition(
+			objectDefinition);
+
+		NestedFieldsContextThreadLocal.setNestedFieldsContext(null);
+
+		objectEntry = _defaultObjectEntryManager.getObjectEntry(
+			dtoConverterContext, objectDefinition, objectEntry.getId());
+
+		SystemProperties systemProperties = objectEntry.getSystemProperties();
+
+		Assert.assertNull(
+			systemProperties.getSubscribedObjectEntryFolderBrief());
+
+		_objectEntryFolderLocalService.unsubscribeObjectEntryFolder(
+			adminUser.getUserId(), _group.getGroupId(),
+			objectEntryFolder1.getObjectEntryFolderId());
+	}
+
+	@Test
 	public void testGetRelatedObjectEntries() throws Exception {
 		_testGetRelatedObjectEntries(
 			_companyObjectEntryA, _companyObjectRelationshipA_AA, null,
@@ -14605,6 +14730,44 @@ public class DefaultObjectEntryManagerImplTest
 
 		Assert.assertEquals(
 			objectEntries.toString(), size, objectEntries.size());
+	}
+
+	private void _testGetObjectEntryWithSubscribedObjectEntryFolder(
+			ObjectEntryFolder expectedObjectEntryFolder,
+			ObjectDefinition objectDefinition, long objectEntryId)
+		throws Exception {
+
+		NestedFieldsContextThreadLocal.setNestedFieldsContext(
+			new NestedFieldsContext(
+				1, null,
+				Collections.singletonList(
+					"systemProperties.subscribedObjectEntryFolderBrief"),
+				null, null, null));
+
+		ObjectEntry objectEntry = _defaultObjectEntryManager.getObjectEntry(
+			dtoConverterContext, objectDefinition, objectEntryId);
+
+		SystemProperties systemProperties = objectEntry.getSystemProperties();
+
+		if (expectedObjectEntryFolder == null) {
+			Assert.assertNull(
+				systemProperties.getSubscribedObjectEntryFolderBrief());
+
+			return;
+		}
+
+		SubscribedObjectEntryFolderBrief subscribedObjectEntryFolderBrief =
+			systemProperties.getSubscribedObjectEntryFolderBrief();
+
+		Assert.assertEquals(
+			expectedObjectEntryFolder.getExternalReferenceCode(),
+			subscribedObjectEntryFolderBrief.getExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(expectedObjectEntryFolder.getObjectEntryFolderId()),
+			subscribedObjectEntryFolderBrief.getId());
+		Assert.assertEquals(
+			expectedObjectEntryFolder.getName(),
+			subscribedObjectEntryFolderBrief.getTitle());
 	}
 
 	private void _testGetRelatedObjectEntries(

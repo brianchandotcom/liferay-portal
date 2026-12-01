@@ -373,7 +373,7 @@ public class ImportProcessResourceTest
 				importProcessResource.postImportProcessHttpResponse(
 					null,
 					_toInstanceImportProcessRequest(importProcessRequest)));
-		_testPostImportProcessWithImportUpload(
+		_postImportProcessWithImportUpload(
 			contentLayout -> _exportLayoutAsFile(
 				companyGroup.getGroupId(), false, null,
 				testGroup.getExternalReferenceCode()),
@@ -492,7 +492,7 @@ public class ImportProcessResourceTest
 				).build()),
 			importProcessRequest -> importProcessResource.postSiteImportProcess(
 				externalReferenceCode, null, null, importProcessRequest));
-		_testPostImportProcessWithImportUpload(
+		_postImportProcessWithImportUpload(
 			contentLayout -> _exportLayoutAsFile(
 				testGroup.getGroupId(), false,
 				new long[] {contentLayout.getLayoutId()}),
@@ -853,6 +853,125 @@ public class ImportProcessResourceTest
 				layout.getUuid(), testGroup.getGroupId(), privateLayout));
 	}
 
+	private void _postImportProcessWithImportUpload(
+			UnsafeFunction<Layout, File, Exception> exportLayoutUnsafeFunction,
+			UnsafeFunction<String, HttpInvoker.HttpResponse, Exception>
+				getImportUploadUnsafeFunction,
+			Group group, String importUploadsPath,
+			UnsafeBiFunction
+				<String, ImportProcessRequest, HttpInvoker.HttpResponse,
+				 Exception> postImportProcessUnsafeBiFunction,
+			UnsafeFunction<ImportUploadRequest, ImportUpload, Exception>
+				postImportUploadUnsafeFunction)
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(group);
+
+		File file = exportLayoutUnsafeFunction.apply(layout);
+
+		_layoutLocalService.deleteLayout(
+			layout, ServiceContextTestUtil.getServiceContext());
+
+		byte[] bytes = FileUtil.getBytes(file);
+
+		FileUtil.delete(file);
+
+		ImportUpload importUpload = postImportUploadUnsafeFunction.apply(
+			new ImportUploadRequest() {
+				{
+					setFileName(RandomTestUtil.randomString());
+					setSize((long)bytes.length);
+				}
+			});
+
+		ImportProcessRequest importProcessRequest = new ImportProcessRequest() {
+			{
+				setImportUploadId(importUpload.getId());
+			}
+		};
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
+					"WebApplicationExceptionMapper",
+				LoggerTestUtil.WARN)) {
+
+			assertHttpResponseStatusCode(
+				400,
+				postImportProcessUnsafeBiFunction.apply(
+					null, importProcessRequest));
+		}
+
+		Assert.assertEquals(
+			200,
+			ExportImportTestUtil.putImportUploadChunk(
+				bytes, _adminUser.getEmailAddress(),
+				PropsValues.DEFAULT_ADMIN_PASSWORD,
+				StringBundler.concat(
+					"http://", testCompany.getVirtualHostname(), ":",
+					PortalUtil.getPortalServerPort(false), importUploadsPath,
+					"/", importUpload.getId(), "/chunks/0")));
+
+		ExportImportTestUtil.retryAssert(
+			1, TimeUnit.SECONDS, 30, TimeUnit.SECONDS,
+			() -> {
+				HttpInvoker.HttpResponse httpResponse =
+					getImportUploadUnsafeFunction.apply(importUpload.getId());
+
+				ImportUpload validatingImportUpload = ImportUpload.toDTO(
+					httpResponse.getContent());
+
+				Assert.assertEquals(
+					ImportUpload.Status.READY,
+					validatingImportUpload.getStatus());
+			});
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
+					"WebApplicationExceptionMapper",
+				LoggerTestUtil.WARN)) {
+
+			assertHttpResponseStatusCode(
+				400,
+				postImportProcessUnsafeBiFunction.apply(
+					BlogsPortletKeys.BLOGS, importProcessRequest));
+		}
+
+		HttpInvoker.HttpResponse httpResponse =
+			postImportProcessUnsafeBiFunction.apply(null, importProcessRequest);
+
+		assertHttpResponseStatusCode(200, httpResponse);
+
+		ImportProcess importProcess = ImportProcess.toDTO(
+			httpResponse.getContent());
+
+		Assert.assertEquals(
+			importUpload.getFileName(), importProcess.getName());
+
+		ExportImportTestUtil.retryAssert(
+			1, TimeUnit.SECONDS, 30, TimeUnit.SECONDS,
+			() -> {
+				BackgroundTask backgroundTask =
+					_backgroundTaskLocalService.getBackgroundTask(
+						importProcess.getId());
+
+				Assert.assertEquals(
+					BackgroundTaskConstants.STATUS_SUCCESSFUL,
+					backgroundTask.getStatus());
+			});
+
+		Assert.assertEquals(
+			0,
+			_backgroundTaskLocalService.getBackgroundTasksCount(
+				group.getGroupId(), importUpload.getId(),
+				ExportImportBackgroundTaskExecutorNames.
+					IMPORT_PREVIEW_BACKGROUND_TASK_EXECUTOR));
+		Assert.assertNotNull(
+			_layoutLocalService.fetchLayoutByUuidAndGroupId(
+				layout.getUuid(), group.getGroupId(), false));
+		assertHttpResponseStatusCode(
+			404, getImportUploadUnsafeFunction.apply(importUpload.getId()));
+	}
+
 	private ObjectDefinition _publishObjectDefinition(String scope)
 		throws Exception {
 
@@ -1058,125 +1177,6 @@ public class ImportProcessResourceTest
 				_deleteTempFileEntries(exportImportGroupId);
 			}
 		}
-	}
-
-	private void _testPostImportProcessWithImportUpload(
-			UnsafeFunction<Layout, File, Exception> exportLayoutUnsafeFunction,
-			UnsafeFunction<String, HttpInvoker.HttpResponse, Exception>
-				getImportUploadUnsafeFunction,
-			Group group, String importUploadsPath,
-			UnsafeBiFunction
-				<String, ImportProcessRequest, HttpInvoker.HttpResponse,
-				 Exception> postImportProcessUnsafeBiFunction,
-			UnsafeFunction<ImportUploadRequest, ImportUpload, Exception>
-				postImportUploadUnsafeFunction)
-		throws Exception {
-
-		Layout layout = LayoutTestUtil.addTypeContentLayout(group);
-
-		File file = exportLayoutUnsafeFunction.apply(layout);
-
-		_layoutLocalService.deleteLayout(
-			layout, ServiceContextTestUtil.getServiceContext());
-
-		byte[] bytes = FileUtil.getBytes(file);
-
-		FileUtil.delete(file);
-
-		ImportUpload importUpload = postImportUploadUnsafeFunction.apply(
-			new ImportUploadRequest() {
-				{
-					setFileName(RandomTestUtil.randomString());
-					setSize((long)bytes.length);
-				}
-			});
-
-		ImportProcessRequest importProcessRequest = new ImportProcessRequest() {
-			{
-				setImportUploadId(importUpload.getId());
-			}
-		};
-
-		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
-				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
-					"WebApplicationExceptionMapper",
-				LoggerTestUtil.WARN)) {
-
-			assertHttpResponseStatusCode(
-				400,
-				postImportProcessUnsafeBiFunction.apply(
-					null, importProcessRequest));
-		}
-
-		Assert.assertEquals(
-			200,
-			ExportImportTestUtil.putImportUploadChunk(
-				bytes, _adminUser.getEmailAddress(),
-				PropsValues.DEFAULT_ADMIN_PASSWORD,
-				StringBundler.concat(
-					"http://", testCompany.getVirtualHostname(), ":",
-					PortalUtil.getPortalServerPort(false), importUploadsPath,
-					"/", importUpload.getId(), "/chunks/0")));
-
-		ExportImportTestUtil.retryAssert(
-			1, TimeUnit.SECONDS, 30, TimeUnit.SECONDS,
-			() -> {
-				HttpInvoker.HttpResponse httpResponse =
-					getImportUploadUnsafeFunction.apply(importUpload.getId());
-
-				ImportUpload validatingImportUpload = ImportUpload.toDTO(
-					httpResponse.getContent());
-
-				Assert.assertEquals(
-					ImportUpload.Status.READY,
-					validatingImportUpload.getStatus());
-			});
-
-		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
-				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
-					"WebApplicationExceptionMapper",
-				LoggerTestUtil.WARN)) {
-
-			assertHttpResponseStatusCode(
-				400,
-				postImportProcessUnsafeBiFunction.apply(
-					BlogsPortletKeys.BLOGS, importProcessRequest));
-		}
-
-		HttpInvoker.HttpResponse httpResponse =
-			postImportProcessUnsafeBiFunction.apply(null, importProcessRequest);
-
-		assertHttpResponseStatusCode(200, httpResponse);
-
-		ImportProcess importProcess = ImportProcess.toDTO(
-			httpResponse.getContent());
-
-		Assert.assertEquals(
-			importUpload.getFileName(), importProcess.getName());
-
-		ExportImportTestUtil.retryAssert(
-			1, TimeUnit.SECONDS, 30, TimeUnit.SECONDS,
-			() -> {
-				BackgroundTask backgroundTask =
-					_backgroundTaskLocalService.getBackgroundTask(
-						importProcess.getId());
-
-				Assert.assertEquals(
-					BackgroundTaskConstants.STATUS_SUCCESSFUL,
-					backgroundTask.getStatus());
-			});
-
-		Assert.assertEquals(
-			0,
-			_backgroundTaskLocalService.getBackgroundTasksCount(
-				group.getGroupId(), importUpload.getId(),
-				ExportImportBackgroundTaskExecutorNames.
-					IMPORT_PREVIEW_BACKGROUND_TASK_EXECUTOR));
-		Assert.assertNotNull(
-			_layoutLocalService.fetchLayoutByUuidAndGroupId(
-				layout.getUuid(), group.getGroupId(), false));
-		assertHttpResponseStatusCode(
-			404, getImportUploadUnsafeFunction.apply(importUpload.getId()));
 	}
 
 	private void _testPostImportProcessWithLayoutSet(

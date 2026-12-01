@@ -103,6 +103,7 @@ import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.TransactionConfig;
 import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.DateUtil;
 import com.liferay.portal.kernel.util.DigesterUtil;
@@ -142,6 +143,10 @@ import com.liferay.portal.test.rule.SynchronousMailTestRule;
 import java.awt.image.BufferedImage;
 
 import java.io.Serializable;
+
+import java.nio.charset.StandardCharsets;
+
+import java.security.MessageDigest;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -579,6 +584,7 @@ public class UserLocalServiceTest {
 			_testAuthenticateByEmailAddressWithLegacyHashInFIPSMode(0, "MD5");
 		}
 
+		_testAuthenticateByEmailAddressWithMacInFIPSMode();
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithm(
 			"BCRYPT/15", "BCRYPT/10");
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithm(
@@ -2939,6 +2945,73 @@ public class UserLocalServiceTest {
 			Assert.assertEquals(
 				initialInboxSize + expectedMailMessagesCount,
 				MailServiceTestUtil.getInboxSize());
+
+			String encryptedPassword = user.getPassword();
+
+			user = _userLocalService.getUser(user.getUserId());
+
+			Assert.assertEquals(encryptedPassword, user.getPassword());
+		}
+		finally {
+			ServiceContextThreadLocal.popServiceContext();
+		}
+	}
+
+	private void _testAuthenticateByEmailAddressWithMacInFIPSMode()
+		throws Exception {
+
+		String password = RandomTestUtil.randomString(14);
+		User user = UserTestUtil.addUser();
+
+		try (AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					PasswordEncryptorUtil.class,
+					"_PASSWORDS_ENCRYPTION_ALGORITHM", "MD5")) {
+
+			user = _userLocalService.updatePassword(
+				user.getUserId(), password, password, false, true);
+		}
+
+		MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
+
+		String emailAddress = user.getEmailAddress();
+
+		messageDigest.update(emailAddress.getBytes(StandardCharsets.UTF_8));
+
+		String sharedKey = RandomTestUtil.randomString();
+
+		String mac = Base64.encode(
+			messageDigest.digest(sharedKey.getBytes(StandardCharsets.UTF_8)));
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext();
+
+		serviceContext.setPathMain(_portal.getPathMain());
+		serviceContext.setPortalURL(RandomTestUtil.randomString());
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		try (SafeCloseable safeCloseable1 =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"AUTH_MAC_ALGORITHM", "SHA-256", false);
+			SafeCloseable safeCloseable2 =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"AUTH_MAC_ALLOW", true, false);
+			SafeCloseable safeCloseable3 =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"AUTH_MAC_SHARED_KEY", sharedKey, false);
+			SafeCloseable safeCloseable4 =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"FIPS_ENABLED", true)) {
+
+			int initialInboxSize = MailServiceTestUtil.getInboxSize();
+
+			Assert.assertEquals(
+				Authenticator.SUCCESS,
+				_userLocalService.authenticateByEmailAddress(
+					user.getCompanyId(), emailAddress, mac, null, null, null));
+			Assert.assertEquals(
+				initialInboxSize, MailServiceTestUtil.getInboxSize());
 
 			String encryptedPassword = user.getPassword();
 

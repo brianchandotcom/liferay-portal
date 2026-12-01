@@ -306,8 +306,9 @@ public class SiteConfigurationResourceImpl
 	}
 
 	private SiteConfiguration _putConfigurationScreenSiteConfiguration(
-		SiteConfiguration siteConfiguration,
-		ConfigurationScreen configurationScreen, long groupId) {
+			SiteConfiguration siteConfiguration,
+			ConfigurationScreen configurationScreen, long groupId)
+		throws Exception {
 
 		try {
 			ConfigurationScreenUtil.importProperties(
@@ -318,6 +319,9 @@ public class SiteConfigurationResourceImpl
 				ExtendedObjectClassDefinition.Scope.GROUP, groupId);
 
 			return _toSiteConfiguration(configurationScreen, groupId);
+		}
+		catch (PrincipalException principalException) {
+			throw principalException;
 		}
 		catch (UnsupportedOperationException unsupportedOperationException) {
 			throw new ServerErrorException(

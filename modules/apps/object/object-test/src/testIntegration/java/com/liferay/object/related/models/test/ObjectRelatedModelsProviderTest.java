@@ -1072,13 +1072,15 @@ public class ObjectRelatedModelsProviderTest {
 
 		_objectEntryLocalService.deleteObjectEntry(objectEntry1);
 
-		for (ObjectEntry objectEntry :
-				Arrays.asList(objectEntry1, objectEntry2, objectEntry3)) {
-
-			Assert.assertNull(
-				_objectEntryLocalService.fetchObjectEntry(
-					objectEntry.getObjectEntryId()));
-		}
+		Assert.assertNull(
+			_objectEntryLocalService.fetchObjectEntry(
+				objectEntry1.getObjectEntryId()));
+		Assert.assertNull(
+			_objectEntryLocalService.fetchObjectEntry(
+				objectEntry2.getObjectEntryId()));
+		Assert.assertNull(
+			_objectEntryLocalService.fetchObjectEntry(
+				objectEntry3.getObjectEntryId()));
 	}
 
 	private void _testMoveObjectEntryToTrash(String relationshipType)

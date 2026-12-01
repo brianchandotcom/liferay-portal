@@ -9,6 +9,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 source _common.sh
 
 function main {
+	mkdir -p ../playwright-custom/env
+
 	../scripts/bootstrap.sh
 }
 

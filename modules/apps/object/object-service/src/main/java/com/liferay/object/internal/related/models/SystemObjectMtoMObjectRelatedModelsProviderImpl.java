@@ -116,17 +116,17 @@ public class SystemObjectMtoMObjectRelatedModelsProviderImpl
 						systemObjectDefinitionManager.getModelClassName());
 
 			for (BaseModel<T> baseModel : relatedModels) {
-				BaseModel<?> persistedBaseModel =
+				BaseModel<?> existingBaseModel =
 					(BaseModel<?>)
 						persistedModelLocalService.fetchPersistedModel(
 							baseModel.getPrimaryKeyObj());
 
-				if (persistedBaseModel == null) {
+				if (existingBaseModel == null) {
 					continue;
 				}
 
 				systemObjectDefinitionManager.deleteBaseModel(
-					persistedBaseModel);
+					existingBaseModel);
 			}
 		}
 	}

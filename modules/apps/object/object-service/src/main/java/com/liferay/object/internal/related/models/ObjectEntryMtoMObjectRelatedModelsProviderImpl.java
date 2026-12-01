@@ -10,15 +10,12 @@ import com.liferay.object.exception.RequiredObjectRelationshipException;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectRelationship;
-import com.liferay.object.related.models.ObjectRelatedModelsProvider;
-import com.liferay.object.service.ObjectEntryLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.search.Sort;
-import com.liferay.portal.kernel.service.ServiceContext;
 
 import java.util.List;
 import java.util.Objects;
@@ -28,18 +25,16 @@ import java.util.Objects;
  * @author Brian Wing Shun Chan
  */
 public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
-	implements ObjectRelatedModelsProvider<ObjectEntry> {
+	extends BaseObjectEntryObjectRelatedModelsProviderImpl {
 
 	public ObjectEntryMtoMObjectRelatedModelsProviderImpl(
 		ObjectDefinition objectDefinition,
 		ObjectEntryService objectEntryService,
 		ObjectRelationshipLocalService objectRelationshipLocalService) {
 
-		_objectEntryService = objectEntryService;
-		_objectRelationshipLocalService = objectRelationshipLocalService;
-
-		_className = objectDefinition.getClassName();
-		_companyId = objectDefinition.getCompanyId();
+		super(
+			objectDefinition, objectEntryService,
+			objectRelationshipLocalService);
 	}
 
 	@Override
@@ -57,7 +52,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		}
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
 		if (Objects.equals(
@@ -68,7 +63,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 			throw new RequiredObjectRelationshipException(objectRelationship);
 		}
 
-		_objectRelationshipLocalService.
+		objectRelationshipLocalService.
 			deleteObjectRelationshipMappingTableValues(
 				objectRelationshipId, primaryKey);
 
@@ -78,16 +73,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 			!objectRelationship.isReverse()) {
 
 			for (ObjectEntry objectEntry : relatedModels) {
-				ObjectEntry curObjectEntry =
-					ObjectEntryLocalServiceUtil.fetchObjectEntry(
-						objectEntry.getObjectEntryId());
-
-				if (curObjectEntry == null) {
-					continue;
-				}
-
-				_objectEntryService.deleteObjectEntry(
-					curObjectEntry.getObjectEntryId());
+				deleteObjectEntry(objectEntry);
 			}
 		}
 	}
@@ -98,19 +84,9 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 			long primaryKey2)
 		throws PortalException {
 
-		_objectRelationshipLocalService.
+		objectRelationshipLocalService.
 			deleteObjectRelationshipMappingTableValues(
 				objectRelationshipId, primaryKey1, primaryKey2);
-	}
-
-	@Override
-	public String getClassName() {
-		return _className;
-	}
-
-	@Override
-	public long getCompanyId() {
-		return _companyId;
 	}
 
 	@Override
@@ -125,10 +101,10 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
-		return _objectEntryService.getManyToManyObjectEntries(
+		return objectEntryService.getManyToManyObjectEntries(
 			groupId, objectRelationship.getObjectRelationshipId(), primaryKey,
 			true, objectRelationship.isReverse(), search, start, end);
 	}
@@ -140,10 +116,10 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
-		return _objectEntryService.getManyToManyObjectEntriesCount(
+		return objectEntryService.getManyToManyObjectEntriesCount(
 			groupId, objectRelationship.getObjectRelationshipId(), primaryKey,
 			true, objectRelationship.isReverse(), search);
 	}
@@ -156,10 +132,10 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
-		return _objectEntryService.getManyToManyObjectEntries(
+		return objectEntryService.getManyToManyObjectEntries(
 			groupId, objectRelationship.getObjectRelationshipId(),
 			objectEntryId, false, objectRelationship.isReverse(), search, start,
 			end);
@@ -172,10 +148,10 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
-		return _objectEntryService.getManyToManyObjectEntriesCount(
+		return objectEntryService.getManyToManyObjectEntriesCount(
 			groupId, objectRelationship.getObjectRelationshipId(),
 			objectEntryId, false, objectRelationship.isReverse(), search);
 	}
@@ -195,7 +171,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		}
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
 		if (Objects.equals(
@@ -212,16 +188,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 			!objectRelationship.isReverse()) {
 
 			for (ObjectEntry objectEntry : relatedModels) {
-				ObjectEntry curObjectEntry =
-					ObjectEntryLocalServiceUtil.fetchObjectEntry(
-						objectEntry.getObjectEntryId());
-
-				if ((curObjectEntry == null) || curObjectEntry.isInTrash()) {
-					continue;
-				}
-
-				_objectEntryService.moveObjectEntryToTrash(
-					curObjectEntry, new ServiceContext());
+				moveObjectEntryToTrash(objectEntry);
 			}
 		}
 	}
@@ -233,7 +200,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
-			_objectRelationshipLocalService.getObjectRelationship(
+			objectRelationshipLocalService.getObjectRelationship(
 				objectRelationshipId);
 
 		if (!Objects.equals(
@@ -249,23 +216,8 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 					groupId, objectRelationshipId, null, false, primaryKey,
 					null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null)) {
 
-			ObjectEntry curObjectEntry =
-				ObjectEntryLocalServiceUtil.fetchObjectEntry(
-					objectEntry.getObjectEntryId());
-
-			if ((curObjectEntry == null) || !curObjectEntry.isInTrash()) {
-				continue;
-			}
-
-			_objectEntryService.restoreObjectEntryFromTrash(
-				curObjectEntry, new ServiceContext());
+			restoreObjectEntryFromTrash(objectEntry);
 		}
 	}
-
-	private final String _className;
-	private final long _companyId;
-	private final ObjectEntryService _objectEntryService;
-	private final ObjectRelationshipLocalService
-		_objectRelationshipLocalService;
 
 }

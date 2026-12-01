@@ -20,9 +20,14 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
+import com.liferay.object.system.SystemObjectDefinitionManager;
+import com.liferay.object.system.SystemObjectDefinitionManagerRegistry;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.exception.ModelListenerException;
+import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.BaseModelListener;
+import com.liferay.portal.kernel.model.ModelListener;
 import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
@@ -40,12 +45,18 @@ import com.liferay.portal.vulcan.util.LocalizedMapUtil;
 import java.io.Serializable;
 
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
+
+import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.FrameworkUtil;
+import org.osgi.framework.ServiceRegistration;
 
 /**
  * @author Pedro Leite
@@ -196,13 +207,48 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 	@Inject
 	protected ObjectRelationshipLocalService objectRelationshipLocalService;
 
+	private <T extends BaseModel<T>> ServiceRegistration<?>
+		_registerModelListener(
+			AtomicInteger atomicInteger, Class<?> modelClass) {
+
+		Bundle bundle = FrameworkUtil.getBundle(getClass());
+
+		BundleContext bundleContext = bundle.getBundleContext();
+
+		return bundleContext.registerService(
+			ModelListener.class,
+			new BaseModelListener<T>() {
+
+				@Override
+				public Class<?> getModelClass() {
+					return modelClass;
+				}
+
+				@Override
+				public void onAfterRemove(T model) {
+					atomicInteger.incrementAndGet();
+				}
+
+			},
+			null);
+	}
+
 	private void _testDeleteSystemObjectWithRelatedCustomObjectEntries(
 			long groupId)
 		throws Exception {
 
 		// Object relationship deletion type cascade
 
-		long[] primaryKeys = addBaseModels(3);
+		long[] primaryKeys = addBaseModels(5);
+
+		ObjectRelationship objectRelationship1 = addObjectRelationship(
+			_objectDefinition, _systemObjectDefinition,
+			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
+			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
+		ObjectRelationship objectRelationship2 = addObjectRelationship(
+			_objectDefinition, _systemObjectDefinition,
+			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
+			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
 
 		addObjectRelationship(
 			_systemObjectDefinition, _objectDefinition,
@@ -215,13 +261,68 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 				_relationshipObjectField.getName(), primaryKeys[0]
 			).build());
 
-		deleteBaseModel(primaryKeys[0]);
+		ObjectEntry objectEntry2 = ObjectEntryTestUtil.addObjectEntry(
+			groupId, _objectDefinition.getObjectDefinitionId(),
+			HashMapBuilder.<String, Serializable>put(
+				_relationshipObjectField.getName(), primaryKeys[3]
+			).build());
+
+		ObjectField objectField1 = _objectFieldLocalService.getObjectField(
+			objectRelationship1.getObjectFieldId2());
+
+		_objectEntryLocalService.insertIntoOrUpdateExtensionTable(
+			TestPropsValues.getUserId(),
+			_systemObjectDefinition.getObjectDefinitionId(), primaryKeys[3],
+			HashMapBuilder.<String, Serializable>put(
+				objectField1.getName(), objectEntry1.getObjectEntryId()
+			).build());
+
+		ObjectField objectField2 = _objectFieldLocalService.getObjectField(
+			objectRelationship2.getObjectFieldId2());
+
+		_objectEntryLocalService.insertIntoOrUpdateExtensionTable(
+			TestPropsValues.getUserId(),
+			_systemObjectDefinition.getObjectDefinitionId(), primaryKeys[4],
+			HashMapBuilder.<String, Serializable>put(
+				objectField1.getName(), objectEntry1.getObjectEntryId()
+			).put(
+				objectField2.getName(), objectEntry2.getObjectEntryId()
+			).build());
+
+		AtomicInteger atomicInteger = new AtomicInteger();
+
+		SystemObjectDefinitionManager systemObjectDefinitionManager =
+			_systemObjectDefinitionManagerRegistry.
+				getSystemObjectDefinitionManager(
+					_systemObjectDefinition.getName());
+
+		ServiceRegistration<?> serviceRegistration = _registerModelListener(
+			atomicInteger, systemObjectDefinitionManager.getModelClass());
+
+		try {
+			deleteBaseModel(primaryKeys[0]);
+		}
+		finally {
+			serviceRegistration.unregister();
+		}
+
+		Assert.assertEquals(3, atomicInteger.get());
 
 		assertFailure(primaryKeys[0]);
+		assertFailure(primaryKeys[3]);
+		assertFailure(primaryKeys[4]);
 
 		Assert.assertNull(
 			_objectEntryLocalService.fetchObjectEntry(
 				objectEntry1.getObjectEntryId()));
+		Assert.assertNull(
+			_objectEntryLocalService.fetchObjectEntry(
+				objectEntry2.getObjectEntryId()));
+
+		objectRelationshipLocalService.deleteObjectRelationship(
+			objectRelationship1);
+		objectRelationshipLocalService.deleteObjectRelationship(
+			objectRelationship2);
 
 		// Object relationship deletion type disassociate
 
@@ -237,7 +338,7 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 				_relationshipObjectField.getName(), primaryKeys[1]
 			).build());
 
-		ObjectEntry objectEntry2 = ObjectEntryTestUtil.addObjectEntry(
+		objectEntry2 = ObjectEntryTestUtil.addObjectEntry(
 			groupId, _objectDefinition.getObjectDefinitionId(),
 			HashMapBuilder.<String, Serializable>put(
 				_relationshipObjectField.getName(), primaryKeys[1]
@@ -685,5 +786,9 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 	private ObjectRelationship _objectRelationship;
 	private ObjectField _relationshipObjectField;
 	private ObjectDefinition _systemObjectDefinition;
+
+	@Inject
+	private SystemObjectDefinitionManagerRegistry
+		_systemObjectDefinitionManagerRegistry;
 
 }

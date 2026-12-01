@@ -726,17 +726,17 @@ public class FIPSModeValidator {
 				"Algorithm \"" + algorithm + "\" is not allowed in FIPS mode");
 		}
 
-		int keySize = _PASSWORDS_ENCRYPTION_ALGORITHM_KEY_SIZE_MIN;
-		int rounds = _PASSWORDS_ENCRYPTION_ALGORITHM_ROUNDS_MIN;
-
 		Matcher matcher = _pbkdf2Pattern.matcher(upperCaseAlgorithm);
 
-		if (matcher.matches()) {
-			keySize = GetterUtil.getInteger(
-				matcher.group(1), _PASSWORDS_ENCRYPTION_ALGORITHM_KEY_SIZE_MIN);
-			rounds = GetterUtil.getInteger(
-				matcher.group(2), _PASSWORDS_ENCRYPTION_ALGORITHM_ROUNDS_MIN);
+		if (!matcher.matches()) {
+			throw new SecurityException(
+				StringBundler.concat(
+					"Algorithm \"", algorithm,
+					"\" must include the output length and iteration count in ",
+					"FIPS mode"));
 		}
+
+		int keySize = GetterUtil.getInteger(matcher.group(1));
 
 		if (keySize < _PASSWORDS_ENCRYPTION_ALGORITHM_KEY_SIZE_MIN) {
 			throw new SecurityException(
@@ -745,6 +745,8 @@ public class FIPSModeValidator {
 					" bits is below the minimum allowed value of ",
 					_PASSWORDS_ENCRYPTION_ALGORITHM_KEY_SIZE_MIN, " bits"));
 		}
+
+		int rounds = GetterUtil.getInteger(matcher.group(2));
 
 		if (rounds < _PASSWORDS_ENCRYPTION_ALGORITHM_ROUNDS_MIN) {
 			throw new SecurityException(
@@ -1003,7 +1005,7 @@ public class FIPSModeValidator {
 		_companyKeyResolverSnapshot = new Snapshot<>(
 			FIPSModeValidator.class, CompanyKeyResolver.class, null, true);
 	private static final Pattern _pbkdf2Pattern = Pattern.compile(
-		"^[^/]*(?:/([0-9]+))?/([0-9]+)$");
+		"^[^/]*/([0-9]+)/([0-9]+)$");
 	private static final Map<String, String[]> _requiredSecurityProperties =
 		TreeMapBuilder.put(
 			"jdk.tls.disabledAlgorithms",

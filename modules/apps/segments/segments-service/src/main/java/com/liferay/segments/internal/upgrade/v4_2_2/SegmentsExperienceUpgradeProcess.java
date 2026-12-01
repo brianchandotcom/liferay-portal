@@ -45,6 +45,10 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		boolean hasLayoutPageTemplateStructureRelCTCollectionId = hasColumn(
 			"LayoutPageTemplateStructureRel", "ctCollectionId");
 
+		_deleteDuplicateSegmentsExperiences(
+			fragmentEntryLinkColumnName,
+			hasFragmentEntryLinkSegmentsExperienceId);
+
 		_addCTEntries();
 
 		String layoutPageTemplateStructureColumnName = "plid";
@@ -196,11 +200,8 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 					"CTEntry.modelClassNameId = ? and CTEntry.modelClassPK = ",
 					"SegmentsExperience.segmentsExperienceId)"))) {
 
-			preparedStatement.setInt(1, WorkflowConstants.STATUS_DRAFT);
-			preparedStatement.setInt(2, WorkflowConstants.STATUS_EXPIRED);
-			preparedStatement.setInt(3, WorkflowConstants.STATUS_INCOMPLETE);
-			preparedStatement.setInt(4, WorkflowConstants.STATUS_PENDING);
-			preparedStatement.setInt(5, WorkflowConstants.STATUS_SCHEDULED);
+			_setCTCollectionStatuses(preparedStatement);
+
 			preparedStatement.setLong(
 				6, PortalUtil.getClassNameId(Layout.class));
 
@@ -241,6 +242,101 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 					_ctEntryLocalService.addCTEntry(ctEntry);
 				}
 			}
+		}
+	}
+
+	private void _deleteDuplicateSegmentsExperiences(
+			String fragmentEntryLinkColumnName,
+			boolean hasFragmentEntryLinkSegmentsExperienceId)
+		throws Exception {
+
+		try (PreparedStatement preparedStatement1 = connection.prepareStatement(
+				StringBundler.concat(
+					"select SegmentsExperience.ctCollectionId, ",
+					"SegmentsExperience.segmentsExperienceId as ",
+					"oldSegmentsExperienceId, productionSegmentsExperience.",
+					"segmentsExperienceId as newSegmentsExperienceId, ",
+					"SegmentsExperience.groupId, SegmentsExperience.plid from ",
+					"SegmentsExperience inner join CTCollection on ",
+					"CTCollection.ctCollectionId = ",
+					"SegmentsExperience.ctCollectionId inner join ",
+					"SegmentsExperience productionSegmentsExperience on ",
+					"productionSegmentsExperience.ctCollectionId = 0 and ",
+					"productionSegmentsExperience.segmentsExperienceId != ",
+					"SegmentsExperience.segmentsExperienceId and ",
+					"productionSegmentsExperience.groupId = ",
+					"SegmentsExperience.groupId and ",
+					"productionSegmentsExperience.segmentsExperienceKey = ",
+					"SegmentsExperience.segmentsExperienceKey and ",
+					"productionSegmentsExperience.plid = ",
+					"SegmentsExperience.plid where CTCollection.status in (?, ",
+					"?, ?, ?, ?) and not exists (select 1 from CTEntry where ",
+					"CTEntry.ctCollectionId = ",
+					"SegmentsExperience.ctCollectionId and ",
+					"CTEntry.modelClassNameId = ? and CTEntry.modelClassPK = ",
+					"SegmentsExperience.segmentsExperienceId)"));
+			PreparedStatement preparedStatement2 =
+				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
+					connection,
+					"delete from SegmentsExperience where ctCollectionId = ? " +
+						"and segmentsExperienceId = ?");
+			PreparedStatement preparedStatement3 =
+				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
+					connection,
+					StringBundler.concat(
+						"update FragmentEntryLink set segmentsExperienceId = ",
+						"? where groupId = ? and ", fragmentEntryLinkColumnName,
+						" = ? and segmentsExperienceId = ?"));
+			PreparedStatement preparedStatement4 =
+				AutoBatchPreparedStatementUtil.concurrentAutoBatch(
+					connection,
+					StringBundler.concat(
+						"update LayoutPageTemplateStructureRel set ",
+						"segmentsExperienceId = ? where segmentsExperienceId ",
+						"= ?"))) {
+
+			_setCTCollectionStatuses(preparedStatement1);
+
+			preparedStatement1.setLong(
+				6, PortalUtil.getClassNameId(SegmentsExperience.class));
+
+			try (ResultSet resultSet = preparedStatement1.executeQuery()) {
+				while (resultSet.next()) {
+					long oldSegmentsExperienceId = resultSet.getLong(
+						"oldSegmentsExperienceId");
+
+					preparedStatement2.setLong(
+						1, resultSet.getLong("ctCollectionId"));
+					preparedStatement2.setLong(2, oldSegmentsExperienceId);
+
+					preparedStatement2.addBatch();
+
+					long newSegmentsExperienceId = resultSet.getLong(
+						"newSegmentsExperienceId");
+
+					if (hasFragmentEntryLinkSegmentsExperienceId) {
+						preparedStatement3.setLong(1, newSegmentsExperienceId);
+						preparedStatement3.setLong(
+							2, resultSet.getLong("groupId"));
+						preparedStatement3.setLong(
+							3, resultSet.getLong("plid"));
+						preparedStatement3.setLong(4, oldSegmentsExperienceId);
+
+						preparedStatement3.addBatch();
+					}
+
+					preparedStatement4.setLong(1, newSegmentsExperienceId);
+					preparedStatement4.setLong(2, oldSegmentsExperienceId);
+
+					preparedStatement4.addBatch();
+				}
+			}
+
+			preparedStatement2.executeBatch();
+
+			preparedStatement3.executeBatch();
+
+			preparedStatement4.executeBatch();
 		}
 	}
 
@@ -369,6 +465,16 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 		sb.append(" = ?)");
 
 		return sb.toString();
+	}
+
+	private void _setCTCollectionStatuses(PreparedStatement preparedStatement)
+		throws Exception {
+
+		preparedStatement.setInt(1, WorkflowConstants.STATUS_DRAFT);
+		preparedStatement.setInt(2, WorkflowConstants.STATUS_EXPIRED);
+		preparedStatement.setInt(3, WorkflowConstants.STATUS_INCOMPLETE);
+		preparedStatement.setInt(4, WorkflowConstants.STATUS_PENDING);
+		preparedStatement.setInt(5, WorkflowConstants.STATUS_SCHEDULED);
 	}
 
 	private final CTEntryLocalService _ctEntryLocalService;

@@ -286,9 +286,9 @@ public class MaxRequestLengthFilterTest {
 			});
 
 		Assert.assertEquals(
-			expectedStatus, mockHttpServletResponse.getStatus());
-		Assert.assertEquals(
 			"before", mockHttpServletResponse.getHeader("X-Before"));
+		Assert.assertEquals(
+			expectedStatus, mockHttpServletResponse.getStatus());
 	}
 
 	private void _testProcessFilterWithBatch(byte[] bytes, int expectedStatus)

@@ -76,11 +76,11 @@ public class JSONWebServiceServiceAction extends JSONServiceAction {
 			return JSONFactoryUtil.getNullJSON();
 		}
 		catch (Throwable throwable) {
-			int status = 0;
-
 			if (throwable instanceof InvocationTargetException) {
 				throwable = throwable.getCause();
 			}
+
+			int status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
 
 			if (throwable instanceof NoSuchJSONWebServiceException) {
 				status = HttpServletResponse.SC_NOT_FOUND;
@@ -108,9 +108,6 @@ public class JSONWebServiceServiceAction extends JSONServiceAction {
 					HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 
 				return JSONFactoryUtil.getNullJSON();
-			}
-			else {
-				status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
 			}
 
 			if (_log.isDebugEnabled()) {

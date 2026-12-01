@@ -8,6 +8,7 @@ package com.liferay.portal.remote.json.web.service.web.internal;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.memory.DeleteFileFinalizeAction;
 import com.liferay.petra.memory.FinalizeManager;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -227,13 +228,14 @@ public class JSONWebServiceServiceActionTest
 	public void testStatusRequestEntityTooLarge() throws Exception {
 		registerActionClass(FooService.class);
 
+		int userId = RandomTestUtil.randomInt();
 		String worldName = RandomTestUtil.randomString();
 
 		String json = toJSON(
 			LinkedHashMapBuilder.<String, Object>put(
 				"/foo/hello-world",
 				LinkedHashMapBuilder.<String, Object>put(
-					"userId", 173
+					"userId", userId
 				).put(
 					"worldName", worldName
 				).build()
@@ -257,6 +259,7 @@ public class JSONWebServiceServiceActionTest
 				JSONFactoryUtil.getNullJSON(),
 				_jsonWebServiceServiceAction.getJSON(
 					mockHttpServletRequest, mockHttpServletResponse));
+
 			Assert.assertEquals(
 				HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
 				mockHttpServletResponse.getStatus());
@@ -284,6 +287,7 @@ public class JSONWebServiceServiceActionTest
 				JSONFactoryUtil.getNullJSON(),
 				_jsonWebServiceServiceAction.getJSON(
 					mockHttpServletRequest, mockHttpServletResponse));
+
 			Assert.assertEquals(
 				HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
 				mockHttpServletResponse.getStatus());
@@ -296,7 +300,8 @@ public class JSONWebServiceServiceActionTest
 			mockHttpServletRequest.setParameter(Constants.CMD, json);
 
 			Assert.assertEquals(
-				"\"Welcome 173 to " + worldName + "\"",
+				StringBundler.concat(
+					"\"Welcome ", userId, " to ", worldName, "\""),
 				_jsonWebServiceServiceAction.getJSON(
 					mockHttpServletRequest, new MockHttpServletResponse()));
 		}

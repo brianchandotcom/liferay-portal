@@ -26,7 +26,12 @@ function stopLiferay() {
 }
 
 export default async function globalSetup() {
-	if (await isLiferayRunning()) {
+	const {hostname} = new URL(baseUrl);
+
+	if (
+		!['127.0.0.1', 'localhost'].includes(hostname) ||
+		(await isLiferayRunning())
+	) {
 		return;
 	}
 

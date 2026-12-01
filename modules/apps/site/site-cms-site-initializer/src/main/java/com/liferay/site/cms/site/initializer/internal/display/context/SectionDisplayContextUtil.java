@@ -227,7 +227,7 @@ public class SectionDisplayContextUtil {
 			httpServletRequest.getAttribute(InfoDisplayWebKeys.INFO_ITEM),
 			rootObjectEntryFolderExternalReferenceCode);
 
-		StringBundler sb = new StringBundler(15);
+		StringBundler sb = new StringBundler(16);
 
 		sb.append("emptySearch=true&filter=");
 
@@ -259,6 +259,13 @@ public class SectionDisplayContextUtil {
 		sb.append("numberOfObjectEntryFolders,");
 		sb.append("systemProperties.collaboratorBrief,");
 		sb.append("systemProperties.objectDefinitionBrief");
+
+		if (FeatureFlagManagerUtil.isEnabled(
+				themeDisplay.getCompanyId(), "LPD-103654")) {
+
+			sb.append(",systemProperties.subscribedObjectEntryFolderBrief");
+		}
+
 		sb.append("&nestedFieldsDepth=2&sort=dateModified:desc");
 
 		return sb.toString();

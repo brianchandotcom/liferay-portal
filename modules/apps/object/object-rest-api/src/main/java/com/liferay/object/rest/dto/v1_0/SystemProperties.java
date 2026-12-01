@@ -231,6 +231,56 @@ public class SystemProperties implements Serializable {
 
 	@io.swagger.v3.oas.annotations.media.Schema
 	@Valid
+	public SubscribedObjectEntryFolderBrief
+		getSubscribedObjectEntryFolderBrief() {
+
+		if (_subscribedObjectEntryFolderBriefSupplier != null) {
+			subscribedObjectEntryFolderBrief =
+				_subscribedObjectEntryFolderBriefSupplier.get();
+
+			_subscribedObjectEntryFolderBriefSupplier = null;
+		}
+
+		return subscribedObjectEntryFolderBrief;
+	}
+
+	public void setSubscribedObjectEntryFolderBrief(
+		SubscribedObjectEntryFolderBrief subscribedObjectEntryFolderBrief) {
+
+		this.subscribedObjectEntryFolderBrief =
+			subscribedObjectEntryFolderBrief;
+
+		_subscribedObjectEntryFolderBriefSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setSubscribedObjectEntryFolderBrief(
+		UnsafeSupplier<SubscribedObjectEntryFolderBrief, Exception>
+			subscribedObjectEntryFolderBriefUnsafeSupplier) {
+
+		_subscribedObjectEntryFolderBriefSupplier = () -> {
+			try {
+				return subscribedObjectEntryFolderBriefUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected SubscribedObjectEntryFolderBrief subscribedObjectEntryFolderBrief;
+
+	@JsonIgnore
+	private Supplier<SubscribedObjectEntryFolderBrief>
+		_subscribedObjectEntryFolderBriefSupplier;
+
+	@io.swagger.v3.oas.annotations.media.Schema
+	@Valid
 	public Version getVersion() {
 		if (_versionSupplier != null) {
 			version = _versionSupplier.get();
@@ -355,6 +405,19 @@ public class SystemProperties implements Serializable {
 			sb.append("\"scope\": ");
 
 			sb.append(scope);
+		}
+
+		SubscribedObjectEntryFolderBrief subscribedObjectEntryFolderBrief =
+			getSubscribedObjectEntryFolderBrief();
+
+		if (subscribedObjectEntryFolderBrief != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"subscribedObjectEntryFolderBrief\": ");
+
+			sb.append(String.valueOf(subscribedObjectEntryFolderBrief));
 		}
 
 		Version version = getVersion();
@@ -491,4 +554,4 @@ public class SystemProperties implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-962758826
+// LIFERAY-REST-BUILDER-HASH:146967335

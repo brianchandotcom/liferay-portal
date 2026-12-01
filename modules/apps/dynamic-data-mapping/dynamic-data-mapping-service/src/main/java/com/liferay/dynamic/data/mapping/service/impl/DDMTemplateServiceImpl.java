@@ -174,8 +174,11 @@ public class DDMTemplateServiceImpl extends DDMTemplateServiceBaseImpl {
 		DDMTemplate sourceTemplate = ddmTemplatePersistence.findByPrimaryKey(
 			sourceTemplateId);
 
+		_ddmTemplateModelResourcePermission.check(
+			getPermissionChecker(), sourceTemplate, ActionKeys.VIEW);
+
 		_ddmPermissionSupport.checkAddTemplatePermission(
-			getPermissionChecker(), serviceContext.getScopeGroupId(),
+			getPermissionChecker(), sourceTemplate.getGroupId(),
 			sourceTemplate.getClassNameId(),
 			sourceTemplate.getResourceClassName());
 
@@ -192,8 +195,11 @@ public class DDMTemplateServiceImpl extends DDMTemplateServiceBaseImpl {
 		DDMTemplate sourceTemplate = ddmTemplatePersistence.findByPrimaryKey(
 			sourceTemplateId);
 
+		_ddmTemplateModelResourcePermission.check(
+			getPermissionChecker(), sourceTemplate, ActionKeys.VIEW);
+
 		_ddmPermissionSupport.checkAddTemplatePermission(
-			getPermissionChecker(), serviceContext.getScopeGroupId(),
+			getPermissionChecker(), sourceTemplate.getGroupId(),
 			sourceTemplate.getClassNameId(),
 			sourceTemplate.getResourceClassName());
 
@@ -226,9 +232,18 @@ public class DDMTemplateServiceImpl extends DDMTemplateServiceBaseImpl {
 			long targetClassPK, String type, ServiceContext serviceContext)
 		throws PortalException {
 
-		_ddmPermissionSupport.checkAddTemplatePermission(
-			getPermissionChecker(), serviceContext.getScopeGroupId(),
-			classNameId, resourceClassNameId);
+		for (DDMTemplate sourceTemplate :
+				ddmTemplatePersistence.findByC_C_T(
+					classNameId, sourceClassPK, type)) {
+
+			_ddmTemplateModelResourcePermission.check(
+				getPermissionChecker(), sourceTemplate, ActionKeys.VIEW);
+
+			_ddmPermissionSupport.checkAddTemplatePermission(
+				getPermissionChecker(), sourceTemplate.getGroupId(),
+				sourceTemplate.getClassNameId(),
+				sourceTemplate.getResourceClassName());
+		}
 
 		return ddmTemplateLocalService.copyTemplates(
 			getUserId(), classNameId, sourceClassPK, targetClassPK, type,

@@ -35,6 +35,7 @@ import com.liferay.portal.kernel.servlet.HttpHeaders;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
@@ -55,8 +56,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -140,6 +143,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 			(ThemeDisplay)httpServletRequest.getAttribute(
 				WebKeys.THEME_DISPLAY);
 
+		Set<String> names = new HashSet<>();
 		ZipWriter zipWriter = new ZipWriter();
 
 		JSONObject selectionScopeJSONObject = jsonObject.getJSONObject(
@@ -148,7 +152,8 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 		if ((selectionScopeJSONObject != null) &&
 			selectionScopeJSONObject.getBoolean("selectAll")) {
 
-			_selectAllDownload(httpServletRequest, themeDisplay, zipWriter);
+			_selectAllDownload(
+				httpServletRequest, names, themeDisplay, zipWriter);
 		}
 		else {
 			JSONArray jsonArray = jsonObject.getJSONArray("bulkActionItems");
@@ -158,7 +163,8 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 				_zipEntry(
 					jsonObject.getString("className"),
-					jsonObject.getLong("classPK"), themeDisplay, zipWriter);
+					jsonObject.getLong("classPK"), names, themeDisplay,
+					zipWriter);
 			}
 		}
 
@@ -243,9 +249,41 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 		return requestURI.substring(path.length() + 1);
 	}
 
+	private String _getUniqueFileName(Set<String> fileNames, String fileName) {
+		if (fileNames.add(fileName)) {
+			return fileName;
+		}
+
+		for (int i = 1;; i++) {
+			String uniqueFileName = FileUtil.appendParentheticalSuffix(
+				fileName, String.valueOf(i));
+
+			if (fileNames.add(uniqueFileName)) {
+				return uniqueFileName;
+			}
+		}
+	}
+
+	private String _getUniqueFolderName(
+		Set<String> folderNames, String folderName) {
+
+		if (folderNames.add(folderName)) {
+			return folderName;
+		}
+
+		for (int i = 1;; i++) {
+			String uniqueFolderName = StringUtil.appendParentheticalSuffix(
+				folderName, i);
+
+			if (folderNames.add(uniqueFolderName)) {
+				return uniqueFolderName;
+			}
+		}
+	}
+
 	private void _selectAllDownload(
-			HttpServletRequest httpServletRequest, ThemeDisplay themeDisplay,
-			ZipWriter zipWriter)
+			HttpServletRequest httpServletRequest, Set<String> names,
+			ThemeDisplay themeDisplay, ZipWriter zipWriter)
 		throws IOException, PortalException {
 
 		SearchHits searchHits = getSelectAllSearchHits(httpServletRequest);
@@ -255,13 +293,14 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 			_zipEntry(
 				document.getString("entryClassName"),
-				document.getLong("entryClassPK"), themeDisplay, zipWriter);
+				document.getLong("entryClassPK"), names, themeDisplay,
+				zipWriter);
 		}
 	}
 
 	private void _zipEntry(
-			String className, long classPK, ThemeDisplay themeDisplay,
-			ZipWriter zipWriter)
+			String className, long classPK, Set<String> names,
+			ThemeDisplay themeDisplay, ZipWriter zipWriter)
 		throws IOException, PortalException {
 
 		if (StringUtil.equalsIgnoreCase(
@@ -283,18 +322,19 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 			_zipObjectEntryFolder(
 				objectEntryFolder.getGroupId(), classPK,
-				objectEntryFolder.getName(), themeDisplay, zipWriter);
+				_getUniqueFolderName(names, objectEntryFolder.getName()),
+				themeDisplay, zipWriter);
 		}
 		else {
 			_zipObjectEntry(
-				_objectEntryLocalService.getObjectEntry(classPK),
+				names, _objectEntryLocalService.getObjectEntry(classPK),
 				StringPool.SLASH, themeDisplay.getPermissionChecker(),
 				zipWriter);
 		}
 	}
 
 	private void _zipObjectEntry(
-			ObjectEntry objectEntry, String path,
+			Set<String> fileNames, ObjectEntry objectEntry, String path,
 			PermissionChecker permissionChecker, ZipWriter zipWriter)
 		throws IOException, PortalException {
 
@@ -353,7 +393,9 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 				permissionChecker, ActionKeys.DOWNLOAD)) {
 
 			zipWriter.addEntry(
-				path + StringPool.SLASH + fileEntry.getFileName(),
+				StringBundler.concat(
+					path, StringPool.SLASH,
+					_getUniqueFileName(fileNames, fileEntry.getFileName())),
 				fileEntry.getContentStream());
 		}
 	}
@@ -368,10 +410,12 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 				groupId, objectEntryFolderId, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS);
 
+		Set<String> fileNames = new HashSet<>();
+
 		for (ObjectEntry objectEntry : objectEntryFolderObjectEntries) {
 			_zipObjectEntry(
-				objectEntry, path, themeDisplay.getPermissionChecker(),
-				zipWriter);
+				fileNames, objectEntry, path,
+				themeDisplay.getPermissionChecker(), zipWriter);
 		}
 
 		List<ObjectEntryFolder> objectEntryFolders =

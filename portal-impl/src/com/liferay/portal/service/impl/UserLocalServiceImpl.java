@@ -6105,11 +6105,16 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			if (FIPSModeValidator.isNotAllowedEncryptedPassword(
 					user.getPassword())) {
 
-				PwdAuthenticator.pretendToAuthenticate();
+				if (PwdAuthenticator.authenticateByMac(login, password)) {
+					authResult = Authenticator.SUCCESS;
+				}
+				else {
+					PwdAuthenticator.pretendToAuthenticate();
 
-				_sendPassword(user);
+					_sendPassword(user);
 
-				authResult = Authenticator.FAILURE;
+					authResult = Authenticator.FAILURE;
+				}
 			}
 			else if (FIPSModeValidator.isNotAllowedPassword(password)) {
 				PwdAuthenticator.pretendToAuthenticate();

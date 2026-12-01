@@ -5,11 +5,16 @@
 
 package com.liferay.segments.internal.upgrade.v4_2_2;
 
+import com.liferay.change.tracking.constants.CTConstants;
+import com.liferay.change.tracking.model.CTEntry;
+import com.liferay.change.tracking.service.CTEntryLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.jdbc.AutoBatchPreparedStatementUtil;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.segments.model.SegmentsExperience;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +23,12 @@ import java.sql.ResultSet;
  * @author Georgel Pop
  */
 public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
+
+	public SegmentsExperienceUpgradeProcess(
+		CTEntryLocalService ctEntryLocalService) {
+
+		_ctEntryLocalService = ctEntryLocalService;
+	}
 
 	@Override
 	protected void doUpgrade() throws Exception {
@@ -33,6 +44,8 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 			"FragmentEntryLink", "segmentsExperienceId");
 		boolean hasLayoutPageTemplateStructureRelCTCollectionId = hasColumn(
 			"LayoutPageTemplateStructureRel", "ctCollectionId");
+
+		_addCTEntries();
 
 		String layoutPageTemplateStructureColumnName = "plid";
 
@@ -152,6 +165,82 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 			preparedStatement4.executeBatch();
 
 			preparedStatement5.executeBatch();
+		}
+	}
+
+	private void _addCTEntries() throws Exception {
+		try (PreparedStatement preparedStatement = connection.prepareStatement(
+				StringBundler.concat(
+					"select SegmentsExperience.mvccVersion, ",
+					"SegmentsExperience.ctCollectionId, ",
+					"SegmentsExperience.segmentsExperienceId, ",
+					"SegmentsExperience.companyId, SegmentsExperience.userId, ",
+					"productionSegmentsExperience.mvccVersion as ",
+					"productionMvccVersion, productionSegmentsExperience.",
+					"segmentsExperienceId as productionSegmentsExperienceId ",
+					"from SegmentsExperience inner join CTCollection on ",
+					"CTCollection.ctCollectionId = ",
+					"SegmentsExperience.ctCollectionId left join ",
+					"SegmentsExperience productionSegmentsExperience on ",
+					"productionSegmentsExperience.ctCollectionId = 0 and ",
+					"productionSegmentsExperience.segmentsExperienceId = ",
+					"SegmentsExperience.segmentsExperienceId where ",
+					"CTCollection.status in (?, ?, ?, ?, ?) and exists ",
+					"(select 1 from Layout where (Layout.ctCollectionId = 0 ",
+					"or Layout.ctCollectionId = ",
+					"SegmentsExperience.ctCollectionId) and Layout.plid = ",
+					"SegmentsExperience.plid and Layout.classNameId = ?) and ",
+					"not exists (select 1 from CTEntry where ",
+					"CTEntry.ctCollectionId = ",
+					"SegmentsExperience.ctCollectionId and ",
+					"CTEntry.modelClassNameId = ? and CTEntry.modelClassPK = ",
+					"SegmentsExperience.segmentsExperienceId)"))) {
+
+			preparedStatement.setInt(1, WorkflowConstants.STATUS_DRAFT);
+			preparedStatement.setInt(2, WorkflowConstants.STATUS_EXPIRED);
+			preparedStatement.setInt(3, WorkflowConstants.STATUS_INCOMPLETE);
+			preparedStatement.setInt(4, WorkflowConstants.STATUS_PENDING);
+			preparedStatement.setInt(5, WorkflowConstants.STATUS_SCHEDULED);
+			preparedStatement.setLong(
+				6, PortalUtil.getClassNameId(Layout.class));
+
+			long segmentsExperienceClassNameId = PortalUtil.getClassNameId(
+				SegmentsExperience.class);
+
+			preparedStatement.setLong(7, segmentsExperienceClassNameId);
+
+			try (ResultSet resultSet = preparedStatement.executeQuery()) {
+				while (resultSet.next()) {
+					CTEntry ctEntry = _ctEntryLocalService.createCTEntry(
+						increment(CTEntry.class.getName()));
+
+					ctEntry.setCompanyId(resultSet.getLong("companyId"));
+					ctEntry.setUserId(resultSet.getLong("userId"));
+					ctEntry.setCtCollectionId(
+						resultSet.getLong("ctCollectionId"));
+					ctEntry.setModelClassNameId(segmentsExperienceClassNameId);
+					ctEntry.setModelClassPK(
+						resultSet.getLong("segmentsExperienceId"));
+
+					long productionSegmentsExperienceId = resultSet.getLong(
+						"productionSegmentsExperienceId");
+
+					if (productionSegmentsExperienceId > 0) {
+						ctEntry.setModelMvccVersion(
+							resultSet.getLong("productionMvccVersion"));
+						ctEntry.setChangeType(
+							CTConstants.CT_CHANGE_TYPE_MODIFICATION);
+					}
+					else {
+						ctEntry.setModelMvccVersion(
+							resultSet.getLong("mvccVersion"));
+						ctEntry.setChangeType(
+							CTConstants.CT_CHANGE_TYPE_ADDITION);
+					}
+
+					_ctEntryLocalService.addCTEntry(ctEntry);
+				}
+			}
 		}
 	}
 
@@ -281,5 +370,7 @@ public class SegmentsExperienceUpgradeProcess extends UpgradeProcess {
 
 		return sb.toString();
 	}
+
+	private final CTEntryLocalService _ctEntryLocalService;
 
 }

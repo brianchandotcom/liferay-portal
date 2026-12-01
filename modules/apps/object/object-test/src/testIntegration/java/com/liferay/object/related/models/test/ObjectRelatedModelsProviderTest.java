@@ -899,10 +899,12 @@ public class ObjectRelatedModelsProviderTest {
 
 		ObjectDefinition objectDefinition1 =
 			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		_objectDefinitions.add(objectDefinition1);
+
 		ObjectDefinition objectDefinition2 =
 			ObjectDefinitionTestUtil.publishObjectDefinition();
 
-		_objectDefinitions.add(objectDefinition1);
 		_objectDefinitions.add(objectDefinition2);
 
 		ObjectRelationship objectRelationship1 =
@@ -931,13 +933,15 @@ public class ObjectRelatedModelsProviderTest {
 
 			ObjectEntry objectEntry2 = _addObjectEntry(
 				objectDefinition2, Collections.emptyMap());
-			ObjectEntry objectEntry3 = _addObjectEntry(
-				objectDefinition2, Collections.emptyMap());
 
 			ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
 				objectRelationship1.getObjectRelationshipId(),
 				objectEntry1.getObjectEntryId(),
 				objectEntry2.getObjectEntryId());
+
+			ObjectEntry objectEntry3 = _addObjectEntry(
+				objectDefinition2, Collections.emptyMap());
+
 			ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
 				objectRelationship1.getObjectRelationshipId(),
 				objectEntry1.getObjectEntryId(),

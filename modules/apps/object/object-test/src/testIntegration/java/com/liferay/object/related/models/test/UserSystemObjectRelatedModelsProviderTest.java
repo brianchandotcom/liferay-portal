@@ -173,10 +173,12 @@ public class UserSystemObjectRelatedModelsProviderTest
 
 		ObjectDefinition objectDefinition1 =
 			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		_objectDefinitions.add(objectDefinition1);
+
 		ObjectDefinition objectDefinition2 =
 			ObjectDefinitionTestUtil.publishObjectDefinition();
 
-		_objectDefinitions.add(objectDefinition1);
 		_objectDefinitions.add(objectDefinition2);
 
 		ObjectDefinition userObjectDefinition = getSystemObjectDefinition();

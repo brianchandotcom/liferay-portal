@@ -7,9 +7,12 @@ package com.liferay.layout.admin.web.internal.frontend.taglib.clay.servlet.tagli
 
 import com.liferay.frontend.taglib.clay.servlet.taglib.VerticalCard;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.util.LayoutPageTemplateEntryUtil;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.portlet.RenderRequest;
@@ -23,14 +26,19 @@ import java.util.Objects;
 public class SelectMasterLayoutVerticalCard implements VerticalCard {
 
 	public SelectMasterLayoutVerticalCard(
-		LayoutPageTemplateEntry layoutPageTemplateEntry,
+		long groupId, LayoutPageTemplateEntry layoutPageTemplateEntry,
 		RenderRequest renderRequest) {
 
+		_groupId = groupId;
 		_layoutPageTemplateEntry = layoutPageTemplateEntry;
 		_renderRequest = renderRequest;
 
 		_themeDisplay = (ThemeDisplay)renderRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
+
+		_designLibraryMasterLayout = Validator.isNotNull(
+			LayoutPageTemplateEntryUtil.getScopeERC(
+				groupId, layoutPageTemplateEntry));
 	}
 
 	@Override
@@ -46,6 +54,10 @@ public class SelectMasterLayoutVerticalCard implements VerticalCard {
 				_layoutPageTemplateEntry.getPlid(), masterLayoutPlid)) {
 
 			cssClass += " active";
+		}
+
+		if (_designLibraryMasterLayout) {
+			cssClass += " design-library-master-layout";
 		}
 
 		return cssClass;
@@ -66,6 +78,11 @@ public class SelectMasterLayoutVerticalCard implements VerticalCard {
 	}
 
 	@Override
+	public String getImageAlt() {
+		return StringPool.BLANK;
+	}
+
+	@Override
 	public String getImageSrc() {
 		return _layoutPageTemplateEntry.getImagePreviewURL(_themeDisplay);
 	}
@@ -77,7 +94,7 @@ public class SelectMasterLayoutVerticalCard implements VerticalCard {
 
 	@Override
 	public String getStickerIcon() {
-		if (_layoutPageTemplateEntry.isDefaultTemplate()) {
+		if (_isDefaultTemplate()) {
 			return "check-circle";
 		}
 
@@ -94,6 +111,18 @@ public class SelectMasterLayoutVerticalCard implements VerticalCard {
 		return false;
 	}
 
+	private boolean _isDefaultTemplate() {
+		if ((_layoutPageTemplateEntry.getGroupId() == 0) ||
+			(_layoutPageTemplateEntry.getGroupId() == _groupId)) {
+
+			return _layoutPageTemplateEntry.isDefaultTemplate();
+		}
+
+		return false;
+	}
+
+	private final boolean _designLibraryMasterLayout;
+	private final long _groupId;
 	private final LayoutPageTemplateEntry _layoutPageTemplateEntry;
 	private final RenderRequest _renderRequest;
 	private final ThemeDisplay _themeDisplay;

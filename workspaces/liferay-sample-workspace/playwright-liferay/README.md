@@ -15,7 +15,7 @@ yarn test
 ```
 
 - **Reports:** Reports are written to `playwright-liferay/playwright-report` (HTML) and `playwright-liferay/test-results/TEST-playwright.xml` (JUnit).
-- **Startup:** The tests start up an environment with Docker Compose when it is not already running and will shut it down when the tests finish. If an environment is already up when the tests are invoked, it will be used instead. Run `yarn start` and `yarn stop` to keep one up between runs.
+- **Startup:** The tests start up an environment with Docker Compose when it is not already running and will shut it down when the tests finish. If an environment is already up when the tests are invoked, it will be used instead. Run `yarn start` and `yarn stop` to keep one up between runs. This only happens when `PORTAL_URL` points at `localhost` or `127.0.0.1`. For any other host, the tests run against that portal as it is.
 - **Type Checking:** Run `yarn typecheck`.
 
 ## Writing Tests

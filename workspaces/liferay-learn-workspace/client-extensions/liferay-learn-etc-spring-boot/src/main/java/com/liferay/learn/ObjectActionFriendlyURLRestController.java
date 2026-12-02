@@ -213,7 +213,8 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 					).queryParam(
 						"filter",
 						StringBundler.concat(
-							childObjectInfo.getParentObjectRelationshipFieldName(),
+							childObjectInfo.
+								getParentObjectRelationshipFieldName(),
 							" eq '", jsonObject.getLong("id"), "'")
 					).queryParam(
 						"pageSize", -1

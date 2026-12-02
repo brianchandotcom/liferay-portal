@@ -10,6 +10,7 @@ import {openToast} from 'frontend-js-components-web';
 import React from 'react';
 
 import FolderService from '../../../../src/main/resources/META-INF/resources/js/common/services/FolderService';
+import SpaceService from '../../../../src/main/resources/META-INF/resources/js/common/services/SpaceService';
 import EditFolder from '../../../../src/main/resources/META-INF/resources/js/main_view/folders/EditFolder';
 import {mockNavigate} from '../../__mocks__/frontend-js-web';
 
@@ -218,5 +219,79 @@ describe('EditFolder', () => {
 		).toBeInTheDocument();
 		expect(updateFolderSpy).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	describe('in a space with custom languages', () => {
+		let getSpaceSpy: jest.SpyInstance;
+
+		beforeEach(() => {
+			getSpaceSpy = jest
+				.spyOn(SpaceService, 'getSpace')
+				.mockResolvedValue({
+					name: 'Spanish Space',
+					settings: {
+						defaultLanguageId: 'es_ES',
+						logoColor: 'outline-0',
+						useCustomLanguages: true,
+					},
+				} as any);
+		});
+
+		afterEach(() => {
+			getSpaceSpy.mockRestore();
+		});
+
+		it('keeps the title in the default language of the space', async () => {
+			await renderComponent();
+
+			await userEvent.click(screen.getByRole('button', {name: 'save'}));
+
+			await waitFor(() => {
+				expect(updateFolderSpy).toHaveBeenCalledWith({
+					description: mockFolder.description,
+					id: 123,
+					label: 'My Folder',
+					label_i18n: mockFolder.label_i18n,
+					title: 'Mi carpeta',
+				});
+			});
+		});
+
+		it('falls back to the portal default language for the title', async () => {
+			getFolderSpy.mockResolvedValue({
+				...mockFolder,
+				label_i18n: {en_US: 'My Folder'},
+				title: '',
+			});
+
+			render(
+				<EditFolder backURL="/back" folderId={String(mockFolder.id)} />
+			);
+
+			expect(
+				await screen.findByDisplayValue('My Folder')
+			).toBeInTheDocument();
+
+			await userEvent.click(screen.getByRole('button', {name: 'save'}));
+
+			await waitFor(() => {
+				expect(updateFolderSpy).toHaveBeenCalledWith(
+					expect.objectContaining({title: 'My Folder'})
+				);
+			});
+		});
+
+		it('requires the name in the portal default language', async () => {
+			await renderComponent();
+
+			await userEvent.clear(await screen.findByLabelText(/name/i));
+
+			await userEvent.click(screen.getByRole('button', {name: 'save'}));
+
+			expect(
+				await screen.findByText('this-field-is-required')
+			).toBeInTheDocument();
+			expect(updateFolderSpy).not.toHaveBeenCalled();
+		});
 	});
 });

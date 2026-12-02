@@ -16,7 +16,6 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.license.util.App;
 import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
 import com.liferay.portal.kernel.servlet.PipingServletResponse;
-import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.site.cms.site.initializer.internal.display.context.ViewTasksDisplayContext;
 
 import jakarta.servlet.RequestDispatcher;
@@ -24,8 +23,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-
-import java.util.Map;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -63,12 +60,9 @@ public class ViewTasksJSPSectionFragmentRenderer
 				httpServletRequest);
 
 			if (LicenseManagerUtil.isAppEnabled(App.CMP)) {
-				Map<String, String> cmpTasksHTML = _getCMPTasksHTML(
-					httpServletRequest, httpServletResponse);
-
-				if (cmpTasksHTML != null) {
-					viewTasksDisplayContext.setCMPTasksHTML(cmpTasksHTML);
-				}
+				_setCMPTasksHTML(
+					viewTasksDisplayContext, httpServletRequest,
+					httpServletResponse);
 			}
 
 			httpServletRequest.setAttribute(
@@ -97,42 +91,6 @@ public class ViewTasksJSPSectionFragmentRenderer
 		return "/view_tasks.jsp";
 	}
 
-	private Map<String, String> _getCMPTasksHTML(
-			HttpServletRequest httpServletRequest,
-			HttpServletResponse httpServletResponse)
-		throws Exception {
-
-		FragmentRenderer allTasksFragmentRenderer =
-			_fragmentRendererRegistry.getFragmentRenderer(
-				_ALL_TASKS_FRAGMENT_RENDERER_KEY);
-
-		if (allTasksFragmentRenderer == null) {
-			return null;
-		}
-
-		return HashMapBuilder.put(
-			"allTasks",
-			_renderFragment(
-				_ALL_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
-				httpServletResponse)
-		).put(
-			"projectTasks",
-			_renderFragment(
-				_PROJECT_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
-				httpServletResponse)
-		).put(
-			"workflowTasks",
-			_renderFragment(
-				_WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
-				httpServletResponse)
-		).put(
-			"workflowTasksOverview",
-			_renderFragment(
-				_WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY,
-				httpServletRequest, httpServletResponse)
-		).build();
-	}
-
 	private String _renderFragment(
 			String key, HttpServletRequest httpServletRequest,
 			HttpServletResponse httpServletResponse)
@@ -156,6 +114,35 @@ public class ViewTasksJSPSectionFragmentRenderer
 			new PipingServletResponse(httpServletResponse, unsyncStringWriter));
 
 		return unsyncStringWriter.toString();
+	}
+
+	private void _setCMPTasksHTML(
+			ViewTasksDisplayContext viewTasksDisplayContext,
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse)
+		throws Exception {
+
+		FragmentRenderer allTasksFragmentRenderer =
+			_fragmentRendererRegistry.getFragmentRenderer(
+				_ALL_TASKS_FRAGMENT_RENDERER_KEY);
+
+		if (allTasksFragmentRenderer == null) {
+			return;
+		}
+
+		viewTasksDisplayContext.setCMPTasksHTML(
+			_renderFragment(
+				_ALL_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				httpServletResponse),
+			_renderFragment(
+				_PROJECT_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				httpServletResponse),
+			_renderFragment(
+				_WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				httpServletResponse),
+			_renderFragment(
+				_WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY,
+				httpServletRequest, httpServletResponse));
 	}
 
 	private static final String _ALL_TASKS_FRAGMENT_RENDERER_KEY =

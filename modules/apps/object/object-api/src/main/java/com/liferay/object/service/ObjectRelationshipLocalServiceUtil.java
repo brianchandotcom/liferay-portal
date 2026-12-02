@@ -166,11 +166,12 @@ public class ObjectRelationshipLocalServiceUtil {
 	}
 
 	public static void deleteObjectRelationshipMappingTableValues(
-			long objectRelationshipId, long primaryKey1, long primaryKey2)
+			long userId, long objectRelationshipId, long primaryKey1,
+			long primaryKey2)
 		throws PortalException {
 
 		getService().deleteObjectRelationshipMappingTableValues(
-			objectRelationshipId, primaryKey1, primaryKey2);
+			userId, objectRelationshipId, primaryKey1, primaryKey2);
 	}
 
 	public static void deleteObjectRelationships(long objectDefinitionId1)
@@ -613,4 +614,4 @@ public class ObjectRelationshipLocalServiceUtil {
 			ObjectRelationshipLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1426069857
+// LIFERAY-SERVICE-BUILDER-HASH:1512288175

@@ -143,163 +143,8 @@ public class AddFragmentEntryLinksMVCActionCommandTest {
 	}
 
 	@Test
-	public void testAddDropZoneFragmentEntryLinks() throws Exception {
-		int numberOfFragmentEntryLinks = RandomTestUtil.randomInt(1, 3);
-
-		_testAddFragmentEntryLinks(
-			StringPool.BLANK, "<div><lfr-drop-zone></lfr-drop-zone></div>",
-			numberOfFragmentEntryLinks);
-	}
-
-	@Test
-	@TestInfo("LPD-117585")
-	public void testAddFormFragmentEntryLinks() throws Exception {
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		LayoutStructure layoutStructure = new LayoutStructure();
-
-		LayoutStructureItem rootLayoutStructureItem =
-			layoutStructure.addRootLayoutStructureItem();
-
-		LayoutStructureItem containerStyledLayoutStructureItem =
-			layoutStructure.addContainerStyledLayoutStructureItem(
-				rootLayoutStructureItem.getItemId(), 0);
-
-		LayoutStructureItem formStyledLayoutStructureItem =
-			layoutStructure.addFormStyledLayoutStructureItem(
-				containerStyledLayoutStructureItem.getItemId(), 0);
-
-		long segmentsExperienceId =
-			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
-				layout.getPlid());
-
-		FragmentEntry fragmentEntry = _addFragmentEntry(
-			SetUtil.fromArray("text"), FragmentConstants.TYPE_INPUT,
-			"<div></div>", ServiceContextThreadLocal.getServiceContext());
-
-		_addFragmentStyledLayoutStructureItems(
-			layout, layoutStructure, formStyledLayoutStructureItem.getItemId(),
-			segmentsExperienceId, fragmentEntry);
-		_addFragmentStyledLayoutStructureItems(
-			layout, layoutStructure,
-			containerStyledLayoutStructureItem.getItemId(),
-			segmentsExperienceId, fragmentEntry);
-
-		_layoutPageTemplateStructureLocalService.
-			updateLayoutPageTemplateStructureData(
-				TestPropsValues.getUserId(), _group.getGroupId(),
-				layout.getPlid(), segmentsExperienceId,
-				layoutStructure.toString());
-
-		FragmentComposition fragmentComposition =
-			_fragmentCompositionLocalService.addFragmentComposition(
-				null, TestPropsValues.getUserId(), _group.getGroupId(),
-				fragmentEntry.getFragmentCollectionId(),
-				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				RandomTestUtil.randomString(),
-				_layoutStructureItemJSONSerializer.toJSONString(
-					layout, formStyledLayoutStructureItem.getItemId(), true,
-					true, segmentsExperienceId),
-				0, WorkflowConstants.STATUS_APPROVED,
-				ServiceContextThreadLocal.getServiceContext());
-
-		_testProcessAddFragmentEntryLinks(
-			fragmentComposition.getFragmentCompositionKey(), 1, null,
-			TestPropsValues.getUser());
-
-		fragmentComposition =
-			_fragmentCompositionLocalService.addFragmentComposition(
-				null, TestPropsValues.getUserId(), _group.getGroupId(),
-				fragmentEntry.getFragmentCollectionId(),
-				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				RandomTestUtil.randomString(),
-				_layoutStructureItemJSONSerializer.toJSONString(
-					layout, containerStyledLayoutStructureItem.getItemId(),
-					true, true, segmentsExperienceId),
-				0, WorkflowConstants.STATUS_APPROVED,
-				ServiceContextThreadLocal.getServiceContext());
-
-		_testErrorMessage(fragmentComposition.getFragmentCompositionKey());
-	}
-
-	@Test
-	@TestInfo({"LPD-61879", "LPD-65377"})
-	public void testAddFragmentCompositionWithNamespaceInEditableID()
-		throws Exception {
-
-		JSONObject editableValuesJSONObject1 = JSONUtil.put(
-			FragmentEntryProcessorConstants.
-				KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put(
-				"[$NAMESPACE$]-element-text",
-				JSONUtil.put(
-					LocaleUtil.toLanguageId(
-						_portal.getSiteDefaultLocale(_group)),
-					RandomTestUtil.randomString()))
-		).put(
-			FragmentEntryProcessorConstants.
-				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put(
-				RandomTestUtil.randomString(), RandomTestUtil.randomString())
-		);
-
-		FragmentComposition fragmentComposition = _addFragmentComposition(
-			editableValuesJSONObject1.toString(), null,
-			FragmentConstants.TYPE_COMPONENT,
-			"<div> data-lfr-editable-id=\"${fragmentEntryLinkNamespace}-" +
-				"element-text\"\n\tdata-lfr-editable-type=\"text\">\n" +
-					"\tHeading Example</div>",
-			1);
-
-		JSONObject jsonObject = ReflectionTestUtil.invoke(
-			_mvcActionCommand, "doTransactionalCommand",
-			new Class<?>[] {ActionRequest.class, ActionResponse.class},
-			_getMockLiferayPortletActionRequest(
-				fragmentComposition.getFragmentCompositionKey(), null,
-				TestPropsValues.getUser()),
-			new MockLiferayPortletActionResponse());
-
-		JSONObject fragmentEntryLinksJSONObject = jsonObject.getJSONObject(
-			"fragmentEntryLinks");
-
-		Set<String> fragmentEntryLinkIds =
-			fragmentEntryLinksJSONObject.keySet();
-
-		for (String fragmentEntryLinkId : fragmentEntryLinkIds) {
-			FragmentEntryLink fragmentEntryLink =
-				_fragmentEntryLinkLocalService.getFragmentEntryLink(
-					GetterUtil.getLong(fragmentEntryLinkId));
-
-			Assert.assertNotNull(fragmentEntryLink);
-
-			String editableValues = fragmentEntryLink.getEditableValues();
-
-			Assert.assertTrue(
-				editableValues.contains(
-					fragmentEntryLink.getNamespace() + "-element-text"));
-
-			JSONObject editableProcessorJSONObject1 =
-				editableValuesJSONObject1.getJSONObject(
-					FragmentEntryProcessorConstants.
-						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR);
-
-			JSONObject editableValuesJSONObject2 =
-				fragmentEntryLink.getEditableValuesJSONObject();
-
-			JSONObject editableProcessorJSONObject2 =
-				editableValuesJSONObject2.getJSONObject(
-					FragmentEntryProcessorConstants.
-						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR);
-
-			Assert.assertEquals(
-				editableProcessorJSONObject1.length(),
-				editableProcessorJSONObject2.length());
-		}
-	}
-
-	@Test
 	@TestInfo("LPD-98690")
-	public void testAddFragmentEntryLinks() throws Exception {
+	public void testDoTransactionalCommand() throws Exception {
 		int numberOfFragmentEntryLinks = RandomTestUtil.randomInt(1, 3);
 
 		_testAddFragmentEntryLinks(
@@ -352,8 +197,94 @@ public class AddFragmentEntryLinksMVCActionCommandTest {
 	}
 
 	@Test
+	@TestInfo("LPD-117585")
+	public void testDoTransactionalCommandWithFormStyledLayoutStructureItem()
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		LayoutStructure layoutStructure = new LayoutStructure();
+
+		LayoutStructureItem rootLayoutStructureItem =
+			layoutStructure.addRootLayoutStructureItem();
+
+		LayoutStructureItem containerStyledLayoutStructureItem =
+			layoutStructure.addContainerStyledLayoutStructureItem(
+				rootLayoutStructureItem.getItemId(), 0);
+
+		LayoutStructureItem formStyledLayoutStructureItem =
+			layoutStructure.addFormStyledLayoutStructureItem(
+				containerStyledLayoutStructureItem.getItemId(), 0);
+
+		FragmentEntry fragmentEntry = _addFragmentEntry(
+			SetUtil.fromArray("text"), FragmentConstants.TYPE_INPUT,
+			"<div></div>", ServiceContextThreadLocal.getServiceContext());
+
+		long segmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid());
+
+		_addFragmentStyledLayoutStructureItems(
+			layout, layoutStructure,
+			containerStyledLayoutStructureItem.getItemId(),
+			segmentsExperienceId, fragmentEntry);
+		_addFragmentStyledLayoutStructureItems(
+			layout, layoutStructure, formStyledLayoutStructureItem.getItemId(),
+			segmentsExperienceId, fragmentEntry);
+
+		_layoutPageTemplateStructureLocalService.
+			updateLayoutPageTemplateStructureData(
+				TestPropsValues.getUserId(), _group.getGroupId(),
+				layout.getPlid(), segmentsExperienceId,
+				layoutStructure.toString());
+
+		FragmentComposition fragmentComposition =
+			_fragmentCompositionLocalService.addFragmentComposition(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				fragmentEntry.getFragmentCollectionId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(),
+				_layoutStructureItemJSONSerializer.toJSONString(
+					layout, formStyledLayoutStructureItem.getItemId(), true,
+					true, segmentsExperienceId),
+				0, WorkflowConstants.STATUS_APPROVED,
+				ServiceContextThreadLocal.getServiceContext());
+
+		_testProcessAddFragmentEntryLinks(
+			fragmentComposition.getFragmentCompositionKey(), 1, null,
+			TestPropsValues.getUser());
+
+		fragmentComposition =
+			_fragmentCompositionLocalService.addFragmentComposition(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				fragmentEntry.getFragmentCollectionId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(),
+				_layoutStructureItemJSONSerializer.toJSONString(
+					layout, containerStyledLayoutStructureItem.getItemId(),
+					true, true, segmentsExperienceId),
+				0, WorkflowConstants.STATUS_APPROVED,
+				ServiceContextThreadLocal.getServiceContext());
+
+		_testErrorMessage(fragmentComposition.getFragmentCompositionKey());
+	}
+
+	@Test
+	public void testDoTransactionalCommandWithFragmentDropZoneLayoutStructureItem()
+		throws Exception {
+
+		int numberOfFragmentEntryLinks = RandomTestUtil.randomInt(1, 3);
+
+		_testAddFragmentEntryLinks(
+			StringPool.BLANK, "<div><lfr-drop-zone></lfr-drop-zone></div>",
+			numberOfFragmentEntryLinks);
+	}
+
+	@Test
 	@TestInfo("LPD-46069")
-	public void testAddInputFragmentEntryLinks() throws Exception {
+	public void testDoTransactionalCommandWithInputFragmentEntryLink()
+		throws Exception {
+
 		FragmentComposition fragmentComposition = _addFragmentComposition(
 			StringPool.BLANK, SetUtil.fromArray("text"),
 			FragmentConstants.TYPE_INPUT, "<div></div>", 1);
@@ -388,6 +319,79 @@ public class AddFragmentEntryLinksMVCActionCommandTest {
 		_testProcessAddFragmentEntryLinks(
 			fragmentComposition.getFragmentCompositionKey(), 1, null,
 			TestPropsValues.getUser());
+	}
+
+	@Test
+	@TestInfo({"LPD-61879", "LPD-65377"})
+	public void testDoTransactionalCommandWithNamespaceInEditableID()
+		throws Exception {
+
+		JSONObject editableValuesJSONObject1 = JSONUtil.put(
+			FragmentEntryProcessorConstants.
+				KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+			JSONUtil.put(
+				"[$NAMESPACE$]-element-text",
+				JSONUtil.put(
+					LocaleUtil.toLanguageId(
+						_portal.getSiteDefaultLocale(_group)),
+					RandomTestUtil.randomString()))
+		).put(
+			FragmentEntryProcessorConstants.
+				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+			JSONUtil.put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomString())
+		);
+
+		FragmentComposition fragmentComposition = _addFragmentComposition(
+			editableValuesJSONObject1.toString(), null,
+			FragmentConstants.TYPE_COMPONENT,
+			"<div> data-lfr-editable-id=\"${fragmentEntryLinkNamespace}-" +
+				"element-text\"\n\tdata-lfr-editable-type=\"text\">\n" +
+					"\tHeading Example</div>",
+			1);
+
+		JSONObject jsonObject = ReflectionTestUtil.invoke(
+			_mvcActionCommand, "doTransactionalCommand",
+			new Class<?>[] {ActionRequest.class, ActionResponse.class},
+			_getMockLiferayPortletActionRequest(
+				fragmentComposition.getFragmentCompositionKey(), null,
+				TestPropsValues.getUser()),
+			new MockLiferayPortletActionResponse());
+
+		JSONObject fragmentEntryLinksJSONObject = jsonObject.getJSONObject(
+			"fragmentEntryLinks");
+
+		Set<String> fragmentEntryLinkIds =
+			fragmentEntryLinksJSONObject.keySet();
+
+		for (String fragmentEntryLinkId : fragmentEntryLinkIds) {
+			FragmentEntryLink fragmentEntryLink =
+				_fragmentEntryLinkLocalService.getFragmentEntryLink(
+					GetterUtil.getLong(fragmentEntryLinkId));
+
+			String editableValues = fragmentEntryLink.getEditableValues();
+
+			Assert.assertTrue(
+				editableValues.contains(
+					fragmentEntryLink.getNamespace() + "-element-text"));
+
+			JSONObject editableProcessorJSONObject1 =
+				editableValuesJSONObject1.getJSONObject(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR);
+
+			JSONObject editableValuesJSONObject2 =
+				fragmentEntryLink.getEditableValuesJSONObject();
+
+			JSONObject editableProcessorJSONObject2 =
+				editableValuesJSONObject2.getJSONObject(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR);
+
+			Assert.assertEquals(
+				editableProcessorJSONObject1.length(),
+				editableProcessorJSONObject2.length());
+		}
 	}
 
 	private FragmentComposition _addFragmentComposition(

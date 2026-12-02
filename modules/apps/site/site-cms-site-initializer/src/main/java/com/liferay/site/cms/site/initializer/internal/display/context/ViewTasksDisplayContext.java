@@ -34,15 +34,6 @@ import java.util.Map;
  */
 public class ViewTasksDisplayContext {
 
-	public static final String TASKS_ALL = "allTasks";
-
-	public static final String TASKS_PROJECT = "projectTasks";
-
-	public static final String TASKS_WORKFLOW = "workflowTasks";
-
-	public static final String TASKS_WORKFLOW_OVERVIEW =
-		"workflowTasksOverview";
-
 	public ViewTasksDisplayContext(HttpServletRequest httpServletRequest) {
 		_httpServletRequest = httpServletRequest;
 
@@ -59,7 +50,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getAllTasksHTML() {
-		return _cmpTasksHTML.get(TASKS_ALL);
+		return _cmpTasksHTML.get("allTasks");
 	}
 
 	public Map<String, Object> getBreadcrumbProps() {
@@ -170,7 +161,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getProjectTasksHTML() {
-		return _cmpTasksHTML.get(TASKS_PROJECT);
+		return _cmpTasksHTML.get("projectTasks");
 	}
 
 	public Map<String, Object> getTasksQuickFiltersProps() {
@@ -180,11 +171,11 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getWorkflowTasksHTML() {
-		return _cmpTasksHTML.get(TASKS_WORKFLOW);
+		return _cmpTasksHTML.get("workflowTasks");
 	}
 
 	public String getWorkflowTasksOverviewHTML() {
-		return _cmpTasksHTML.get(TASKS_WORKFLOW_OVERVIEW);
+		return _cmpTasksHTML.get("workflowTasksOverview");
 	}
 
 	public boolean isCMPEnabled() {

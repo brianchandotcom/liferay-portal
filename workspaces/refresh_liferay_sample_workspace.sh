@@ -109,6 +109,16 @@ EOF
 	cp liferay-sample-workspace/modules/README.md liferay-sample-workspace/themes
 
 	#
+	# Playwright
+	#
+
+	rsync \
+		--archive \
+		--delete \
+		../modules/test/playwright/core/ \
+		liferay-sample-workspace/playwright-liferay/core
+
+	#
 	# Client Extension: Sample Custom Element 3
 	#
 

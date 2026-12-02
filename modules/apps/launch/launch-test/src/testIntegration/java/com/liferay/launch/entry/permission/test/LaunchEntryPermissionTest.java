@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-package com.liferay.launch.internal.entry.permission.test;
+package com.liferay.launch.entry.permission.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.launch.entry.permission.LaunchEntryPermission;
@@ -77,7 +77,9 @@ public class LaunchEntryPermissionTest {
 
 	@FeatureFlag(enable = false, value = "LPD-72278")
 	@Test
-	public void testHasAddPermissionWithFeatureFlagDisabled() throws Exception {
+	public void testHasAddPermissionWhenFeatureFlagIsDisabled()
+		throws Exception {
+
 		Assert.assertFalse(
 			_launchEntryPermission.hasAddPermission(
 				PermissionCheckerFactoryUtil.create(

@@ -64,15 +64,16 @@ public class PasswordTrackerLocalServiceImplTest {
 
 	@Test
 	public void testIsSameAsCurrentPassword() throws Exception {
-		_setUpCurrentPassword(_HASH_PBKDF2);
+		_setUpCurrentPassword(_ENCRYPTED_PASSWORD_PBKDF2);
 
 		try (MockedStatic<PasswordEncryptorUtil> mockedStatic =
 				Mockito.mockStatic(PasswordEncryptorUtil.class)) {
 
 			mockedStatic.when(
-				() -> PasswordEncryptorUtil.encrypt(_NEW_PASSWORD, _HASH_PBKDF2)
+				() -> PasswordEncryptorUtil.encrypt(
+					_NEW_PASSWORD, _ENCRYPTED_PASSWORD_PBKDF2)
 			).thenReturn(
-				_HASH_PBKDF2
+				_ENCRYPTED_PASSWORD_PBKDF2
 			);
 
 			Assert.assertTrue(
@@ -80,7 +81,8 @@ public class PasswordTrackerLocalServiceImplTest {
 					_USER_ID, _NEW_PASSWORD));
 
 			mockedStatic.when(
-				() -> PasswordEncryptorUtil.encrypt(_NEW_PASSWORD, _HASH_PBKDF2)
+				() -> PasswordEncryptorUtil.encrypt(
+					_NEW_PASSWORD, _ENCRYPTED_PASSWORD_PBKDF2)
 			).thenReturn(
 				RandomTestUtil.randomString()
 			);
@@ -90,7 +92,7 @@ public class PasswordTrackerLocalServiceImplTest {
 					_USER_ID, _NEW_PASSWORD));
 		}
 
-		_setUpCurrentPassword(_HASH_LEGACY);
+		_setUpCurrentPassword(_ENCRYPTED_PASSWORD_LEGACY);
 
 		try (SafeCloseable safeCloseable =
 				PropsValuesTestUtil.swapWithSafeCloseable(
@@ -104,13 +106,14 @@ public class PasswordTrackerLocalServiceImplTest {
 
 	@Test
 	public void testIsValidPassword() throws Exception {
-		_setUpPasswordHistory(1, _HASH_PBKDF2);
+		_setUpPasswordHistory(1, _ENCRYPTED_PASSWORD_PBKDF2);
 
 		try (MockedStatic<PasswordEncryptorUtil> mockedStatic =
 				Mockito.mockStatic(PasswordEncryptorUtil.class)) {
 
 			mockedStatic.when(
-				() -> PasswordEncryptorUtil.encrypt(_NEW_PASSWORD, _HASH_PBKDF2)
+				() -> PasswordEncryptorUtil.encrypt(
+					_NEW_PASSWORD, _ENCRYPTED_PASSWORD_PBKDF2)
 			).thenReturn(
 				RandomTestUtil.randomString()
 			);
@@ -120,9 +123,10 @@ public class PasswordTrackerLocalServiceImplTest {
 					_USER_ID, _NEW_PASSWORD));
 
 			mockedStatic.when(
-				() -> PasswordEncryptorUtil.encrypt(_NEW_PASSWORD, _HASH_PBKDF2)
+				() -> PasswordEncryptorUtil.encrypt(
+					_NEW_PASSWORD, _ENCRYPTED_PASSWORD_PBKDF2)
 			).thenReturn(
-				_HASH_PBKDF2
+				_ENCRYPTED_PASSWORD_PBKDF2
 			);
 
 			Assert.assertFalse(
@@ -130,7 +134,7 @@ public class PasswordTrackerLocalServiceImplTest {
 					_USER_ID, _NEW_PASSWORD));
 		}
 
-		_setUpPasswordHistory(1, _HASH_LEGACY);
+		_setUpPasswordHistory(1, _ENCRYPTED_PASSWORD_LEGACY);
 
 		try (SafeCloseable safeCloseable =
 				PropsValuesTestUtil.swapWithSafeCloseable(
@@ -141,7 +145,8 @@ public class PasswordTrackerLocalServiceImplTest {
 					_USER_ID, _NEW_PASSWORD));
 		}
 
-		_setUpPasswordHistory(1, _HASH_LEGACY, _HASH_PBKDF2);
+		_setUpPasswordHistory(
+			1, _ENCRYPTED_PASSWORD_LEGACY, _ENCRYPTED_PASSWORD_PBKDF2);
 
 		try (MockedStatic<PasswordEncryptorUtil> mockedStatic =
 				Mockito.mockStatic(PasswordEncryptorUtil.class);
@@ -150,9 +155,10 @@ public class PasswordTrackerLocalServiceImplTest {
 					"FIPS_ENABLED", true)) {
 
 			mockedStatic.when(
-				() -> PasswordEncryptorUtil.encrypt(_NEW_PASSWORD, _HASH_PBKDF2)
+				() -> PasswordEncryptorUtil.encrypt(
+					_NEW_PASSWORD, _ENCRYPTED_PASSWORD_PBKDF2)
 			).thenReturn(
-				_HASH_PBKDF2
+				_ENCRYPTED_PASSWORD_PBKDF2
 			);
 
 			Assert.assertTrue(
@@ -231,10 +237,10 @@ public class PasswordTrackerLocalServiceImplTest {
 		);
 	}
 
-	private static final String _HASH_LEGACY =
+	private static final String _ENCRYPTED_PASSWORD_LEGACY =
 		"{MD5}" + RandomTestUtil.randomString();
 
-	private static final String _HASH_PBKDF2 =
+	private static final String _ENCRYPTED_PASSWORD_PBKDF2 =
 		"{PBKDF2WithHmacSHA256}" + RandomTestUtil.randomString();
 
 	private static final String _NEW_PASSWORD = RandomTestUtil.randomString();

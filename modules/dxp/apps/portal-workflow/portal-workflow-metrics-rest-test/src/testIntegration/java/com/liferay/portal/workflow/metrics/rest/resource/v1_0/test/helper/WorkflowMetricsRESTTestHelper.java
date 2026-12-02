@@ -1071,6 +1071,7 @@ public class WorkflowMetricsRESTTestHelper {
 			builder, "authentication",
 			new Class<?>[] {String.class, String.class}, user.getEmailAddress(),
 			password);
+
 		ReflectionTestUtil.invoke(
 			builder, "endpoint",
 			new Class<?>[] {String.class, int.class, String.class},

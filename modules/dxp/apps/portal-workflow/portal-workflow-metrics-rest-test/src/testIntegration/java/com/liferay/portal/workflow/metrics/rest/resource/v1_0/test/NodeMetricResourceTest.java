@@ -611,16 +611,6 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 			testGroup.getCompanyId(), _process.getId());
 	}
 
-	private void _testGetProcessNodeMetricsPageWithoutPermission()
-		throws Exception {
-
-		assertHttpResponseStatusCode(
-			404,
-			_userNodeMetricResource.getProcessNodeMetricsPageHttpResponse(
-				_process.getId(), null, null, null, null, null,
-				Pagination.of(1, 10), null));
-	}
-
 	private void _testGetProcessNodeMetricsPageWithParallelTasks()
 		throws Exception {
 
@@ -652,6 +642,16 @@ public class NodeMetricResourceTest extends BaseNodeMetricResourceTestCase {
 		for (NodeMetric nodeMetric : page.getItems()) {
 			Assert.assertEquals(Long.valueOf(1), nodeMetric.getInstanceCount());
 		}
+	}
+
+	private void _testGetProcessNodeMetricsPageWithoutPermission()
+		throws Exception {
+
+		assertHttpResponseStatusCode(
+			404,
+			_userNodeMetricResource.getProcessNodeMetricsPageHttpResponse(
+				_process.getId(), null, null, null, null, null,
+				Pagination.of(1, 10), null));
 	}
 
 	private Process _process;

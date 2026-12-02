@@ -110,10 +110,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 	}, [initialValues]);
 
 	const handleSubmit = async (overrideAll?: boolean) => {
-		const folderNameError = validateFolderName(
-			values.name,
-			folderData.space
-		);
+		const folderNameError = validateFolderName(values.name);
 
 		const validationErrors: Errors = folderNameError
 			? {name: folderNameError}

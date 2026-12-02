@@ -90,6 +90,7 @@ import com.liferay.portal.kernel.test.randomizerbumpers.UniqueStringRandomizerBu
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.FIPSModeTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.PropsValuesTestUtil;
@@ -156,6 +157,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -592,10 +594,10 @@ public class UserLocalServiceTest {
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithm(
 			"SHA-384", "PBKDF2WITHHMACSHA1/160/1300000");
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithmInFIPSMode(
-			Authenticator.FAILURE, "PBKDF2WITHHMACSHA1/160/1300000",
+			Authenticator.FAILURE, 0, "PBKDF2WITHHMACSHA1/160/1300000",
 			RandomTestUtil.randomString(13));
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithmInFIPSMode(
-			Authenticator.SUCCESS, "PBKDF2WITHHMACSHA256/256/1300000",
+			Authenticator.SUCCESS, 1, "PBKDF2WITHHMACSHA256/256/1300000",
 			RandomTestUtil.randomString(14));
 	}
 
@@ -2848,6 +2850,29 @@ public class UserLocalServiceTest {
 			DigesterUtil.digestHex(algorithm, ha1, nonce, ha2));
 	}
 
+	private List<JSONObject> _getAuditLogJSONObjects(
+			String eventType, User user)
+		throws Exception {
+
+		String userId = String.valueOf(user.getUserId());
+
+		return ListUtil.filter(
+			FIPSModeTestUtil.getAuditLogJSONObjects(),
+			jsonObject -> {
+				if (!Objects.equals(
+						jsonObject.getString("event-type"), eventType)) {
+
+					return false;
+				}
+
+				JSONObject fieldsJSONObject = jsonObject.getJSONObject(
+					"fields");
+
+				return Objects.equals(
+					fieldsJSONObject.getString("user-id"), userId);
+			});
+	}
+
 	private String _getUpdatePasswordURL(String content) {
 		Matcher matcher = _updatePasswordURLPattern.matcher(content);
 
@@ -2945,6 +2970,13 @@ public class UserLocalServiceTest {
 			Assert.assertEquals(
 				initialInboxSize + expectedMailMessagesCount,
 				MailServiceTestUtil.getInboxSize());
+
+			List<JSONObject> jsonObjects = _getAuditLogJSONObjects(
+				"password-reset-notification", user);
+
+			Assert.assertEquals(
+				jsonObjects.toString(), expectedMailMessagesCount,
+				jsonObjects.size());
 
 			String encryptedPassword = user.getPassword();
 
@@ -3100,7 +3132,7 @@ public class UserLocalServiceTest {
 
 	private void
 			_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithmInFIPSMode(
-				int expectedAuthResult,
+				int expectedAuthResult, int expectedFIPSAuditEventsCount,
 				String expectedPasswordsEncryptionAlgorithm, String password)
 		throws Exception {
 
@@ -3145,6 +3177,25 @@ public class UserLocalServiceTest {
 				PasswordEncryptorUtil.getEncryptedPasswordAlgorithmSettings(
 					user.getPassword()));
 			Assert.assertFalse(user.isPasswordReset());
+
+			List<JSONObject> jsonObjects = _getAuditLogJSONObjects(
+				"password-rehash", user);
+
+			for (JSONObject jsonObject : jsonObjects) {
+				JSONObject fieldsJSONObject = jsonObject.getJSONObject(
+					"fields");
+
+				Assert.assertEquals(
+					"PBKDF2WITHHMACSHA1/160/1300000",
+					fieldsJSONObject.getString("from-algorithm"));
+				Assert.assertEquals(
+					passwordsEncryptionAlgorithm,
+					fieldsJSONObject.getString("to-algorithm"));
+			}
+
+			Assert.assertEquals(
+				jsonObjects.toString(), expectedFIPSAuditEventsCount,
+				jsonObjects.size());
 		}
 	}
 

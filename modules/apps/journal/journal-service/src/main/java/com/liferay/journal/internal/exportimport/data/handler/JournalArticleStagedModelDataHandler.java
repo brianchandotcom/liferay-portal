@@ -277,7 +277,7 @@ public class JournalArticleStagedModelDataHandler
 			return referenceAttributes;
 		}
 
-		boolean preloaded = _isPreloadedArticle(guestUserId, article);
+		boolean preloaded = _isPreloadedArticle(article, guestUserId);
 
 		referenceAttributes.put("preloaded", String.valueOf(preloaded));
 
@@ -316,7 +316,7 @@ public class JournalArticleStagedModelDataHandler
 		}
 
 		JournalArticle existingArticle = _fetchExistingArticleWithParentGroups(
-			articleResourceUuid, groupId, articleArticleId);
+			articleArticleId, articleResourceUuid, groupId);
 
 		if (existingArticle == null) {
 			return false;
@@ -530,8 +530,8 @@ public class JournalArticleStagedModelDataHandler
 			content);
 
 		if (_isPreloadedArticle(
-				_userLocalService.getGuestUserId(article.getCompanyId()),
-				article)) {
+				article,
+				_userLocalService.getGuestUserId(article.getCompanyId()))) {
 
 			articleElement.addAttribute("preloaded", "true");
 		}
@@ -546,10 +546,10 @@ public class JournalArticleStagedModelDataHandler
 		if (!GetterUtil.getBoolean(
 				articleElement.attributeValue("articleAdded"))) {
 
-			_exportAssetDisplayPage(portletDataContext, article);
+			_exportAssetDisplayPage(article, portletDataContext);
 		}
 
-		_exportFriendlyURLEntries(portletDataContext, article);
+		_exportFriendlyURLEntries(article, portletDataContext);
 
 		portletDataContext.addClassedModel(
 			articleElement, ExportImportPathUtil.getModelPath(article),
@@ -587,7 +587,7 @@ public class JournalArticleStagedModelDataHandler
 		}
 		else {
 			existingArticle = _fetchExistingArticleWithParentGroups(
-				articleResourceUuid, groupId, articleArticleId);
+				articleArticleId, articleResourceUuid, groupId);
 		}
 
 		if (existingArticle == null) {
@@ -936,15 +936,17 @@ public class JournalArticleStagedModelDataHandler
 					articleElement.attributeValue("preloaded"));
 
 				JournalArticle existingArticle = _fetchExistingArticle(
-					articleResourceUuid, portletDataContext.getScopeGroupId(),
-					articleId, newArticleId, preloaded);
+					articleId, articleResourceUuid,
+					portletDataContext.getScopeGroupId(), newArticleId,
+					preloaded);
 
 				JournalArticle existingArticleVersion = null;
 
 				if (existingArticle != null) {
 					existingArticleVersion = _fetchExistingArticleVersion(
-						article.getUuid(), portletDataContext.getScopeGroupId(),
-						existingArticle.getArticleId(), article.getVersion());
+						existingArticle.getArticleId(), article.getUuid(),
+						portletDataContext.getScopeGroupId(),
+						article.getVersion());
 				}
 
 				if ((existingArticle != null) &&
@@ -1117,8 +1119,8 @@ public class JournalArticleStagedModelDataHandler
 				importedArticle);
 
 			if (_isUpdateAsset(
-					importedArticle.getGroupId(),
 					importedArticle.getArticleId(),
+					importedArticle.getGroupId(),
 					importedArticle.getVersion())) {
 
 				_journalArticleLocalService.updateAsset(
@@ -1196,10 +1198,10 @@ public class JournalArticleStagedModelDataHandler
 					article.getPrimaryKey(), importedArticle.getPrimaryKey());
 
 				_importAssetDisplayPage(
-					portletDataContext, article, importedArticle);
+					article, importedArticle, portletDataContext);
 
 				_importFriendlyURLEntries(
-					portletDataContext, article, importedArticle);
+					article, importedArticle, portletDataContext);
 
 				_sendUndeliveredUserNotificationEvents(
 					article, importedArticle, serviceContext);
@@ -1209,7 +1211,7 @@ public class JournalArticleStagedModelDataHandler
 			}
 
 			_renameDLFolder(
-				importedArticle.getGroupId(), article.getResourcePrimKey(),
+				article.getResourcePrimKey(), importedArticle.getGroupId(),
 				importedArticle.getResourcePrimKey(), serviceContext);
 
 			portletDataContext.importClassedModel(article, importedArticle);
@@ -1238,9 +1240,9 @@ public class JournalArticleStagedModelDataHandler
 			articleElement.attributeValue("preloaded"));
 
 		JournalArticle existingArticle = _fetchExistingArticle(
-			articleResourceUuid, portletDataContext.getScopeGroupId(),
-			article.getArticleId(), article.getArticleId(),
-			article.getVersion(), preloaded);
+			article.getArticleId(), articleResourceUuid,
+			portletDataContext.getScopeGroupId(), article.getArticleId(),
+			preloaded, article.getVersion());
 
 		if ((existingArticle == null) || !existingArticle.isInTrash()) {
 			return;
@@ -1297,7 +1299,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private void _exportAssetDisplayPage(
-			PortletDataContext portletDataContext, JournalArticle article)
+			JournalArticle article, PortletDataContext portletDataContext)
 		throws Exception {
 
 		AssetDisplayPageEntry assetDisplayPageEntry =
@@ -1314,7 +1316,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private void _exportFriendlyURLEntries(
-			PortletDataContext portletDataContext, JournalArticle article)
+			JournalArticle article, PortletDataContext portletDataContext)
 		throws Exception {
 
 		List<FriendlyURLEntry> friendlyURLEntries =
@@ -1334,7 +1336,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private JournalArticle _fetchExistingArticle(
-		String articleResourceUuid, long groupId, String articleId,
+		String articleId, String articleResourceUuid, long groupId,
 		String newArticleId, boolean preloaded) {
 
 		JournalArticleResource journalArticleResource =
@@ -1367,22 +1369,22 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private JournalArticle _fetchExistingArticle(
-		String articleResourceUuid, long groupId, String articleId,
-		String newArticleId, double version, boolean preloaded) {
+		String articleId, String articleResourceUuid, long groupId,
+		String newArticleId, boolean preloaded, double version) {
 
 		JournalArticle article = _fetchExistingArticle(
-			articleResourceUuid, groupId, articleId, newArticleId, preloaded);
+			articleId, articleResourceUuid, groupId, newArticleId, preloaded);
 
 		if (article != null) {
 			article = _fetchExistingArticleVersion(
-				article.getUuid(), groupId, article.getArticleId(), version);
+				article.getArticleId(), article.getUuid(), groupId, version);
 		}
 
 		return article;
 	}
 
 	private JournalArticle _fetchExistingArticleVersion(
-		String articleUuid, long groupId, String articleId, double version) {
+		String articleId, String articleUuid, long groupId, double version) {
 
 		JournalArticle existingArticle = fetchStagedModelByUuidAndGroupId(
 			articleUuid, groupId);
@@ -1400,7 +1402,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private JournalArticle _fetchExistingArticleWithParentGroups(
-		String articleResourceUuid, long groupId, String articleId) {
+		String articleId, String articleResourceUuid, long groupId) {
 
 		Group group = _groupLocalService.fetchGroup(groupId);
 
@@ -1412,8 +1414,8 @@ public class JournalArticleStagedModelDataHandler
 
 		while (group != null) {
 			JournalArticle article = _fetchExistingArticle(
-				articleResourceUuid, group.getGroupId(), articleId, null, 0.0,
-				true);
+				articleId, articleResourceUuid, group.getGroupId(), null, true,
+				0.0);
 
 			if (article != null) {
 				return article;
@@ -1429,8 +1431,8 @@ public class JournalArticleStagedModelDataHandler
 		}
 
 		return _fetchExistingArticle(
-			articleResourceUuid, companyGroup.getGroupId(), articleId, null,
-			0.0, true);
+			articleId, articleResourceUuid, companyGroup.getGroupId(), null,
+			true, 0.0);
 	}
 
 	private long _getClassPK(JournalArticle article) {
@@ -1444,8 +1446,8 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private void _importAssetDisplayPage(
-			PortletDataContext portletDataContext, JournalArticle article,
-			JournalArticle importedArticle)
+			JournalArticle article, JournalArticle importedArticle,
+			PortletDataContext portletDataContext)
 		throws PortalException {
 
 		List<Element> assetDisplayPageEntryElements =
@@ -1497,8 +1499,8 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private void _importFriendlyURLEntries(
-			PortletDataContext portletDataContext, JournalArticle article,
-			JournalArticle importedArticle)
+			JournalArticle article, JournalArticle importedArticle,
+			PortletDataContext portletDataContext)
 		throws PortalException {
 
 		List<Element> friendlyURLEntryElements =
@@ -1564,7 +1566,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private boolean _isPreloadedArticle(
-		long guestUserId, JournalArticle article) {
+		JournalArticle article, long guestUserId) {
 
 		if (guestUserId == article.getUserId()) {
 			return true;
@@ -1584,7 +1586,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private boolean _isUpdateAsset(
-		long groupId, String articleId, double version) {
+		String articleId, long groupId, double version) {
 
 		JournalArticle article = _journalArticleLocalService.fetchLatestArticle(
 			groupId, articleId, WorkflowConstants.STATUS_APPROVED);
@@ -1597,7 +1599,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private void _renameDLFolder(
-		long groupId, long existingResourcePrimKey, long newResourcePrimKey,
+		long existingResourcePrimKey, long groupId, long newResourcePrimKey,
 		ServiceContext serviceContext) {
 
 		if (existingResourcePrimKey == newResourcePrimKey) {

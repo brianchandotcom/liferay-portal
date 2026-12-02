@@ -34,13 +34,13 @@ import java.util.Map;
  */
 public class ViewTasksDisplayContext {
 
-	public static final String ALL_TASKS = "allTasks";
+	public static final String TASKS_ALL = "allTasks";
 
-	public static final String PROJECT_TASKS = "projectTasks";
+	public static final String TASKS_PROJECT = "projectTasks";
 
-	public static final String WORKFLOW_TASKS = "workflowTasks";
+	public static final String TASKS_WORKFLOW = "workflowTasks";
 
-	public static final String WORKFLOW_TASKS_OVERVIEW =
+	public static final String TASKS_WORKFLOW_OVERVIEW =
 		"workflowTasksOverview";
 
 	public ViewTasksDisplayContext(HttpServletRequest httpServletRequest) {
@@ -59,7 +59,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getAllTasksHTML() {
-		return _cmpTasksHTML.get(ALL_TASKS);
+		return _cmpTasksHTML.get(TASKS_ALL);
 	}
 
 	public Map<String, Object> getBreadcrumbProps() {
@@ -170,7 +170,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getProjectTasksHTML() {
-		return _cmpTasksHTML.get(PROJECT_TASKS);
+		return _cmpTasksHTML.get(TASKS_PROJECT);
 	}
 
 	public Map<String, Object> getTasksQuickFiltersProps() {
@@ -180,11 +180,11 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getWorkflowTasksHTML() {
-		return _cmpTasksHTML.get(WORKFLOW_TASKS);
+		return _cmpTasksHTML.get(TASKS_WORKFLOW);
 	}
 
 	public String getWorkflowTasksOverviewHTML() {
-		return _cmpTasksHTML.get(WORKFLOW_TASKS_OVERVIEW);
+		return _cmpTasksHTML.get(TASKS_WORKFLOW_OVERVIEW);
 	}
 
 	public boolean isCMPEnabled() {

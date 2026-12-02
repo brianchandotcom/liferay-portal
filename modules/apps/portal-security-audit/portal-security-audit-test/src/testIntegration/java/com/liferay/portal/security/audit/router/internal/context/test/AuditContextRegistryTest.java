@@ -106,47 +106,49 @@ public class AuditContextRegistryTest {
 
 		_testGetAuditContextWithInvalidAuditContext(
 			_getAuditContext(AuditEventConstants.CONTEXT_NAME_INSTANCE),
-			AuditEventConstants.CONTEXT_NAME_INSTANCE, "its name is reserved");
+			AuditEventConstants.CONTEXT_NAME_INSTANCE, "Name is reserved");
 		_testGetAuditContextWithInvalidAuditContext(
 			_getAuditContext(name), StringUtil.toLowerCase(name),
-			"its name does not match [A-Z0-9_]+");
+			"Name does not match pattern [A-Z0-9_]+");
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.emptySet(), 30, 30, RandomTestUtil.randomString(),
 				Collections.emptySet(), Collections.emptySet()),
-			name, "it has no default delivery path");
+			name, "No default delivery path");
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.singleton(AuditDeliveryPath.DATABASE), 29, 30,
 				RandomTestUtil.randomString(), Collections.emptySet(),
 				Collections.emptySet()),
-			name, "its maximum retention is less than its minimum retention");
+			name, "Maximum retention is less than minimum retention");
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 0,
 				RandomTestUtil.randomString(), Collections.emptySet(),
 				Collections.emptySet()),
-			name, "its minimum retention is less than 1 day");
+			name, "Minimum retention is less than 1 day");
 
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30,
 				RandomTestUtil.randomString(), Collections.emptySet(),
 				Collections.singleton("instance.user.add")),
-			name, "resource action instance.user.add does not belong to it");
+			name,
+			StringBundler.concat(
+				"Resource action instance.user.add does not start with prefix ",
+				StringUtil.toLowerCase(name), "."));
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30,
 				RandomTestUtil.randomString(),
 				Collections.singleton(AuditDeliveryPath.FILESYSTEM),
 				Collections.emptySet()),
-			name,
-			"none of its default delivery paths is a qualifying delivery path");
+			name, "No default delivery path is qualifying");
 		_testGetAuditContextWithInvalidAuditContext(
 			new TestAuditContext(
 				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30, null,
 				Collections.emptySet(), Collections.emptySet()),
-			name, "it has no OAuth 2 scope name");
+			name, "OAuth 2 scope name is null");
 
 		String reason = RandomTestUtil.randomString();
 
@@ -214,9 +216,11 @@ public class AuditContextRegistryTest {
 				LogEntry logEntry = logEntries.get(0);
 
 				Assert.assertEquals(
-					StringBundler.concat(
-						"Ignoring audit context ", name, " because ", reason),
-					logEntry.getMessage());
+					"Ignoring audit context " + name, logEntry.getMessage());
+
+				Throwable throwable = logEntry.getThrowable();
+
+				Assert.assertEquals(reason, throwable.getMessage());
 
 				Assert.assertEquals(
 					logEntries.toString(), 1, logEntries.size());

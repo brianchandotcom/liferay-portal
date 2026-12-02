@@ -12,6 +12,7 @@ import com.liferay.frontend.data.set.action.FDSCreationMenu;
 import com.liferay.frontend.data.set.action.FDSCreationMenuRegistry;
 import com.liferay.frontend.data.set.action.FDSItemsActions;
 import com.liferay.frontend.data.set.action.FDSItemsActionsRegistry;
+import com.liferay.frontend.data.set.filter.BaseSelectionFDSFilter;
 import com.liferay.frontend.data.set.filter.FDSFilter;
 import com.liferay.frontend.data.set.filter.FDSFilterContextContributor;
 import com.liferay.frontend.data.set.filter.FDSFilterRegistry;
@@ -74,11 +75,14 @@ import java.io.Serializable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.service.component.annotations.Activate;
@@ -95,7 +99,7 @@ public class SystemFDSSerializer implements FDSSerializer {
 	@Override
 	public String serializeAPIURL(
 		String fdsName, HttpServletRequest httpServletRequest,
-		boolean interpolate, JSONObject tokenResolutionsJSONObject) {
+		boolean interpolate, JSONObject apiURLTokenResolutionsJSONObject) {
 
 		SystemFDSEntry systemFDSEntry =
 			systemFDSEntryRegistry.getSystemFDSEntry(fdsName);
@@ -108,7 +112,7 @@ public class SystemFDSSerializer implements FDSSerializer {
 			httpServletRequest, systemFDSEntry.getRESTApplication(),
 			systemFDSEntry.getRESTEndpoint(), systemFDSEntry.getRESTSchema()
 		).setTokenResolutions(
-			tokenResolutionsJSONObject
+			apiURLTokenResolutionsJSONObject
 		).build(
 			interpolate
 		);
@@ -117,7 +121,7 @@ public class SystemFDSSerializer implements FDSSerializer {
 	@Override
 	public String serializeAdditionalAPIURLParameters(
 		String fdsName, HttpServletRequest httpServletRequest,
-		boolean interpolate, JSONObject tokenResolutionsJSONObject) {
+		boolean interpolate, JSONObject apiURLTokenResolutionsJSONObject) {
 
 		SystemFDSEntry systemFDSEntry =
 			systemFDSEntryRegistry.getSystemFDSEntry(fdsName);
@@ -132,7 +136,7 @@ public class SystemFDSSerializer implements FDSSerializer {
 		).addQueryString(
 			systemFDSEntry.getAdditionalAPIURLParameters(httpServletRequest)
 		).setTokenResolutions(
-			tokenResolutionsJSONObject
+			apiURLTokenResolutionsJSONObject
 		).buildQueryString(
 			interpolate
 		);
@@ -173,21 +177,27 @@ public class SystemFDSSerializer implements FDSSerializer {
 
 		JSONArray jsonArray = JSONUtil.putAll();
 
-		Locale locale = PortalUtil.getLocale(httpServletRequest);
-
-		_serializeFilters(fdsFilters, jsonArray, locale);
+		_serializeFilters(fdsFilters, httpServletRequest, jsonArray, null);
 		_serializeFilters(
-			fdsFilterRegistry.getFDSFilters(fdsName), jsonArray, locale);
+			fdsFilterRegistry.getFDSFilters(fdsName), httpServletRequest,
+			jsonArray, null);
 
 		return jsonArray;
 	}
 
 	@Override
 	public JSONArray serializeFilters(
-		String fdsName, HttpServletRequest httpServletRequest) {
+		String fdsName, HttpServletRequest httpServletRequest,
+		Map<String, JSONObject>
+			selectionFilterAPIURLTokenResolutionsJSONObjects) {
 
-		return serializeFilters(
-			Collections.emptyList(), fdsName, httpServletRequest);
+		JSONArray jsonArray = JSONUtil.putAll();
+
+		_serializeFilters(
+			fdsFilterRegistry.getFDSFilters(fdsName), httpServletRequest,
+			jsonArray, selectionFilterAPIURLTokenResolutionsJSONObjects);
+
+		return jsonArray;
 	}
 
 	@Override
@@ -338,6 +348,30 @@ public class SystemFDSSerializer implements FDSSerializer {
 		}
 
 		return systemFDSEntry.getSearchSuggestionsEnabled();
+	}
+
+	@Override
+	public Map<String, String> serializeSelectionFilterAPIURLs(
+		String fdsName, HttpServletRequest httpServletRequest,
+		boolean interpolate,
+		Map<String, JSONObject>
+			selectionFilterAPIURLTokenResolutionsJSONObjects) {
+
+		Map<String, String> selectionFilterAPIURLs = new LinkedHashMap<>();
+
+		for (FDSFilter fdsFilter : fdsFilterRegistry.getFDSFilters(fdsName)) {
+			String apiURL = _getSelectionFilterAPIURL(
+				fdsFilter, httpServletRequest, interpolate,
+				selectionFilterAPIURLTokenResolutionsJSONObjects);
+
+			if (Validator.isNull(apiURL)) {
+				continue;
+			}
+
+			selectionFilterAPIURLs.put(fdsFilter.getId(), apiURL);
+		}
+
+		return selectionFilterAPIURLs;
 	}
 
 	@Override
@@ -699,6 +733,48 @@ public class SystemFDSSerializer implements FDSSerializer {
 		return sb.toString();
 	}
 
+	private String _getSelectionFilterAPIURL(
+		FDSFilter fdsFilter, HttpServletRequest httpServletRequest,
+		boolean interpolate,
+		Map<String, JSONObject>
+			selectionFilterAPIURLTokenResolutionsJSONObjects) {
+
+		if (!fdsFilter.isEnabled() ||
+			!(fdsFilter instanceof BaseSelectionFDSFilter)) {
+
+			return null;
+		}
+
+		BaseSelectionFDSFilter baseSelectionFDSFilter =
+			(BaseSelectionFDSFilter)fdsFilter;
+
+		if (!baseSelectionFDSFilter.isAutocompleteEnabled()) {
+			return null;
+		}
+
+		String apiURL = baseSelectionFDSFilter.getAPIURL();
+
+		if (Validator.isNull(apiURL)) {
+			return null;
+		}
+
+		JSONObject tokenResolutionsJSONObject = null;
+
+		if (selectionFilterAPIURLTokenResolutionsJSONObjects != null) {
+			tokenResolutionsJSONObject =
+				selectionFilterAPIURLTokenResolutionsJSONObjects.get(
+					fdsFilter.getId());
+		}
+
+		return new FDSAPIURLBuilder(
+			apiURL, fdsAPIURLResolverRegistry, httpServletRequest
+		).setTokenResolutions(
+			tokenResolutionsJSONObject
+		).build(
+			interpolate
+		);
+	}
+
 	private Set<Long> _getSharingEntriesClassPKs(
 		long classNameId, long userId) {
 
@@ -727,14 +803,45 @@ public class SystemFDSSerializer implements FDSSerializer {
 		return sharingEntriesClassPKs;
 	}
 
+	private boolean _hasTokens(String apiURL) {
+		if (Validator.isNull(apiURL)) {
+			return false;
+		}
+
+		Matcher matcher = _pattern.matcher(apiURL);
+
+		return matcher.find();
+	}
+
 	private void _serializeFilters(
-		List<FDSFilter> fdsFilters, JSONArray jsonArray, Locale locale) {
+		List<FDSFilter> fdsFilters, HttpServletRequest httpServletRequest,
+		JSONArray jsonArray,
+		Map<String, JSONObject>
+			selectionFilterAPIURLTokenResolutionsJSONObjects) {
+
+		Locale locale = PortalUtil.getLocale(httpServletRequest);
 
 		ResourceBundle resourceBundle = ResourceBundleUtil.getBundle(
 			"content.Language", locale, getClass());
 
 		for (FDSFilter fdsFilter : fdsFilters) {
 			if (!fdsFilter.isEnabled()) {
+				continue;
+			}
+
+			String apiURL = _getSelectionFilterAPIURL(
+				fdsFilter, httpServletRequest, true,
+				selectionFilterAPIURLTokenResolutionsJSONObjects);
+
+			if (_hasTokens(apiURL)) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(
+						StringBundler.concat(
+							"Omitting selection filter ", fdsFilter.getId(),
+							" because its API URL has unresolved tokens: ",
+							apiURL));
+				}
+
 				continue;
 			}
 
@@ -774,6 +881,10 @@ public class SystemFDSSerializer implements FDSSerializer {
 				}
 			}
 
+			if (Validator.isNotNull(apiURL)) {
+				jsonObject.put("apiURL", apiURL);
+			}
+
 			jsonArray.put(jsonObject);
 		}
 	}
@@ -806,6 +917,8 @@ public class SystemFDSSerializer implements FDSSerializer {
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		SystemFDSSerializer.class);
+
+	private static final Pattern _pattern = Pattern.compile("\\{(.*?)\\}");
 
 	private static final SystemFDSEntry _systemFDSEntry = new SystemFDSEntry() {
 

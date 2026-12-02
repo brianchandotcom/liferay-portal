@@ -111,22 +111,22 @@ public class ViewTasksJSPSectionFragmentRenderer
 		}
 
 		return HashMapBuilder.put(
-			ViewTasksDisplayContext.ALL_TASKS,
+			ViewTasksDisplayContext.TASKS_ALL,
 			_renderFragment(
 				_ALL_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
 				httpServletResponse)
 		).put(
-			ViewTasksDisplayContext.PROJECT_TASKS,
+			ViewTasksDisplayContext.TASKS_PROJECT,
 			_renderFragment(
 				_PROJECT_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
 				httpServletResponse)
 		).put(
-			ViewTasksDisplayContext.WORKFLOW_TASKS,
+			ViewTasksDisplayContext.TASKS_WORKFLOW,
 			_renderFragment(
 				_WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
 				httpServletResponse)
 		).put(
-			ViewTasksDisplayContext.WORKFLOW_TASKS_OVERVIEW,
+			ViewTasksDisplayContext.TASKS_WORKFLOW_OVERVIEW,
 			_renderFragment(
 				_WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY,
 				httpServletRequest, httpServletResponse)

@@ -50,7 +50,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getAllTasksHTML() {
-		return _cmpTasksHTML.get("allTasks");
+		return _allTasksHTML;
 	}
 
 	public Map<String, Object> getBreadcrumbProps() {
@@ -161,7 +161,7 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getProjectTasksHTML() {
-		return _cmpTasksHTML.get("projectTasks");
+		return _projectTasksHTML;
 	}
 
 	public Map<String, Object> getTasksQuickFiltersProps() {
@@ -171,15 +171,15 @@ public class ViewTasksDisplayContext {
 	}
 
 	public String getWorkflowTasksHTML() {
-		return _cmpTasksHTML.get("workflowTasks");
+		return _workflowTasksHTML;
 	}
 
 	public String getWorkflowTasksOverviewHTML() {
-		return _cmpTasksHTML.get("workflowTasksOverview");
+		return _workflowTasksOverviewHTML;
 	}
 
 	public boolean isCMPEnabled() {
-		if (_cmpTasksHTML != null) {
+		if (_allTasksHTML != null) {
 			return true;
 		}
 
@@ -193,8 +193,14 @@ public class ViewTasksDisplayContext {
 				null));
 	}
 
-	public void setCMPTasksHTML(Map<String, String> cmpTasksHTML) {
-		_cmpTasksHTML = cmpTasksHTML;
+	public void setCMPTasksHTML(
+		String allTasksHTML, String projectTasksHTML, String workflowTasksHTML,
+		String workflowTasksOverviewHTML) {
+
+		_allTasksHTML = allTasksHTML;
+		_projectTasksHTML = projectTasksHTML;
+		_workflowTasksHTML = workflowTasksHTML;
+		_workflowTasksOverviewHTML = workflowTasksOverviewHTML;
 	}
 
 	private String _getLayoutName() {
@@ -210,8 +216,11 @@ public class ViewTasksDisplayContext {
 	private static final String _CMP_MARKETPLACE_BANNER_DISMISSED_KEY =
 		"com_liferay_site_cms_site_initializer_cmpMarketplaceBannerDismissed";
 
-	private Map<String, String> _cmpTasksHTML;
+	private String _allTasksHTML;
 	private final HttpServletRequest _httpServletRequest;
+	private String _projectTasksHTML;
 	private final ThemeDisplay _themeDisplay;
+	private String _workflowTasksHTML;
+	private String _workflowTasksOverviewHTML;
 
 }

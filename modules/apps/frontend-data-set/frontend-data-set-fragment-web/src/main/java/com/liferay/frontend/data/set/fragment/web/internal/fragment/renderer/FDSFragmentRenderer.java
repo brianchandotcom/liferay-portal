@@ -168,6 +168,9 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 				return;
 			}
 
+			String autoResolvedFDSAPIURL = _fdsRenderer.getFDSAPIURL(
+				externalReferenceCode, httpServletRequest, true, null);
+
 			String fdsAPIURL = _fdsRenderer.getFDSAPIURL(
 				externalReferenceCode, httpServletRequest, false, null);
 
@@ -176,9 +179,6 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 					configurationJSONObject, editableValuesJSONObject,
 					fragmentRendererContext.getLocale(),
 					"apiURLTokenMappings"));
-
-			String autoResolvedFDSAPIURL = _fdsRenderer.getFDSAPIURL(
-				externalReferenceCode, httpServletRequest, true, null);
 
 			JSONObject fdsAPIURLTokenResolutionsJSONObject =
 				_getTokenResolutionsJSONObject(

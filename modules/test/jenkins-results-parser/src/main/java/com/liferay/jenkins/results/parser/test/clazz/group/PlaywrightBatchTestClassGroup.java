@@ -610,13 +610,14 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 
 	private File _getPlaywrightBaseDir(String projectName) {
 		for (File portalDir : _getPortalDirs()) {
-			File playwrightBaseDir = new File(
+			File playwrightConfigFile = new File(
 				portalDir,
 				JenkinsResultsParserUtil.combine(
-					"workspaces/", projectName, "/playwright-liferay"));
+					"workspaces/", projectName,
+					"/playwright-liferay/playwright.config.ts"));
 
-			if (new File(playwrightBaseDir, "playwright.config.ts").exists()) {
-				return playwrightBaseDir;
+			if (playwrightConfigFile.exists()) {
+				return playwrightConfigFile.getParentFile();
 			}
 		}
 

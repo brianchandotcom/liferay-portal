@@ -17,6 +17,7 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryVersion;
 import com.liferay.object.model.ObjectField;
+import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.related.models.test.util.ObjectEntryTestUtil;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
@@ -474,13 +475,254 @@ public class ObjectEntryVersionLocalServiceTest {
 			),
 			9, objectEntryA1.getObjectEntryId());
 
+		// Update root descendant object entry with related object entry
+
+		ObjectDefinition objectDefinitionB =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				true, false, true, objectFields,
+				ObjectDefinitionConstants.SCOPE_COMPANY);
+
+		ObjectEntry objectEntryB1 = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinitionB.getObjectDefinitionId(),
+			HashMapBuilder.<String, Serializable>put(
+				"externalReferenceCode", "B1"
+			).build());
+
+		ObjectRelationshipTestUtil.relateObjectEntries(
+			objectEntryAA1.getObjectEntryId(), objectEntryB1.getObjectEntryId(),
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectRelationshipLocalService, objectDefinitionAA,
+				objectDefinitionB,
+				ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
+				"objectRelationship3",
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY),
+			TestPropsValues.getUserId());
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"externalReferenceCode", "A1"
+			).put(
+				"properties",
+				JSONUtil.put(
+					"objectRelationship1",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"externalReferenceCode", "AA1"
+						).put(
+							"properties",
+							JSONUtil.put(
+								"objectRelationship3",
+								JSONUtil.putAll(
+									JSONUtil.put(
+										"externalReferenceCode", "B1"
+									).put(
+										"id",
+										Long.valueOf(
+											objectEntryB1.getObjectEntryId())
+									)))
+						)))
+			),
+			10, objectEntryA1.getObjectEntryId());
+
 		TreeTestUtil.deleteObjectDefinitionHierarchy(
 			_objectDefinitionLocalService,
 			new String[] {
 				objectDefinitionA.getName(), objectDefinitionAA.getName(),
-				objectDefinitionAAA.getName()
+				objectDefinitionAAA.getName(), objectDefinitionB.getName()
 			},
 			_objectEntryLocalService, _objectRelationshipLocalService);
+	}
+
+	@FeatureFlag("LPD-116183")
+	@Test
+	public void testAddObjectEntryVersionWithManyToManyObjectRelationship()
+		throws Exception {
+
+		List<ObjectField> objectFields = Collections.singletonList(
+			new TextObjectFieldBuilder(
+			).labelMap(
+				RandomTestUtil.randomLocaleStringMap()
+			).name(
+				"textObjectFieldName"
+			).build());
+
+		ObjectDefinition objectDefinition1 =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				false, false, true, objectFields,
+				ObjectDefinitionConstants.SCOPE_COMPANY);
+
+		ObjectEntry objectEntry1 = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinition1.getObjectDefinitionId(),
+			HashMapBuilder.<String, Serializable>put(
+				"textObjectFieldName", "textObjectFieldValue1"
+			).build());
+
+		ObjectDefinition objectDefinition2 =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				false, false, true, objectFields,
+				ObjectDefinitionConstants.SCOPE_COMPANY);
+
+		ObjectEntry objectEntry2 = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinition2.getObjectDefinitionId(),
+			HashMapBuilder.<String, Serializable>put(
+				"textObjectFieldName", "textObjectFieldValue2"
+			).build());
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectRelationshipLocalService, objectDefinition1,
+				objectDefinition2,
+				ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
+				StringUtil.randomId(),
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
+
+		ObjectRelationshipTestUtil.relateObjectEntries(
+			objectEntry1.getObjectEntryId(), objectEntry2.getObjectEntryId(),
+			objectRelationship, TestPropsValues.getUserId());
+
+		_assertEquals(
+			Arrays.asList(
+				_createObjectEntryVersion(
+					objectEntry1.getExternalReferenceCode(),
+					JSONUtil.put(
+						"textObjectFieldName", "textObjectFieldValue1"),
+					WorkflowConstants.STATUS_APPROVED, 1),
+				_createObjectEntryVersion(
+					objectEntry1.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(),
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								objectEntry2.getExternalReferenceCode()
+							).put(
+								"id",
+								Long.valueOf(objectEntry2.getObjectEntryId())
+							).put(
+								"properties", JSONFactoryUtil.createJSONObject()
+							))
+					).put(
+						"textObjectFieldName", "textObjectFieldValue1"
+					),
+					WorkflowConstants.STATUS_APPROVED, 2)),
+			_objectEntryVersionLocalService.getObjectEntryVersions(
+				objectEntry1.getObjectEntryId()));
+		_assertEquals(
+			Arrays.asList(
+				_createObjectEntryVersion(
+					objectEntry2.getExternalReferenceCode(),
+					JSONUtil.put(
+						"textObjectFieldName", "textObjectFieldValue2"),
+					WorkflowConstants.STATUS_APPROVED, 1),
+				_createObjectEntryVersion(
+					objectEntry2.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(),
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								objectEntry1.getExternalReferenceCode()
+							).put(
+								"id",
+								Long.valueOf(objectEntry1.getObjectEntryId())
+							).put(
+								"properties", JSONFactoryUtil.createJSONObject()
+							))
+					).put(
+						"textObjectFieldName", "textObjectFieldValue2"
+					),
+					WorkflowConstants.STATUS_APPROVED, 2)),
+			_objectEntryVersionLocalService.getObjectEntryVersions(
+				objectEntry2.getObjectEntryId()));
+
+		_objectRelationshipLocalService.
+			deleteObjectRelationshipMappingTableValues(
+				TestPropsValues.getUserId(),
+				objectRelationship.getObjectRelationshipId(),
+				objectEntry1.getObjectEntryId(),
+				objectEntry2.getObjectEntryId());
+		_objectRelationshipLocalService.
+			deleteObjectRelationshipMappingTableValues(
+				TestPropsValues.getUserId(),
+				objectRelationship.getObjectRelationshipId(),
+				objectEntry1.getObjectEntryId(),
+				objectEntry2.getObjectEntryId());
+
+		_assertEquals(
+			Arrays.asList(
+				_createObjectEntryVersion(
+					objectEntry1.getExternalReferenceCode(),
+					JSONUtil.put(
+						"textObjectFieldName", "textObjectFieldValue1"),
+					WorkflowConstants.STATUS_APPROVED, 1),
+				_createObjectEntryVersion(
+					objectEntry1.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(),
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								objectEntry2.getExternalReferenceCode()
+							).put(
+								"id",
+								Long.valueOf(objectEntry2.getObjectEntryId())
+							).put(
+								"properties", JSONFactoryUtil.createJSONObject()
+							))
+					).put(
+						"textObjectFieldName", "textObjectFieldValue1"
+					),
+					WorkflowConstants.STATUS_APPROVED, 2),
+				_createObjectEntryVersion(
+					objectEntry1.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(), JSONUtil.putAll()
+					).put(
+						"textObjectFieldName", "textObjectFieldValue1"
+					),
+					WorkflowConstants.STATUS_APPROVED, 3)),
+			_objectEntryVersionLocalService.getObjectEntryVersions(
+				objectEntry1.getObjectEntryId()));
+		_assertEquals(
+			Arrays.asList(
+				_createObjectEntryVersion(
+					objectEntry2.getExternalReferenceCode(),
+					JSONUtil.put(
+						"textObjectFieldName", "textObjectFieldValue2"),
+					WorkflowConstants.STATUS_APPROVED, 1),
+				_createObjectEntryVersion(
+					objectEntry2.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(),
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								objectEntry1.getExternalReferenceCode()
+							).put(
+								"id",
+								Long.valueOf(objectEntry1.getObjectEntryId())
+							).put(
+								"properties", JSONFactoryUtil.createJSONObject()
+							))
+					).put(
+						"textObjectFieldName", "textObjectFieldValue2"
+					),
+					WorkflowConstants.STATUS_APPROVED, 2),
+				_createObjectEntryVersion(
+					objectEntry2.getExternalReferenceCode(),
+					JSONUtil.put(
+						objectRelationship.getName(), JSONUtil.putAll()
+					).put(
+						"textObjectFieldName", "textObjectFieldValue2"
+					),
+					WorkflowConstants.STATUS_APPROVED, 3)),
+			_objectEntryVersionLocalService.getObjectEntryVersions(
+				objectEntry2.getObjectEntryId()));
+
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			objectDefinition1.getObjectDefinitionId());
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			objectDefinition2.getObjectDefinitionId());
 	}
 
 	@Test

@@ -66,6 +66,12 @@ function refresh_liferay_sample_workspace {
 		--expression "s/^liferay\.workspace\.product=.*/liferay.workspace.product=${product}/" \
 		--in-place \
 		liferay-sample-workspace/gradle.properties
+
+	rsync \
+		--archive \
+		--delete \
+		../modules/test/playwright/core/ \
+		liferay-sample-workspace/playwright-liferay/core
 }
 
 main "${@}"

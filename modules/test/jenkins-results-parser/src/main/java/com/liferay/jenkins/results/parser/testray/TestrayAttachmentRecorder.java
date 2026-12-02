@@ -160,6 +160,12 @@ public class TestrayAttachmentRecorder {
 	}
 
 	private void _copyToRecordedFilesBuildDir(File sourceFile) {
+		_copyToRecordedFilesBuildDir(sourceFile, sourceFile.getName());
+	}
+
+	private void _copyToRecordedFilesBuildDir(
+		File sourceFile, String recordedFilePath) {
+
 		if (!sourceFile.exists()) {
 			return;
 		}
@@ -167,7 +173,7 @@ public class TestrayAttachmentRecorder {
 		try {
 			JenkinsResultsParserUtil.copy(
 				sourceFile,
-				new File(_getRecordedFilesBuildDir(), sourceFile.getName()));
+				new File(_getRecordedFilesBuildDir(), recordedFilePath));
 		}
 		catch (IOException ioException) {
 			throw new RuntimeException(ioException);
@@ -829,11 +835,15 @@ public class TestrayAttachmentRecorder {
 				_copyToRecordedFilesBuildDir(
 					playwrightReportFile.getParentFile());
 
-				File playwrightTestResultsDir = new File(
-					playwrightTestDir, "test-results");
+				for (File traceZipFile :
+						JenkinsResultsParserUtil.findFiles(
+							new File(playwrightTestDir, "test-results"),
+							"trace\\.zip")) {
 
-				if (playwrightTestResultsDir.exists()) {
-					_copyToRecordedFilesBuildDir(playwrightTestResultsDir);
+					_copyToRecordedFilesBuildDir(
+						traceZipFile,
+						JenkinsResultsParserUtil.getPathRelativeTo(
+							traceZipFile, playwrightTestDir));
 				}
 
 				return;

@@ -8,7 +8,6 @@ package com.liferay.journal.exportimport.data.handler.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.display.page.constants.AssetDisplayPageConstants;
 import com.liferay.asset.display.page.service.AssetDisplayPageEntryLocalService;
-import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFolder;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
@@ -42,13 +41,14 @@ import com.liferay.journal.model.JournalArticleResource;
 import com.liferay.journal.model.JournalFolder;
 import com.liferay.journal.service.JournalArticleLocalService;
 import com.liferay.journal.service.JournalArticleLocalServiceUtil;
+import com.liferay.journal.service.JournalFolderLocalService;
 import com.liferay.journal.service.JournalFolderLocalServiceUtil;
 import com.liferay.journal.service.persistence.JournalArticleResourceUtil;
+import com.liferay.journal.test.util.JournalFolderFixture;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.model.LayoutPageTemplateStructure;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocalService;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
@@ -152,39 +152,6 @@ public class JournalArticleStagedModelDataHandlerTest
 		_testImportStagedModelWithUpdatedArticle();
 	}
 
-	protected Map<String, List<StagedModel>> addCompanyDependencies()
-		throws Exception {
-
-		Map<String, List<StagedModel>> dependentStagedModelsMap =
-			new HashMap<>();
-
-		Company company = CompanyLocalServiceUtil.fetchCompany(
-			stagingGroup.getCompanyId());
-
-		Group companyGroup = company.getGroup();
-
-		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
-			companyGroup.getGroupId(), JournalArticle.class.getName());
-
-		addDependentStagedModel(
-			dependentStagedModelsMap, DDMStructure.class, ddmStructure);
-
-		DDMTemplate ddmTemplate = DDMTemplateTestUtil.addTemplate(
-			companyGroup.getGroupId(), ddmStructure.getStructureId(),
-			_portal.getClassNameId(JournalArticle.class));
-
-		addDependentStagedModel(
-			dependentStagedModelsMap, DDMTemplate.class, ddmTemplate);
-
-		JournalFolder folder = JournalTestUtil.addFolder(
-			stagingGroup.getGroupId(), RandomTestUtil.randomString());
-
-		addDependentStagedModel(
-			dependentStagedModelsMap, JournalFolder.class, folder);
-
-		return dependentStagedModelsMap;
-	}
-
 	@Override
 	protected Map<String, List<StagedModel>> addDependentStagedModelsMap(
 			Group group)
@@ -206,7 +173,7 @@ public class JournalArticleStagedModelDataHandlerTest
 		addDependentStagedModel(
 			dependentStagedModelsMap, DDMStructure.class, ddmStructure);
 
-		JournalFolder folder = JournalTestUtil.addFolder(
+		JournalFolder folder = _journalFolderFixture.addFolder(
 			group.getGroupId(), RandomTestUtil.randomString());
 
 		addDependentStagedModel(
@@ -290,75 +257,6 @@ public class JournalArticleStagedModelDataHandlerTest
 		return true;
 	}
 
-	protected JournalArticle updateArticleStatus(
-			JournalArticle article, int status, long userId)
-		throws Exception {
-
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext();
-
-		if (status == WorkflowConstants.STATUS_DRAFT) {
-			serviceContext.setWorkflowAction(
-				WorkflowConstants.ACTION_SAVE_DRAFT);
-		}
-		else {
-			serviceContext.setWorkflowAction(WorkflowConstants.ACTION_PUBLISH);
-		}
-
-		return JournalTestUtil.updateArticle(
-			userId, article, article.getTitleMap(), article.getContent(), false,
-			true, serviceContext);
-	}
-
-	protected void validateCompanyDependenciesImport(
-			Map<String, List<StagedModel>> dependentStagedModelsMap,
-			Group group)
-		throws Exception {
-
-		List<StagedModel> ddmStructureDependentStagedModels =
-			dependentStagedModelsMap.get(DDMStructure.class.getSimpleName());
-
-		DDMStructure ddmStructure =
-			(DDMStructure)ddmStructureDependentStagedModels.get(0);
-
-		Assert.assertNull(
-			"Company DDM structure dependency should not be imported",
-			_ddmStructureLocalService.fetchDDMStructureByUuidAndGroupId(
-				ddmStructure.getUuid(), group.getGroupId()));
-
-		Assert.assertEquals(
-			ddmStructureDependentStagedModels.toString(), 1,
-			ddmStructureDependentStagedModels.size());
-
-		List<StagedModel> ddmTemplateDependentStagedModels =
-			dependentStagedModelsMap.get(DDMTemplate.class.getSimpleName());
-
-		DDMTemplate ddmTemplate =
-			(DDMTemplate)ddmTemplateDependentStagedModels.get(0);
-
-		Assert.assertNull(
-			"Company DDM template dependency should not be imported",
-			DDMTemplateLocalServiceUtil.fetchDDMTemplateByUuidAndGroupId(
-				ddmTemplate.getUuid(), group.getGroupId()));
-
-		Assert.assertEquals(
-			ddmTemplateDependentStagedModels.toString(), 1,
-			ddmTemplateDependentStagedModels.size());
-
-		List<StagedModel> folderDependentStagedModels =
-			dependentStagedModelsMap.get(JournalFolder.class.getSimpleName());
-
-		JournalFolder folder = (JournalFolder)folderDependentStagedModels.get(
-			0);
-
-		JournalFolderLocalServiceUtil.getJournalFolderByUuidAndGroupId(
-			folder.getUuid(), group.getGroupId());
-
-		Assert.assertEquals(
-			folderDependentStagedModels.toString(), 1,
-			folderDependentStagedModels.size());
-	}
-
 	@Override
 	protected void validateImport(
 			Map<String, List<StagedModel>> dependentStagedModelsMap,
@@ -418,8 +316,6 @@ public class JournalArticleStagedModelDataHandlerTest
 			JournalArticleResourceUtil.fetchByUUID_G(
 				article.getArticleResourceUuid(), group.getGroupId());
 
-		Assert.assertNotNull(articleResource);
-
 		JournalArticle importedArticle =
 			JournalArticleLocalServiceUtil.getLatestArticle(
 				articleResource.getResourcePrimKey(), article.getStatus(),
@@ -463,6 +359,39 @@ public class JournalArticleStagedModelDataHandlerTest
 			article.isSmallImage(), importedArticle.isSmallImage());
 		Assert.assertEquals(
 			article.getSmallImageURL(), importedArticle.getSmallImageURL());
+	}
+
+	private Map<String, List<StagedModel>> _addCompanyDependencies()
+		throws Exception {
+
+		Map<String, List<StagedModel>> dependentStagedModelsMap =
+			new HashMap<>();
+
+		Company company = CompanyLocalServiceUtil.fetchCompany(
+			stagingGroup.getCompanyId());
+
+		Group companyGroup = company.getGroup();
+
+		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
+			companyGroup.getGroupId(), JournalArticle.class.getName());
+
+		addDependentStagedModel(
+			dependentStagedModelsMap, DDMStructure.class, ddmStructure);
+
+		DDMTemplate ddmTemplate = DDMTemplateTestUtil.addTemplate(
+			companyGroup.getGroupId(), ddmStructure.getStructureId(),
+			_portal.getClassNameId(JournalArticle.class));
+
+		addDependentStagedModel(
+			dependentStagedModelsMap, DDMTemplate.class, ddmTemplate);
+
+		JournalFolder folder = _journalFolderFixture.addFolder(
+			stagingGroup.getGroupId(), RandomTestUtil.randomString());
+
+		addDependentStagedModel(
+			dependentStagedModelsMap, JournalFolder.class, folder);
+
+		return dependentStagedModelsMap;
 	}
 
 	private void _publishArticle(JournalArticle article) throws Exception {
@@ -617,119 +546,50 @@ public class JournalArticleStagedModelDataHandlerTest
 	private void _testImportStagedModelWithChangedLiveExternalReferenceCode()
 		throws Exception {
 
-		initExport();
-
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
 
-		User user = UserTestUtil.addUser(
-			RandomTestUtil.randomString(4), liveGroup.getGroupId());
+		_publishArticle(journalArticle);
 
-		journalArticle.setStatusByUserId(user.getUserId());
-		journalArticle.setStatusByUserName(user.getFullName());
+		JournalArticle importJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		importJournalArticle.setExternalReferenceCode(
+			RandomTestUtil.randomString());
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		importJournalArticle = _journalArticleLocalService.updateJournalArticle(
+			importJournalArticle);
 
-			Assert.assertNotNull(exportedStagedModel);
+		Assert.assertNotEquals(
+			journalArticle, importJournalArticle.getExternalReferenceCode());
 
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
+		_publishArticle(journalArticle);
 
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
+		importJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			JournalArticle importJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			importJournalArticle.setExternalReferenceCode(
-				RandomTestUtil.randomString());
-
-			importJournalArticle =
-				_journalArticleLocalService.updateJournalArticle(
-					importJournalArticle);
-
-			Assert.assertNotEquals(
-				journalArticle,
-				importJournalArticle.getExternalReferenceCode());
-		}
-
-		initExport();
-
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
-
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
-
-			Assert.assertNotNull(exportedStagedModel);
-
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
-
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
-
-			JournalArticle importJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertEquals(
-				journalArticle.getExternalReferenceCode(),
-				importJournalArticle.getExternalReferenceCode());
-		}
+		Assert.assertEquals(
+			journalArticle.getExternalReferenceCode(),
+			importJournalArticle.getExternalReferenceCode());
 	}
 
 	private void _testImportStagedModelWithCompanyScopeDependencies()
 		throws Exception {
 
-		initExport();
-
 		Map<String, List<StagedModel>> dependentStagedModelsMap =
-			addCompanyDependencies();
+			_addCompanyDependencies();
 
-		StagedModel stagedModel = addStagedModel(
-			stagingGroup, dependentStagedModelsMap);
+		exportImportStagedModel(
+			addStagedModel(stagingGroup, dependentStagedModelsMap));
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, stagedModel);
-
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				stagedModel);
-
-			Assert.assertNotNull(exportedStagedModel);
-
-			StagedModelDataHandlerUtil.importStagedModel(
-				portletDataContext, exportedStagedModel);
-
-			validateCompanyDependenciesImport(
-				dependentStagedModelsMap, liveGroup);
-		}
+		_validateCompanyDependenciesImport(dependentStagedModelsMap, liveGroup);
 	}
 
 	private void _testImportStagedModelWithCopyAsNewDataStrategy()
 		throws Exception {
-
-		int articlesCount = _journalArticleLocalService.getArticlesCount(
-			liveGroup.getGroupId());
 
 		initExport();
 
@@ -739,6 +599,9 @@ public class JournalArticleStagedModelDataHandlerTest
 
 		StagedModelDataHandlerUtil.exportStagedModel(
 			portletDataContext, journalArticle);
+
+		int articlesCount = _journalArticleLocalService.getArticlesCount(
+			liveGroup.getGroupId());
 
 		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
 			StagedModel exportedStagedModel = readExportedStagedModel(
@@ -877,7 +740,7 @@ public class JournalArticleStagedModelDataHandlerTest
 			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
 			AssetDisplayPageConstants.TYPE_DEFAULT, serviceContext);
 
-		journalArticle = updateArticleStatus(
+		journalArticle = _updateArticleStatus(
 			journalArticle, WorkflowConstants.STATUS_APPROVED,
 			journalArticle.getUserId());
 
@@ -889,7 +752,7 @@ public class JournalArticleStagedModelDataHandlerTest
 		// Do not assign to the "journalArticle" variable because the draft
 		// status is not exportable
 
-		updateArticleStatus(
+		_updateArticleStatus(
 			journalArticle, WorkflowConstants.STATUS_DRAFT,
 			journalArticle.getUserId());
 
@@ -933,8 +796,6 @@ public class JournalArticleStagedModelDataHandlerTest
 					fetchJournalArticleByUuidAndGroupId(
 						journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(importJournalArticle);
-
 			Assert.assertEquals(
 				WorkflowConstants.STATUS_EXPIRED,
 				importJournalArticle.getStatus());
@@ -943,8 +804,6 @@ public class JournalArticleStagedModelDataHandlerTest
 
 	private void _testImportStagedModelWithFileEntryFriendlyURL()
 		throws Exception {
-
-		initExport();
 
 		DLFolder dlFolder = DLTestUtil.addDLFolder(stagingGroup.getGroupId());
 
@@ -974,50 +833,29 @@ public class JournalArticleStagedModelDataHandlerTest
 			RandomTestUtil.randomString(),
 			"<a href=\"" + stagingGroupDLFileEntryFriendlyURL + "\">Link</a>");
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		JournalArticle importedJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
+		Assert.assertNotNull(importedJournalArticle);
 
-			ExportImportThreadLocal.setPortletImportInProcess(true);
+		String content = journalArticle.getContent();
 
-			try {
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
+		String liveGroupDLFileEntryFriendlyURL = StringBundler.concat(
+			"http://localhost:", PortalUtil.getPortalServerPort(false),
+			"/documents/d", liveGroup.getFriendlyURL(), StringPool.SLASH,
+			mainFriendlyURLEntry.getUrlTitle());
 
-			JournalArticle importedJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertNotNull(importedJournalArticle);
-
-			String content = journalArticle.getContent();
-
-			String liveGroupDLFileEntryFriendlyURL = StringBundler.concat(
-				"http://localhost:", PortalUtil.getPortalServerPort(false),
-				"/documents/d", liveGroup.getFriendlyURL(), StringPool.SLASH,
-				mainFriendlyURLEntry.getUrlTitle());
-
-			Assert.assertEquals(
-				content.replaceAll(
-					stagingGroupDLFileEntryFriendlyURL,
-					liveGroupDLFileEntryFriendlyURL),
-				importedJournalArticle.getContent());
-		}
+		Assert.assertEquals(
+			content.replaceAll(
+				stagingGroupDLFileEntryFriendlyURL,
+				liveGroupDLFileEntryFriendlyURL),
+			importedJournalArticle.getContent());
 	}
 
 	private void _testImportStagedModelWithImage() throws Exception {
-		initExport();
-
 		JournalArticle journalArticle = null;
 
 		Class<?> clazz = getClass();
@@ -1076,54 +914,35 @@ public class JournalArticleStagedModelDataHandlerTest
 				ddmStructure.getStructureKey(), null);
 		}
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		JournalArticle importedJournalArticle =
+			_journalArticleLocalService.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			ExportImportThreadLocal.setPortletImportInProcess(true);
+		Assert.assertNotEquals(
+			journalArticle.getResourcePrimKey(),
+			importedJournalArticle.getResourcePrimKey());
 
-			try {
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
+		DLFolder defaultParentDLFolder = _dlFolderLocalService.getFolder(
+			importedJournalArticle.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			JournalConstants.RESOURCE_NAME);
 
-			JournalArticle importedJournalArticle =
-				_journalArticleLocalService.fetchJournalArticleByUuidAndGroupId(
-					journalArticle.getUuid(), liveGroup.getGroupId());
+		DLFolder renamedDLFolder = _dlFolderLocalService.fetchFolder(
+			liveGroup.getGroupId(), defaultParentDLFolder.getFolderId(),
+			String.valueOf(importedJournalArticle.getResourcePrimKey()));
 
-			Assert.assertNotNull(importedJournalArticle);
-			Assert.assertNotEquals(
-				journalArticle.getResourcePrimKey(),
-				importedJournalArticle.getResourcePrimKey());
+		Assert.assertNotNull(renamedDLFolder);
 
-			DLFolder defaultParentDLFolder = _dlFolderLocalService.getFolder(
-				importedJournalArticle.getGroupId(),
-				JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
-				JournalConstants.RESOURCE_NAME);
+		DLFolder existingDLFolder = _dlFolderLocalService.fetchFolder(
+			liveGroup.getGroupId(), defaultParentDLFolder.getFolderId(),
+			String.valueOf(journalArticle.getResourcePrimKey()));
 
-			DLFolder renamedDLFolder = _dlFolderLocalService.fetchFolder(
-				liveGroup.getGroupId(), defaultParentDLFolder.getFolderId(),
-				String.valueOf(importedJournalArticle.getResourcePrimKey()));
-
-			Assert.assertNotNull(renamedDLFolder);
-
-			DLFolder existingDLFolder = _dlFolderLocalService.fetchFolder(
-				liveGroup.getGroupId(), defaultParentDLFolder.getFolderId(),
-				String.valueOf(journalArticle.getResourcePrimKey()));
-
-			Assert.assertNull(existingDLFolder);
-		}
+		Assert.assertNull(existingDLFolder);
 	}
 
 	private void _testImportStagedModelWithPreloadedArticle() throws Exception {
-		initExport();
-
 		User guestUser = UserLocalServiceUtil.getGuestUser(
 			TestPropsValues.getCompanyId());
 
@@ -1149,43 +968,20 @@ public class JournalArticleStagedModelDataHandlerTest
 
 		journalArticle = JournalTestUtil.updateArticle(journalArticle);
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		JournalArticle importJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
-
-			ExportImportThreadLocal.setPortletImportInProcess(true);
-
-			try {
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
-
-			JournalArticle importJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertNotNull(importJournalArticle);
-			Assert.assertEquals(
-				journalArticle.getArticleId(),
-				importJournalArticle.getArticleId());
-			Assert.assertNotEquals(
-				journalArticle.getArticleResourceUuid(),
-				importJournalArticle.getArticleResourceUuid());
-		}
+		Assert.assertEquals(
+			journalArticle.getArticleId(), importJournalArticle.getArticleId());
+		Assert.assertNotEquals(
+			journalArticle.getArticleResourceUuid(),
+			importJournalArticle.getArticleResourceUuid());
 	}
 
 	private void _testImportStagedModelWithSameResourceUUID() throws Exception {
-		initExport();
-
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
@@ -1210,35 +1006,14 @@ public class JournalArticleStagedModelDataHandlerTest
 		Assert.assertNotEquals(
 			journalArticle.getUuid(), importJournalArticle.getUuid());
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		importJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
-
-			ExportImportThreadLocal.setPortletImportInProcess(true);
-
-			try {
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
-
-			importJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertNotNull(importJournalArticle);
-			Assert.assertEquals(
-				journalArticle.getVersion(), importJournalArticle.getVersion(),
-				0D);
-		}
+		Assert.assertEquals(
+			journalArticle.getVersion(), importJournalArticle.getVersion(), 0D);
 	}
 
 	private void _testImportStagedModelWithSmallImageURL() throws Exception {
@@ -1255,8 +1030,6 @@ public class JournalArticleStagedModelDataHandlerTest
 	}
 
 	private void _testImportStagedModelWithStatusByUser() throws Exception {
-		initExport();
-
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
@@ -1267,116 +1040,106 @@ public class JournalArticleStagedModelDataHandlerTest
 		journalArticle.setStatusByUserId(user.getUserId());
 		journalArticle.setStatusByUserName(user.getFullName());
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		JournalArticle importJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
-
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
-
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(false);
-			}
-
-			JournalArticle importJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertEquals(
-				journalArticle.getStatusByUserId(),
-				importJournalArticle.getStatusByUserId());
-			Assert.assertEquals(
-				journalArticle.getStatusByUserName(),
-				importJournalArticle.getStatusByUserName());
-		}
+		Assert.assertEquals(
+			journalArticle.getStatusByUserId(),
+			importJournalArticle.getStatusByUserId());
+		Assert.assertEquals(
+			journalArticle.getStatusByUserName(),
+			importJournalArticle.getStatusByUserName());
 	}
 
 	private void _testImportStagedModelWithUpdatedArticle() throws Exception {
-		initExport();
-
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		JournalArticle importedJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
-
-			boolean portletImportInProcess =
-				ExportImportThreadLocal.isPortletImportInProcess();
-
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
-
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(
-					portletImportInProcess);
-			}
-
-			JournalArticle importedJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
-
-			Assert.assertEquals(
-				journalArticle.getExternalReferenceCode(),
-				importedJournalArticle.getExternalReferenceCode());
-		}
-
-		initExport();
+		Assert.assertEquals(
+			journalArticle.getExternalReferenceCode(),
+			importedJournalArticle.getExternalReferenceCode());
 
 		journalArticle = JournalTestUtil.updateArticle(
 			journalArticle, RandomTestUtil.randomString());
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		importedJournalArticle =
+			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
 
-			Assert.assertNotNull(exportedStagedModel);
+		Assert.assertEquals(
+			journalArticle.getExternalReferenceCode(),
+			importedJournalArticle.getExternalReferenceCode());
+	}
 
-			boolean portletImportInProcess =
-				ExportImportThreadLocal.isPortletImportInProcess();
+	private JournalArticle _updateArticleStatus(
+			JournalArticle article, int status, long userId)
+		throws Exception {
 
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
+		return JournalTestUtil.updateArticle(
+			userId, article, article.getTitleMap(), article.getContent(), true,
+			status != WorkflowConstants.STATUS_DRAFT,
+			ServiceContextTestUtil.getServiceContext());
+	}
 
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(
-					portletImportInProcess);
-			}
+	private void _validateCompanyDependenciesImport(
+			Map<String, List<StagedModel>> dependentStagedModelsMap,
+			Group group)
+		throws Exception {
 
-			JournalArticle importedJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
+		List<StagedModel> ddmStructureDependentStagedModels =
+			dependentStagedModelsMap.get(DDMStructure.class.getSimpleName());
 
-			Assert.assertEquals(
-				journalArticle.getExternalReferenceCode(),
-				importedJournalArticle.getExternalReferenceCode());
-		}
+		DDMStructure ddmStructure =
+			(DDMStructure)ddmStructureDependentStagedModels.get(0);
+
+		Assert.assertNull(
+			"Company DDM structure dependency should not be imported",
+			_ddmStructureLocalService.fetchDDMStructureByUuidAndGroupId(
+				ddmStructure.getUuid(), group.getGroupId()));
+
+		Assert.assertEquals(
+			ddmStructureDependentStagedModels.toString(), 1,
+			ddmStructureDependentStagedModels.size());
+
+		List<StagedModel> ddmTemplateDependentStagedModels =
+			dependentStagedModelsMap.get(DDMTemplate.class.getSimpleName());
+
+		DDMTemplate ddmTemplate =
+			(DDMTemplate)ddmTemplateDependentStagedModels.get(0);
+
+		Assert.assertNull(
+			"Company DDM template dependency should not be imported",
+			DDMTemplateLocalServiceUtil.fetchDDMTemplateByUuidAndGroupId(
+				ddmTemplate.getUuid(), group.getGroupId()));
+
+		Assert.assertEquals(
+			ddmTemplateDependentStagedModels.toString(), 1,
+			ddmTemplateDependentStagedModels.size());
+
+		List<StagedModel> folderDependentStagedModels =
+			dependentStagedModelsMap.get(JournalFolder.class.getSimpleName());
+
+		JournalFolder folder = (JournalFolder)folderDependentStagedModels.get(
+			0);
+
+		JournalFolderLocalServiceUtil.getJournalFolderByUuidAndGroupId(
+			folder.getUuid(), group.getGroupId());
+
+		Assert.assertEquals(
+			folderDependentStagedModels.toString(), 1,
+			folderDependentStagedModels.size());
 	}
 
 	private void _validateDDMStructureId(
@@ -1402,11 +1165,11 @@ public class JournalArticleStagedModelDataHandlerTest
 	}
 
 	@Inject
-	private AssetDisplayPageEntryLocalService
-		_assetDisplayPageEntryLocalService;
+	private static JournalFolderLocalService _journalFolderLocalService;
 
 	@Inject
-	private AssetEntryLocalService _assetEntryLocalService;
+	private AssetDisplayPageEntryLocalService
+		_assetDisplayPageEntryLocalService;
 
 	@Inject(filter = "ddm.form.deserializer.type=json")
 	private DDMFormDeserializer _ddmFormDeserializer;
@@ -1429,9 +1192,8 @@ public class JournalArticleStagedModelDataHandlerTest
 	@Inject
 	private JournalArticleLocalService _journalArticleLocalService;
 
-	@Inject
-	private LayoutPageTemplateEntryLocalService
-		_layoutPageTemplateEntryLocalService;
+	private final JournalFolderFixture _journalFolderFixture =
+		new JournalFolderFixture(_journalFolderLocalService);
 
 	@Inject
 	private LayoutPageTemplateStructureLocalService

@@ -316,8 +316,7 @@ public class JournalArticleStagedModelDataHandler
 		}
 
 		JournalArticle existingArticle = _fetchExistingArticleWithParentGroups(
-			articleResourceUuid, groupId, articleArticleId, null, 0.0,
-			preloaded);
+			articleResourceUuid, groupId, articleArticleId);
 
 		if (existingArticle == null) {
 			return false;
@@ -590,8 +589,7 @@ public class JournalArticleStagedModelDataHandler
 		}
 		else {
 			existingArticle = _fetchExistingArticleWithParentGroups(
-				articleResourceUuid, groupId, articleArticleId, null, 0.0,
-				preloaded);
+				articleResourceUuid, groupId, articleArticleId);
 		}
 
 		if (existingArticle == null) {
@@ -1404,8 +1402,7 @@ public class JournalArticleStagedModelDataHandler
 	}
 
 	private JournalArticle _fetchExistingArticleWithParentGroups(
-		String articleResourceUuid, long groupId, String articleId,
-		String newArticleId, double version, boolean preloaded) {
+		String articleResourceUuid, long groupId, String articleId) {
 
 		Group group = _groupLocalService.fetchGroup(groupId);
 
@@ -1417,8 +1414,8 @@ public class JournalArticleStagedModelDataHandler
 
 		while (group != null) {
 			JournalArticle article = _fetchExistingArticle(
-				articleResourceUuid, group.getGroupId(), articleId,
-				newArticleId, version, preloaded);
+				articleResourceUuid, group.getGroupId(), articleId, null, 0.0,
+				true);
 
 			if (article != null) {
 				return article;
@@ -1434,8 +1431,8 @@ public class JournalArticleStagedModelDataHandler
 		}
 
 		return _fetchExistingArticle(
-			articleResourceUuid, companyGroup.getGroupId(), articleId,
-			newArticleId, version, preloaded);
+			articleResourceUuid, companyGroup.getGroupId(), articleId, null,
+			0.0, true);
 	}
 
 	private long _getClassPK(JournalArticle article) {

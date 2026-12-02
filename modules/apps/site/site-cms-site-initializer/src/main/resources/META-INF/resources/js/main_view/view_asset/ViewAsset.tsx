@@ -71,6 +71,13 @@ const ViewAssetCommentsPanel = ({
 				{...commentsProps}
 				{...commentsURLs}
 				addCommentURL={readOnly ? '' : commentsURLs.addCommentURL}
+				emptyStateDescription={
+					readOnly
+						? Liferay.Language.get(
+								'you-do-not-have-permission-to-add-comments'
+							)
+						: ''
+				}
 				highlightedCommentId={highlightedCommentId}
 				readOnly={readOnly}
 			/>

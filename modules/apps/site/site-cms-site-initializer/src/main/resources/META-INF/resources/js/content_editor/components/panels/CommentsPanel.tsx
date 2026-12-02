@@ -39,6 +39,7 @@ export default function CommentsPanel({
 	deleteCommentURL,
 	editCommentURL,
 	editorConfig,
+	emptyStateDescription = '',
 	getCommentsURL,
 	getMentionUsersURL,
 	highlightedCommentId,
@@ -50,6 +51,7 @@ export default function CommentsPanel({
 	deleteCommentURL: string;
 	editCommentURL: string;
 	editorConfig: LiferayEditorConfig;
+	emptyStateDescription?: string;
 	getCommentsURL: string;
 	getMentionUsersURL?: string;
 	highlightedCommentId?: string;
@@ -372,13 +374,7 @@ export default function CommentsPanel({
 				!comments.length && (
 					<div className="p-4 text-center">
 						<ClayEmptyState
-							description={
-								readOnly
-									? Liferay.Language.get(
-											'you-do-not-have-permission-to-add-comments'
-										)
-									: ''
-							}
+							description={emptyStateDescription}
 							imgSrc={getImage('no_comments.svg')}
 							imgSrcReducedMotion={null}
 							small

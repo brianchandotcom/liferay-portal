@@ -118,6 +118,7 @@ public class ObjectRelationshipExtensionProviderTest {
 	public void tearDown() throws Exception {
 		ObjectRelationshipLocalServiceUtil.
 			deleteObjectRelationshipMappingTableValues(
+				_user.getUserId(),
 				_manyToManyObjectRelationship.getObjectRelationshipId(),
 				_objectEntry.getPrimaryKey(), _user.getUserId());
 
@@ -425,6 +426,7 @@ public class ObjectRelationshipExtensionProviderTest {
 		finally {
 			ObjectRelationshipLocalServiceUtil.
 				deleteObjectRelationshipMappingTableValues(
+					_user.getUserId(),
 					objectRelationship.getObjectRelationshipId(),
 					objectEntry.getPrimaryKey(), cpDefinition.getCProductId());
 

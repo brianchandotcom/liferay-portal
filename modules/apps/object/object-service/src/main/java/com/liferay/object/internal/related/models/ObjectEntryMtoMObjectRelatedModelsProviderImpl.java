@@ -91,7 +91,7 @@ public class ObjectEntryMtoMObjectRelatedModelsProviderImpl
 
 		_objectRelationshipLocalService.
 			deleteObjectRelationshipMappingTableValues(
-				objectRelationshipId, primaryKey1, primaryKey2);
+				userId, objectRelationshipId, primaryKey1, primaryKey2);
 	}
 
 	@Override

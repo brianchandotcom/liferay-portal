@@ -126,6 +126,7 @@ public class SystemObjectRelatedObjectEntriesTest {
 		for (ObjectRelationship objectRelationship : _objectRelationships) {
 			ObjectRelationshipLocalServiceUtil.
 				deleteObjectRelationshipMappingTableValues(
+					TestPropsValues.getUserId(),
 					objectRelationship.getObjectRelationshipId(),
 					_objectEntry.getPrimaryKey(),
 					_userAccountJSONObject.getLong("id"));

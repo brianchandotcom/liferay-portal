@@ -15,12 +15,12 @@ import com.liferay.portal.kernel.security.fips.FIPSApplicationStateMachineUtil;
 import com.liferay.portal.kernel.security.fips.FIPSAuditEvent;
 import com.liferay.portal.kernel.security.fips.FIPSAuditUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.FIPSModeTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.Validator;
-import com.liferay.portal.security.fips.test.util.FIPSTestUtil;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.nio.charset.StandardCharsets;
@@ -85,7 +85,8 @@ public class FIPSAuditUtilTest {
 
 		FIPSAuditUtil.write(fipsAuditEvent);
 
-		List<JSONObject> jsonObjects = FIPSTestUtil.getAuditLogJSONObjects();
+		List<JSONObject> jsonObjects =
+			FIPSModeTestUtil.getAuditLogJSONObjects();
 
 		JSONObject jsonObject = _getJSONObject(eventType, jsonObjects);
 
@@ -151,7 +152,9 @@ public class FIPSAuditUtilTest {
 			IllegalArgumentException.class,
 			() -> FIPSAuditUtil.write(fipsAuditEvent));
 
-		for (JSONObject jsonObject : FIPSTestUtil.getAuditLogJSONObjects()) {
+		for (JSONObject jsonObject :
+				FIPSModeTestUtil.getAuditLogJSONObjects()) {
+
 			Assert.assertNotEquals(
 				eventType, jsonObject.getString("event-type"));
 		}
@@ -256,7 +259,7 @@ public class FIPSAuditUtilTest {
 			new FIPSAuditEvent(
 				RandomTestUtil.randomString(), FIPSAuditEvent.Severity.INFO));
 
-		Path path = FIPSTestUtil.getAuditLogPath();
+		Path path = FIPSModeTestUtil.getAuditLogPath();
 
 		FileSystem fileSystem = path.getFileSystem();
 
@@ -356,7 +359,8 @@ public class FIPSAuditUtilTest {
 	}
 
 	private JSONObject _getJSONObject(String eventType) throws Exception {
-		return _getJSONObject(eventType, FIPSTestUtil.getAuditLogJSONObjects());
+		return _getJSONObject(
+			eventType, FIPSModeTestUtil.getAuditLogJSONObjects());
 	}
 
 	private JSONObject _getJSONObject(
@@ -374,7 +378,8 @@ public class FIPSAuditUtilTest {
 	}
 
 	private long _getLastEventSequence() throws Exception {
-		List<JSONObject> jsonObjects = FIPSTestUtil.getAuditLogJSONObjects();
+		List<JSONObject> jsonObjects =
+			FIPSModeTestUtil.getAuditLogJSONObjects();
 
 		JSONObject jsonObject = jsonObjects.getLast();
 

@@ -18,6 +18,7 @@ import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FIPSModeTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -150,7 +151,7 @@ public class CryptoOfficerAuthFailureTest {
 		String userId = String.valueOf(user.getUserId());
 
 		return ListUtil.filter(
-			FIPSTestUtil.getAuditLogJSONObjects(),
+			FIPSModeTestUtil.getAuditLogJSONObjects(),
 			jsonObject -> {
 				if (!Objects.equals(
 						jsonObject.getString("event-type"),

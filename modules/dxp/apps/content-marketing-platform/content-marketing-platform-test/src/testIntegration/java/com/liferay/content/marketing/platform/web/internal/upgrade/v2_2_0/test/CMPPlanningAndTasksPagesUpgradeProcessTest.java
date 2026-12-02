@@ -181,15 +181,15 @@ public class CMPPlanningAndTasksPagesUpgradeProcessTest {
 			_fragmentEntryLinkLocalService.getFragmentEntryLinksByPlid(
 				layout.getGroupId(), layout.getPlid());
 
-		Assert.assertEquals(
-			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
-
 		FragmentEntryLink fragmentEntryLink = fragmentEntryLinks.get(0);
 
 		Assert.assertEquals(
 			"com.liferay.site.cms.site.initializer.internal.fragment." +
 				"renderer.ViewTasksJSPSectionFragmentRenderer",
 			fragmentEntryLink.getRendererKey());
+
+		Assert.assertEquals(
+			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
 	}
 
 	private void _revertToOldPlanningNavigation(Group group) throws Exception {

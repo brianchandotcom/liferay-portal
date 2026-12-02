@@ -11,6 +11,7 @@ import com.liferay.batch.engine.unit.BatchEngineUnit;
 import com.liferay.batch.engine.unit.BatchEngineUnitMetaInfo;
 import com.liferay.batch.engine.unit.BatchEngineUnitProcessor;
 import com.liferay.batch.engine.unit.BatchEngineUnitReader;
+import com.liferay.osgi.service.tracker.collections.ActivationScope;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.instance.lifecycle.PortalInstanceLifecycleListener;
 import com.liferay.portal.kernel.log.Log;
@@ -45,9 +46,18 @@ public class BatchEngineBundleTracker {
 
 	@Activate
 	protected void activate(BundleContext bundleContext) {
-		_bundleTracker = new BundleTracker<>(
-			bundleContext, Bundle.ACTIVE,
-			new BatchEngineBundleTrackerCustomizer());
+		_activationScope.add(
+			() -> {
+				if (_serviceRegistration != null) {
+					_serviceRegistration.unregister();
+				}
+			});
+
+		_bundleTracker = _activationScope.add(
+			new BundleTracker<>(
+				bundleContext, Bundle.ACTIVE,
+				new BatchEngineBundleTrackerCustomizer()),
+			BundleTracker::close);
 
 		InitialRequestSyncUtil.registerSyncCallable(
 			() -> {
@@ -85,16 +95,13 @@ public class BatchEngineBundleTracker {
 
 	@Deactivate
 	protected void deactivate() {
-		_bundleTracker.close();
-
-		if (_serviceRegistration != null) {
-			_serviceRegistration.unregister();
-		}
+		_activationScope.close();
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		BatchEngineBundleTracker.class);
 
+	private final ActivationScope _activationScope = new ActivationScope();
 	private BatchEngineUnitProcessor _batchEngineUnitProcessor;
 	private BatchEngineUnitReader _batchEngineUnitReader;
 	private BundleTracker<Bundle> _bundleTracker;

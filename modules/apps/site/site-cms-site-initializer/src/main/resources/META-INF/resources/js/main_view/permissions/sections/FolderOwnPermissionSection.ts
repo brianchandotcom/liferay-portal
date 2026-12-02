@@ -14,6 +14,7 @@ import {OWN_PERMISSIONS, PermissionsSection} from '../PermissionsPageConfig';
 
 export default class FolderOwnPermissionSection implements PermissionsSection {
 	readonly actions: Action[];
+	readonly description = Liferay.Language.get('applies-to-this-folder-only');
 	readonly key = OWN_PERMISSIONS;
 	readonly label = Liferay.Language.get('this-folder');
 

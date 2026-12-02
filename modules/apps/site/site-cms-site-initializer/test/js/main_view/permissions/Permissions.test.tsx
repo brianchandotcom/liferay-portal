@@ -196,6 +196,18 @@ describe('Permissions', () => {
 		expect(screen.queryByText('Space Member')).not.toBeInTheDocument();
 	});
 
+	it('describes the folder section', async () => {
+		_mockFolderPermissions();
+
+		_renderFolder();
+
+		expect(
+			screen.getByText('applies-to-this-folder-only')
+		).toBeInTheDocument();
+
+		await screen.findByText('Space Member');
+	});
+
 	it('does not show a sidebar for an item', () => {
 		render(
 			<Permissions

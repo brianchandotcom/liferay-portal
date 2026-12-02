@@ -169,20 +169,20 @@ public class AddFragmentEntryLinksMVCActionCommandTest {
 			layoutStructure.addFormStyledLayoutStructureItem(
 				containerStyledLayoutStructureItem.getItemId(), 0);
 
-		long segmentsExperienceId =
-			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
-				layout.getPlid());
-
 		FragmentEntry fragmentEntry = _addFragmentEntry(
 			SetUtil.fromArray("text"), FragmentConstants.TYPE_INPUT,
 			"<div></div>", ServiceContextThreadLocal.getServiceContext());
 
-		_addFragmentStyledLayoutStructureItems(
-			layout, layoutStructure, formStyledLayoutStructureItem.getItemId(),
-			segmentsExperienceId, fragmentEntry);
+		long segmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid());
+
 		_addFragmentStyledLayoutStructureItems(
 			layout, layoutStructure,
 			containerStyledLayoutStructureItem.getItemId(),
+			segmentsExperienceId, fragmentEntry);
+		_addFragmentStyledLayoutStructureItems(
+			layout, layoutStructure, formStyledLayoutStructureItem.getItemId(),
 			segmentsExperienceId, fragmentEntry);
 
 		_layoutPageTemplateStructureLocalService.

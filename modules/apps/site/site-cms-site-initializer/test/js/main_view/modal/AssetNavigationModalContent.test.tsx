@@ -267,10 +267,16 @@ describe('AssetNavigationModalContent', () => {
 			fireEvent.click(getByLabelText('show-comments'));
 
 			expect(queryByText('add-comment')).not.toBeInTheDocument();
+			expect(
+				screen.getByText('you-do-not-have-permission-to-add-comments')
+			).toBeInTheDocument();
 
 			fireEvent.click(getByLabelText('previous'));
 
 			expect(screen.getByText('add-comment')).toBeInTheDocument();
+			expect(
+				queryByText('you-do-not-have-permission-to-add-comments')
+			).not.toBeInTheDocument();
 		});
 	});
 });

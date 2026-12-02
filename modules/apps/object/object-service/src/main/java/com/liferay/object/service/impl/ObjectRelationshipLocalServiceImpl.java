@@ -276,6 +276,11 @@ public class ObjectRelationshipLocalServiceImpl
 			FinderCacheUtil.clearDSLQueryCache(
 				objectRelationship.getDBTableName());
 
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition1, primaryKey1);
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition2, primaryKey2);
+
 			return;
 		}
 
@@ -553,7 +558,8 @@ public class ObjectRelationshipLocalServiceImpl
 
 	@Override
 	public void deleteObjectRelationshipMappingTableValues(
-			long objectRelationshipId, long primaryKey1, long primaryKey2)
+			long userId, long objectRelationshipId, long primaryKey1,
+			long primaryKey2)
 		throws PortalException {
 
 		ObjectRelationship objectRelationship =
@@ -589,6 +595,11 @@ public class ObjectRelationshipLocalServiceImpl
 
 			FinderCacheUtil.clearDSLQueryCache(
 				objectRelationship.getDBTableName());
+
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition1, primaryKey1);
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition2, primaryKey2);
 		}
 	}
 
@@ -1491,6 +1502,18 @@ public class ObjectRelationshipLocalServiceImpl
 
 		return objectRelationshipLocalService.updateObjectRelationship(
 			objectRelationship);
+	}
+
+	private void _addOrUpdateObjectEntryVersion(
+			long userId, ObjectDefinition objectDefinition, long primaryKey)
+		throws PortalException {
+
+		if (objectDefinition.isUnmodifiableSystemObject()) {
+			return;
+		}
+
+		_objectEntryLocalService.addOrUpdateObjectEntryVersion(
+			userId, primaryKey);
 	}
 
 	private RelatedInfoItemCollectionProvider

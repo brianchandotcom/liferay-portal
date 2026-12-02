@@ -24,9 +24,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 import java.util.Arrays;
-import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -177,9 +177,9 @@ public class CalendarResourceTest extends BaseCalendarResourceTestCase {
 		throws Exception {
 
 		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
-			"com.liferay.batch.engine.internal." +
-			"BatchEngineExportTaskExecutorImpl",
-			LoggerTestUtil.ERROR)) {
+				"com.liferay.batch.engine.internal." +
+					"BatchEngineExportTaskExecutorImpl",
+				LoggerTestUtil.ERROR)) {
 
 			ExportTask exportTask = _userExportTaskResource.postExportTask(
 				"com.liferay.portal.workflow.metrics.rest.dto.v1_0.Calendar",

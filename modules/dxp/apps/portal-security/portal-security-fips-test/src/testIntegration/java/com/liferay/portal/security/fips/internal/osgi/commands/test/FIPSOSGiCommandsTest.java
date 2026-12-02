@@ -9,11 +9,16 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.security.pwd.PasswordEncryptorUtil;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.PropsValuesTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.test.rule.Inject;
@@ -45,6 +50,19 @@ public class FIPSOSGiCommandsTest {
 
 	@Test
 	public void testCheck() throws Exception {
+		_user = UserTestUtil.addUser();
+
+		try (AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					PasswordEncryptorUtil.class,
+					"_PASSWORDS_ENCRYPTION_ALGORITHM", "MD5")) {
+
+			String password = RandomTestUtil.randomString(14);
+
+			_userLocalService.updatePassword(
+				_user.getUserId(), password, password, false, true);
+		}
+
 		try (SafeCloseable safeCloseable1 =
 				PropsValuesTestUtil.swapWithSafeCloseable(
 					"COMPANY_ENCRYPTION_ALGORITHM", "AES", false);
@@ -65,12 +83,20 @@ public class FIPSOSGiCommandsTest {
 				PropsValuesTestUtil.swapWithSafeCloseable(
 					"TUNNELING_SERVLET_ENCRYPTION_ALGORITHM", "AES")) {
 
-			Assert.assertEquals(
-				"No FIPS boot blockers were found\nThe JVM's security " +
-					"providers, SecureRandom provider, and TLS and " +
-						"certificate revocation properties are checked only " +
-							"when FIPS mode boots",
-				_check());
+			String message = _check();
+
+			Assert.assertTrue(
+				message,
+				message.startsWith(
+					"No FIPS boot blockers were found\nThe following stored " +
+						"hash formats were found:\n"));
+			Assert.assertTrue(message, message.contains("\n\tMD5: "));
+			Assert.assertTrue(
+				message,
+				message.endsWith(
+					"The JVM's security providers, SecureRandom provider, " +
+						"and TLS and certificate revocation properties are " +
+							"checked only when FIPS mode boots"));
 		}
 
 		try (SafeCloseable safeCloseable =
@@ -129,5 +155,11 @@ public class FIPSOSGiCommandsTest {
 		type = Inject.NoType.class
 	)
 	private Object _fipsOSGiCommands;
+
+	@DeleteAfterTestRun
+	private User _user;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

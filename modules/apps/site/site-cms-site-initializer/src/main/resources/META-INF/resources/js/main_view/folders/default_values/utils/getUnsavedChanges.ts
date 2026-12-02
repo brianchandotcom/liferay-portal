@@ -64,7 +64,8 @@ export default function getUnsavedChanges(
 	for (const field of Object.keys(values) as Array<keyof EditFolderValues>) {
 		if (
 			field !== 'defaultValues' &&
-			initialValues[field] !== values[field]
+			JSON.stringify(normalizeValue(initialValues[field])) !==
+				JSON.stringify(normalizeValue(values[field]))
 		) {
 			unsavedChanges.push({
 				field,

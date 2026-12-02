@@ -20,7 +20,7 @@ const INITIAL_VALUES: EditFolderValues = {
 		},
 	],
 	description: 'Folder description',
-	name: 'Folder',
+	name: {en_US: 'Folder', es_ES: 'Carpeta'},
 };
 
 describe('getUnsavedChanges', () => {
@@ -33,12 +33,21 @@ describe('getUnsavedChanges', () => {
 			getUnsavedChanges(INITIAL_VALUES, {
 				...INITIAL_VALUES,
 				description: 'New folder description',
-				name: 'New folder',
+				name: {en_US: 'Folder', es_ES: 'Nueva carpeta'},
 			})
 		).toEqual([
 			{field: 'description', navigation: 'general', type: 'changed'},
 			{field: 'name', navigation: 'general', type: 'changed'},
 		]);
+	});
+
+	it('ignores the name translations that only lost an empty value', () => {
+		expect(
+			getUnsavedChanges(
+				{...INITIAL_VALUES, name: {en_US: 'Folder'}},
+				{...INITIAL_VALUES, name: {en_US: 'Folder', es_ES: ''}}
+			)
+		).toEqual([]);
 	});
 
 	it('returns the added, changed and removed default values', () => {

@@ -23,7 +23,7 @@ export type EditFolderNavigation = 'default-values' | 'general';
 export type EditFolderValues = {
 	defaultValues: DefaultValue[];
 	description: string;
-	name: string;
+	name: Liferay.Language.LocalizedValue<string>;
 };
 
 export type InheritedDefaultValue = DefaultValue & {

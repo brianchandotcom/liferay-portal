@@ -13,11 +13,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import '../../../../css/folders/default_values/EditFolderDefaultValues.scss';
 import VerticalNavLayout from '../../../common/components/VerticalNavLayout';
-import {
-	Errors,
-	required,
-	validate,
-} from '../../../common/components/forms/validations';
+import {Errors} from '../../../common/components/forms/validations';
 import AssetBulkActionTaskService from '../../../common/services/AssetBulkActionTaskService';
 import CMSDefaultValueService from '../../../common/services/CMSDefaultValueService';
 import FolderService from '../../../common/services/FolderService';
@@ -27,7 +23,14 @@ import {
 	BULK_ACTION_APPLY_DEFAULT_VALUES,
 	URL_BULK_ACTION_TASK,
 } from '../../bulk_actions_monitor/util/constants';
-import {EditFolderGeneralForm, useFolderData} from '../EditFolder';
+import {
+	EditFolderGeneralForm,
+	getFolderName,
+	getFolderNameValues,
+	getFolderTitle,
+	useFolderData,
+	validateFolderName,
+} from '../EditFolder';
 import ApplyDefaultValuesModal from './components/ApplyDefaultValuesModal';
 import DefaultValuesForm from './components/DefaultValuesForm';
 import UnsavedChanges from './components/UnsavedChanges';
@@ -78,7 +81,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 		() => ({
 			defaultValues: defaultValues?.items ?? [],
 			description: folderData.description ?? '',
-			name: folderData.title ?? '',
+			name: getFolderName(folderData),
 		}),
 		[defaultValues, folderData]
 	);
@@ -107,7 +110,14 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 	}, [initialValues]);
 
 	const handleSubmit = async (overrideAll?: boolean) => {
-		const validationErrors = validate({name: [required]}, values);
+		const folderNameError = validateFolderName(
+			values.name,
+			folderData.space
+		);
+
+		const validationErrors: Errors = folderNameError
+			? {name: folderNameError}
+			: {};
 
 		setErrors(validationErrors);
 
@@ -119,11 +129,15 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 
 		setIsSubmitting(true);
 
+		const folderNameValues = getFolderNameValues(
+			values.name,
+			folderData.space
+		);
+
 		let {error} = await FolderService.updateFolder({
 			description: values.description,
 			id: parseInt(folderId, 10),
-			label: values.name,
-			title: values.name,
+			...folderNameValues,
 		});
 
 		if (
@@ -154,7 +168,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 								defaultValues.folderExternalReferenceCode,
 							className: OBJECT_ENTRY_FOLDER_CLASS_NAME,
 							classPK: parseInt(folderId, 10),
-							name: values.name,
+							name: folderNameValues.title,
 						},
 					],
 					overrideAll,
@@ -175,7 +189,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 			openToast({
 				message: sub(
 					Liferay.Language.get('x-was-updated-successfully'),
-					getFormattedLabel(values.name)
+					getFormattedLabel(folderNameValues.title)
 				),
 				type: 'success',
 			});
@@ -186,7 +200,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 						Liferay.Language.get(
 							'the-default-values-are-being-applied-to-the-items-inside-x'
 						),
-						getFormattedLabel(values.name)
+						getFormattedLabel(folderNameValues.title)
 					),
 					type: 'info',
 				});
@@ -249,7 +263,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 							) : (
 								sub(
 									Liferay.Language.get('edit-x'),
-									initialValues.name
+									folderData.title
 								)
 							)}
 						</h2>
@@ -379,7 +393,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 					fieldLabels={currentDefaultValues.map((defaultValue) =>
 						getDefaultValueFieldLabel(defaultValue.name)
 					)}
-					folderName={values.name}
+					folderName={getFolderTitle(values.name, folderData.space)}
 					onApply={handleSubmit}
 					onCloseModal={() => setShowApplyModal(false)}
 				/>

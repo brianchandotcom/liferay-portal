@@ -87,7 +87,7 @@ export async function renameFolder(
 ) {
 	await clickItemAction(page, folderName, 'Edit');
 
-	const nameInput = page.getByLabel('NameRequired');
+	const nameInput = page.getByLabel('NameMandatory');
 
 	await expect(nameInput).toHaveValue(folderName);
 

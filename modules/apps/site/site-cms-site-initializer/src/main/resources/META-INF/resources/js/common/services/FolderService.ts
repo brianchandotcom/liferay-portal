@@ -10,6 +10,7 @@ export type TFolder = {
 	externalReferenceCode?: string;
 	id: number;
 	label?: string;
+	label_i18n?: Record<string, string>;
 	scope?: {
 		externalReferenceCode: string;
 	};

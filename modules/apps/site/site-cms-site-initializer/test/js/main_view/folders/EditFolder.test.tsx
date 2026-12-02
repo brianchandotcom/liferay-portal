@@ -21,6 +21,10 @@ jest.mock('frontend-js-components-web', () => ({
 const mockFolder = {
 	description: 'Folder description',
 	id: 123,
+	label_i18n: {
+		en_US: 'My Folder',
+		es_ES: 'Mi carpeta',
+	},
 	scopeKey: 'Default',
 	title: 'My Folder',
 };
@@ -128,6 +132,10 @@ describe('EditFolder', () => {
 				description: 'Updated Description',
 				id: 123,
 				label: 'Updated Folder Name',
+				label_i18n: {
+					en_US: 'Updated Folder Name',
+					es_ES: 'Mi carpeta',
+				},
 				title: 'Updated Folder Name',
 			});
 		});
@@ -139,6 +147,31 @@ describe('EditFolder', () => {
 				type: 'success',
 			})
 		);
+	});
+
+	it('keeps the title in the default language when the user language is not the default one', async () => {
+		const getLanguageIdSpy = jest
+			.spyOn(Liferay.ThemeDisplay, 'getLanguageId')
+			.mockReturnValue('es_ES');
+
+		try {
+			await renderComponent();
+
+			await userEvent.click(screen.getByRole('button', {name: 'save'}));
+
+			await waitFor(() => {
+				expect(updateFolderSpy).toHaveBeenCalledWith({
+					description: mockFolder.description,
+					id: 123,
+					label: 'Mi carpeta',
+					label_i18n: mockFolder.label_i18n,
+					title: 'My Folder',
+				});
+			});
+		}
+		finally {
+			getLanguageIdSpy.mockRestore();
+		}
 	});
 
 	it('shows an error message if the update fails', async () => {

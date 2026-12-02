@@ -22,7 +22,6 @@ import com.liferay.portal.kernel.scheduler.StorageType;
 import com.liferay.portal.kernel.scheduler.Trigger;
 import com.liferay.portal.kernel.scheduler.TriggerFactory;
 import com.liferay.portal.kernel.scheduler.messaging.SchedulerResponse;
-import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
@@ -45,7 +44,6 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceRegistration;
 
 /**
  * @author Vendel Toreki
@@ -306,11 +304,10 @@ public class DispatchConfiguratorTest {
 			true
 		);
 
-		ServiceRegistration<Destination> serviceRegistration = Mockito.mock(
-			ServiceRegistration.class);
+		_dispatchConfigurator.activate(_bundleContext);
 
-		ReflectionTestUtil.setFieldValue(
-			_dispatchConfigurator, "_serviceRegistration", serviceRegistration);
+		Mockito.clearInvocations(
+			_dispatchTriggerLocalService, _schedulerEngineHelper);
 
 		_dispatchConfigurator.deactivate();
 
@@ -346,11 +343,10 @@ public class DispatchConfiguratorTest {
 			false
 		);
 
-		ServiceRegistration<Destination> serviceRegistration = Mockito.mock(
-			ServiceRegistration.class);
+		_dispatchConfigurator.activate(_bundleContext);
 
-		ReflectionTestUtil.setFieldValue(
-			_dispatchConfigurator, "_serviceRegistration", serviceRegistration);
+		Mockito.clearInvocations(
+			_dispatchTriggerLocalService, _schedulerEngineHelper);
 
 		_dispatchConfigurator.deactivate();
 

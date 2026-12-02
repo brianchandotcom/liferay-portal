@@ -1106,24 +1106,14 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Add Friendly URL"
-					},
-					"name": "addFriendlyURL",
-					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
-					"objectActionTriggerKey": "onAfterAdd",
-					"parameters": {
-					}
-				},
-				{
-					"active": true,
 					"errorMessage": {
 						"en_US": "Error while create course students role"
 					},
+					"externalReferenceCode": "OA_P2S3_COURSE_PERMISSION_CASCADE",
 					"label": {
 						"en_US": "Inherit and Cascade Permissions"
 					},
-					"name": "fixCourseStudentsRole",
+					"name": "PermissionCascade",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "standalone",
 					"parameters": {
@@ -1131,10 +1121,8 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Inherit and Cascade Permissions"
-					},
-					"name": "setCourseStudentsRole",
+					"externalReferenceCode": "OA_P2S3_COURSE_PERMISSION_ADD",
+					"name": "PermissionAdd",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -1142,10 +1130,17 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Update Friendly URL"
-					},
-					"name": "updateFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_COURSE_FRIENDLY_URL_ADD",
+					"name": "FriendlyURLAdd",
+					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
+					"objectActionTriggerKey": "onAfterAdd",
+					"parameters": {
+					}
+				},
+				{
+					"active": true,
+					"externalReferenceCode": "OA_P2S3_COURSE_FRIENDLY_URL_UPDATE",
+					"name": "FriendlyURLUpdate",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -1756,10 +1751,8 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Synchronize"
-					},
-					"name": "synchronize",
+					"externalReferenceCode": "OA_P2S3_EXAM_RESULTS_SYNCHRONIZATION",
+					"name": "ExamResultsSynchronization",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-exam-results-synchronization",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -2769,10 +2762,11 @@
 					"errorMessage": {
 						"en_US": "Error while create course students role"
 					},
+					"externalReferenceCode": "OA_P2S3_LEARNING_PATH_PERMISSION_CASCADE",
 					"label": {
 						"en_US": "Cascade Permissions"
 					},
-					"name": "fixCourseStudentsRole",
+					"name": "PermissionCascade",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "standalone",
 					"parameters": {
@@ -2780,10 +2774,8 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Cascade Permissions"
-					},
-					"name": "setCourseStudentsRole",
+					"externalReferenceCode": "OA_P2S3_LEARNING_PATH_PERMISSION_ADD",
+					"name": "PermissionAdd",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3322,10 +3314,8 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Add Friendly URL"
-					},
-					"name": "addFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_LESSON_FRIENDLY_URL_ADD",
+					"name": "FriendlyURLAdd",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3333,10 +3323,8 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Update Friendly URL"
-					},
-					"name": "updateFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_LESSON_FRIENDLY_URL_UPDATE",
+					"name": "FriendlyURLUpdate",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -3617,10 +3605,8 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Add Friendly URL"
-					},
-					"name": "addFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_MODULE_FRIENDLY_URL_ADD",
+					"name": "FriendlyURLAdd",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3628,10 +3614,8 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Update Friendly URL"
-					},
-					"name": "updateFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_MODULE_FRIENDLY_URL_UPDATE",
+					"name": "FriendlyURLUpdate",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -3876,10 +3860,8 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Add Friendly URL"
-					},
-					"name": "addFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_QUIZ_FRIENDLY_URL_ADD",
+					"name": "FriendlyURLAdd",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3887,10 +3869,8 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Update Friendly URL"
-					},
-					"name": "updateFriendlyURL",
+					"externalReferenceCode": "OA_P2S3_QUIZ_FRIENDLY_URL_UPDATE",
+					"name": "FriendlyURLUpdate",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {

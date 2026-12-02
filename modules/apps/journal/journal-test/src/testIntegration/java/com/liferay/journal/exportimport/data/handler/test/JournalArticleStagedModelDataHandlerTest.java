@@ -1273,23 +1273,15 @@ public class JournalArticleStagedModelDataHandlerTest
 	}
 
 	private void _publishArticle(JournalArticle article) throws Exception {
-		initExport();
+		exportStagedModel(article);
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, article);
-
-		boolean portletImportInProcess =
-			ExportImportThreadLocal.isPortletImportInProcess();
-
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
+		try {
 			ExportImportThreadLocal.setPortletImportInProcess(true);
 
-			StagedModelDataHandlerUtil.importStagedModel(
-				portletDataContext, readExportedStagedModel(article));
+			importStagedModel(article);
 		}
 		finally {
-			ExportImportThreadLocal.setPortletImportInProcess(
-				portletImportInProcess);
+			ExportImportThreadLocal.setPortletImportInProcess(false);
 		}
 	}
 

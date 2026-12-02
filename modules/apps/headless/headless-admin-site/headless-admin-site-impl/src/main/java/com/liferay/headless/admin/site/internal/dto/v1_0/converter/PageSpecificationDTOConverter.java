@@ -311,6 +311,12 @@ public class PageSpecificationDTOConverter
 								setExternalReferenceCode(
 									layout::
 										getMasterLayoutPageTemplateEntryERC);
+								setScope(
+									() -> ItemScopeUtil.getItemScope(
+										layout.getCompanyId(),
+										layout.
+											getMasterLayoutPageTemplateEntryScopeERC(),
+										layout.getGroupId()));
 							}
 						};
 					});

@@ -65,38 +65,37 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 
 	private void _validate(AuditContext auditContext, String name) {
 		if (name.equals(AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
-			throw new IllegalArgumentException("its name is reserved");
+			throw new IllegalArgumentException("Name is reserved");
 		}
 
 		Matcher matcher = _namePattern.matcher(name);
 
 		if (!matcher.matches()) {
 			throw new IllegalArgumentException(
-				"its name does not match " + _namePattern.pattern());
+				"Name does not match pattern " + _namePattern.pattern());
 		}
 
 		if (auditContext.getMinimumRetentionDays() < 1) {
 			throw new IllegalArgumentException(
-				"its minimum retention is less than 1 day");
+				"Minimum retention is less than 1 day");
 		}
 
 		if (auditContext.getMaximumRetentionDays() <
 				auditContext.getMinimumRetentionDays()) {
 
 			throw new IllegalArgumentException(
-				"its maximum retention is less than its minimum retention");
+				"Maximum retention is less than minimum retention");
 		}
 
 		if (Validator.isNull(auditContext.getOAuth2ScopeName())) {
-			throw new IllegalArgumentException("it has no OAuth 2 scope name");
+			throw new IllegalArgumentException("OAuth 2 scope name is null");
 		}
 
 		Set<AuditDeliveryPath> defaultAuditDeliveryPaths =
 			auditContext.getDefaultAuditDeliveryPaths();
 
 		if (SetUtil.isEmpty(defaultAuditDeliveryPaths)) {
-			throw new IllegalArgumentException(
-				"it has no default delivery path");
+			throw new IllegalArgumentException("No default delivery path");
 		}
 
 		Set<AuditDeliveryPath> qualifyingAuditDeliveryPaths =
@@ -107,8 +106,7 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 				defaultAuditDeliveryPaths, qualifyingAuditDeliveryPaths)) {
 
 			throw new IllegalArgumentException(
-				"none of its default delivery paths is a qualifying delivery " +
-					"path");
+				"No default delivery path is qualifying");
 		}
 
 		Set<String> resourceActions = auditContext.getResourceActions();
@@ -122,8 +120,9 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 		for (String resourceAction : resourceActions) {
 			if (!resourceAction.startsWith(prefix)) {
 				throw new IllegalArgumentException(
-					"resource action " + resourceAction +
-						" does not belong to it");
+					StringBundler.concat(
+						"Resource action ", resourceAction,
+						" does not start with prefix ", prefix));
 			}
 		}
 	}
@@ -167,10 +166,7 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 			}
 			catch (Exception exception) {
 				if (_log.isWarnEnabled()) {
-					_log.warn(
-						StringBundler.concat(
-							"Ignoring audit context ", name, " because ",
-							exception.getMessage()));
+					_log.warn("Ignoring audit context " + name, exception);
 				}
 			}
 

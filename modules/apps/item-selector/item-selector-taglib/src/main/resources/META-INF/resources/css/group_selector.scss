@@ -1,14 +1,6 @@
 @import 'atlas-custom-properties/_variables';
 @import 'atlas-variables';
 
-.group-selector-design-library .card-item-first {
-	background-color: $teal-l3;
-
-	.card-type-asset-icon {
-		color: $teal;
-	}
-}
-
 .card-page-item-directory {
 	.autofit-col {
 		position: static;
@@ -28,7 +20,6 @@
 
 		&:focus-visible {
 			box-shadow: none;
-			outline: 0;
 
 			&::after {
 				box-shadow:
@@ -36,5 +27,13 @@
 					0 0 0 0.25rem $primary-l0;
 			}
 		}
+	}
+}
+
+.group-selector-design-library .card-item-first {
+	background-color: $teal-l3;
+
+	.card-type-asset-icon {
+		color: $teal;
 	}
 }

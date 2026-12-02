@@ -11,6 +11,7 @@ import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
+import CommentService from '../../../../src/main/resources/META-INF/resources/js/content_editor/services/CommentService';
 import ObjectEntryService from '../../../../src/main/resources/META-INF/resources/js/main_view/info_panel/services/ObjectEntryService';
 import ViewAsset from '../../../../src/main/resources/META-INF/resources/js/main_view/view_asset/ViewAsset';
 import {addParams} from '../../__mocks__/frontend-js-web';
@@ -94,6 +95,10 @@ describe('ViewAsset', () => {
 
 		addParams.mockReturnValue('/url?params');
 
+		jest.spyOn(CommentService, 'getComments').mockResolvedValue({
+			data: [],
+		} as any);
+
 		jest.spyOn(ObjectEntryService, 'getObjectEntry').mockResolvedValue({
 			data: mockItem,
 		} as any);
@@ -158,6 +163,36 @@ describe('ViewAsset', () => {
 		expect(screen.queryByText('add-comment')).not.toBeInTheDocument();
 	});
 
+	it('tells that comments cannot be added when hasCommentPermission is false and there are no comments', async () => {
+		render(<ViewAsset {...defaultProps} hasCommentPermission={false} />);
+
+		await userEvent.click(
+			await screen.findByRole('button', {name: 'show-comments'})
+		);
+
+		expect(
+			await screen.findByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(
+			screen.getByText('you-do-not-have-permission-to-add-comments')
+		).toBeInTheDocument();
+	});
+
+	it('does not tell that comments cannot be added when hasCommentPermission is true', async () => {
+		render(<ViewAsset {...defaultProps} />);
+
+		await userEvent.click(
+			await screen.findByRole('button', {name: 'show-comments'})
+		);
+
+		expect(
+			await screen.findByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText('you-do-not-have-permission-to-add-comments')
+		).not.toBeInTheDocument();
+	});
+
 	it('opens side panel when clicking comments button', async () => {
 		render(<ViewAsset {...defaultProps} />);
 
@@ -183,6 +218,10 @@ describe('ViewAsset', () => {
 			id: mockItem.embedded.id,
 			title: 'Transformed Item Title',
 		};
+
+		jest.spyOn(CommentService, 'getComments').mockResolvedValue({
+			data: [],
+		} as any);
 
 		jest.spyOn(ObjectEntryService, 'getObjectEntry').mockResolvedValue({
 			data: itemWithoutEmbedded,

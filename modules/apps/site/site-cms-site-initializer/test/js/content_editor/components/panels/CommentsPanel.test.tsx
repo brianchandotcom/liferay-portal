@@ -110,7 +110,8 @@ const initialComments: Comment[] = [
 const renderComponent = (
 	addCommentURL = 'addCommentURL',
 	readOnly = false,
-	comments = initialComments
+	comments = initialComments,
+	emptyStateDescription?: string
 ) => {
 	const Component = () => {
 		const [currentComments, setCurrentComments] = useState(comments);
@@ -122,6 +123,7 @@ const renderComponent = (
 				deleteCommentURL="deleteCommentURL"
 				editCommentURL="editCommentURL"
 				editorConfig={{}}
+				emptyStateDescription={emptyStateDescription}
 				getCommentsURL="getCommentsURL"
 				onUpdateComments={setCurrentComments}
 				readOnly={readOnly}
@@ -163,15 +165,27 @@ describe('CommentsPanel', () => {
 		expect(screen.queryByTitle('rate-this-as-bad')).not.toBeInTheDocument();
 	});
 
-	it('tells that there are no comments and that they cannot be added when read only', () => {
+	it('tells that there are no comments with the description given by the caller', () => {
+		renderComponent('', true, [], 'Comments are closed.');
+
+		expect(
+			screen.getByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
+	});
+
+	it('tells only that there are no comments when read only without a description', () => {
 		renderComponent('', true, []);
 
 		expect(
 			screen.getByText('there-are-no-comments-yet')
 		).toBeInTheDocument();
 		expect(
-			screen.getByText('you-do-not-have-permission-to-add-comments')
-		).toBeInTheDocument();
+			screen.queryByText('you-do-not-have-permission-to-add-comments')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
 	});
 
 	it('tells that there are no comments without the permission message when comments can be added', () => {

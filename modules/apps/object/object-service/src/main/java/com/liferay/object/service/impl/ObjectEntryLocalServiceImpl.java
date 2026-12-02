@@ -763,6 +763,23 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
+	public void addOrUpdateObjectEntryVersion(long userId, long objectEntryId)
+		throws PortalException {
+
+		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
+			objectEntryId);
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				objectEntry.getCompanyId(), "LPD-116183") ||
+			(objectEntry.getStatus() == WorkflowConstants.STATUS_EMPTY)) {
+
+			return;
+		}
+
+		_addOrUpdateObjectEntryVersion(userId, objectEntry);
+	}
+
+	@Override
 	public void checkObjectEntries(long companyId) throws PortalException {
 		Date date = new Date();
 
@@ -1013,7 +1030,7 @@ public class ObjectEntryLocalServiceImpl
 				userId = objectEntry.getUserId();
 			}
 
-			_addOrUpdateRootObjectEntryVersion(userId, objectEntry);
+			_addOrUpdateObjectEntryVersion(userId, objectEntry);
 		}
 
 		if (!objectDefinition.isActive() ||
@@ -3333,7 +3350,7 @@ public class ObjectEntryLocalServiceImpl
 				objectEntry.getCompanyId(), "LPD-116183") &&
 			objectEntry.isRootDescendantNode()) {
 
-			_addOrUpdateRootObjectEntryVersion(userId, objectEntry);
+			_addOrUpdateObjectEntryVersion(userId, objectEntry);
 
 			return objectEntry;
 		}
@@ -3667,46 +3684,44 @@ public class ObjectEntryLocalServiceImpl
 		}
 	}
 
-	private void _addOrUpdateRootObjectEntryVersion(
+	private void _addOrUpdateObjectEntryVersion(
 			long userId, ObjectEntry objectEntry)
 		throws PortalException {
 
-		if (ObjectEntryThreadLocal.isSkipRootObjectEntryVersion()) {
-			return;
-		}
-
-		ObjectEntry rootObjectEntry = objectEntryPersistence.fetchByPrimaryKey(
-			objectEntry.getRootObjectEntryId());
-
-		if ((rootObjectEntry == null) ||
+		if (ObjectEntryThreadLocal.isSkipRootObjectEntryVersion() ||
 			ObjectDefinitionThreadLocal.isDeleteObjectDefinitionId(
 				objectEntry.getObjectDefinitionId())) {
 
 			return;
 		}
 
-		rootObjectEntry = objectEntryPersistence.reassociateIfAbsent(
-			rootObjectEntry);
+		objectEntry = _fetchRootObjectEntry(objectEntry);
 
-		if (rootObjectEntry.isScheduled()) {
+		if (objectEntry == null) {
+			return;
+		}
+
+		objectEntry = objectEntryPersistence.reassociateIfAbsent(objectEntry);
+
+		if (objectEntry.isScheduled()) {
 			return;
 		}
 
 		ObjectDefinition objectDefinition =
 			_objectDefinitionPersistence.findByPrimaryKey(
-				rootObjectEntry.getObjectDefinitionId());
+				objectEntry.getObjectDefinitionId());
 
-		if (rootObjectEntry.isExpired() || rootObjectEntry.isPending()) {
+		if (objectEntry.isExpired() || objectEntry.isPending()) {
 			_updateLatestObjectEntryVersion(
-				userId, objectDefinition, rootObjectEntry);
+				userId, objectDefinition, objectEntry);
 
 			return;
 		}
 
-		if (rootObjectEntry.isDraft()) {
+		if (objectEntry.isDraft()) {
 			ObjectEntryVersion objectEntryVersion =
 				_objectEntryVersionPersistence.fetchByObjectEntryId_First(
-					rootObjectEntry.getObjectEntryId(),
+					objectEntry.getObjectEntryId(),
 					ObjectEntryVersionVersionComparator.getInstance(false));
 
 			if (objectEntryVersion == null) {
@@ -3715,13 +3730,13 @@ public class ObjectEntryLocalServiceImpl
 
 			if (objectEntryVersion.isDraft()) {
 				_updateLatestObjectEntryVersion(
-					userId, objectDefinition, rootObjectEntry);
+					userId, objectDefinition, objectEntry);
 
 				return;
 			}
 		}
 
-		_addObjectEntryVersion(userId, objectDefinition, rootObjectEntry);
+		_addObjectEntryVersion(userId, objectDefinition, objectEntry);
 	}
 
 	private void _addResourcePermissions(
@@ -4565,6 +4580,15 @@ public class ObjectEntryLocalServiceImpl
 		}
 
 		return row;
+	}
+
+	private ObjectEntry _fetchRootObjectEntry(ObjectEntry objectEntry) {
+		if (!objectEntry.isRootDescendantNode()) {
+			return objectEntry;
+		}
+
+		return objectEntryPersistence.fetchByPrimaryKey(
+			objectEntry.getRootObjectEntryId());
 	}
 
 	private void _fillDefaultValue(

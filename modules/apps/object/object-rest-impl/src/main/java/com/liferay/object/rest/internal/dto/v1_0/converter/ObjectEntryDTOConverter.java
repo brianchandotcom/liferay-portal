@@ -73,6 +73,7 @@ import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.ExternalReferenceCodeModel;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.GuestOrUserUtil;
@@ -254,6 +255,14 @@ public class ObjectEntryDTOConverter
 			!serviceBuilderObjectEntry.isRootDescendantNode()) {
 
 			return objectEntry;
+		}
+
+		if (_isSimplifiedRelatedObjectEntry(
+				dtoConverterContext,
+				(ObjectRelationship)dtoConverterContext.getAttribute(
+					"objectRelationship"))) {
+
+			return _toSimplifiedRelatedObjectEntry(serviceBuilderObjectEntry);
 		}
 
 		TrashEntry trashEntry = null;
@@ -691,7 +700,8 @@ public class ObjectEntryDTOConverter
 								_getDTOConverterContext(
 									dtoConverterContext,
 									serviceBuilderObjectEntry.
-										getObjectEntryId()),
+										getObjectEntryId(),
+									objectRelationship),
 								serviceBuilderObjectEntry));
 					}
 
@@ -760,7 +770,8 @@ public class ObjectEntryDTOConverter
 	}
 
 	private DTOConverterContext _getDTOConverterContext(
-		DTOConverterContext dtoConverterContext, long objectEntryId) {
+		DTOConverterContext dtoConverterContext, long objectEntryId,
+		ObjectRelationship objectRelationship) {
 
 		UriInfo uriInfo = dtoConverterContext.getUriInfo();
 
@@ -773,9 +784,16 @@ public class ObjectEntryDTOConverter
 				dtoConverterContext.getUser());
 
 		defaultDTOConverterContext.setAttribute(
+			"objectRelationship", objectRelationship);
+		defaultDTOConverterContext.setAttribute(
 			"preferApproved",
 			GetterUtil.getBoolean(
 				dtoConverterContext.getAttribute("preferApproved")));
+		defaultDTOConverterContext.setAttribute(
+			"simplifiedRelatedObjectEntry",
+			GetterUtil.getBoolean(
+				dtoConverterContext.getAttribute(
+					"simplifiedRelatedObjectEntry")));
 
 		if (ExportImportThreadLocal.isExportInProcess()) {
 			defaultDTOConverterContext.setAttribute(
@@ -908,10 +926,23 @@ public class ObjectEntryDTOConverter
 									groupId, relatedObjectDefinition),
 								objectRelatedModelsProvider, objectRelationship,
 								primaryKey),
-							relatedModel -> _toExtendedEntity(
-								(BaseModel<?>)relatedModel, dtoConverterContext,
-								relatedObjectDefinition,
-								systemObjectDefinitionManager),
+							relatedModel -> {
+								BaseModel<?> baseModel =
+									(BaseModel<?>)relatedModel;
+
+								if (_isSimplifiedRelatedObjectEntry(
+										dtoConverterContext,
+										objectRelationship)) {
+
+									return _toSimplifiedRelatedObjectEntry(
+										baseModel);
+								}
+
+								return _toExtendedEntity(
+									baseModel, dtoConverterContext,
+									relatedObjectDefinition,
+									systemObjectDefinitionManager);
+							},
 							Object.class));
 				}
 
@@ -932,7 +963,8 @@ public class ObjectEntryDTOConverter
 							return toDTO(
 								_getDTOConverterContext(
 									dtoConverterContext,
-									objectEntry.getObjectEntryId()),
+									objectEntry.getObjectEntryId(),
+									objectRelationship),
 								objectEntry);
 						},
 						ObjectEntry.class));
@@ -1134,6 +1166,18 @@ public class ObjectEntryDTOConverter
 		}
 
 		return false;
+	}
+
+	private boolean _isSimplifiedRelatedObjectEntry(
+		DTOConverterContext dtoConverterContext,
+		ObjectRelationship objectRelationship) {
+
+		if ((objectRelationship == null) || objectRelationship.isEdge()) {
+			return false;
+		}
+
+		return GetterUtil.getBoolean(
+			dtoConverterContext.getAttribute("simplifiedRelatedObjectEntry"));
 	}
 
 	private AuditEvent[] _toAuditEvents(
@@ -1452,6 +1496,21 @@ public class ObjectEntryDTOConverter
 				setScopeKey(
 					() -> _getScopeKey(
 						objectDefinition, serviceBuilderObjectEntry));
+			}
+		};
+	}
+
+	private ObjectEntry _toSimplifiedRelatedObjectEntry(
+		BaseModel<?> baseModel) {
+
+		ExternalReferenceCodeModel externalReferenceCodeModel =
+			(ExternalReferenceCodeModel)baseModel;
+
+		return new ObjectEntry() {
+			{
+				setExternalReferenceCode(
+					externalReferenceCodeModel::getExternalReferenceCode);
+				setId(() -> (Long)baseModel.getPrimaryKeyObj());
 			}
 		};
 	}

@@ -5,15 +5,19 @@
 
 package com.liferay.object.entry.util;
 
+import com.liferay.object.constants.ObjectRelationshipConstants;
 import com.liferay.object.definition.tree.util.ObjectDefinitionTreeUtil;
 import com.liferay.object.model.ObjectEntry;
+import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
 import com.liferay.object.service.ObjectRelationshipLocalServiceUtil;
 import com.liferay.object.system.JaxRsApplicationDescriptor;
 import com.liferay.object.system.SystemObjectDefinitionManager;
 import com.liferay.object.system.SystemObjectDefinitionManagerRegistry;
+import com.liferay.object.tree.Node;
 import com.liferay.object.tree.ObjectDefinitionTreeFactory;
 import com.liferay.object.tree.Tree;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -33,6 +37,8 @@ import com.liferay.portal.vulcan.util.ObjectMapperUtil;
 import jakarta.ws.rs.InternalServerErrorException;
 
 import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -101,28 +107,11 @@ public class ObjectEntryDTOConverterUtil {
 				false, null, dtoConverterRegistry, null, user.getLocale(), null,
 				user);
 
-		NestedFieldsContext nestedFieldsContext =
-			NestedFieldsContextThreadLocal.getNestedFieldsContext();
-
 		if (FeatureFlagManagerUtil.isEnabled(
-				objectEntry.getCompanyId(), "LPD-116183") &&
-			(objectEntry.getRootObjectEntryId() ==
-				objectEntry.getObjectEntryId())) {
+				objectEntry.getCompanyId(), "LPD-116183")) {
 
-			ObjectDefinitionTreeFactory objectDefinitionTreeFactory =
-				new ObjectDefinitionTreeFactory(
-					ObjectDefinitionLocalServiceUtil.getService(),
-					ObjectRelationshipLocalServiceUtil.getService());
-
-			Tree tree = objectDefinitionTreeFactory.create(
-				objectEntry.getObjectDefinitionId());
-
-			nestedFieldsContext = new NestedFieldsContext(
-				tree.getHeight(tree.getRootNode()) + 1,
-				ListUtil.concat(
-					ObjectDefinitionTreeUtil.getObjectRelationshipNames(
-						ObjectRelationshipLocalServiceUtil.getService(), tree),
-					Collections.singletonList("rootModelHierarchy")));
+			defaultDTOConverterContext.setAttribute(
+				"simplifiedRelatedObjectEntry", Boolean.TRUE);
 		}
 
 		JSONObject dtoJSONObject = null;
@@ -130,7 +119,7 @@ public class ObjectEntryDTOConverterUtil {
 		try (SafeCloseable safeCloseable =
 				NestedFieldsContextThreadLocal.
 					setNestedFieldsContextWithSafeCloseable(
-						nestedFieldsContext)) {
+						_getNestedFieldsContext(objectEntry))) {
 
 			Object dto = dtoConverter.toDTO(
 				defaultDTOConverterContext, objectEntry);
@@ -174,6 +163,58 @@ public class ObjectEntryDTOConverterUtil {
 		}
 
 		return Collections.emptyMap();
+	}
+
+	private static NestedFieldsContext _getNestedFieldsContext(
+			ObjectEntry objectEntry)
+		throws Exception {
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				objectEntry.getCompanyId(), "LPD-116183")) {
+
+			return NestedFieldsContextThreadLocal.getNestedFieldsContext();
+		}
+
+		if (objectEntry.getRootObjectEntryId() !=
+				objectEntry.getObjectEntryId()) {
+
+			return new NestedFieldsContext(
+				1,
+				TransformUtil.transform(
+					ObjectRelationshipLocalServiceUtil.getObjectRelationships(
+						objectEntry.getObjectDefinitionId(),
+						ObjectRelationshipConstants.TYPE_MANY_TO_MANY),
+					ObjectRelationship::getName));
+		}
+
+		ObjectDefinitionTreeFactory objectDefinitionTreeFactory =
+			new ObjectDefinitionTreeFactory(
+				ObjectDefinitionLocalServiceUtil.getService(),
+				ObjectRelationshipLocalServiceUtil.getService());
+
+		Tree tree = objectDefinitionTreeFactory.create(
+			objectEntry.getObjectDefinitionId());
+
+		List<String> nestedFields = ListUtil.concat(
+			ObjectDefinitionTreeUtil.getObjectRelationshipNames(
+				ObjectRelationshipLocalServiceUtil.getService(), tree),
+			Collections.singletonList("rootModelHierarchy"));
+
+		Iterator<Node> iterator = tree.iterator();
+
+		while (iterator.hasNext()) {
+			Node node = iterator.next();
+
+			nestedFields.addAll(
+				TransformUtil.transform(
+					ObjectRelationshipLocalServiceUtil.getObjectRelationships(
+						node.getPrimaryKey(),
+						ObjectRelationshipConstants.TYPE_MANY_TO_MANY),
+					ObjectRelationship::getName));
+		}
+
+		return new NestedFieldsContext(
+			tree.getHeight(tree.getRootNode()) + 1, nestedFields);
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

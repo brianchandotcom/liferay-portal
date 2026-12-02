@@ -9,6 +9,7 @@ import com.liferay.document.library.kernel.service.DLAppHelperLocalService;
 import com.liferay.document.library.kernel.service.DLFolderService;
 import com.liferay.document.library.security.io.InputStreamSanitizer;
 import com.liferay.document.library.service.DLFileVersionPreviewLocalService;
+import com.liferay.osgi.service.tracker.collections.ActivationScope;
 import com.liferay.portal.kernel.cache.CacheRegistryItem;
 import com.liferay.portal.kernel.repository.DocumentRepository;
 import com.liferay.portal.kernel.repository.capabilities.BulkOperationCapability;
@@ -40,7 +41,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -185,16 +185,16 @@ public class PortalCapabilityLocatorImpl implements PortalCapabilityLocator {
 		_reusingProcessorCapability = new LiferayProcessorCapability(
 			ProcessorCapability.ResourceGenerationStrategy.REUSE,
 			_dlFileVersionPreviewLocalService, _inputStreamSanitizer);
-		_serviceRegistration = bundleContext.registerService(
-			CacheRegistryItem.class, new PortalCapabilityCacheRegistryItem(),
-			null);
+		_activationScope.add(
+			bundleContext.registerService(
+				CacheRegistryItem.class,
+				new PortalCapabilityCacheRegistryItem(), null));
+		_activationScope.add(this::_clearLiferayDynamicCapabilities);
 	}
 
 	@Deactivate
 	protected void deactivate() {
-		_clearLiferayDynamicCapabilities();
-
-		_serviceRegistration.unregister();
+		_activationScope.close();
 	}
 
 	private void _clearLiferayDynamicCapabilities() {
@@ -207,6 +207,7 @@ public class PortalCapabilityLocatorImpl implements PortalCapabilityLocator {
 		_liferayDynamicCapabilities.clear();
 	}
 
+	private final ActivationScope _activationScope = new ActivationScope();
 	private ProcessorCapability _alwaysGeneratingProcessorCapability;
 	private BundleContext _bundleContext;
 	private final CommentCapability _commentCapability =
@@ -229,7 +230,6 @@ public class PortalCapabilityLocatorImpl implements PortalCapabilityLocator {
 	private final RepositoryEntryConverter _repositoryEntryConverter =
 		new RepositoryEntryConverter();
 	private ProcessorCapability _reusingProcessorCapability;
-	private ServiceRegistration<CacheRegistryItem> _serviceRegistration;
 
 	@Reference
 	private TrashEntryLocalService _trashEntryLocalService;

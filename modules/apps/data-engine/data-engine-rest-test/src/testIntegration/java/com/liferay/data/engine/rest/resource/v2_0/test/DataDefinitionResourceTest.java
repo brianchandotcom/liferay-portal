@@ -651,8 +651,8 @@ public class DataDefinitionResourceTest
 
 		dataDefinitionResource.deleteDataDefinition(dataDefinition.getId());
 
-		// Provide empty string as the data definition field default value when
-		// no default value is provided
+		// Keep the data definition field default value empty when no default
+		// value is provided
 
 		dataDefinition = DataDefinition.toDTO(
 			DataDefinitionTestUtil.read("data-definition-basic.json"));
@@ -677,10 +677,7 @@ public class DataDefinitionResourceTest
 		dataDefinitionField = dataDefinitionFields[0];
 
 		Assert.assertEquals(
-			HashMapBuilder.<String, Object>put(
-				"en_US", StringPool.BLANK
-			).build(),
-			dataDefinitionField.getDefaultValue());
+			Collections.emptyMap(), dataDefinitionField.getDefaultValue());
 
 		dataDefinitionResource.deleteDataDefinition(dataDefinition.getId());
 	}

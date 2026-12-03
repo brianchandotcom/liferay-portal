@@ -609,16 +609,14 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 	}
 
 	private File _getPlaywrightBaseDir(String projectName) {
-		for (File portalDir : _getPortalDirs()) {
-			File playwrightConfigFile = new File(
-				portalDir,
-				JenkinsResultsParserUtil.combine(
-					"workspaces/", projectName,
-					"/playwright-liferay/playwright.config.ts"));
+		File playwrightConfigFile = new File(
+			portalGitWorkingDirectory.getWorkingDirectory(),
+			JenkinsResultsParserUtil.combine(
+				"workspaces/", projectName,
+				"/playwright-liferay/playwright.config.ts"));
 
-			if (playwrightConfigFile.exists()) {
-				return playwrightConfigFile.getParentFile();
-			}
+		if (playwrightConfigFile.exists()) {
+			return playwrightConfigFile.getParentFile();
 		}
 
 		return getPlaywrightBaseDir();
@@ -765,24 +763,6 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 		}
 	}
 
-	private List<File> _getPortalDirs() {
-		List<File> portalDirs = new ArrayList<>();
-
-		if (portalGitWorkingDirectory == null) {
-			return portalDirs;
-		}
-
-		File portalPrivateDir = portalGitWorkingDirectory.getPortalPrivateDir();
-
-		if (portalPrivateDir != null) {
-			portalDirs.add(portalPrivateDir);
-		}
-
-		portalDirs.add(portalGitWorkingDirectory.getWorkingDirectory());
-
-		return portalDirs;
-	}
-
 	private String _getPortalProperty(String propertyName) {
 		File workingDirectory = JenkinsResultsParserUtil.getCanonicalFile(
 			portalGitWorkingDirectory.getWorkingDirectory());
@@ -846,15 +826,11 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 	private String _getTestDirPath(File playwrightBaseDir) {
 		String playwrightBaseDirPath =
 			JenkinsResultsParserUtil.getCanonicalPath(playwrightBaseDir);
+		String portalDirPath = JenkinsResultsParserUtil.getCanonicalPath(
+			portalGitWorkingDirectory.getWorkingDirectory());
 
-		for (File portalDir : _getPortalDirs()) {
-			String portalDirPath = JenkinsResultsParserUtil.getCanonicalPath(
-				portalDir);
-
-			if (playwrightBaseDirPath.startsWith(portalDirPath + "/")) {
-				return playwrightBaseDirPath.substring(
-					portalDirPath.length() + 1);
-			}
+		if (playwrightBaseDirPath.startsWith(portalDirPath + "/")) {
+			return playwrightBaseDirPath.substring(portalDirPath.length() + 1);
 		}
 
 		return null;

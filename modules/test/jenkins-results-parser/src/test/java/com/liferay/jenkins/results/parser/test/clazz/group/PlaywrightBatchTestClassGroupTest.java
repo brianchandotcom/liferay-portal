@@ -76,20 +76,13 @@ public class PlaywrightBatchTestClassGroupTest
 
 	@Test
 	public void testGetPlaywrightBaseDir() throws Exception {
-		File portalPrivateDir = temporaryFolder.newFolder();
-		File portalPublicDir = temporaryFolder.newFolder();
+		File portalDir = temporaryFolder.newFolder();
 
 		PortalGitWorkingDirectory portalGitWorkingDirectory = Mockito.mock(
 			PortalGitWorkingDirectory.class);
 
 		Mockito.doReturn(
-			portalPrivateDir
-		).when(
-			portalGitWorkingDirectory
-		).getPortalPrivateDir();
-
-		Mockito.doReturn(
-			portalPublicDir
+			portalDir
 		).when(
 			portalGitWorkingDirectory
 		).getWorkingDirectory();
@@ -106,43 +99,31 @@ public class PlaywrightBatchTestClassGroupTest
 			playwrightBatchTestClassGroup, "portalGitWorkingDirectory",
 			portalGitWorkingDirectory);
 
-		String privateWorkspaceName = RandomTestUtil.randomString();
+		String workspaceName = RandomTestUtil.randomString();
 
-		_writePlaywrightConfig(portalPrivateDir, privateWorkspaceName);
-		_writePlaywrightConfig(portalPublicDir, privateWorkspaceName);
-
-		String publicWorkspaceName = RandomTestUtil.randomString();
-
-		_writePlaywrightConfig(portalPublicDir, publicWorkspaceName);
+		_writePlaywrightConfig(portalDir, workspaceName);
 
 		String workspaceNameWithoutConfig = RandomTestUtil.randomString();
 
 		File workspaceWithoutConfigDir = new File(
-			portalPublicDir,
+			portalDir,
 			"workspaces/" + workspaceNameWithoutConfig + "/playwright-liferay");
 
 		Assert.assertTrue(workspaceWithoutConfigDir.mkdirs());
 
-		File playwrightBaseDir = new File(
-			portalPublicDir, "modules/test/playwright");
+		File playwrightBaseDir = new File(portalDir, "modules/test/playwright");
 
 		_assertGetPlaywrightBaseDir(
 			playwrightBatchTestClassGroup,
 			new File(
-				portalPrivateDir,
-				"workspaces/" + privateWorkspaceName + "/playwright-liferay"),
-			privateWorkspaceName);
+				portalDir,
+				"workspaces/" + workspaceName + "/playwright-liferay"),
+			workspaceName);
 		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup,
-			new File(
-				portalPublicDir,
-				"workspaces/" + publicWorkspaceName + "/playwright-liferay"),
-			publicWorkspaceName);
+			playwrightBatchTestClassGroup, playwrightBaseDir, "smoke.main");
 		_assertGetPlaywrightBaseDir(
 			playwrightBatchTestClassGroup, playwrightBaseDir,
 			workspaceNameWithoutConfig);
-		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup, playwrightBaseDir, "smoke.main");
 	}
 
 	@Test
@@ -692,6 +673,9 @@ public class PlaywrightBatchTestClassGroupTest
 			playwrightBatchTestClassGroup, "_projectNames",
 			new HashSet<>(
 				Collections.singleton(RandomTestUtil.randomString())));
+		ReflectionTestUtil.setFieldValue(
+			playwrightBatchTestClassGroup, "portalGitWorkingDirectory",
+			Mockito.mock(PortalGitWorkingDirectory.class));
 
 		try {
 			playwrightBatchTestClassGroup.setTestClasses();

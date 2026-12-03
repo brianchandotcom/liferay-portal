@@ -170,7 +170,6 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 
 			String autoResolvedFDSAPIURL = _fdsRenderer.getFDSAPIURL(
 				externalReferenceCode, httpServletRequest, true, null);
-
 			String fdsAPIURL = _fdsRenderer.getFDSAPIURL(
 				externalReferenceCode, httpServletRequest, false, null);
 

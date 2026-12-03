@@ -19,6 +19,7 @@ import {
 	AIAssistantActionOutcome,
 	ChatContext,
 	createEventSource,
+	getChatByExternalReferenceCodeMessagesPage,
 	postChat,
 	postChatByExternalReferenceCodeMessage,
 } from './api';
@@ -26,11 +27,19 @@ import {APPLY_FRAGMENT_CODE_EVENT} from './events';
 import {subscribeToServerEvents} from './serverEvents';
 import {ChatMessageSentData, Message} from './types';
 import buildAssistantMessage from './utils/buildAssistantMessage';
+import buildRestoredMessages from './utils/buildRestoredMessages';
+import {ChatNotFoundError} from './utils/chatErrors';
 import {
+	getStoredChatExternalReferenceCode,
 	isChatStorageEnabled,
+	removeStoredChatExternalReferenceCode,
 	storeChatExternalReferenceCode,
 } from './utils/chatStorage';
 import {getFragmentCode} from './utils/resolveMessage';
+
+// The panel shows as many messages as the agent remembers
+
+const RESTORE_PAGE_SIZE = 30;
 
 export interface AIChatReportContext {
 	agentDefinitionExternalReferenceCodes: string[];
@@ -44,6 +53,7 @@ export interface AIChat {
 	getContextRef: React.MutableRefObject<(() => ChatContext) | undefined>;
 	giveThumbsUp: (index: number, item: Message) => void;
 	isGenerating: boolean;
+	isRestoring: boolean;
 	lastMessageRef: React.RefObject<HTMLDivElement>;
 	markFeedbackGiven: (index: number) => void;
 	message: string;
@@ -94,6 +104,7 @@ export default function useAIChat({
 	);
 	const [generatingBalloons, setGeneratingBalloons] = useState<string[]>([]);
 	const [isGenerating, setIsGenerating] = useState<boolean>(false);
+	const [isRestoring, setIsRestoring] = useState<boolean>(false);
 	const [message, setMessage] = useState<string>('');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [progressMessage, setProgressMessage] = useState<string | null>(null);
@@ -136,6 +147,8 @@ export default function useAIChat({
 		Liferay.ThemeDisplay.getLanguageId()
 	);
 	const fileUploadSelectorRef = useRef<string | undefined>(undefined);
+	const restoreGenerationRef = useRef(0);
+	const restorePromiseRef = useRef<Promise<void>>(Promise.resolve());
 	const onActionRef = useRef<
 		((outcome: AIAssistantActionOutcome) => void) | undefined
 	>(onActionProp);
@@ -294,6 +307,86 @@ export default function useAIChat({
 		};
 	}, []);
 
+	const restoreChat = useCallback(() => {
+		const chatbotExternalReferenceCode =
+			chatbotExternalReferenceCodeRef.current;
+
+		// A restore that ends after a new session started is dropped, so the
+		// old messages never show in the new chat
+
+		restoreGenerationRef.current += 1;
+
+		const restoreGeneration = restoreGenerationRef.current;
+
+		const chatExternalReferenceCode = getStoredChatExternalReferenceCode(
+			chatbotExternalReferenceCode
+		);
+
+		if (!chatExternalReferenceCode) {
+			setIsRestoring(false);
+
+			return;
+		}
+
+		chatRef.current = {
+			chatExternalReferenceCode,
+			chatbotExternalReferenceCode,
+		};
+
+		setIsRestoring(true);
+
+		const isCurrentRestore = () =>
+			restoreGenerationRef.current === restoreGeneration;
+
+		restorePromiseRef.current = getChatByExternalReferenceCodeMessagesPage({
+			chatExternalReferenceCode,
+			pageSize: RESTORE_PAGE_SIZE,
+		})
+			.then((storedChatMessages) => {
+				if (!isCurrentRestore()) {
+					return;
+				}
+
+				setMessages((previousMessages) => [
+					...buildRestoredMessages(storedChatMessages),
+					...previousMessages,
+				]);
+			})
+			.catch((error) => {
+				if (!isCurrentRestore()) {
+					return;
+				}
+
+				if (error instanceof ChatNotFoundError) {
+					chatRef.current = null;
+
+					removeStoredChatExternalReferenceCode(
+						chatbotExternalReferenceCode
+					);
+
+					return;
+				}
+
+				console.warn((error as Error).message);
+
+				setMessages((previousMessages) => [
+					{
+						error: true,
+						sender: 'assistant',
+						text: Liferay.Language.get(
+							'an-unexpected-error-occurred'
+						),
+					},
+					...previousMessages,
+				]);
+			})
+			.finally(() => {
+				if (isCurrentRestore()) {
+					setIsRestoring(false);
+				}
+			});
+	}, []);
+
 	const getChatExternalReferenceCode = useCallback(async () => {
 		if (!isChatStorageEnabled() || chatsRefusedRef.current) {
 			return null;
@@ -386,7 +479,8 @@ export default function useAIChat({
 			chatMessageSentRef.current = true;
 
 			const postToChat = () =>
-				getChatExternalReferenceCode()
+				restorePromiseRef.current
+					.then(() => getChatExternalReferenceCode())
 					.then((chatExternalReferenceCode) =>
 						postChatByExternalReferenceCodeMessage({
 							chatContext: {
@@ -631,6 +725,10 @@ export default function useAIChat({
 	}, []);
 
 	useEffect(() => {
+		restoreChat();
+	}, [restoreChat, sessionKey]);
+
+	useEffect(() => {
 		openAIAssistantChatConnection();
 
 		return () => {
@@ -738,6 +836,7 @@ export default function useAIChat({
 		getContextRef,
 		giveThumbsUp,
 		isGenerating: isGenerating || !!generatingBalloons.length,
+		isRestoring,
 		lastMessageRef,
 		markFeedbackGiven,
 		message,

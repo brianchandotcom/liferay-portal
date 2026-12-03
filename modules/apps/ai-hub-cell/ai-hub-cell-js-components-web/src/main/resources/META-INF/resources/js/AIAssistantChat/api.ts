@@ -8,7 +8,8 @@ import {fetch} from 'frontend-js-web';
 
 import postAuthorizationToken from '../utils/postAuthorizationToken';
 import throwIfRequestTooLarge from '../utils/throwIfRequestTooLarge';
-import {HttpRequestAction} from './types';
+import {HttpRequestAction, StoredChatMessage} from './types';
+import {ChatNotFoundError} from './utils/chatErrors';
 
 const AI_HUB_ENDPOINT = '/o/ai-hub/v1.0';
 
@@ -73,6 +74,46 @@ async function executeHttpRequestAction({
 		}),
 		method,
 	});
+}
+
+export async function getChatByExternalReferenceCodeMessagesPage({
+	chatExternalReferenceCode,
+	pageSize,
+}: {
+	chatExternalReferenceCode: string;
+	pageSize: number;
+}): Promise<StoredChatMessage[]> {
+	const authorizationToken = await postAuthorizationToken();
+
+	if (!authorizationToken) {
+		throw new Error('Unable to authorize the chat messages request');
+	}
+
+	const response = await fetch(
+		`${authorizationToken.serviceURL}${AI_HUB_ENDPOINT}/chats/by-external-reference-code/${encodeURIComponent(chatExternalReferenceCode)}/messages?page=1&pageSize=${pageSize}`,
+		{
+			headers: new Headers({
+				'Accept': 'application/json',
+				'Authorization': `Bearer ${authorizationToken.accessToken}`,
+				'Liferay-AI-Hub-Cell-On-Behalf-Of':
+					authorizationToken.userToken,
+			}),
+		}
+	);
+
+	if (response.status === 400 || response.status === 404) {
+		throw new ChatNotFoundError(
+			`Unable to find the chat: ${response.status}`
+		);
+	}
+
+	if (!response.ok) {
+		throw new Error(`Unable to get the chat messages: ${response.status}`);
+	}
+
+	const {items} = await response.json();
+
+	return items ?? [];
 }
 
 export async function postChat({

@@ -36,6 +36,7 @@ const AIAssistantChatBody: React.FC<AIAssistantChatBodyProps> = ({
 }) => {
 	const {
 		isGenerating,
+		isRestoring,
 		lastMessageRef,
 		message,
 		messages,
@@ -76,7 +77,7 @@ const AIAssistantChatBody: React.FC<AIAssistantChatBodyProps> = ({
 				onScroll={handleScroll}
 				ref={messagesContainerRef}
 			>
-				{showGreeting && (
+				{showGreeting && !messages.some(({restored}) => restored) && (
 					<AIAssistantMessageBalloon
 						error={false}
 						message={
@@ -174,7 +175,7 @@ const AIAssistantChatBody: React.FC<AIAssistantChatBodyProps> = ({
 					}}
 					onChange={(event) => setMessage(event.target.value)}
 					placeholder={Liferay.Language.get('ask-me-anything')}
-					readOnly={isGenerating}
+					readOnly={isGenerating || isRestoring}
 					value={message}
 				/>
 

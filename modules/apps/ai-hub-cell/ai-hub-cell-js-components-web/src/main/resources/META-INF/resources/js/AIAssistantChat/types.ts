@@ -33,8 +33,16 @@ export interface Message {
 	component?: AgentComponent;
 	error?: boolean;
 	images?: string[];
+	restored?: boolean;
 	sender: string;
 	text: string;
+}
+
+export interface StoredChatMessage {
+	dateCreated?: string;
+	id?: number;
+	text?: string;
+	type?: 'ai' | 'system' | 'user';
 }
 
 export interface ChatMessageSentData {

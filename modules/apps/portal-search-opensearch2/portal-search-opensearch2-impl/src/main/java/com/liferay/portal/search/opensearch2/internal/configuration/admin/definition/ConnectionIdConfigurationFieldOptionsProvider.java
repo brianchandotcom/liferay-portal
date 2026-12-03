@@ -35,8 +35,11 @@ public class ConnectionIdConfigurationFieldOptionsProvider
 		List<Option> options = new ArrayList<>();
 
 		for (OpenSearchConnection openSearchConnection :
-				_openSearchConnectionConfigurationWrapper.
-					getOpenSearchConnections()) {
+				_openSearchConnectionsHolder.getOpenSearchConnections()) {
+
+			if (!openSearchConnection.isActive()) {
+				continue;
+			}
 
 			String connectionId = openSearchConnection.getConnectionId();
 
@@ -61,7 +64,6 @@ public class ConnectionIdConfigurationFieldOptionsProvider
 	}
 
 	@Reference
-	private OpenSearchConnectionsHolder
-		_openSearchConnectionConfigurationWrapper;
+	private OpenSearchConnectionsHolder _openSearchConnectionsHolder;
 
 }

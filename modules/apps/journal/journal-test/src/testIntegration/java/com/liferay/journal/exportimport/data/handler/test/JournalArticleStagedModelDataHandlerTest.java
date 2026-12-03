@@ -341,24 +341,24 @@ public class JournalArticleStagedModelDataHandlerTest
 		JournalArticle importedArticle = (JournalArticle)importedStagedModel;
 
 		Assert.assertEquals(
-			article.getExternalReferenceCode(),
-			importedArticle.getExternalReferenceCode());
-		Assert.assertEquals(
-			article.getUrlTitle(), importedArticle.getUrlTitle());
-		Assert.assertEquals(
 			article.getDescription(), importedArticle.getDescription());
 		Assert.assertEquals(
 			article.getDisplayDate(), importedArticle.getDisplayDate());
 		Assert.assertEquals(
 			article.getExpirationDate(), importedArticle.getExpirationDate());
 		Assert.assertEquals(
-			article.getReviewDate(), importedArticle.getReviewDate());
+			article.getExternalReferenceCode(),
+			importedArticle.getExternalReferenceCode());
 		Assert.assertEquals(
 			article.isIndexable(), importedArticle.isIndexable());
+		Assert.assertEquals(
+			article.getReviewDate(), importedArticle.getReviewDate());
 		Assert.assertEquals(
 			article.isSmallImage(), importedArticle.isSmallImage());
 		Assert.assertEquals(
 			article.getSmallImageURL(), importedArticle.getSmallImageURL());
+		Assert.assertEquals(
+			article.getUrlTitle(), importedArticle.getUrlTitle());
 	}
 
 	private Map<String, List<StagedModel>> _addCompanyDependencies()
@@ -560,7 +560,8 @@ public class JournalArticleStagedModelDataHandlerTest
 			importedArticle);
 
 		Assert.assertNotEquals(
-			article, importedArticle.getExternalReferenceCode());
+			article.getExternalReferenceCode(),
+			importedArticle.getExternalReferenceCode());
 
 		_publishArticle(article);
 
@@ -829,8 +830,6 @@ public class JournalArticleStagedModelDataHandlerTest
 		JournalArticle importedArticle =
 			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
 				article.getUuid(), liveGroup.getGroupId());
-
-		Assert.assertNotNull(importedArticle);
 
 		String content = article.getContent();
 

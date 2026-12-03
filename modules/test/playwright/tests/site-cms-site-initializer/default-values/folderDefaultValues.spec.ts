@@ -471,3 +471,59 @@ test(
 		});
 	}
 );
+
+test(
+	'Show the subfolders and entries inside a folder',
+	{tag: '@LPD-118575'},
+	async ({apiHelpers, editFolderDefaultValuesPage}) => {
+		const folder = await addFolder({
+			apiHelpers,
+			defaultValues: [
+				{name: 'title', type: 'Text', value: {en_US: 'Default title'}},
+			],
+		});
+		const subfolder = await addFolder({
+			apiHelpers,
+			parentObjectEntryFolderExternalReferenceCode:
+				folder.externalReferenceCode,
+		});
+		const nestedSubfolder = await addFolder({
+			apiHelpers,
+			parentObjectEntryFolderExternalReferenceCode:
+				subfolder.externalReferenceCode,
+		});
+
+		for (const {externalReferenceCode} of [
+			folder,
+			subfolder,
+			nestedSubfolder,
+		]) {
+			await apiHelpers.objectEntry.postObjectEntry(
+				{
+					objectEntryFolderExternalReferenceCode:
+						externalReferenceCode,
+					title: getRandomString(),
+				},
+				BASIC_WEB_CONTENT_APPLICATION_NAME,
+				'Default'
+			);
+		}
+
+		const {applyModal, folderSummary} = editFolderDefaultValuesPage;
+
+		await test.step('Check the counts in the folder summary', async () => {
+			await editFolderDefaultValuesPage.goto(folder.title);
+
+			await expect(folderSummary).toContainText(/Subfolders\s*2/);
+			await expect(folderSummary).toContainText(/Entries\s*3/);
+		});
+
+		await test.step('Check the count in the apply button', async () => {
+			await editFolderDefaultValuesPage.openApplyModal();
+
+			await expect(
+				applyModal.getByRole('button', {name: 'Apply to 3 Items'})
+			).toBeEnabled();
+		});
+	}
+);

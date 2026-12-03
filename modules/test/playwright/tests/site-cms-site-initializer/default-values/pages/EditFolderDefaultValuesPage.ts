@@ -16,6 +16,7 @@ export class EditFolderDefaultValuesPage {
 	readonly contentTitleInput: Locator;
 	readonly descriptionInput: Locator;
 	readonly folderPage: FolderPage;
+	readonly folderSummary: Locator;
 	readonly languagePicker: Locator;
 	readonly nameInput: Locator;
 	readonly page: Page;
@@ -37,6 +38,9 @@ export class EditFolderDefaultValuesPage {
 		});
 		this.descriptionInput = page.getByLabel('Description', {exact: true});
 		this.folderPage = new FolderPage(page);
+		this.folderSummary = page.locator('section', {
+			has: page.getByRole('heading', {name: 'Inside This Folder'}),
+		});
 		this.languagePicker = page.getByRole('combobox');
 		this.nameInput = page.getByRole('textbox', {name: /^Name/});
 		this.page = page;
@@ -54,11 +58,25 @@ export class EditFolderDefaultValuesPage {
 		});
 	}
 
+	async applyToItems({overrideAll}: {overrideAll: boolean}) {
+		await this.openApplyModal();
+
+		if (overrideAll) {
+			await this.applyModal
+				.getByLabel('All Values, Including Overridden Ones')
+				.check();
+		}
+
+		await this.applyModal
+			.getByRole('button', {name: /^Apply to \d+ Items?$/})
+			.click();
+	}
+
 	editFolderHeading(folderTitle: string) {
 		return this.page.getByRole('heading', {name: `Edit ${folderTitle}`});
 	}
 
-	async applyToItems({overrideAll}: {overrideAll: boolean}) {
+	async openApplyModal() {
 		await expect(async () => {
 			await this.page
 				.getByRole('button', {exact: true, name: 'More Options'})
@@ -70,16 +88,6 @@ export class EditFolderDefaultValuesPage {
 
 			await this.applyModal.waitFor({timeout: 2000});
 		}).toPass({timeout: 10000});
-
-		if (overrideAll) {
-			await this.applyModal
-				.getByLabel('All Values, Including Overridden Ones')
-				.check();
-		}
-
-		await this.applyModal
-			.getByRole('button', {exact: true, name: 'Apply'})
-			.click();
 	}
 
 	async goto(

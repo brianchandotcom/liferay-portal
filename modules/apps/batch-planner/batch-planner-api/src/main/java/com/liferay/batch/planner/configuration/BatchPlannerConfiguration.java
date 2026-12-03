@@ -9,6 +9,8 @@ import aQute.bnd.annotation.metatype.Meta;
 
 import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
 
+import org.osgi.annotation.versioning.ProviderType;
+
 /**
  * @author Igor Beslic
  */
@@ -17,7 +19,22 @@ import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClass
 	id = "com.liferay.batch.planner.configuration.BatchPlannerConfiguration",
 	localization = "content/Language", name = "batch-planner-configuration-name"
 )
+@ProviderType
 public interface BatchPlannerConfiguration {
+
+	@Meta.AD(
+		deflt = "false",
+		description = "allow-absolute-external-file-paths-description",
+		name = "allow-absolute-external-file-paths", required = false
+	)
+	public boolean allowAbsoluteExternalFilePaths();
+
+	@Meta.AD(
+		deflt = "${server-property://com.liferay.portal/liferay.home}",
+		description = "external-file-directory-description",
+		name = "external-file-directory", required = false
+	)
+	public String externalFileDirectory();
 
 	@Meta.AD(deflt = "102400", name = "import-file-max-size", required = false)
 	public long importFileMaxSize();

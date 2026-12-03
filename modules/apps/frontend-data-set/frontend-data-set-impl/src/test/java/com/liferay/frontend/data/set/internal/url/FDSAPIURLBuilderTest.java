@@ -102,7 +102,7 @@ public class FDSAPIURLBuilderTest {
 	@Test
 	public void testBuild() throws Exception {
 
-		// API URL
+		// FDS API URL
 
 		ServiceRegistration<FDSAPIURLResolver> serviceRegistration1 =
 			_registerFDSAPIURLResolver(

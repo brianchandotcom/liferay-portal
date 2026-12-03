@@ -215,7 +215,8 @@ public class AIHubAgentNodeExecutorTest {
 			new Class<?>[] {AIHubCellAuthorizationTokenProvider.class},
 			(proxy, method, args) -> {
 				if (Objects.equals(
-						method.getName(), "getAuthorizationTokenJSONObject")) {
+						method.getName(),
+						"getMCPAuthorizationTokenJSONObject")) {
 
 					return JSONUtil.put(
 						"accessToken", _ACCESS_TOKEN

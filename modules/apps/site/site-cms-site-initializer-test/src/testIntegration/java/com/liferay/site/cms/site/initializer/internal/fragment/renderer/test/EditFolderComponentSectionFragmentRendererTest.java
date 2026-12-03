@@ -155,8 +155,7 @@ public class EditFolderComponentSectionFragmentRendererTest {
 				).put(
 					"value", "Title 1"
 				)),
-			_depotEntry, _filterFactory,
-			TestPropsValues.getUserId());
+			_depotEntry, _filterFactory, TestPropsValues.getUserId());
 
 		props = _getProps(
 			StringPool.BLANK, _parentObjectEntryFolder,
@@ -231,8 +230,7 @@ public class EditFolderComponentSectionFragmentRendererTest {
 				).put(
 					"value", "Title 1"
 				)),
-			_depotEntry, _filterFactory,
-			TestPropsValues.getUserId());
+			_depotEntry, _filterFactory, TestPropsValues.getUserId());
 		CMSDefaultValueUtil.addOrUpdateObjectEntry(
 			JSONUtil.put(
 				JSONUtil.put(
@@ -254,8 +252,7 @@ public class EditFolderComponentSectionFragmentRendererTest {
 				).put(
 					"value", "Title 3"
 				)),
-			_filterFactory, _objectEntryFolder,
-			TestPropsValues.getUserId());
+			_filterFactory, _objectEntryFolder, TestPropsValues.getUserId());
 
 		props = _getProps(
 			StringPool.BLANK, _objectEntryFolder, TestPropsValues.getUser());

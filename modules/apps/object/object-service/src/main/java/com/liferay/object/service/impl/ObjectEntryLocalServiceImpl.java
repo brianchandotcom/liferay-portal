@@ -4398,6 +4398,8 @@ public class ObjectEntryLocalServiceImpl
 
 					String deletionType = objectRelationship.getDeletionType();
 
+					boolean disassociateRelatedModels = false;
+
 					if (ObjectEntryThreadLocal.isDisassociateRelatedModels() ||
 						(Objects.equals(
 							deletionType,
@@ -4409,19 +4411,26 @@ public class ObjectEntryLocalServiceImpl
 						deletionType =
 							ObjectRelationshipConstants.
 								DELETION_TYPE_DISASSOCIATE;
+						disassociateRelatedModels = true;
 					}
 
-					if (moveToTrash) {
-						objectRelatedModelsProvider.moveRelatedModelToTrash(
-							PrincipalThreadLocal.getUserId(), groupId,
-							objectRelationship.getObjectRelationshipId(),
-							primaryKey, deletionType);
-					}
-					else {
-						objectRelatedModelsProvider.deleteRelatedModel(
-							PrincipalThreadLocal.getUserId(), groupId,
-							objectRelationship.getObjectRelationshipId(),
-							primaryKey, deletionType);
+					try (SafeCloseable disassociateRelatedModelsSafeCloseable =
+							ObjectEntryThreadLocal.
+								setDisassociateRelatedModelsWithSafeCloseable(
+									disassociateRelatedModels)) {
+
+						if (moveToTrash) {
+							objectRelatedModelsProvider.moveRelatedModelToTrash(
+								PrincipalThreadLocal.getUserId(), groupId,
+								objectRelationship.getObjectRelationshipId(),
+								primaryKey, deletionType);
+						}
+						else {
+							objectRelatedModelsProvider.deleteRelatedModel(
+								PrincipalThreadLocal.getUserId(), groupId,
+								objectRelationship.getObjectRelationshipId(),
+								primaryKey, deletionType);
+						}
 					}
 				}
 				catch (PrincipalException principalException) {

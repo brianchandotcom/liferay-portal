@@ -301,6 +301,28 @@ public class ObjectFieldUtil {
 		return DateUtil.ISO_8601_PATTERN;
 	}
 
+	public static int getMaxMetadataPriority(long objectDefinitionId) {
+		List<Integer> priorities = ObjectFieldLocalServiceUtil.dslQuery(
+			DSLQueryFactoryUtil.select(
+				DSLFunctionFactoryUtil.max(
+					ObjectFieldTable.INSTANCE.priority
+				).as(
+					"maxPriority"
+				)
+			).from(
+				ObjectFieldTable.INSTANCE
+			).where(
+				ObjectFieldTable.INSTANCE.objectDefinitionId.eq(
+					objectDefinitionId
+				).and(
+					ObjectFieldTable.INSTANCE.name.in(
+						_metadataObjectFieldNames.toArray(new String[0]))
+				)
+			));
+
+		return GetterUtil.getInteger(priorities.get(0));
+	}
+
 	public static int getMaxPriority(long objectDefinitionId) {
 		List<Integer> priorities = ObjectFieldLocalServiceUtil.dslQuery(
 			DSLQueryFactoryUtil.select(

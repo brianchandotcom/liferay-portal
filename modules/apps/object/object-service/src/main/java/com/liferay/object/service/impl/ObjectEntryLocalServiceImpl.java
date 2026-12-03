@@ -1009,10 +1009,9 @@ public class ObjectEntryLocalServiceImpl
 
 		try (SafeCloseable safeCloseable =
 				ObjectEntryThreadLocal.
-					setSkipRootObjectEntryVersionWithSafeCloseable(
+					setSkipObjectEntryVersionWithSafeCloseable(
 						objectEntry.isRootDescendantNode() ||
-						ObjectEntryThreadLocal.
-							isSkipRootObjectEntryVersion())) {
+						ObjectEntryThreadLocal.isSkipObjectEntryVersion())) {
 
 			deleteRelatedObjectEntries(
 				objectEntry.getGroupId(),
@@ -3688,7 +3687,7 @@ public class ObjectEntryLocalServiceImpl
 			long userId, ObjectEntry objectEntry)
 		throws PortalException {
 
-		if (ObjectEntryThreadLocal.isSkipRootObjectEntryVersion() ||
+		if (ObjectEntryThreadLocal.isSkipObjectEntryVersion() ||
 			ObjectDefinitionThreadLocal.isDeleteObjectDefinitionId(
 				objectEntry.getObjectDefinitionId())) {
 
@@ -8674,7 +8673,7 @@ public class ObjectEntryLocalServiceImpl
 				objectEntry.getCompanyId(), "LPD-116183") &&
 			objectEntry.isRootDescendantNode()) {
 
-			if (ObjectEntryThreadLocal.isSkipRootObjectEntryVersion()) {
+			if (ObjectEntryThreadLocal.isSkipObjectEntryVersion()) {
 				return;
 			}
 

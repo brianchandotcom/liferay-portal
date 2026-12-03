@@ -1813,14 +1813,14 @@ public class DefaultObjectEntryManagerImpl
 
 		try (SafeCloseable safeCloseable =
 				ObjectEntryThreadLocal.
-					setSkipRootObjectEntryVersionWithSafeCloseable(true)) {
+					setSkipObjectEntryVersionWithSafeCloseable(true)) {
 
 			for (long missingObjectEntryId : missingObjectEntryIds) {
 				_objectEntryService.deleteObjectEntry(missingObjectEntryId);
 			}
 		}
 
-		if (!ObjectEntryThreadLocal.isSkipRootObjectEntryVersion()) {
+		if (!ObjectEntryThreadLocal.isSkipObjectEntryVersion()) {
 			objectEntryLocalService.updateLatestRootObjectEntryVersion(
 				dtoConverterContext.getUserId(),
 				serviceBuilderObjectEntry.getObjectEntryId());
@@ -1886,7 +1886,7 @@ public class DefaultObjectEntryManagerImpl
 
 			try (SafeCloseable safeCloseable =
 					ObjectEntryThreadLocal.
-						setSkipRootObjectEntryVersionWithSafeCloseable(true)) {
+						setSkipObjectEntryVersionWithSafeCloseable(true)) {
 
 				if (nestedServiceBuilderObjectEntry == null) {
 					nestedObjectEntry = addRelatedObjectEntry(

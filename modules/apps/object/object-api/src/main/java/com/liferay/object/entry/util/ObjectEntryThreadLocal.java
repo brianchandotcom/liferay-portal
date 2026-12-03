@@ -60,16 +60,16 @@ public class ObjectEntryThreadLocal {
 		return _skipObjectEntryResourcePermission.get();
 	}
 
+	public static boolean isSkipObjectEntryVersion() {
+		return _skipObjectEntryVersion.get();
+	}
+
 	public static boolean isSkipObjectValidationRules() {
 		return _skipObjectValidationRules.get();
 	}
 
 	public static boolean isSkipReadOnlyObjectFieldsValidation() {
 		return _skipReadOnlyObjectFieldsValidation.get();
-	}
-
-	public static boolean isSkipRootObjectEntryVersion() {
-		return _skipRootObjectEntryVersion.get();
 	}
 
 	public static boolean isValidatedObjectEntry(long objectEntryId) {
@@ -118,6 +118,13 @@ public class ObjectEntryThreadLocal {
 			skipObjectEntryResourcePermission);
 	}
 
+	public static SafeCloseable setSkipObjectEntryVersionWithSafeCloseable(
+		boolean skipObjectEntryVersion) {
+
+		return _skipObjectEntryVersion.setWithSafeCloseable(
+			skipObjectEntryVersion);
+	}
+
 	public static void setSkipObjectValidationRules(
 		boolean skipObjectValidationRules) {
 
@@ -128,13 +135,6 @@ public class ObjectEntryThreadLocal {
 		boolean skipReadOnlyValidation) {
 
 		_skipReadOnlyObjectFieldsValidation.set(skipReadOnlyValidation);
-	}
-
-	public static SafeCloseable setSkipRootObjectEntryVersionWithSafeCloseable(
-		boolean skipRootObjectEntryVersion) {
-
-		return _skipRootObjectEntryVersion.setWithSafeCloseable(
-			skipRootObjectEntryVersion);
 	}
 
 	private static final CentralizedThreadLocal<Boolean>
@@ -160,6 +160,10 @@ public class ObjectEntryThreadLocal {
 			ObjectEntryThreadLocal.class +
 				"._skipObjectEntryResourcePermission",
 			() -> false);
+	private static final CentralizedThreadLocal<Boolean>
+		_skipObjectEntryVersion = new CentralizedThreadLocal<>(
+			ObjectEntryThreadLocal.class + "._skipObjectEntryVersion",
+			() -> false);
 	private static final ThreadLocal<Boolean> _skipObjectValidationRules =
 		new CentralizedThreadLocal<>(
 			ObjectEntryThreadLocal.class + "._skipObjectValidationRules",
@@ -168,10 +172,6 @@ public class ObjectEntryThreadLocal {
 		_skipReadOnlyObjectFieldsValidation = new CentralizedThreadLocal<>(
 			ObjectEntryThreadLocal.class +
 				"._skipReadOnlyObjectFieldsValidation",
-			() -> false);
-	private static final CentralizedThreadLocal<Boolean>
-		_skipRootObjectEntryVersion = new CentralizedThreadLocal<>(
-			ObjectEntryThreadLocal.class + "._skipRootObjectEntryVersion",
 			() -> false);
 	private static final ThreadLocal<Set<Long>> _validatedObjectEntryIds =
 		new CentralizedThreadLocal<>(

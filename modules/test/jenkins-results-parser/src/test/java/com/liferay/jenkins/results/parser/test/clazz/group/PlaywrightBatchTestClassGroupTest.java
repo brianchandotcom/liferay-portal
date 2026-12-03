@@ -120,7 +120,8 @@ public class PlaywrightBatchTestClassGroupTest
 				"workspaces/" + workspaceName + "/playwright-liferay"),
 			workspaceName);
 		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup, playwrightBaseDir, "smoke.main");
+			playwrightBatchTestClassGroup, playwrightBaseDir,
+			RandomTestUtil.randomString());
 		_assertGetPlaywrightBaseDir(
 			playwrightBatchTestClassGroup, playwrightBaseDir,
 			workspaceNameWithoutConfig);
@@ -415,7 +416,7 @@ public class PlaywrightBatchTestClassGroupTest
 					"Unable to list Playwright tests in ",
 					JenkinsResultsParserUtil.getCanonicalPath(
 						playwrightBaseDir),
-					" because its build.gradle does not have a ",
+					" because its \"build.gradle\" does not have a ",
 					"\"runPlaywright\" task"),
 				throwable.getMessage());
 		}

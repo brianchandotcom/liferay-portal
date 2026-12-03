@@ -357,7 +357,8 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 
 		for (String projectName : _projectNames) {
 			List<String> projectNames = projectNamesMap.computeIfAbsent(
-				_getPlaywrightBaseDir(projectName), key -> new ArrayList<>());
+				_getPlaywrightBaseDir(projectName),
+				playwrightBaseDir -> new ArrayList<>());
 
 			projectNames.add(projectName);
 		}
@@ -742,13 +743,15 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 			JSONObject packageJSONObject = new JSONObject(
 				JenkinsResultsParserUtil.read(packageJSONFile));
 
-			JSONObject jsonObject = packageJSONObject.optJSONObject(key);
+			JSONObject dependenciesJSONObject = packageJSONObject.optJSONObject(
+				key);
 
-			if (jsonObject == null) {
+			if (dependenciesJSONObject == null) {
 				return null;
 			}
 
-			String playwrightVersion = jsonObject.optString("@playwright/test");
+			String playwrightVersion = dependenciesJSONObject.optString(
+				"@playwright/test");
 
 			if (JenkinsResultsParserUtil.isNullOrEmpty(playwrightVersion)) {
 				return null;
@@ -1062,7 +1065,7 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 						"Unable to list Playwright tests in ",
 						JenkinsResultsParserUtil.getCanonicalPath(
 							playwrightBaseDir),
-						" because its build.gradle does not have a ",
+						" because its \"build.gradle\" does not have a ",
 						"\"runPlaywright\" task"));
 
 				_loadedPlaywrightBaseDirs.add(playwrightBaseDir);

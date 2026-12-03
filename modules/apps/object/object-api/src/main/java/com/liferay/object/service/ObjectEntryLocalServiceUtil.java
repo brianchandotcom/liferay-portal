@@ -121,6 +121,13 @@ public class ObjectEntryLocalServiceUtil {
 			objectEntryFolderId, values, serviceContext);
 	}
 
+	public static void addOrUpdateObjectEntryVersion(
+			long userId, long objectEntryId)
+		throws PortalException {
+
+		getService().addOrUpdateObjectEntryVersion(userId, objectEntryId);
+	}
+
 	public static void checkObjectEntries(long companyId)
 		throws PortalException {
 
@@ -949,4 +956,4 @@ public class ObjectEntryLocalServiceUtil {
 			ObjectEntryLocalServiceUtil.class, ObjectEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-754416060
+// LIFERAY-SERVICE-BUILDER-HASH:-1376012091

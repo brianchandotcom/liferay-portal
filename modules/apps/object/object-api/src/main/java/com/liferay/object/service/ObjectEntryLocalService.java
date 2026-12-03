@@ -114,6 +114,9 @@ public interface ObjectEntryLocalService
 			Map<String, Serializable> values, ServiceContext serviceContext)
 		throws PortalException;
 
+	public void addOrUpdateObjectEntryVersion(long userId, long objectEntryId)
+		throws PortalException;
+
 	public void checkObjectEntries(long companyId) throws PortalException;
 
 	public ObjectEntry copyObjectEntry(
@@ -655,4 +658,4 @@ public interface ObjectEntryLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:364282858
+// LIFERAY-SERVICE-BUILDER-HASH:-1625558747

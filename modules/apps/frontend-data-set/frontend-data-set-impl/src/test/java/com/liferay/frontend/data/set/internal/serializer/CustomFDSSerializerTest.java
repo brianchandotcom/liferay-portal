@@ -888,7 +888,7 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 			Collections.singletonMap(
 				externalReferenceCode,
 				JSONUtil.put(
-					"itemId", "42"
+					"itemId", RandomTestUtil.randomString()
 				).put(
 					"scopeKey", JSONFactoryUtil.createJSONObject()
 				)));

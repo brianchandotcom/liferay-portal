@@ -737,6 +737,14 @@ public class ObjectFieldInfoFieldConverter {
 			ServiceContextThreadLocal.getServiceContext();
 
 		ObjectEntry objectEntry = _getObjectEntry(serviceContext);
+
+		if ((objectEntry != null) &&
+			(objectEntry.getObjectDefinitionId() !=
+				objectField.getObjectDefinitionId())) {
+
+			objectEntry = null;
+		}
+
 		User user = ObjectEntryInfoItemUtil.getUser(serviceContext);
 
 		try {

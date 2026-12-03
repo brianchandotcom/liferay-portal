@@ -139,6 +139,7 @@
 		<exception>BatchPlannerMappingInternalFieldName</exception>
 		<exception>BatchPlannerMappingInternalFieldType</exception>
 		<exception>BatchPlannerPlanExternalType</exception>
+		<exception>BatchPlannerPlanExternalURL</exception>
 		<exception>BatchPlannerPlanInternalClassName</exception>
 		<exception>BatchPlannerPlanName</exception>
 		<exception>BatchPlannerPolicyName</exception>

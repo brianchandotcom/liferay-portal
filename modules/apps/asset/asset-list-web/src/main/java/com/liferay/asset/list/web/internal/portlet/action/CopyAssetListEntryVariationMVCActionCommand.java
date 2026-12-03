@@ -128,9 +128,6 @@ public class CopyAssetListEntryVariationMVCActionCommand
 				assetListEntryId, assetEntryIds, audienceEntryERC,
 				serviceContext);
 		}
-
-		_assetListEntryService.deleteAssetListEntry(
-			assetListEntryId, segmentsEntryId);
 	}
 
 	@Reference

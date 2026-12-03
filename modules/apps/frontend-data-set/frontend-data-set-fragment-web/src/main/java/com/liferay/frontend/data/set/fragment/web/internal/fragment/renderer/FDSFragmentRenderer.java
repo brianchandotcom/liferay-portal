@@ -185,13 +185,6 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 					fdsAPIURL, apiURLTokenMappingsJSONObject,
 					autoResolvedFDSAPIURL, httpServletRequest);
 
-			String resolvedFDSAPIURL = _fdsRenderer.getFDSAPIURL(
-				externalReferenceCode, httpServletRequest, true,
-				apiURLTokenResolutionsJSONObject);
-
-			Set<String> unresolvedTokenNames = _getTokenNames(
-				resolvedFDSAPIURL);
-
 			boolean tokensPresent = _hasTokens(fdsAPIURL);
 
 			String componentId = externalReferenceCode;
@@ -215,6 +208,13 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 						fragmentRendererContext);
 				}
 			}
+
+			String resolvedFDSAPIURL = _fdsRenderer.getFDSAPIURL(
+				externalReferenceCode, httpServletRequest, true,
+				apiURLTokenResolutionsJSONObject);
+
+			Set<String> unresolvedTokenNames = _getTokenNames(
+				resolvedFDSAPIURL);
 
 			if (!unresolvedTokenNames.isEmpty()) {
 				if (!fragmentRendererContext.isEditMode()) {

@@ -75,14 +75,55 @@ async function executeHttpRequestAction({
 	});
 }
 
+export async function postChat({
+	chatbotExternalReferenceCode,
+}: {
+	chatbotExternalReferenceCode?: string;
+}): Promise<string> {
+	const authorizationToken = await postAuthorizationToken();
+
+	if (!authorizationToken) {
+		throw new Error('Unable to authorize the chat request');
+	}
+
+	const response = await fetch(
+		`${authorizationToken.serviceURL}${AI_HUB_ENDPOINT}/chats`,
+		{
+			body: JSON.stringify({chatbotExternalReferenceCode}),
+			headers: new Headers({
+				'Accept': 'application/json',
+				'Authorization': `Bearer ${authorizationToken.accessToken}`,
+				'Content-Type': 'application/json',
+				'Liferay-AI-Hub-Cell-On-Behalf-Of':
+					authorizationToken.userToken,
+			}),
+			method: 'POST',
+		}
+	);
+
+	if (!response.ok) {
+		throw new Error(`Unable to create the chat: ${response.status}`);
+	}
+
+	const {externalReferenceCode} = await response.json();
+
+	if (!externalReferenceCode) {
+		throw new Error('Unable to create the chat');
+	}
+
+	return externalReferenceCode;
+}
+
 export async function postChatByExternalReferenceCodeMessage({
 	chatContext,
+	chatExternalReferenceCode,
 	chatbotExternalReferenceCode,
 	eventSourceReference,
 	instructionDefinitionScope,
 	message,
 }: {
 	chatContext: ChatContext;
+	chatExternalReferenceCode?: string | null;
 	chatbotExternalReferenceCode?: string;
 	eventSourceReference: string;
 	instructionDefinitionScope: string;
@@ -94,13 +135,19 @@ export async function postChatByExternalReferenceCodeMessage({
 		throw new Error('Unable to authorize the chat message request');
 	}
 
+	// With a chat, the path names the chat and the SSE key travels in the
+	// body. Without one, the path is the SSE key, as before chats were kept.
+
 	const response = await fetch(
-		`${authorizationToken.serviceURL}${AI_HUB_ENDPOINT}/chats/by-external-reference-code/${eventSourceReference}/messages`,
+		`${authorizationToken.serviceURL}${AI_HUB_ENDPOINT}/chats/by-external-reference-code/${chatExternalReferenceCode ? encodeURIComponent(chatExternalReferenceCode) : eventSourceReference}/messages`,
 		{
 			body: JSON.stringify({
 				chatbotExternalReferenceCode,
 				context: chatContext,
 				instructionDefinitionScope,
+				...(chatExternalReferenceCode && {
+					sseEventSinkKey: eventSourceReference,
+				}),
 				text: message,
 			}),
 			headers: new Headers({

@@ -371,8 +371,7 @@ test(
 
 		await replaceVariationSegment({audienceName, page, segmentName});
 
-		// The audience variation has the filter of the segment variation,
-		// which no longer exists
+		// The audience variation has the filter of the segment variation
 
 		await expect(
 			page.locator('.sortable-list-item').filter({hasText: audienceName})
@@ -513,7 +512,7 @@ test(
 		await replaceVariationSegment({audienceName, page, segmentName});
 
 		// The audience variation has the selected items of the segment
-		// variation, which no longer exists
+		// variation
 
 		await expect(
 			page.locator('.sortable-list-item').filter({hasText: audienceName})

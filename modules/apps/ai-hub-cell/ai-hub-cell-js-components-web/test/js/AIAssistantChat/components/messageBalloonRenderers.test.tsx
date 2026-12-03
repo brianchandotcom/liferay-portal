@@ -11,6 +11,12 @@ import '@testing-library/jest-dom';
 import {renderMessageBalloon} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/components/messageBalloonRenderers';
 import {Message} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/types';
 import {AIChat} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/useAIChat';
+import resolveMessage from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/utils/resolveMessage';
+
+jest.mock(
+	'../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/services/getUserAccount',
+	() => ({getUserAccount: jest.fn(() => Promise.resolve(null))})
+);
 
 const MESSAGE: Message = {
 	agentDefinitionExternalReferenceCodes: ['CMS_AGENT'],
@@ -61,4 +67,43 @@ describe('renderMessageBalloon', () => {
 			});
 		}
 	);
+
+	describe('restored messages', () => {
+		function renderRestored(
+			item: Message,
+			messages: Message[] = [item],
+			chatProps: Partial<AIChat> = {}
+		) {
+			const chat = {
+				contextRef: {current: {}},
+				feedbackGiven: {},
+				getContextRef: {current: undefined},
+				giveThumbsUp: jest.fn(),
+				isGenerating: false,
+				messages,
+				runtimeContextRef: {current: {}},
+				sendMessage: jest.fn(),
+				setMessages: jest.fn(),
+				setReportContext: jest.fn(),
+				...chatProps,
+			} as unknown as AIChat;
+
+			render(
+				renderMessageBalloon(
+					{chat, index: messages.indexOf(item), item},
+					resolveMessage(item)
+				)
+			);
+
+			return chat;
+		}
+
+		it('renders a restored reply without the feedback actions', () => {
+			renderRestored({...MESSAGE, restored: true});
+
+			expect(
+				screen.queryByRole('button', {name: 'give-positive-feedback'})
+			).toBeNull();
+		});
+	});
 });

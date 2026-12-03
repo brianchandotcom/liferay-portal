@@ -11,11 +11,13 @@ export type DefaultValue = {
 };
 
 export type DefaultValuesProps = {
+	entriesCount: number;
 	externalReferenceCode: string | null;
 	folderExternalReferenceCode: string;
 	groupId: number;
 	inheritedItems: InheritedDefaultValue[];
 	items: DefaultValue[];
+	subfoldersCount: number;
 };
 
 export type EditFolderNavigation = 'default-values' | 'general';

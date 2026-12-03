@@ -34,6 +34,7 @@ import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.site.cms.site.initializer.internal.util.ObjectEntryFolderUtil;
 import com.liferay.site.cms.site.initializer.util.CMSDefaultValueUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -134,6 +135,11 @@ public class EditFolderComponentSectionFragmentRenderer
 				objectEntryFolder.getGroupId());
 
 			return JSONUtil.put(
+				"entriesCount",
+				ObjectEntryFolderUtil.getObjectEntriesCount(
+					objectEntryFolder.getGroupId(),
+					objectEntryFolder.getTreePath())
+			).put(
 				"externalReferenceCode",
 				() -> {
 					if (objectEntry == null) {
@@ -157,6 +163,10 @@ public class EditFolderComponentSectionFragmentRenderer
 					ObjectEntryFolder.class.getName(),
 					objectEntryFolder.getCompanyId(), _filterFactory,
 					objectEntryFolder.getGroupId())
+			).put(
+				"subfoldersCount",
+				ObjectEntryFolderUtil.getObjectEntryFoldersCount(
+					objectEntryFolder)
 			);
 		}
 		catch (Exception exception) {

@@ -12,12 +12,14 @@ import React, {useState} from 'react';
 
 export default function ApplyDefaultValuesModal({
 	changedFieldLabels,
+	entriesCount,
 	fieldLabels,
 	folderName,
 	onApply,
 	onCloseModal,
 }: {
 	changedFieldLabels: string[];
+	entriesCount: number;
 	fieldLabels: string[];
 	folderName: string;
 	onApply: (overrideAll: boolean) => void;
@@ -135,13 +137,21 @@ export default function ApplyDefaultValuesModal({
 						</ClayButton>
 
 						<ClayButton
+							disabled={!entriesCount}
 							onClick={() => {
 								onApply(overrideAll);
 
 								onClose();
 							}}
 						>
-							{Liferay.Language.get('apply')}
+							{entriesCount === 1
+								? Liferay.Language.get('apply-to-1-item')
+								: sub(
+										Liferay.Language.get(
+											'apply-to-x-items'
+										),
+										entriesCount
+									)}
 						</ClayButton>
 					</ClayButton.Group>
 				}

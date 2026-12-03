@@ -18,11 +18,13 @@ import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Jamie Sammons
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  */
 @Component(
 	property = "model.class.name=com.liferay.akismet.model.AkismetEntry",
 	service = AopService.class
 )
+@Deprecated
 public class AkismetEntryLocalServiceImpl
 	extends AkismetEntryLocalServiceBaseImpl {
 

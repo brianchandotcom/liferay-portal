@@ -13,7 +13,9 @@ import java.util.Map;
 
 /**
  * @author Dante Wang
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  */
+@Deprecated
 public interface AkismetClient {
 
 	public boolean hasRequiredInfo(String userIP, Map<String, String> headers);

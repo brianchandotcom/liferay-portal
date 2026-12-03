@@ -157,8 +157,8 @@ public class AIHubAgentNodeExecutor extends BaseNodeExecutor {
 
 		JSONObject authorizationTokenJSONObject =
 			_aiHubCellAuthorizationTokenProvider.
-				getAuthorizationTokenJSONObject(
-					kaleoInstanceToken.getCompanyId(),
+				getMCPAuthorizationTokenJSONObject(
+					kaleoInstanceToken.getCompanyId(), null,
 					kaleoInstanceToken.getUserId());
 
 		options.addHeader(

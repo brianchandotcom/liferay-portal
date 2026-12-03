@@ -220,12 +220,12 @@ public class DownloadObjectEntryFolderCMSServletTest
 		throws Exception {
 
 		return _addObjectEntryFolder(
-			depotEntry.getGroupId(), parentObjectEntryFolderId,
-			StringUtil.randomString());
+			depotEntry.getGroupId(), StringUtil.randomString(),
+			parentObjectEntryFolderId);
 	}
 
 	private ObjectEntryFolder _addObjectEntryFolder(
-			long groupId, long parentObjectEntryFolderId, String name)
+			long groupId, String name, long parentObjectEntryFolderId)
 		throws Exception {
 
 		return _objectEntryFolderLocalService.addObjectEntryFolder(
@@ -430,11 +430,6 @@ public class DownloadObjectEntryFolderCMSServletTest
 	}
 
 	private void _testDownloadBulkActionWithDuplicateNames() throws Exception {
-		ObjectDefinition objectDefinition =
-			_objectDefinitionLocalService.
-				getObjectDefinitionByExternalReferenceCode(
-					"L_CMS_BASIC_DOCUMENT", group.getCompanyId());
-
 		_depotEntry = depotEntryLocalService.addDepotEntry(
 			Collections.singletonMap(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
@@ -460,6 +455,11 @@ public class DownloadObjectEntryFolderCMSServletTest
 
 		String fileName = RandomTestUtil.randomString() + ".txt";
 
+		ObjectDefinition objectDefinition =
+			_objectDefinitionLocalService.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_CMS_BASIC_DOCUMENT", group.getCompanyId());
+
 		ObjectEntry objectEntry1 = _addObjectEntry(
 			fileName, depotEntry.getGroupId(),
 			objectDefinition.getObjectDefinitionId(),
@@ -472,9 +472,8 @@ public class DownloadObjectEntryFolderCMSServletTest
 		String objectEntryFolderName = StringUtil.randomString();
 
 		ObjectEntryFolder objectEntryFolder1 = _addObjectEntryFolder(
-			depotEntry.getGroupId(),
-			parentObjectEntryFolder1.getObjectEntryFolderId(),
-			objectEntryFolderName);
+			depotEntry.getGroupId(), objectEntryFolderName,
+			parentObjectEntryFolder1.getObjectEntryFolderId());
 
 		ObjectEntry objectEntry3 = _addObjectEntry(
 			RandomTestUtil.randomString(), depotEntry.getGroupId(),
@@ -482,9 +481,8 @@ public class DownloadObjectEntryFolderCMSServletTest
 			objectEntryFolder1.getObjectEntryFolderId(), serviceContext);
 
 		ObjectEntryFolder objectEntryFolder2 = _addObjectEntryFolder(
-			_depotEntry.getGroupId(),
-			parentObjectEntryFolder2.getObjectEntryFolderId(),
-			objectEntryFolderName);
+			_depotEntry.getGroupId(), objectEntryFolderName,
+			parentObjectEntryFolder2.getObjectEntryFolderId());
 
 		ObjectEntry objectEntry4 = _addObjectEntry(
 			RandomTestUtil.randomString(), _depotEntry.getGroupId(),

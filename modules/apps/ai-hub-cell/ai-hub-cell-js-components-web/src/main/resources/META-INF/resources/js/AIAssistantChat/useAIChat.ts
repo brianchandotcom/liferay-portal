@@ -166,6 +166,12 @@ export default function useAIChat({
 			return;
 		}
 
+		// A new session starts a new chat, so the stored one is dropped
+
+		removeStoredChatExternalReferenceCode(
+			chatbotExternalReferenceCodeRef.current
+		);
+
 		setMessages([]);
 		setFeedbackGiven({});
 		setGeneratingBalloons([]);

@@ -80,6 +80,7 @@ describe('EditFolderDefaultValues', () => {
 			<EditFolderDefaultValues
 				backURL="/back"
 				defaultValues={{
+					entriesCount: 5,
 					externalReferenceCode: 'defaultValuesERC',
 					folderExternalReferenceCode: 'folderERC',
 					groupId: 20121,
@@ -91,6 +92,7 @@ describe('EditFolderDefaultValues', () => {
 							value: {en_US: 'Title'},
 						},
 					],
+					subfoldersCount: 2,
 				}}
 				folderId={String(mockFolder.id)}
 				navigation={navigation}
@@ -138,6 +140,21 @@ describe('EditFolderDefaultValues', () => {
 			expect(combobox).toHaveValue(mockFolder.scopeKey);
 		});
 		expect(combobox).toHaveAttribute('aria-readonly', 'true');
+	});
+
+	it('shows the subfolders and entries inside the folder', async () => {
+		await renderComponent();
+
+		const summary = screen
+			.getByText('inside-this-folder')
+			.closest('section') as HTMLElement;
+
+		expect(
+			within(summary).getByText('subfolders').nextElementSibling
+		).toHaveTextContent('2');
+		expect(
+			within(summary).getByText('entries').nextElementSibling
+		).toHaveTextContent('5');
 	});
 
 	it('lists the unsaved changes', async () => {
@@ -340,7 +357,9 @@ describe('EditFolderDefaultValues', () => {
 				'all-values,-including-overridden-ones'
 			)
 		);
-		await userEvent.click(screen.getByRole('button', {name: 'apply'}));
+		await userEvent.click(
+			screen.getByRole('button', {name: 'apply-to-x-items'})
+		);
 
 		await waitFor(() => {
 			expect(postSpy).toHaveBeenCalledWith('/o/bulk/v1.0/bulk-action', {
@@ -376,7 +395,7 @@ describe('EditFolderDefaultValues', () => {
 
 		await openApplyModal();
 		await userEvent.click(
-			await screen.findByRole('button', {name: 'apply'})
+			await screen.findByRole('button', {name: 'apply-to-x-items'})
 		);
 
 		await waitFor(() => {

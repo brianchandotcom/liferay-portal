@@ -2551,8 +2551,7 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
-	public void updateLatestRootObjectEntryVersion(
-			long userId, long objectEntryId)
+	public void updateLatestObjectEntryVersion(long userId, long objectEntryId)
 		throws PortalException {
 
 		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
@@ -8677,7 +8676,7 @@ public class ObjectEntryLocalServiceImpl
 				return;
 			}
 
-			updateLatestRootObjectEntryVersion(
+			updateLatestObjectEntryVersion(
 				userId, objectEntry.getObjectEntryId());
 
 			return;

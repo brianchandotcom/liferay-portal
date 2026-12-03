@@ -1821,7 +1821,7 @@ public class DefaultObjectEntryManagerImpl
 		}
 
 		if (!ObjectEntryThreadLocal.isSkipObjectEntryVersion()) {
-			objectEntryLocalService.updateLatestRootObjectEntryVersion(
+			objectEntryLocalService.updateLatestObjectEntryVersion(
 				dtoConverterContext.getUserId(),
 				serviceBuilderObjectEntry.getObjectEntryId());
 		}

@@ -26,8 +26,10 @@ import java.util.Set;
  *
  * @author Jamie Sammons
  * @see AkismetEntryPersistence
+ * @deprecated
  * @generated
  */
+@Deprecated
 public class AkismetEntryUtil {
 
 	/*
@@ -372,4 +374,4 @@ public class AkismetEntryUtil {
 	private static volatile AkismetEntryPersistence _persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1823314970
+// LIFERAY-SERVICE-BUILDER-HASH:-2043678181

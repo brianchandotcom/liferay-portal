@@ -55,9 +55,11 @@ import org.osgi.service.component.annotations.Reference;
  * </p>
  *
  * @author Jamie Sammons
+ * @deprecated
  * @generated
  */
 @Component(service = AkismetEntryPersistence.class)
+@Deprecated
 public class AkismetEntryPersistenceImpl
 	extends BasePersistenceImpl<AkismetEntry, NoSuchAkismetEntryException>
 	implements AkismetEntryPersistence {
@@ -580,4 +582,4 @@ public class AkismetEntryPersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2056901696
+// LIFERAY-SERVICE-BUILDER-HASH:1697013863

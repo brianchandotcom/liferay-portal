@@ -13,8 +13,10 @@ import com.liferay.portal.kernel.service.persistence.BasePersistence;
  *
  * @author Jamie Sammons
  * @see AkismetEntryLocalService
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  * @generated
  */
+@Deprecated
 public class AkismetEntryLocalServiceWrapper
 	implements AkismetEntryLocalService,
 			   ServiceWrapper<AkismetEntryLocalService> {
@@ -370,4 +372,4 @@ public class AkismetEntryLocalServiceWrapper
 	private AkismetEntryLocalService _akismetEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1493520030
+// LIFERAY-SERVICE-BUILDER-HASH:-1428905106

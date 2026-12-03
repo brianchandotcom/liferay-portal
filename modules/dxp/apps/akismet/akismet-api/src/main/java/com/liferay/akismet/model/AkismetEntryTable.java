@@ -17,8 +17,10 @@ import java.util.Date;
  *
  * @author Jamie Sammons
  * @see AkismetEntry
+ * @deprecated
  * @generated
  */
+@Deprecated
 public class AkismetEntryTable extends BaseTable<AkismetEntryTable> {
 
 	public static final AkismetEntryTable INSTANCE = new AkismetEntryTable();
@@ -49,4 +51,4 @@ public class AkismetEntryTable extends BaseTable<AkismetEntryTable> {
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1032254825
+// LIFERAY-SERVICE-BUILDER-HASH:1162678414

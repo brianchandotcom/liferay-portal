@@ -22,8 +22,10 @@ import org.osgi.annotation.versioning.ProviderType;
  *
  * @author Jamie Sammons
  * @see AkismetEntry
+ * @deprecated
  * @generated
  */
+@Deprecated
 @ProviderType
 public interface AkismetEntryModel
 	extends AttachedModel, BaseModel<AkismetEntry> {
@@ -216,4 +218,4 @@ public interface AkismetEntryModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:214115708
+// LIFERAY-SERVICE-BUILDER-HASH:-1329534075

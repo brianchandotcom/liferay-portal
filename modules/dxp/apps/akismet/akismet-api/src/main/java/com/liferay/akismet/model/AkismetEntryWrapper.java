@@ -19,8 +19,10 @@ import java.util.Map;
  *
  * @author Jamie Sammons
  * @see AkismetEntry
+ * @deprecated
  * @generated
  */
+@Deprecated
 public class AkismetEntryWrapper
 	extends BaseModelWrapper<AkismetEntry>
 	implements AkismetEntry, ModelWrapper<AkismetEntry> {
@@ -366,4 +368,4 @@ public class AkismetEntryWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:936506622
+// LIFERAY-SERVICE-BUILDER-HASH:504125665

@@ -27,8 +27,10 @@ import java.util.List;
  *
  * @author Jamie Sammons
  * @see AkismetEntryLocalService
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  * @generated
  */
+@Deprecated
 public class AkismetEntryLocalServiceUtil {
 
 	/*
@@ -317,4 +319,4 @@ public class AkismetEntryLocalServiceUtil {
 			AkismetEntryLocalServiceUtil.class, AkismetEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:964635490
+// LIFERAY-SERVICE-BUILDER-HASH:578574482

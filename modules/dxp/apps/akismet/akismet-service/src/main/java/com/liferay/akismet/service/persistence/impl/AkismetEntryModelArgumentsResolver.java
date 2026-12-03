@@ -21,6 +21,7 @@ import org.osgi.service.component.annotations.Component;
  * The arguments resolver class for retrieving value from AkismetEntry.
  *
  * @author Jamie Sammons
+ * @deprecated
  * @generated
  */
 @Component(
@@ -119,4 +120,4 @@ public class AkismetEntryModelArgumentsResolver implements ArgumentsResolver {
 		new ConcurrentHashMap<>();
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:265399579
+// LIFERAY-SERVICE-BUILDER-HASH:-2097733367

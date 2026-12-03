@@ -53,8 +53,10 @@ import org.osgi.service.component.annotations.Reference;
  *
  * @author Jamie Sammons
  * @see com.liferay.akismet.service.impl.AkismetEntryLocalServiceImpl
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  * @generated
  */
+@Deprecated
 public abstract class AkismetEntryLocalServiceBaseImpl
 	extends BaseLocalServiceImpl
 	implements AkismetEntryLocalService, AopService, IdentifiableOSGiService {
@@ -451,4 +453,4 @@ public abstract class AkismetEntryLocalServiceBaseImpl
 		AkismetEntryLocalServiceBaseImpl.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:916205576
+// LIFERAY-SERVICE-BUILDER-HASH:500393688

@@ -38,8 +38,10 @@ import org.osgi.annotation.versioning.ProviderType;
  *
  * @author Jamie Sammons
  * @see AkismetEntryLocalServiceUtil
+ * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
  * @generated
  */
+@Deprecated
 @ProviderType
 @Transactional(
 	isolation = Isolation.PORTAL,
@@ -272,4 +274,4 @@ public interface AkismetEntryLocalService
 		String referrer, String userAgent, String userIP, String userURL);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1615677436
+// LIFERAY-SERVICE-BUILDER-HASH:-24948032

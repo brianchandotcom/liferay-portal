@@ -18,8 +18,10 @@ import com.liferay.akismet.service.AkismetEntryLocalServiceUtil;
  * @author Jamie Sammons
  * @see AkismetEntryImpl
  * @see AkismetEntry
+ * @deprecated
  * @generated
  */
+@Deprecated
 public abstract class AkismetEntryBaseImpl
 	extends AkismetEntryModelImpl implements AkismetEntry {
 
@@ -39,4 +41,4 @@ public abstract class AkismetEntryBaseImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:120963317
+// LIFERAY-SERVICE-BUILDER-HASH:1377474286

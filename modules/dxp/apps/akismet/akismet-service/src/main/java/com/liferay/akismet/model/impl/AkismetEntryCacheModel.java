@@ -21,8 +21,10 @@ import java.util.Date;
  * The cache model class for representing AkismetEntry in entity cache.
  *
  * @author Jamie Sammons
+ * @deprecated
  * @generated
  */
+@Deprecated
 public class AkismetEntryCacheModel
 	implements CacheModel<AkismetEntry>, Externalizable {
 
@@ -223,4 +225,4 @@ public class AkismetEntryCacheModel
 	public String userURL;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1617218639
+// LIFERAY-SERVICE-BUILDER-HASH:1219091954

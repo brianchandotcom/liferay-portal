@@ -1106,24 +1106,13 @@
 			"objectActions": [
 				{
 					"active": true,
-					"label": {
-						"en_US": "Add Friendly URL"
-					},
-					"name": "addFriendlyURL",
-					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
-					"objectActionTriggerKey": "onAfterAdd",
-					"parameters": {
-					}
-				},
-				{
-					"active": true,
 					"errorMessage": {
-						"en_US": "Error while create course students role"
+						"en_US": "Unable to cascade permissions."
 					},
 					"label": {
-						"en_US": "Inherit and Cascade Permissions"
+						"en_US": "Learn Spring Boot Standalone Permission"
 					},
-					"name": "fixCourseStudentsRole",
+					"name": "LearnSpringBootStandalonePermission",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "standalone",
 					"parameters": {
@@ -1132,9 +1121,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Inherit and Cascade Permissions"
+						"en_US": "Learn Spring Boot Add Permission"
 					},
-					"name": "setCourseStudentsRole",
+					"name": "LearnSpringBootAddPermission",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -1143,9 +1132,20 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Update Friendly URL"
+						"en_US": "Learn Spring Boot Add Friendly URL"
 					},
-					"name": "updateFriendlyURL",
+					"name": "LearnSpringBootAddFriendlyURL",
+					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
+					"objectActionTriggerKey": "onAfterAdd",
+					"parameters": {
+					}
+				},
+				{
+					"active": true,
+					"label": {
+						"en_US": "Learn Spring Boot Update Friendly URL"
+					},
+					"name": "LearnSpringBootUpdateFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -1757,9 +1757,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Synchronize"
+						"en_US": "Learn Spring Boot Add Synchronization"
 					},
-					"name": "synchronize",
+					"name": "LearnSpringBootAddSynchronization",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-exam-results-synchronization",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -2767,12 +2767,12 @@
 				{
 					"active": true,
 					"errorMessage": {
-						"en_US": "Error while create course students role"
+						"en_US": "Unable to cascade permissions."
 					},
 					"label": {
-						"en_US": "Cascade Permissions"
+						"en_US": "Learn Spring Boot Standalone Permission"
 					},
-					"name": "fixCourseStudentsRole",
+					"name": "LearnSpringBootStandalonePermission",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "standalone",
 					"parameters": {
@@ -2781,9 +2781,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Cascade Permissions"
+						"en_US": "Learn Spring Boot Add Permission"
 					},
-					"name": "setCourseStudentsRole",
+					"name": "LearnSpringBootAddPermission",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3323,9 +3323,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Add Friendly URL"
+						"en_US": "Learn Spring Boot Add Friendly URL"
 					},
-					"name": "addFriendlyURL",
+					"name": "LearnSpringBootAddFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3334,9 +3334,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Update Friendly URL"
+						"en_US": "Learn Spring Boot Update Friendly URL"
 					},
-					"name": "updateFriendlyURL",
+					"name": "LearnSpringBootUpdateFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -3618,9 +3618,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Add Friendly URL"
+						"en_US": "Learn Spring Boot Add Friendly URL"
 					},
-					"name": "addFriendlyURL",
+					"name": "LearnSpringBootAddFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3629,9 +3629,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Update Friendly URL"
+						"en_US": "Learn Spring Boot Update Friendly URL"
 					},
-					"name": "updateFriendlyURL",
+					"name": "LearnSpringBootUpdateFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {
@@ -3877,9 +3877,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Add Friendly URL"
+						"en_US": "Learn Spring Boot Add Friendly URL"
 					},
-					"name": "addFriendlyURL",
+					"name": "LearnSpringBootAddFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
@@ -3888,9 +3888,9 @@
 				{
 					"active": true,
 					"label": {
-						"en_US": "Update Friendly URL"
+						"en_US": "Learn Spring Boot Update Friendly URL"
 					},
-					"name": "updateFriendlyURL",
+					"name": "LearnSpringBootUpdateFriendlyURL",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
 					"objectActionTriggerKey": "onAfterUpdate",
 					"parameters": {

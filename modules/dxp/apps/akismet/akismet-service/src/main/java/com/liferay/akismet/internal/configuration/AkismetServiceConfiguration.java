@@ -12,7 +12,9 @@ import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClass
 /**
  * @author Jamie Sammons
  */
-@ExtendedObjectClassDefinition(category = "community-tools")
+@ExtendedObjectClassDefinition(
+	category = "community-tools", featureFlagKey = "LPD-40706"
+)
 @Meta.OCD(
 	id = "com.liferay.akismet.internal.configuration.AkismetServiceConfiguration",
 	localization = "content/Language", name = "akismet-configuration-name"

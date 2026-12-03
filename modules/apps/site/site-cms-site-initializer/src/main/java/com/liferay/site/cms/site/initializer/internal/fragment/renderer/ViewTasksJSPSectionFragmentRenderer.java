@@ -124,7 +124,7 @@ public class ViewTasksJSPSectionFragmentRenderer
 
 		FragmentRenderer allTasksFragmentRenderer =
 			_fragmentRendererRegistry.getFragmentRenderer(
-				_ALL_TASKS_FRAGMENT_RENDERER_KEY);
+				_FRAGMENT_RENDERER_KEY_ALL_TASKS);
 
 		if (allTasksFragmentRenderer == null) {
 			return;
@@ -132,20 +132,20 @@ public class ViewTasksJSPSectionFragmentRenderer
 
 		viewTasksDisplayContext.setCMPTasksHTML(
 			_renderFragment(
-				_ALL_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				_FRAGMENT_RENDERER_KEY_ALL_TASKS, httpServletRequest,
 				httpServletResponse),
 			_renderFragment(
-				_PROJECT_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				_FRAGMENT_RENDERER_KEY_PROJECT_TASKS, httpServletRequest,
 				httpServletResponse),
 			_renderFragment(
-				_WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY, httpServletRequest,
+				_FRAGMENT_RENDERER_KEY_WORKFLOW_TASKS, httpServletRequest,
 				httpServletResponse),
 			_renderFragment(
-				_WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY,
+				_FRAGMENT_RENDERER_KEY_WORKFLOW_TASKS_OVERVIEW,
 				httpServletRequest, httpServletResponse));
 	}
 
-	private static final String _ALL_TASKS_FRAGMENT_RENDERER_KEY =
+	private static final String _FRAGMENT_RENDERER_KEY_ALL_TASKS =
 		ViewTasksJSPSectionFragmentRenderer._FRAGMENT_RENDERER_KEY_PREFIX +
 			"ViewAllTasksJSPSectionFragmentRenderer";
 
@@ -153,15 +153,15 @@ public class ViewTasksJSPSectionFragmentRenderer
 		"com.liferay.content.marketing.platform.web.internal.fragment." +
 			"renderer.";
 
-	private static final String _PROJECT_TASKS_FRAGMENT_RENDERER_KEY =
+	private static final String _FRAGMENT_RENDERER_KEY_PROJECT_TASKS =
 		_FRAGMENT_RENDERER_KEY_PREFIX +
 			"ViewProjectTasksJSPSectionFragmentRenderer";
 
-	private static final String _WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY =
+	private static final String _FRAGMENT_RENDERER_KEY_WORKFLOW_TASKS =
 		_FRAGMENT_RENDERER_KEY_PREFIX +
 			"ViewWorkflowTasksJSPSectionFragmentRenderer";
 
-	private static final String _WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY =
+	private static final String _FRAGMENT_RENDERER_KEY_WORKFLOW_TASKS_OVERVIEW =
 		_FRAGMENT_RENDERER_KEY_PREFIX +
 			"WorkflowTasksOverviewComponentSectionFragmentRenderer";
 

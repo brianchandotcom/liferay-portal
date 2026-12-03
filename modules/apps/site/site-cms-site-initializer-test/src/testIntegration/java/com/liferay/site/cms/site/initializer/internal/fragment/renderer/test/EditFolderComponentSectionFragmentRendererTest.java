@@ -321,8 +321,8 @@ public class EditFolderComponentSectionFragmentRendererTest {
 
 		Assert.assertEquals(2, inheritedItemsJSONArray.length());
 
-		_addObjectEntry(_parentObjectEntryFolder);
 		_addObjectEntry(_objectEntryFolder);
+		_addObjectEntry(_parentObjectEntryFolder);
 
 		ObjectEntryFolder childObjectEntryFolder1 = _addObjectEntryFolder(
 			_group, _objectEntryFolder.getObjectEntryFolderId());

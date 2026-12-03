@@ -876,11 +876,11 @@ public class ObjectEntryLocalServiceUtil {
 			assetLinkEntryIds, priority);
 	}
 
-	public static void updateLatestRootObjectEntryVersion(
+	public static void updateLatestObjectEntryVersion(
 			long userId, long objectEntryId)
 		throws PortalException {
 
-		getService().updateLatestRootObjectEntryVersion(userId, objectEntryId);
+		getService().updateLatestObjectEntryVersion(userId, objectEntryId);
 	}
 
 	public static ObjectEntry updateObjectEntry(
@@ -956,4 +956,4 @@ public class ObjectEntryLocalServiceUtil {
 			ObjectEntryLocalServiceUtil.class, ObjectEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1376012091
+// LIFERAY-SERVICE-BUILDER-HASH:-759626551

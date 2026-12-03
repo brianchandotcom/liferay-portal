@@ -613,8 +613,7 @@ public interface ObjectEntryLocalService
 			String[] assetTagNames, long[] assetLinkEntryIds, Double priority)
 		throws PortalException;
 
-	public void updateLatestRootObjectEntryVersion(
-			long userId, long objectEntryId)
+	public void updateLatestObjectEntryVersion(long userId, long objectEntryId)
 		throws PortalException;
 
 	public ObjectEntry updateObjectEntry(
@@ -658,4 +657,4 @@ public interface ObjectEntryLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1625558747
+// LIFERAY-SERVICE-BUILDER-HASH:-857125145

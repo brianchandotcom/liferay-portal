@@ -1000,11 +1000,10 @@ public class ObjectEntryLocalServiceWrapper
 	}
 
 	@Override
-	public void updateLatestRootObjectEntryVersion(
-			long userId, long objectEntryId)
+	public void updateLatestObjectEntryVersion(long userId, long objectEntryId)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
-		_objectEntryLocalService.updateLatestRootObjectEntryVersion(
+		_objectEntryLocalService.updateLatestObjectEntryVersion(
 			userId, objectEntryId);
 	}
 
@@ -1101,4 +1100,4 @@ public class ObjectEntryLocalServiceWrapper
 	private ObjectEntryLocalService _objectEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1757471198
+// LIFERAY-SERVICE-BUILDER-HASH:852417318

@@ -16,16 +16,19 @@ import ApplyDefaultValuesModal from '../../../../../../src/main/resources/META-I
 describe('ApplyDefaultValuesModal', () => {
 	const renderComponent = async ({
 		changedFieldLabels = [],
+		entriesCount = 3,
 		onApply = jest.fn(),
 		onCloseModal = jest.fn(),
 	}: {
 		changedFieldLabels?: string[];
+		entriesCount?: number;
 		onApply?: jest.Mock;
 		onCloseModal?: jest.Mock;
 	} = {}) => {
 		const renderResult = render(
 			<ApplyDefaultValuesModal
 				changedFieldLabels={changedFieldLabels}
+				entriesCount={entriesCount}
 				fieldLabels={['description', 'title']}
 				folderName="My Folder"
 				onApply={onApply}
@@ -77,7 +80,9 @@ describe('ApplyDefaultValuesModal', () => {
 			)
 		).not.toBeInTheDocument();
 
-		await userEvent.click(screen.getByRole('button', {name: 'apply'}));
+		await userEvent.click(
+			screen.getByRole('button', {name: 'apply-to-x-items'})
+		);
 
 		expect(onApply).toHaveBeenCalledWith(false);
 	});
@@ -97,9 +102,27 @@ describe('ApplyDefaultValuesModal', () => {
 			)
 		).toBeInTheDocument();
 
-		await userEvent.click(screen.getByRole('button', {name: 'apply'}));
+		await userEvent.click(
+			screen.getByRole('button', {name: 'apply-to-x-items'})
+		);
 
 		expect(onApply).toHaveBeenCalledWith(true);
+	});
+
+	it('names a single item in the apply button', async () => {
+		await renderComponent({entriesCount: 1});
+
+		expect(
+			screen.getByRole('button', {name: 'apply-to-1-item'})
+		).toBeEnabled();
+	});
+
+	it('disables the apply button when there are no items', async () => {
+		await renderComponent({entriesCount: 0});
+
+		expect(
+			screen.getByRole('button', {name: 'apply-to-x-items'})
+		).toBeDisabled();
 	});
 
 	it('closes without applying when cancel is clicked', async () => {

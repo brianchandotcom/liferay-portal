@@ -24,12 +24,17 @@ import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -74,6 +79,8 @@ public class ObjectDefinitionServiceImpl
 			getPermissionChecker(), objectFolderId,
 			ObjectActionKeys.ADD_OBJECT_DEFINITION);
 
+		_checkWorkflowDefinitionLinkPermissions(null, workflowDefinitionLinks);
+
 		return objectDefinitionLocalService.addCustomObjectDefinition(
 			externalReferenceCode, getUserId(), objectFolderId, className,
 			descriptionMap, enableCategorization, enableComments,
@@ -95,10 +102,14 @@ public class ObjectDefinitionServiceImpl
 		_objectDefinitionModelResourcePermission.check(
 			getPermissionChecker(), objectDefinitionId, ActionKeys.UPDATE);
 
+		ObjectDefinition objectDefinition =
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId);
+
+		_checkWorkflowDefinitionLinkPermissions(
+			objectDefinition, workflowDefinitionLinks);
+
 		objectDefinitionLocalService.addOrUpdateWorkflowDefinitionLinks(
-			objectDefinitionLocalService.getObjectDefinition(
-				objectDefinitionId),
-			workflowDefinitionLinks);
+			objectDefinition, workflowDefinitionLinks);
 	}
 
 	@Override
@@ -126,6 +137,8 @@ public class ObjectDefinitionServiceImpl
 		_objectFolderModelResourcePermission.check(
 			getPermissionChecker(), objectFolderId,
 			ObjectActionKeys.ADD_OBJECT_DEFINITION);
+
+		_checkWorkflowDefinitionLinkPermissions(null, workflowDefinitionLinks);
 
 		return objectDefinitionLocalService.addSystemObjectDefinition(
 			externalReferenceCode, userId, objectFolderId, className, null,
@@ -292,6 +305,10 @@ public class ObjectDefinitionServiceImpl
 			getPermissionChecker(), objectFolderId,
 			ObjectActionKeys.ADD_OBJECT_DEFINITION);
 
+		_checkWorkflowDefinitionLinkPermissions(
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId),
+			workflowDefinitionLinks);
+
 		return objectDefinitionLocalService.updateCustomObjectDefinition(
 			externalReferenceCode, objectDefinitionId,
 			accountEntryRestrictedObjectFieldId, descriptionObjectFieldId,
@@ -334,6 +351,10 @@ public class ObjectDefinitionServiceImpl
 			getPermissionChecker(), objectFolderId,
 			ObjectActionKeys.ADD_OBJECT_DEFINITION);
 
+		_checkWorkflowDefinitionLinkPermissions(
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId),
+			workflowDefinitionLinks);
+
 		return objectDefinitionLocalService.updateSystemObjectDefinition(
 			externalReferenceCode, objectDefinitionId, objectFolderId,
 			titleObjectFieldId, objectDefinitionSettings, objectFields,
@@ -350,6 +371,56 @@ public class ObjectDefinitionServiceImpl
 
 		return objectDefinitionLocalService.updateTitleObjectFieldId(
 			objectDefinitionId, titleObjectFieldId);
+	}
+
+	private void _checkWorkflowDefinitionLinkPermissions(
+			ObjectDefinition objectDefinition,
+			List<WorkflowDefinitionLink> workflowDefinitionLinks)
+		throws PortalException {
+
+		Map<Long, String> workflowDefinitionNames = new HashMap<>();
+
+		if (objectDefinition != null) {
+			for (WorkflowDefinitionLink workflowDefinitionLink :
+					_workflowDefinitionLinkLocalService.
+						getWorkflowDefinitionLinks(
+							objectDefinition.getCompanyId(),
+							objectDefinition.getClassName())) {
+
+				workflowDefinitionNames.put(
+					workflowDefinitionLink.getGroupId(),
+					workflowDefinitionLink.getWorkflowDefinitionName());
+			}
+		}
+
+		Set<Long> groupIds = new HashSet<>();
+
+		for (WorkflowDefinitionLink workflowDefinitionLink :
+				workflowDefinitionLinks) {
+
+			String workflowDefinitionName = workflowDefinitionNames.remove(
+				workflowDefinitionLink.getGroupId());
+
+			if ((workflowDefinitionName != null) &&
+				workflowDefinitionName.equals(
+					workflowDefinitionLink.getWorkflowDefinitionName())) {
+
+				continue;
+			}
+
+			groupIds.add(workflowDefinitionLink.getGroupId());
+		}
+
+		groupIds.addAll(workflowDefinitionNames.keySet());
+
+		for (long groupId : groupIds) {
+			if (groupId == WorkflowConstants.DEFAULT_GROUP_ID) {
+				continue;
+			}
+
+			GroupPermissionUtil.check(
+				getPermissionChecker(), groupId, ActionKeys.UPDATE);
+		}
 	}
 
 	@Reference(
@@ -369,5 +440,9 @@ public class ObjectDefinitionServiceImpl
 
 	@Reference(target = "(resource.name=" + ObjectConstants.RESOURCE_NAME + ")")
 	private PortletResourcePermission _portletResourcePermission;
+
+	@Reference
+	private WorkflowDefinitionLinkLocalService
+		_workflowDefinitionLinkLocalService;
 
 }

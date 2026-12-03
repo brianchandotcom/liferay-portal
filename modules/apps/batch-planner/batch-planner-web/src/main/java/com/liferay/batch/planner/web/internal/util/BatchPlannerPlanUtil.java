@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-package com.liferay.batch.planner.web.internal.helper;
+package com.liferay.batch.planner.web.internal.util;
 
 import com.liferay.batch.planner.batch.engine.task.TaskItemUtil;
 import com.liferay.batch.planner.constants.BatchPlannerPolicyConstants;
 import com.liferay.batch.planner.model.BatchPlannerMapping;
 import com.liferay.batch.planner.model.BatchPlannerPlan;
 import com.liferay.batch.planner.model.BatchPlannerPolicy;
-import com.liferay.batch.planner.service.BatchPlannerMappingLocalService;
-import com.liferay.batch.planner.service.BatchPlannerMappingService;
-import com.liferay.batch.planner.service.BatchPlannerPlanService;
-import com.liferay.batch.planner.service.BatchPlannerPolicyLocalService;
-import com.liferay.batch.planner.service.BatchPlannerPolicyService;
+import com.liferay.batch.planner.service.BatchPlannerMappingLocalServiceUtil;
+import com.liferay.batch.planner.service.BatchPlannerMappingServiceUtil;
+import com.liferay.batch.planner.service.BatchPlannerPlanServiceUtil;
+import com.liferay.batch.planner.service.BatchPlannerPolicyLocalServiceUtil;
+import com.liferay.batch.planner.service.BatchPlannerPolicyServiceUtil;
 import com.liferay.batch.planner.service.persistence.BatchPlannerMappingUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -22,7 +22,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
-import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -39,16 +39,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
-
 /**
  * @author Matija Petanjek
  */
-@Component(service = BatchPlannerPlanHelper.class)
-public class BatchPlannerPlanHelper {
+public class BatchPlannerPlanUtil {
 
-	public BatchPlannerPlan addExportBatchPlannerPlan(
+	public static BatchPlannerPlan addExportBatchPlannerPlan(
 			PortletRequest portletRequest, String name)
 		throws Exception {
 
@@ -57,7 +53,7 @@ public class BatchPlannerPlanHelper {
 		boolean template = ParamUtil.getBoolean(portletRequest, "template");
 
 		BatchPlannerPlan batchPlannerPlan =
-			_batchPlannerPlanService.addBatchPlannerPlan(
+			BatchPlannerPlanServiceUtil.addBatchPlannerPlan(
 				true, externalType, StringPool.SLASH,
 				TaskItemUtil.getInternalClassName(
 					ParamUtil.getString(
@@ -77,7 +73,7 @@ public class BatchPlannerPlanHelper {
 			_getExportBatchPlannerMappings(portletRequest);
 
 		for (BatchPlannerMapping batchPlannerMapping : batchPlannerMappings) {
-			_batchPlannerMappingService.addBatchPlannerMapping(
+			BatchPlannerMappingServiceUtil.addBatchPlannerMapping(
 				batchPlannerPlan.getBatchPlannerPlanId(),
 				batchPlannerMapping.getExternalFieldName(), "String",
 				batchPlannerMapping.getInternalFieldName(), "String",
@@ -87,7 +83,7 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerPlan;
 	}
 
-	public BatchPlannerPlan addImportBatchPlannerPlan(
+	public static BatchPlannerPlan addImportBatchPlannerPlan(
 			PortletRequest portletRequest, String name, String importFileURI)
 		throws Exception {
 
@@ -108,7 +104,7 @@ public class BatchPlannerPlanHelper {
 		}
 
 		BatchPlannerPlan batchPlannerPlan =
-			_batchPlannerPlanService.addBatchPlannerPlan(
+			BatchPlannerPlanServiceUtil.addBatchPlannerPlan(
 				false, externalType, importFileURI, internalClassName, name,
 				size, taskItemDelegateName, template);
 
@@ -121,7 +117,7 @@ public class BatchPlannerPlanHelper {
 			_getImportBatchPlannerMappings(portletRequest);
 
 		for (BatchPlannerMapping batchPlannerMapping : batchPlannerMappings) {
-			_batchPlannerMappingService.addBatchPlannerMapping(
+			BatchPlannerMappingServiceUtil.addBatchPlannerMapping(
 				batchPlannerPlan.getBatchPlannerPlanId(),
 				batchPlannerMapping.getExternalFieldName(), "String",
 				batchPlannerMapping.getInternalFieldName(), "String",
@@ -131,12 +127,12 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerPlan;
 	}
 
-	public BatchPlannerPlan copyBatchPlannerPlan(
+	public static BatchPlannerPlan copyBatchPlannerPlan(
 			long userId, long batchPlannerPlanId, String externalURL,
 			String name)
 		throws Exception {
 
-		User user = _userLocalService.fetchUser(userId);
+		User user = UserLocalServiceUtil.fetchUser(userId);
 
 		PermissionChecker permissionChecker =
 			PermissionThreadLocal.getPermissionChecker();
@@ -156,7 +152,7 @@ public class BatchPlannerPlanHelper {
 		}
 	}
 
-	public BatchPlannerPlan updateExportBatchPlannerPlan(
+	public static BatchPlannerPlan updateExportBatchPlannerPlan(
 			PortletRequest portletRequest)
 		throws PortalException {
 
@@ -165,7 +161,7 @@ public class BatchPlannerPlanHelper {
 			BatchPlannerPolicyConstants.exportPlanPolicyNameTypes);
 	}
 
-	public BatchPlannerPlan updateImportBatchPlannerPlan(
+	public static BatchPlannerPlan updateImportBatchPlannerPlan(
 			PortletRequest portletRequest)
 		throws PortalException {
 
@@ -174,7 +170,7 @@ public class BatchPlannerPlanHelper {
 			BatchPlannerPolicyConstants.importPlanPolicyNameTypes);
 	}
 
-	private void _addBatchPlannerPolicies(
+	private static void _addBatchPlannerPolicies(
 			long batchPlannerPlanId, Map<String, String> planPolicyNameTypes,
 			PortletRequest portletRequest)
 		throws Exception {
@@ -192,17 +188,18 @@ public class BatchPlannerPlanHelper {
 				continue;
 			}
 
-			_batchPlannerPolicyService.addBatchPlannerPolicy(
+			BatchPlannerPolicyServiceUtil.addBatchPlannerPolicy(
 				batchPlannerPlanId, name, value);
 		}
 	}
 
-	private BatchPlannerPlan _copyBatchPlannerPlan(
+	private static BatchPlannerPlan _copyBatchPlannerPlan(
 			long batchPlannerPlanId, String externalURL, String name)
 		throws Exception {
 
 		BatchPlannerPlan templateBatchPlannerPlan =
-			_batchPlannerPlanService.fetchBatchPlannerPlan(batchPlannerPlanId);
+			BatchPlannerPlanServiceUtil.fetchBatchPlannerPlan(
+				batchPlannerPlanId);
 
 		if ((templateBatchPlannerPlan == null) ||
 			!templateBatchPlannerPlan.isTemplate()) {
@@ -215,7 +212,7 @@ public class BatchPlannerPlanHelper {
 		File file = new File(new URI(externalURL));
 
 		BatchPlannerPlan batchPlannerPlan =
-			_batchPlannerPlanService.addBatchPlannerPlan(
+			BatchPlannerPlanServiceUtil.addBatchPlannerPlan(
 				templateBatchPlannerPlan.isExport(),
 				templateBatchPlannerPlan.getExternalType(), externalURL,
 				templateBatchPlannerPlan.getInternalClassName(), name,
@@ -223,11 +220,11 @@ public class BatchPlannerPlanHelper {
 				templateBatchPlannerPlan.getTaskItemDelegateName(), false);
 
 		List<BatchPlannerMapping> batchPlannerMappings =
-			_batchPlannerMappingService.getBatchPlannerMappings(
+			BatchPlannerMappingServiceUtil.getBatchPlannerMappings(
 				templateBatchPlannerPlan.getBatchPlannerPlanId());
 
 		for (BatchPlannerMapping batchPlannerMapping : batchPlannerMappings) {
-			_batchPlannerMappingLocalService.addBatchPlannerMapping(
+			BatchPlannerMappingLocalServiceUtil.addBatchPlannerMapping(
 				batchPlannerPlan.getUserId(),
 				batchPlannerPlan.getBatchPlannerPlanId(),
 				batchPlannerMapping.getExternalFieldName(),
@@ -238,11 +235,11 @@ public class BatchPlannerPlanHelper {
 		}
 
 		List<BatchPlannerPolicy> batchPlannerPolicies =
-			_batchPlannerPolicyService.getBatchPlannerPolicies(
+			BatchPlannerPolicyServiceUtil.getBatchPlannerPolicies(
 				templateBatchPlannerPlan.getBatchPlannerPlanId());
 
 		for (BatchPlannerPolicy batchPlannerPolicy : batchPlannerPolicies) {
-			_batchPlannerPolicyLocalService.addBatchPlannerPolicy(
+			BatchPlannerPolicyLocalServiceUtil.addBatchPlannerPolicy(
 				batchPlannerPlan.getUserId(),
 				batchPlannerPlan.getBatchPlannerPlanId(),
 				batchPlannerPolicy.getName(), batchPlannerPolicy.getValue());
@@ -251,7 +248,7 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerPlan;
 	}
 
-	private String _getCheckboxValue(
+	private static String _getCheckboxValue(
 		PortletRequest portletRequest, String name) {
 
 		String value = portletRequest.getParameter(name);
@@ -263,7 +260,7 @@ public class BatchPlannerPlanHelper {
 		return Boolean.TRUE.toString();
 	}
 
-	private List<BatchPlannerMapping> _getExportBatchPlannerMappings(
+	private static List<BatchPlannerMapping> _getExportBatchPlannerMappings(
 		PortletRequest portletRequest) {
 
 		String[] fieldNames = ParamUtil.getStringValues(
@@ -288,7 +285,7 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerMappings;
 	}
 
-	private List<BatchPlannerMapping> _getImportBatchPlannerMappings(
+	private static List<BatchPlannerMapping> _getImportBatchPlannerMappings(
 		PortletRequest portletRequest) {
 
 		List<BatchPlannerMapping> batchPlannerMappings = new ArrayList<>();
@@ -334,7 +331,7 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerMappings;
 	}
 
-	private BatchPlannerPlan _updateBatchPlannerPlan(
+	private static BatchPlannerPlan _updateBatchPlannerPlan(
 			PortletRequest portletRequest,
 			List<BatchPlannerMapping> batchPlannerMappings,
 			Map<String, String> planPolicyNameTypes)
@@ -350,17 +347,17 @@ public class BatchPlannerPlanHelper {
 		String name = ParamUtil.getString(portletRequest, "name");
 
 		BatchPlannerPlan batchPlannerPlan =
-			_batchPlannerPlanService.updateBatchPlannerPlan(
+			BatchPlannerPlanServiceUtil.updateBatchPlannerPlan(
 				batchPlannerPlanId, externalType, internalClassName, name);
 
 		_updateBatchPlannerPolicies(
 			batchPlannerPlanId, planPolicyNameTypes, portletRequest);
 
-		_batchPlannerMappingService.deleteBatchPlannerMappings(
+		BatchPlannerMappingServiceUtil.deleteBatchPlannerMappings(
 			batchPlannerPlanId);
 
 		for (BatchPlannerMapping batchPlannerMapping : batchPlannerMappings) {
-			_batchPlannerMappingService.addBatchPlannerMapping(
+			BatchPlannerMappingServiceUtil.addBatchPlannerMapping(
 				batchPlannerPlanId, batchPlannerMapping.getExternalFieldName(),
 				"String", batchPlannerMapping.getInternalFieldName(), "String",
 				StringPool.BLANK);
@@ -369,7 +366,7 @@ public class BatchPlannerPlanHelper {
 		return batchPlannerPlan;
 	}
 
-	private void _updateBatchPlannerPolicies(
+	private static void _updateBatchPlannerPolicies(
 			long batchPlannerPlanId, Map<String, String> planPolicyNameTypes,
 			PortletRequest portletRequest)
 		throws PortalException {
@@ -384,44 +381,26 @@ public class BatchPlannerPlanHelper {
 			}
 
 			BatchPlannerPolicy batchPlannerPolicy =
-				_batchPlannerPolicyLocalService.fetchBatchPlannerPolicy(
+				BatchPlannerPolicyLocalServiceUtil.fetchBatchPlannerPolicy(
 					batchPlannerPlanId, name);
 
 			if (Validator.isNull(value) && (batchPlannerPolicy != null)) {
-				_batchPlannerPolicyService.deleteBatchPlannerPolicy(
+				BatchPlannerPolicyServiceUtil.deleteBatchPlannerPolicy(
 					batchPlannerPlanId, name);
 
 				continue;
 			}
 
 			if (batchPlannerPolicy != null) {
-				_batchPlannerPolicyService.updateBatchPlannerPolicy(
+				BatchPlannerPolicyServiceUtil.updateBatchPlannerPolicy(
 					batchPlannerPlanId, name, value);
 
 				continue;
 			}
 
-			_batchPlannerPolicyService.addBatchPlannerPolicy(
+			BatchPlannerPolicyServiceUtil.addBatchPlannerPolicy(
 				batchPlannerPlanId, name, value);
 		}
 	}
-
-	@Reference
-	private BatchPlannerMappingLocalService _batchPlannerMappingLocalService;
-
-	@Reference
-	private BatchPlannerMappingService _batchPlannerMappingService;
-
-	@Reference
-	private BatchPlannerPlanService _batchPlannerPlanService;
-
-	@Reference
-	private BatchPlannerPolicyLocalService _batchPlannerPolicyLocalService;
-
-	@Reference
-	private BatchPlannerPolicyService _batchPlannerPolicyService;
-
-	@Reference
-	private UserLocalService _userLocalService;
 
 }

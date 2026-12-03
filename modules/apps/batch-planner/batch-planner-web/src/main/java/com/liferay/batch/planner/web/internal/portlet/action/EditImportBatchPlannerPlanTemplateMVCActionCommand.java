@@ -7,7 +7,7 @@ package com.liferay.batch.planner.web.internal.portlet.action;
 
 import com.liferay.batch.planner.constants.BatchPlannerPortletKeys;
 import com.liferay.batch.planner.model.BatchPlannerPlan;
-import com.liferay.batch.planner.web.internal.helper.BatchPlannerPlanHelper;
+import com.liferay.batch.planner.web.internal.util.BatchPlannerPlanUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.portlet.JSONPortletResponseUtil;
@@ -20,7 +20,6 @@ import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
 
 import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Igor Beslic
@@ -46,7 +45,7 @@ public class EditImportBatchPlannerPlanTemplateMVCActionCommand
 			_addBatchPlannerPlan(actionRequest, actionResponse);
 		}
 		else if (cmd.equals(Constants.UPDATE)) {
-			_batchPlannerPlanHelper.updateImportBatchPlannerPlan(actionRequest);
+			BatchPlannerPlanUtil.updateImportBatchPlannerPlan(actionRequest);
 		}
 	}
 
@@ -56,7 +55,7 @@ public class EditImportBatchPlannerPlanTemplateMVCActionCommand
 
 		try {
 			BatchPlannerPlan batchPlannerPlan =
-				_batchPlannerPlanHelper.addImportBatchPlannerPlan(
+				BatchPlannerPlanUtil.addImportBatchPlannerPlan(
 					actionRequest,
 					ParamUtil.getString(actionRequest, "templateName"),
 					StringPool.BLANK);
@@ -82,8 +81,5 @@ public class EditImportBatchPlannerPlanTemplateMVCActionCommand
 				));
 		}
 	}
-
-	@Reference
-	private BatchPlannerPlanHelper _batchPlannerPlanHelper;
 
 }

@@ -162,6 +162,10 @@ public class FrequentPatternCommerceMLRecommendationManagerTest {
 		int expectedRecommendationsSize = Math.min(
 			10, expectedFrequentPatternCommerceMLRecommendations.size());
 
+		Assert.assertTrue(
+			frequentPatternCommerceMLRecommendations.size() >=
+				expectedRecommendationsSize);
+
 		for (int i = 0; i < expectedRecommendationsSize; i++) {
 			FrequentPatternCommerceMLRecommendation
 				expectedFrequentPatternCommerceMLRecommendation =

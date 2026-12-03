@@ -156,6 +156,10 @@ public class SkuCommerceMLForecastManagerTest {
 					TestPropsValues.getCompanyId(), sku, _actualDate,
 					_HISTORY_LENGTH, _FORECAST_LENGTH);
 
+		Assert.assertTrue(
+			skuCommerceMLForecasts.size() >=
+				expectedSkuCommerceMLForecasts.size());
+
 		for (int i = 0; i < expectedSkuCommerceMLForecasts.size(); i++) {
 			SkuCommerceMLForecast skuCommerceMLForecast =
 				skuCommerceMLForecasts.get(i);

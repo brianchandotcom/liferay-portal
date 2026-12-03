@@ -180,6 +180,10 @@ public class UserCommerceMLRecommendationManagerTest {
 		int expectedRecommendationsSize = Math.min(
 			10, expectedUserCommerceMLRecommendations.size());
 
+		Assert.assertTrue(
+			userCommerceMLRecommendations.size() >=
+				expectedRecommendationsSize);
+
 		for (int i = 0; i < expectedRecommendationsSize; i++) {
 			UserCommerceMLRecommendation expectedUserCommerceMLRecommendation =
 				expectedUserCommerceMLRecommendations.get(i);

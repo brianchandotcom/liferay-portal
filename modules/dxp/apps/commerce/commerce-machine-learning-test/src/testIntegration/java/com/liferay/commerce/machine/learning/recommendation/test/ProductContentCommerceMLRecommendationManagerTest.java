@@ -126,6 +126,10 @@ public class ProductContentCommerceMLRecommendationManagerTest {
 		int expectedRecommendationsSize = Math.min(
 			10, expectedProductContentCommerceMLRecommendations.size());
 
+		Assert.assertTrue(
+			productContentCommerceMLRecommendations.size() >=
+				expectedRecommendationsSize);
+
 		for (int i = 0; i < expectedRecommendationsSize; i++) {
 			ProductContentCommerceMLRecommendation
 				expectedProductContentCommerceMLRecommendation =

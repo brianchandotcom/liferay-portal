@@ -8,15 +8,25 @@ package com.liferay.batch.planner.internal.configuration.persistence.listener;
 import com.liferay.batch.planner.configuration.BatchPlannerConfiguration;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListener;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListenerException;
+import com.liferay.portal.kernel.resource.manager.ClassLoaderResourceManager;
+import com.liferay.portal.kernel.settings.LocationVariableProtocol;
+import com.liferay.portal.kernel.settings.LocationVariableResolver;
+import com.liferay.portal.kernel.settings.SettingsLocatorHelper;
 import com.liferay.portal.kernel.upload.configuration.UploadServletRequestConfigurationProviderUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.ResourceBundleUtil;
+import com.liferay.portal.kernel.util.Validator;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import java.util.Dictionary;
 import java.util.ResourceBundle;
 
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Igor Beslic
@@ -31,6 +41,20 @@ public class BatchPlannerConfigurationModelListener
 	@Override
 	public void onBeforeSave(String pid, Dictionary<String, Object> properties)
 		throws ConfigurationModelListenerException {
+
+		Object externalFileDirectory = properties.get("externalFileDirectory");
+
+		if ((externalFileDirectory != null) &&
+			!_isValidExternalFileDirectory(
+				GetterUtil.getString(externalFileDirectory))) {
+
+			throw new ConfigurationModelListenerException(
+				ResourceBundleUtil.getString(
+					_getResourceBundle(),
+					"external-file-directory-must-be-an-absolute-path-to-a-" +
+						"directory"),
+				BatchPlannerConfiguration.class, getClass(), properties);
+		}
 
 		long importFileMaxSize = GetterUtil.getLong(
 			properties.get("importFileMaxSize"));
@@ -59,5 +83,42 @@ public class BatchPlannerConfigurationModelListener
 
 		return true;
 	}
+
+	private boolean _isValidExternalFileDirectory(
+		String externalFileDirectory) {
+
+		LocationVariableResolver locationVariableResolver =
+			new LocationVariableResolver(
+				new ClassLoaderResourceManager(
+					BatchPlannerConfigurationModelListener.class.
+						getClassLoader()),
+				_settingsLocatorHelper);
+
+		if (locationVariableResolver.isLocationVariable(
+				externalFileDirectory,
+				LocationVariableProtocol.SERVER_PROPERTY)) {
+
+			externalFileDirectory = locationVariableResolver.resolve(
+				externalFileDirectory);
+		}
+
+		if (Validator.isNull(externalFileDirectory)) {
+			return false;
+		}
+
+		Path externalFileDirectoryPath = Paths.get(externalFileDirectory);
+
+		if (!externalFileDirectoryPath.isAbsolute() ||
+			(Files.exists(externalFileDirectoryPath) &&
+			 !Files.isDirectory(externalFileDirectoryPath))) {
+
+			return false;
+		}
+
+		return true;
+	}
+
+	@Reference
+	private SettingsLocatorHelper _settingsLocatorHelper;
 
 }

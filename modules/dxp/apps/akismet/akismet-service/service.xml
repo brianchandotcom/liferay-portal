@@ -4,7 +4,7 @@
 <service-builder auto-import-default-references="false" auto-namespace-tables="true" dependency-injector="ds" mvcc-enabled="false" package-path="com.liferay.akismet">
 	<author>Jamie Sammons</author>
 	<namespace>OSBCommunity</namespace>
-	<entity cache-enabled="true" local-service="true" name="AkismetEntry" remote-service="false">
+	<entity cache-enabled="true" deprecated="true" local-service="true" name="AkismetEntry" remote-service="false">
 
 		<!-- PK fields -->
 

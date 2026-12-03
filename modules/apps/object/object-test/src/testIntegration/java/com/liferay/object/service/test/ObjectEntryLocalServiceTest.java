@@ -3061,9 +3061,9 @@ public class ObjectEntryLocalServiceTest {
 	public void testAddObjectEntryWithJavaDelegateObjectValidationRule()
 		throws Exception {
 
-		_testAddObjectEntryWithJavaDelegateObjectValidationRule(null);
 		_testAddObjectEntryWithJavaDelegateObjectValidationRule(
 			RandomTestUtil.randomString());
+		_testAddObjectEntryWithJavaDelegateObjectValidationRule(null);
 	}
 
 	@Test

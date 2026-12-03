@@ -71,7 +71,7 @@ import org.junit.runner.RunWith;
 )
 @RunWith(Arquillian.class)
 @Sync
-public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
+public class CopyAssetListEntryVariationMVCActionCommandTest {
 
 	@ClassRule
 	@Rule
@@ -89,7 +89,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 	}
 
 	@Test
-	public void testUpdateAssetListEntryAudienceVariationWithDynamicAssetListEntry()
+	public void testCopyAssetListEntryVariationWithDynamicAssetListEntry()
 		throws Exception {
 
 		AssetListEntry assetListEntry =
@@ -107,7 +107,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 
 		AudiencesEntry audiencesEntry = _addAudiencesEntry();
 
-		_updateAssetListEntryAudienceVariation(
+		_copyAssetListEntryVariation(
 			assetListEntry, audiencesEntry.getExternalReferenceCode(),
 			segmentsEntryId);
 
@@ -127,7 +127,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 	}
 
 	@Test
-	public void testUpdateAssetListEntryAudienceVariationWithExistingAssetListEntryAudienceEntryRel()
+	public void testCopyAssetListEntryVariationWithExistingAssetListEntryAudienceEntryRel()
 		throws Exception {
 
 		AssetListEntry assetListEntry =
@@ -150,7 +150,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 			assetListEntry.getAssetListEntryId(), segmentsEntryId,
 			_getTypeSettings(), _serviceContext);
 
-		_updateAssetListEntryAudienceVariation(
+		_copyAssetListEntryVariation(
 			assetListEntry, audiencesEntry.getExternalReferenceCode(),
 			segmentsEntryId);
 
@@ -171,7 +171,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 	}
 
 	@Test
-	public void testUpdateAssetListEntryAudienceVariationWithManualAssetListEntry()
+	public void testCopyAssetListEntryVariationWithManualAssetListEntry()
 		throws Exception {
 
 		AssetListEntry assetListEntry =
@@ -192,7 +192,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 
 		AudiencesEntry audiencesEntry = _addAudiencesEntry();
 
-		_updateAssetListEntryAudienceVariation(
+		_copyAssetListEntryVariation(
 			assetListEntry, audiencesEntry.getExternalReferenceCode(),
 			segmentsEntryId);
 
@@ -232,6 +232,33 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 			RandomTestUtil.randomString(), new String[0]);
 	}
 
+	private void _copyAssetListEntryVariation(
+			AssetListEntry assetListEntry, String audienceEntryERC,
+			long segmentsEntryId)
+		throws Exception {
+
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+			new MockLiferayPortletActionRequest();
+
+		mockLiferayPortletActionRequest.addParameter(
+			"assetListEntryId",
+			String.valueOf(assetListEntry.getAssetListEntryId()));
+		mockLiferayPortletActionRequest.addParameter(
+			"audienceEntryERC", audienceEntryERC);
+		mockLiferayPortletActionRequest.addParameter(
+			"segmentsEntryId", String.valueOf(segmentsEntryId));
+		mockLiferayPortletActionRequest.setAttribute(
+			WebKeys.PORTLET_ID, AssetListPortletKeys.ASSET_LIST);
+		mockLiferayPortletActionRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, _getThemeDisplay());
+
+		ReflectionTestUtil.invoke(
+			_mvcActionCommand, "doProcessAction",
+			new Class<?>[] {ActionRequest.class, ActionResponse.class},
+			mockLiferayPortletActionRequest,
+			new MockLiferayPortletActionResponse());
+	}
+
 	private ThemeDisplay _getThemeDisplay() throws Exception {
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
@@ -259,33 +286,6 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 		).buildString();
 	}
 
-	private void _updateAssetListEntryAudienceVariation(
-			AssetListEntry assetListEntry, String audienceEntryERC,
-			long segmentsEntryId)
-		throws Exception {
-
-		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
-			new MockLiferayPortletActionRequest();
-
-		mockLiferayPortletActionRequest.addParameter(
-			"assetListEntryId",
-			String.valueOf(assetListEntry.getAssetListEntryId()));
-		mockLiferayPortletActionRequest.addParameter(
-			"audienceEntryERC", audienceEntryERC);
-		mockLiferayPortletActionRequest.addParameter(
-			"segmentsEntryId", String.valueOf(segmentsEntryId));
-		mockLiferayPortletActionRequest.setAttribute(
-			WebKeys.PORTLET_ID, AssetListPortletKeys.ASSET_LIST);
-		mockLiferayPortletActionRequest.setAttribute(
-			WebKeys.THEME_DISPLAY, _getThemeDisplay());
-
-		ReflectionTestUtil.invoke(
-			_mvcActionCommand, "doProcessAction",
-			new Class<?>[] {ActionRequest.class, ActionResponse.class},
-			mockLiferayPortletActionRequest,
-			new MockLiferayPortletActionResponse());
-	}
-
 	@Inject
 	private AssetListEntryAssetEntryRelLocalService
 		_assetListEntryAssetEntryRelLocalService;
@@ -310,7 +310,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommandTest {
 	private Group _group;
 
 	@Inject(
-		filter = "mvc.command.name=/asset_list/update_asset_list_entry_audience_variation"
+		filter = "mvc.command.name=/asset_list/copy_asset_list_entry_variation"
 	)
 	private MVCActionCommand _mvcActionCommand;
 

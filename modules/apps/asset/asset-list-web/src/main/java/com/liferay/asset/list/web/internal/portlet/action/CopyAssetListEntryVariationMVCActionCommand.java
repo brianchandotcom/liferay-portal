@@ -41,11 +41,11 @@ import org.osgi.service.component.annotations.Reference;
 @Component(
 	property = {
 		"jakarta.portlet.name=" + AssetListPortletKeys.ASSET_LIST,
-		"mvc.command.name=/asset_list/update_asset_list_entry_audience_variation"
+		"mvc.command.name=/asset_list/copy_asset_list_entry_variation"
 	},
 	service = MVCActionCommand.class
 )
-public class UpdateAssetListEntryAudienceVariationMVCActionCommand
+public class CopyAssetListEntryVariationMVCActionCommand
 	extends BaseTransactionalMVCActionCommand {
 
 	@Override
@@ -63,7 +63,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommand
 		long assetListEntryId = ParamUtil.getLong(
 			actionRequest, "assetListEntryId");
 
-		_updateAssetListEntryAudienceVariation(
+		_copyAssetListEntryVariation(
 			actionRequest, assetListEntryId, audienceEntryERC);
 
 		sendRedirect(
@@ -84,7 +84,7 @@ public class UpdateAssetListEntryAudienceVariationMVCActionCommand
 			).buildString());
 	}
 
-	private void _updateAssetListEntryAudienceVariation(
+	private void _copyAssetListEntryVariation(
 			ActionRequest actionRequest, long assetListEntryId,
 			String audienceEntryERC)
 		throws Exception {

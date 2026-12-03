@@ -16,13 +16,13 @@ import React, {useEffect, useState} from 'react';
 
 const ManageDeprecatedVariationsModal = ({
 	audiences,
+	copyVariationURL,
 	createAudienceURL,
 	deprecatedVariations,
 	getAvailableAudiencesURL,
 	observer,
 	onClose,
 	portletNamespace,
-	updateVariationURL,
 }) => {
 	const [audienceEntryERC, setAudienceEntryERC] = useState(null);
 	const [availableAudiences, setAvailableAudiences] = useState(audiences);
@@ -86,7 +86,7 @@ const ManageDeprecatedVariationsModal = ({
 				)}
 			</ClayModal.Header>
 
-			<form action={updateVariationURL} method="post">
+			<form action={copyVariationURL} method="post">
 				<ClayModal.Body>
 					<p>
 						{Liferay.Language.get(
@@ -217,13 +217,13 @@ const optionsPropType = PropTypes.arrayOf(
 
 ManageDeprecatedVariationsModal.propTypes = {
 	audiences: optionsPropType.isRequired,
+	copyVariationURL: PropTypes.string.isRequired,
 	createAudienceURL: PropTypes.string.isRequired,
 	deprecatedVariations: optionsPropType.isRequired,
 	getAvailableAudiencesURL: PropTypes.string.isRequired,
 	observer: PropTypes.object.isRequired,
 	onClose: PropTypes.func.isRequired,
 	portletNamespace: PropTypes.string.isRequired,
-	updateVariationURL: PropTypes.string.isRequired,
 };
 
 export default ManageDeprecatedVariationsModal;

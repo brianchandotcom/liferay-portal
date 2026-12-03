@@ -146,20 +146,24 @@ public class ViewTasksJSPSectionFragmentRenderer
 	}
 
 	private static final String _ALL_TASKS_FRAGMENT_RENDERER_KEY =
+		ViewTasksJSPSectionFragmentRenderer._FRAGMENT_RENDERER_KEY_PREFIX +
+			"ViewAllTasksJSPSectionFragmentRenderer";
+
+	private static final String _FRAGMENT_RENDERER_KEY_PREFIX =
 		"com.liferay.content.marketing.platform.web.internal.fragment." +
-			"renderer.ViewAllTasksJSPSectionFragmentRenderer";
+			"renderer.";
 
 	private static final String _PROJECT_TASKS_FRAGMENT_RENDERER_KEY =
-		"com.liferay.content.marketing.platform.web.internal.fragment." +
-			"renderer.ViewProjectTasksJSPSectionFragmentRenderer";
+		_FRAGMENT_RENDERER_KEY_PREFIX +
+			"ViewProjectTasksJSPSectionFragmentRenderer";
 
 	private static final String _WORKFLOW_TASKS_FRAGMENT_RENDERER_KEY =
-		"com.liferay.content.marketing.platform.web.internal.fragment." +
-			"renderer.ViewWorkflowTasksJSPSectionFragmentRenderer";
+		_FRAGMENT_RENDERER_KEY_PREFIX +
+			"ViewWorkflowTasksJSPSectionFragmentRenderer";
 
 	private static final String _WORKFLOW_TASKS_OVERVIEW_FRAGMENT_RENDERER_KEY =
-		"com.liferay.content.marketing.platform.web.internal.fragment." +
-			"renderer.WorkflowTasksOverviewComponentSectionFragmentRenderer";
+		_FRAGMENT_RENDERER_KEY_PREFIX +
+			"WorkflowTasksOverviewComponentSectionFragmentRenderer";
 
 	@Reference
 	private FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;

@@ -6,7 +6,9 @@
 package com.liferay.batch.planner.web.internal.util;
 
 import com.liferay.batch.planner.batch.engine.task.TaskItemUtil;
+import com.liferay.batch.planner.configuration.BatchPlannerConfiguration;
 import com.liferay.batch.planner.constants.BatchPlannerPolicyConstants;
+import com.liferay.batch.planner.exception.BatchPlannerPlanExternalURLException;
 import com.liferay.batch.planner.model.BatchPlannerMapping;
 import com.liferay.batch.planner.model.BatchPlannerPlan;
 import com.liferay.batch.planner.model.BatchPlannerPolicy;
@@ -16,14 +18,21 @@ import com.liferay.batch.planner.service.BatchPlannerPlanServiceUtil;
 import com.liferay.batch.planner.service.BatchPlannerPolicyLocalServiceUtil;
 import com.liferay.batch.planner.service.BatchPlannerPolicyServiceUtil;
 import com.liferay.batch.planner.service.persistence.BatchPlannerMappingUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.CompanyLocalServiceUtil;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.portlet.PortletRequest;
@@ -31,6 +40,10 @@ import jakarta.portlet.PortletRequest;
 import java.io.File;
 
 import java.net.URI;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -134,15 +147,13 @@ public class BatchPlannerPlanUtil {
 
 		User user = UserLocalServiceUtil.fetchUser(userId);
 
+		externalURL = _getExternalURL(user.getCompanyId(), externalURL);
+
 		PermissionChecker permissionChecker =
 			PermissionThreadLocal.getPermissionChecker();
 
 		PermissionThreadLocal.setPermissionChecker(
 			PermissionCheckerFactoryUtil.create(user));
-
-		if (!externalURL.startsWith("file://")) {
-			externalURL = "file://" + externalURL;
-		}
 
 		try {
 			return _copyBatchPlannerPlan(batchPlannerPlanId, externalURL, name);
@@ -285,6 +296,90 @@ public class BatchPlannerPlanUtil {
 		return batchPlannerMappings;
 	}
 
+	private static String _getExternalURL(long companyId, String externalURL)
+		throws Exception {
+
+		Path path = null;
+
+		if (StringUtil.startsWith(externalURL, "file:")) {
+			path = Paths.get(new URI(externalURL));
+		}
+		else {
+			path = Paths.get(externalURL);
+		}
+
+		BatchPlannerConfiguration batchPlannerConfiguration =
+			ConfigurationProviderUtil.getSystemConfiguration(
+				BatchPlannerConfiguration.class);
+
+		Company company = CompanyLocalServiceUtil.getCompany(companyId);
+
+		Path externalFileDirectoryPath = Paths.get(
+			batchPlannerConfiguration.externalFileDirectory(), "batch-planner",
+			company.getWebId());
+
+		if (path.isAbsolute()) {
+			if (!batchPlannerConfiguration.allowAbsoluteExternalFilePaths()) {
+				throw new BatchPlannerPlanExternalURLException(
+					"Absolute external file path " + externalURL +
+						" is not allowed");
+			}
+
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Absolute external file paths are deprecated. Move ",
+						path, " to ", externalFileDirectoryPath,
+						" and use a relative path."));
+			}
+
+			return String.valueOf(path.toUri());
+		}
+
+		if (!externalFileDirectoryPath.isAbsolute()) {
+			throw new BatchPlannerPlanExternalURLException(
+				"External file directory " + externalFileDirectoryPath +
+					" is not an absolute path");
+		}
+
+		if (!Files.isDirectory(externalFileDirectoryPath)) {
+			throw new BatchPlannerPlanExternalURLException(
+				StringBundler.concat(
+					"External file directory ", externalFileDirectoryPath,
+					" does not exist. Create it and put the files to import ",
+					"there."));
+		}
+
+		externalFileDirectoryPath = externalFileDirectoryPath.toRealPath();
+
+		Path externalFilePath = externalFileDirectoryPath.resolve(path);
+
+		externalFilePath = externalFilePath.normalize();
+
+		if (!externalFilePath.startsWith(externalFileDirectoryPath)) {
+			throw new BatchPlannerPlanExternalURLException(
+				"External file path " + externalURL +
+					" is outside the external file directory");
+		}
+
+		if (!Files.isRegularFile(externalFilePath)) {
+			throw new BatchPlannerPlanExternalURLException(
+				StringBundler.concat(
+					"External file ", externalURL, " does not exist in ",
+					externalFileDirectoryPath));
+		}
+
+		externalFilePath = externalFilePath.toRealPath();
+
+		if (!externalFilePath.startsWith(externalFileDirectoryPath)) {
+			throw new BatchPlannerPlanExternalURLException(
+				"External file path " + externalURL +
+					" is outside the external file directory");
+		}
+
+		return String.valueOf(externalFilePath.toUri());
+	}
+
 	private static List<BatchPlannerMapping> _getImportBatchPlannerMappings(
 		PortletRequest portletRequest) {
 
@@ -402,5 +497,8 @@ public class BatchPlannerPlanUtil {
 				batchPlannerPlanId, name, value);
 		}
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		BatchPlannerPlanUtil.class);
 
 }

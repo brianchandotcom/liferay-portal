@@ -26,8 +26,17 @@ export default function buildRestoredMessages(
 			});
 		}
 		else {
+
+			// The same build as a live reply, so the reply gets the same
+			// balloon. Nothing is applied: a live reply's fragment code is
+			// applied when it arrives, not when it renders.
+
 			messages.push({
-				...buildAssistantMessage({data: storedChatMessage.text}),
+				...buildAssistantMessage({
+					agentDefinitionExternalReferenceCodes:
+						storedChatMessage.agentDefinitionExternalReferenceCodes,
+					data: storedChatMessage.text,
+				}),
 				restored: true,
 			});
 		}

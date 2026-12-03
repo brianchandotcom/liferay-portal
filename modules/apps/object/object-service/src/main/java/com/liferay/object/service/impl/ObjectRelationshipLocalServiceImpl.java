@@ -577,6 +577,15 @@ public class ObjectRelationshipLocalServiceImpl
 				_objectDefinitionPersistence.findByPrimaryKey(
 					objectRelationship.getObjectDefinitionId2());
 
+			if (!_hasManyToManyObjectRelationshipMappingTableValues(
+					DynamicObjectRelationshipMappingTableFactory.create(
+						objectRelationship.getDBTableName(), objectDefinition1,
+						objectDefinition2, objectRelationship.isReverse()),
+					primaryKey1, primaryKey2)) {
+
+				return;
+			}
+
 			Map<String, String> pkObjectFieldDBColumnNames =
 				ObjectRelationshipUtil.getPKObjectFieldDBColumnNames(
 					objectDefinition1, objectDefinition2,

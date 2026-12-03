@@ -90,7 +90,7 @@ describe('ProductMenuSidebar', () => {
 
 		(window as any).matchMedia = (query: string) => ({
 			addEventListener: () => {},
-			matches: overlay,
+			matches: !overlay,
 			media: query,
 			removeEventListener: () => {},
 		});

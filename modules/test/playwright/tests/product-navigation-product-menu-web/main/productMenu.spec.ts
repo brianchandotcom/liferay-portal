@@ -14,7 +14,12 @@ import {productMenuPageTest} from '../../../fixtures/productMenuPageTest';
 import {liferayConfig} from '../../../liferay.config';
 import {clickAndExpectToBeVisible} from '../../../utils/clickAndExpectToBeVisible';
 import getRandomString from '../../../utils/getRandomString';
-import {closeProductMenu, openProductMenu} from '../../../utils/productMenu';
+import {PORTLET_URLS} from '../../../utils/portletUrls';
+import {
+	closeProductMenu,
+	expectTogglerToKeepItsBox,
+	openProductMenu,
+} from '../../../utils/productMenu';
 import getPageDefinition from '../../layout-content-page-editor-web/main/utils/getPageDefinition';
 import getWidgetDefinition from '../../layout-content-page-editor-web/main/utils/getWidgetDefinition';
 
@@ -31,17 +36,21 @@ const scopeTest = mergeTests(
 	pageEditorPagesTest
 );
 
+const siteMenuTest = mergeTests(
+	featureFlagsTest({'LPD-88120': {enabled: true}}),
+	isolatedSiteTest,
+	loginTest()
+);
+
 test('The Product Menu panel should be focused when Product menu is opened', async ({
 	page,
 	productMenuPage,
 }) => {
 	await page.goto('/');
 
-	if (await productMenuPage.contentAndDataButton.isVisible()) {
-		productMenuPage.closeProductMenuButton.press('Enter');
-	}
+	await closeProductMenu(page);
 
-	productMenuPage.openProductMenuButton.press('Enter');
+	await productMenuPage.openProductMenuButton.press('Enter');
 
 	await expect(page.getByLabel('Product Menu', {exact: true})).toBeFocused();
 });
@@ -248,5 +257,22 @@ scopeTest(
 				.soft(scopeName.locator('b', {hasText: name}))
 				.toHaveCount(0);
 		});
+	}
+);
+
+siteMenuTest(
+	'The toggle stays in the same place when the Site Menu is closed, peeking and pinned',
+	{tag: '@LPD-118568'},
+	async ({page, site}) => {
+		await page.goto(
+			`/group${site.friendlyUrlPath}${PORTLET_URLS.fragments}`
+		);
+
+		try {
+			await expectTogglerToKeepItsBox(page);
+		}
+		finally {
+			await closeProductMenu(page);
+		}
 	}
 );

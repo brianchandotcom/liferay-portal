@@ -9,13 +9,17 @@ describe('buildRestoredMessages', () => {
 	it('shows the messages oldest first, like live ones', () => {
 		expect(
 			buildRestoredMessages([
-				{text: 'answer', type: 'ai'},
+				{
+					agentDefinitionExternalReferenceCodes: ['agent-1'],
+					text: 'answer',
+					type: 'ai',
+				},
 				{text: 'question', type: 'user'},
 			])
 		).toEqual([
 			{restored: true, sender: 'user', text: 'question'},
 			{
-				agentDefinitionExternalReferenceCodes: [],
+				agentDefinitionExternalReferenceCodes: ['agent-1'],
 				restored: true,
 				sender: 'assistant',
 				text: 'answer',

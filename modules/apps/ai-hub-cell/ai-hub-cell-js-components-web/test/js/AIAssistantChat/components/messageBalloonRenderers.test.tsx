@@ -9,8 +9,10 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import {renderMessageBalloon} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/components/messageBalloonRenderers';
+import {APPLY_FRAGMENT_CODE_EVENT} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/events';
 import {Message} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/types';
 import {AIChat} from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/useAIChat';
+import buildRestoredMessages from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/utils/buildRestoredMessages';
 import resolveMessage from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/utils/resolveMessage';
 
 jest.mock(
@@ -104,6 +106,52 @@ describe('renderMessageBalloon', () => {
 			expect(
 				screen.queryByRole('button', {name: 'give-positive-feedback'})
 			).toBeNull();
+		});
+
+		it('renders a restored field values reply with its buttons', () => {
+			const [question, answer] = buildRestoredMessages([
+				{
+					agentDefinitionExternalReferenceCodes: [
+						'L_GENERATE_FIELD_VALUE',
+					],
+					text: '{"title": "Hello"}',
+					type: 'ai',
+				},
+				{text: 'Write a title', type: 'user'},
+			]);
+
+			renderRestored(answer, [question, answer]);
+
+			expect(screen.getByText('Hello')).toBeInTheDocument();
+			expect(
+				screen.getByRole('button', {name: 'apply'})
+			).toBeInTheDocument();
+		});
+
+		it('renders a restored fragment code reply without applying it', () => {
+			const listener = jest.fn();
+
+			Liferay.on(APPLY_FRAGMENT_CODE_EVENT, listener);
+
+			const [message] = buildRestoredMessages([
+				{
+					agentDefinitionExternalReferenceCodes: ['L_EDIT_FRAGMENT'],
+					text: JSON.stringify({
+						html: '<div>Fragment</div>',
+						summary: 'I changed the fragment.',
+					}),
+					type: 'ai',
+				},
+			]);
+
+			renderRestored(message);
+
+			expect(
+				screen.getByText('I changed the fragment.')
+			).toBeInTheDocument();
+			expect(listener).not.toHaveBeenCalled();
+
+			Liferay.detach(APPLY_FRAGMENT_CODE_EVENT, listener);
 		});
 	});
 });

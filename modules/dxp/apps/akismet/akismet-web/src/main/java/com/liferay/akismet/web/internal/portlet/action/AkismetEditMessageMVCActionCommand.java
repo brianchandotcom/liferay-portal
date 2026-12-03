@@ -10,6 +10,7 @@ import com.liferay.message.boards.constants.MBPortletKeys;
 import com.liferay.message.boards.model.MBMessage;
 import com.liferay.message.boards.service.MBMessageLocalService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -57,7 +58,10 @@ public class AkismetEditMessageMVCActionCommand extends BaseMVCActionCommand {
 
 		String cmd = ParamUtil.getString(actionRequest, Constants.CMD);
 
-		if (cmd.equals("updateStatus")) {
+		if (cmd.equals("updateStatus") &&
+			FeatureFlagManagerUtil.isEnabled(
+				_portal.getCompanyId(actionRequest), "LPD-40706")) {
+
 			try {
 				_updateStatus(actionRequest);
 

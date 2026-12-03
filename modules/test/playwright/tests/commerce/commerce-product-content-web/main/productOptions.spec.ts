@@ -873,13 +873,15 @@ test(
 
 				await commerceAdminOrdersPage.goto();
 
-				await expect(
-					(await commerceAdminOrdersPage.tableRow(7, 'Pending')).row
-				).toBeVisible();
+				const viewLink = await commerceAdminOrdersPage.tableRowAction(
+					7,
+					'Pending',
+					'View'
+				);
 
-				await (await commerceAdminOrdersPage.tableRow(7, 'Pending')).row
-					.getByRole('link')
-					.click();
+				await expect(viewLink).toBeVisible();
+
+				await viewLink.click();
 
 				await expect(
 					commerceAdminOrderDetailsPage.headerDetailsTitle

@@ -48,6 +48,11 @@ export class CommerceAdminOrdersPage extends CommerceDNDTablePage {
 	readonly orderStatusLink: (orderStatus: string) => Locator;
 	readonly page: Page;
 	readonly quoteProcessedButton: Locator;
+	readonly tableRowAction: (
+		colIndex: number,
+		rowValue: number | string,
+		action: string
+	) => Promise<Locator>;
 	readonly tableRowOrderIdLink: (orderId: number | string) => Locator;
 
 	constructor(page: Page) {
@@ -153,6 +158,15 @@ export class CommerceAdminOrdersPage extends CommerceDNDTablePage {
 		this.quoteProcessedButton = page.getByRole('link', {
 			name: 'Quote Processed',
 		});
+		this.tableRowAction = async (
+			colIndex: number,
+			rowValue: number | string,
+			action: string
+		) => {
+			const tableRow = await this.tableRow(colIndex, rowValue);
+
+			return tableRow.row.getByRole('link', {exact: true, name: action});
+		};
 		this.tableRowOrderIdLink = (orderId: number | string) =>
 			this.table
 				.locator('tbody')

@@ -7,7 +7,7 @@ package com.liferay.batch.planner.web.internal.executor;
 
 import com.liferay.batch.planner.batch.engine.broker.BatchEngineBroker;
 import com.liferay.batch.planner.model.BatchPlannerPlan;
-import com.liferay.batch.planner.web.internal.helper.BatchPlannerPlanHelper;
+import com.liferay.batch.planner.web.internal.util.BatchPlannerPlanUtil;
 import com.liferay.dispatch.executor.BaseDispatchTaskExecutor;
 import com.liferay.dispatch.executor.DispatchTaskExecutor;
 import com.liferay.dispatch.executor.DispatchTaskExecutorOutput;
@@ -64,7 +64,7 @@ public class BatchPlannerDispatchTaskExecutor extends BaseDispatchTaskExecutor {
 				_transactionConfig,
 				() -> {
 					BatchPlannerPlan batchPlannerPlan =
-						_batchPlannerPlanHelper.copyBatchPlannerPlan(
+						BatchPlannerPlanUtil.copyBatchPlannerPlan(
 							dispatchTrigger.getUserId(), batchPlannerPlanId,
 							externalFileURL,
 							StringBundler.concat(
@@ -94,8 +94,5 @@ public class BatchPlannerDispatchTaskExecutor extends BaseDispatchTaskExecutor {
 
 	@Reference
 	private BatchEngineBroker _batchEngineBroker;
-
-	@Reference
-	private BatchPlannerPlanHelper _batchPlannerPlanHelper;
 
 }

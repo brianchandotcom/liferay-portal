@@ -196,11 +196,11 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 		);
 
 		for (Map.Entry<String, ObjectInfo> entry : _objectInfoMap.entrySet()) {
-			ObjectInfo value = entry.getValue();
+			ObjectInfo childObjectInfo = entry.getValue();
 
 			if (!Objects.equals(
 					objectDefinitionName,
-					value.getParentObjectDefinitionName())) {
+					childObjectInfo.getParentObjectDefinitionName())) {
 
 				continue;
 			}
@@ -209,11 +209,12 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 				get(
 					_getAuthorization(),
 					UriComponentsBuilder.fromPath(
-						value.getRESTPath()
+						childObjectInfo.getRESTPath()
 					).queryParam(
 						"filter",
 						StringBundler.concat(
-							value.getParentObjectRelationshipFieldName(),
+							childObjectInfo.
+								getParentObjectRelationshipFieldName(),
 							" eq '", jsonObject.getLong("id"), "'")
 					).queryParam(
 						"pageSize", -1

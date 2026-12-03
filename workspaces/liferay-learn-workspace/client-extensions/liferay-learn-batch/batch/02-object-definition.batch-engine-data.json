@@ -1106,15 +1106,12 @@
 			"objectActions": [
 				{
 					"active": true,
-					"errorMessage": {
-						"en_US": "Unable to cascade permissions."
-					},
 					"label": {
-						"en_US": "Learn Spring Boot Standalone Permission"
+						"en_US": "Learn Spring Boot Add Friendly URL"
 					},
-					"name": "LearnSpringBootStandalonePermission",
-					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
-					"objectActionTriggerKey": "standalone",
+					"name": "LearnSpringBootAddFriendlyURL",
+					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
+					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
 					}
 				},
@@ -1131,12 +1128,15 @@
 				},
 				{
 					"active": true,
-					"label": {
-						"en_US": "Learn Spring Boot Add Friendly URL"
+					"errorMessage": {
+						"en_US": "Unable to cascade permissions"
 					},
-					"name": "LearnSpringBootAddFriendlyURL",
-					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-friendly-url",
-					"objectActionTriggerKey": "onAfterAdd",
+					"label": {
+						"en_US": "Learn Spring Boot Standalone Permission"
+					},
+					"name": "LearnSpringBootStandalonePermission",
+					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
+					"objectActionTriggerKey": "standalone",
 					"parameters": {
 					}
 				},
@@ -2766,8 +2766,19 @@
 			"objectActions": [
 				{
 					"active": true,
+					"label": {
+						"en_US": "Learn Spring Boot Add Permission"
+					},
+					"name": "LearnSpringBootAddPermission",
+					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
+					"objectActionTriggerKey": "onAfterAdd",
+					"parameters": {
+					}
+				},
+				{
+					"active": true,
 					"errorMessage": {
-						"en_US": "Unable to cascade permissions."
+						"en_US": "Unable to cascade permissions"
 					},
 					"label": {
 						"en_US": "Learn Spring Boot Standalone Permission"
@@ -2775,17 +2786,6 @@
 					"name": "LearnSpringBootStandalonePermission",
 					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
 					"objectActionTriggerKey": "standalone",
-					"parameters": {
-					}
-				},
-				{
-					"active": true,
-					"label": {
-						"en_US": "Learn Spring Boot Add Permission"
-					},
-					"name": "LearnSpringBootAddPermission",
-					"objectActionExecutorKey": "function#liferay-learn-etc-spring-boot-object-action-permission",
-					"objectActionTriggerKey": "onAfterAdd",
 					"parameters": {
 					}
 				}

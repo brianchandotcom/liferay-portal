@@ -1938,15 +1938,33 @@ public class DefaultObjectEntryManagerImpl
 			}
 		}
 
-		if (!hasRelationshipObjectField) {
-			_relateNestedObjectEntry(
-				objectDefinition, objectRelationship,
-				serviceBuilderObjectEntry.getPrimaryKey(),
-				nestedObjectEntry.getId(),
-				ServiceContextUtil.createServiceContext(
-					objectDefinition.getCompanyId(),
-					relatedObjectDefinition.isEnableCategorization(), groupId,
-					nestedObjectEntry, dtoConverterContext.getUserId()));
+		if (hasRelationshipObjectField) {
+			return nestedObjectEntry;
+		}
+
+		_relateNestedObjectEntry(
+			objectDefinition, objectRelationship,
+			serviceBuilderObjectEntry.getPrimaryKey(),
+			nestedObjectEntry.getId(),
+			ServiceContextUtil.createServiceContext(
+				objectDefinition.getCompanyId(),
+				relatedObjectDefinition.isEnableCategorization(), groupId,
+				nestedObjectEntry, dtoConverterContext.getUserId()));
+
+		if (!Objects.equals(
+				objectRelationship.getType(),
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+			return nestedObjectEntry;
+		}
+
+		if (LazyReferencingThreadLocal.isEnabled()) {
+			objectEntryLocalService.addOrUpdateObjectEntryVersion(
+				dtoConverterContext.getUserId(), nestedObjectEntry.getId());
+		}
+		else {
+			objectEntryLocalService.updateLatestObjectEntryVersion(
+				dtoConverterContext.getUserId(), nestedObjectEntry.getId());
 		}
 
 		return nestedObjectEntry;
@@ -2420,11 +2438,35 @@ public class DefaultObjectEntryManagerImpl
 				}
 			}
 			else {
-				_disassociateRelatedModels(
-					objectDefinition, objectRelationship,
-					serviceBuilderObjectEntry.getPrimaryKey(),
-					missingPrimaryKeys, relatedObjectDefinition,
-					dtoConverterContext.getUserId());
+				try (SafeCloseable safeCloseable =
+						ObjectEntryThreadLocal.
+							setSkipObjectEntryVersionWithSafeCloseable(true)) {
+
+					_disassociateRelatedModels(
+						objectDefinition, objectRelationship,
+						serviceBuilderObjectEntry.getPrimaryKey(),
+						missingPrimaryKeys, relatedObjectDefinition,
+						dtoConverterContext.getUserId());
+				}
+
+				if (Objects.equals(
+						objectRelationship.getType(),
+						ObjectRelationshipConstants.TYPE_MANY_TO_MANY) &&
+					!relatedObjectDefinition.isUnmodifiableSystemObject()) {
+
+					try (SafeCloseable safeCloseable =
+							ObjectEntryThreadLocal.
+								setSkipObjectEntryVersionWithSafeCloseable(
+									false)) {
+
+						for (long missingPrimaryKey : missingPrimaryKeys) {
+							objectEntryLocalService.
+								addOrUpdateObjectEntryVersion(
+									dtoConverterContext.getUserId(),
+									missingPrimaryKey);
+						}
+					}
+				}
 			}
 
 			if (!properties.containsKey(entry.getKey())) {
@@ -3896,9 +3938,14 @@ public class DefaultObjectEntryManagerImpl
 			primaryKey2 = relatedPrimaryKey;
 		}
 
-		_objectRelationshipService.addObjectRelationshipMappingTableValues(
-			objectRelationship.getObjectRelationshipId(), primaryKey1,
-			primaryKey2, serviceContext);
+		try (SafeCloseable safeCloseable =
+				ObjectEntryThreadLocal.
+					setSkipObjectEntryVersionWithSafeCloseable(true)) {
+
+			_objectRelationshipService.addObjectRelationshipMappingTableValues(
+				objectRelationship.getObjectRelationshipId(), primaryKey1,
+				primaryKey2, serviceContext);
+		}
 	}
 
 	private void _removeReadOnlyProperties(

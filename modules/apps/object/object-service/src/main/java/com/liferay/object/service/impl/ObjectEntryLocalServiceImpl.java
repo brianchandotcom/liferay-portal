@@ -2563,15 +2563,14 @@ public class ObjectEntryLocalServiceImpl
 			return;
 		}
 
-		ObjectEntry rootObjectEntry = objectEntryPersistence.fetchByPrimaryKey(
-			objectEntry.getRootObjectEntryId());
+		objectEntry = _fetchRootObjectEntry(objectEntry);
 
-		if ((rootObjectEntry == null) || rootObjectEntry.isScheduled()) {
+		if ((objectEntry == null) || objectEntry.isScheduled()) {
 			return;
 		}
 
 		int count = _objectEntryVersionPersistence.countByObjectEntryId(
-			rootObjectEntry.getObjectEntryId());
+			objectEntry.getObjectEntryId());
 
 		if (count == 0) {
 			return;
@@ -2580,8 +2579,8 @@ public class ObjectEntryLocalServiceImpl
 		_updateLatestObjectEntryVersion(
 			userId,
 			_objectDefinitionPersistence.findByPrimaryKey(
-				rootObjectEntry.getObjectDefinitionId()),
-			rootObjectEntry);
+				objectEntry.getObjectDefinitionId()),
+			objectEntry);
 	}
 
 	@Override

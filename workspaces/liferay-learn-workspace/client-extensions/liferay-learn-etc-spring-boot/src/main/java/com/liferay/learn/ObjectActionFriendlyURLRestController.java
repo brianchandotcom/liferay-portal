@@ -113,9 +113,9 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 	}
 
 	private String _getParentFriendlyURLPath(
-		JSONObject jsonObject, ObjectInfo objectInfo) {
+		JSONObject objectEntryJSONObject, ObjectInfo objectInfo) {
 
-		long parentObjectEntryId = jsonObject.optLong(
+		long parentObjectEntryId = objectEntryJSONObject.optLong(
 			objectInfo.getParentObjectRelationshipFieldName());
 
 		if (parentObjectEntryId == 0) {
@@ -167,7 +167,7 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 	}
 
 	private void _updateFriendlyURLPath(
-		JSONObject jsonObject, String objectDefinitionName,
+		JSONObject objectEntryJSONObject, String objectDefinitionName,
 		String parentFriendlyURLPath) {
 
 		ObjectInfo objectInfo = _objectInfoMap.get(objectDefinitionName);
@@ -180,15 +180,16 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 					"friendlyUrlPath_i18n",
 					new JSONObject(
 					).put(
-						jsonObject.getString("defaultLanguageId"),
-						_getFriendlyURLPath(jsonObject, parentFriendlyURLPath)
+						objectEntryJSONObject.getString("defaultLanguageId"),
+						_getFriendlyURLPath(
+							objectEntryJSONObject, parentFriendlyURLPath)
 					)
 				).put(
-					"status", jsonObject.getJSONObject("status")
+					"status", objectEntryJSONObject.getJSONObject("status")
 				).toString(),
 				UriComponentsBuilder.fromPath(
 					objectInfo.getRESTPath() + StringPool.SLASH +
-						jsonObject.getLong("id")
+						objectEntryJSONObject.getLong("id")
 				).build(
 				).toUri())
 		).getString(
@@ -215,7 +216,7 @@ public class ObjectActionFriendlyURLRestController extends BaseRestController {
 						StringBundler.concat(
 							childObjectInfo.
 								getParentObjectRelationshipFieldName(),
-							" eq '", jsonObject.getLong("id"), "'")
+							" eq '", objectEntryJSONObject.getLong("id"), "'")
 					).queryParam(
 						"pageSize", -1
 					).build(

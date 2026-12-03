@@ -46,8 +46,10 @@ import java.util.function.Function;
  *
  * @author Jamie Sammons
  * @see AkismetEntryImpl
+ * @deprecated
  * @generated
  */
+@Deprecated
 public class AkismetEntryModelImpl
 	extends BaseModelImpl<AkismetEntry> implements AkismetEntryModel {
 
@@ -929,4 +931,4 @@ public class AkismetEntryModelImpl
 	private AkismetEntry _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1235305775
+// LIFERAY-SERVICE-BUILDER-HASH:-228193106

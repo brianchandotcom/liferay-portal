@@ -30,6 +30,7 @@ import {
 import {EditFolderGeneralForm, useFolderData} from '../EditFolder';
 import ApplyDefaultValuesModal from './components/ApplyDefaultValuesModal';
 import DefaultValuesForm from './components/DefaultValuesForm';
+import FolderSummary from './components/FolderSummary';
 import UnsavedChanges from './components/UnsavedChanges';
 import {
 	DefaultValue,
@@ -323,7 +324,22 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 
 			<VerticalNavLayout
 				active={activeNavigation}
-				aside={<UnsavedChanges unsavedChanges={unsavedChanges} />}
+				aside={
+					<>
+						{defaultValues && (
+							<div className="mb-4">
+								<FolderSummary
+									entriesCount={defaultValues.entriesCount}
+									subfoldersCount={
+										defaultValues.subfoldersCount
+									}
+								/>
+							</div>
+						)}
+
+						<UnsavedChanges unsavedChanges={unsavedChanges} />
+					</>
+				}
 				items={[
 					{
 						component: (
@@ -366,7 +382,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 				rowClassName="edit-folder-vertical-nav"
 			/>
 
-			{showApplyModal && (
+			{defaultValues && showApplyModal && (
 				<ApplyDefaultValuesModal
 					changedFieldLabels={unsavedChanges
 						.filter(
@@ -376,6 +392,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 						.map((unsavedChange) =>
 							getDefaultValueFieldLabel(unsavedChange.field)
 						)}
+					entriesCount={defaultValues.entriesCount}
 					fieldLabels={currentDefaultValues.map((defaultValue) =>
 						getDefaultValueFieldLabel(defaultValue.name)
 					)}

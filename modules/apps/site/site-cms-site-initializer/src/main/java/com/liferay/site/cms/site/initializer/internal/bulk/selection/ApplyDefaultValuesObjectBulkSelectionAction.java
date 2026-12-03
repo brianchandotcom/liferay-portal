@@ -9,10 +9,8 @@ import com.liferay.bulk.selection.BulkSelection;
 import com.liferay.bulk.selection.BulkSelectionAction;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.object.constants.ObjectDefinitionConstants;
-import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.field.util.ObjectFieldUtil;
-import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.model.ObjectEntryTable;
@@ -31,7 +29,6 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.security.permission.InlineSQLHelper;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.kernel.util.DateUtil;
@@ -40,6 +37,7 @@ import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.site.cms.site.initializer.bulk.selection.BaseObjectBulkSelectionAction;
+import com.liferay.site.cms.site.initializer.internal.util.ObjectEntryFolderUtil;
 import com.liferay.site.cms.site.initializer.util.CMSDefaultValueUtil;
 
 import java.io.Serializable;
@@ -225,23 +223,6 @@ public class ApplyDefaultValuesObjectBulkSelectionAction
 
 		Map<Long, Map<String, JSONObject>> defaultValuesMap = new HashMap<>();
 
-		Predicate predicate = ObjectEntryTable.INSTANCE.groupId.eq(
-			groupId
-		).and(
-			ObjectEntryTable.INSTANCE.objectEntryId.eq(
-				ObjectEntryTable.INSTANCE.headObjectEntryId)
-		).and(
-			ObjectEntryTable.INSTANCE.objectEntryFolderId.neq(
-				ObjectEntryFolderConstants.
-					PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT)
-		).and(
-			ObjectEntryTable.INSTANCE.status.neq(
-				WorkflowConstants.STATUS_IN_TRASH)
-		).and(
-			ObjectEntryTable.INSTANCE.treePath.like(
-				treePath + StringPool.PERCENT)
-		);
-
 		for (Object[] values :
 				objectEntryLocalService.<List<Object[]>>dslQuery(
 					DSLQueryFactoryUtil.select(
@@ -250,8 +231,8 @@ public class ApplyDefaultValuesObjectBulkSelectionAction
 					).from(
 						ObjectEntryTable.INSTANCE
 					).where(
-						predicate.and(
-							_getPermissionWherePredicate(groupId, predicate))
+						ObjectEntryFolderUtil.getObjectEntriesPredicate(
+							groupId, treePath)
 					))) {
 
 			long objectEntryFolderId = (Long)values[1];
@@ -298,45 +279,6 @@ public class ApplyDefaultValuesObjectBulkSelectionAction
 			});
 
 		return inheritedDefaultValues;
-	}
-
-	private Predicate _getPermissionWherePredicate(
-			long groupId, Predicate predicate)
-		throws PortalException {
-
-		if (!_inlineSQLHelper.isEnabled(groupId)) {
-			return null;
-		}
-
-		Predicate permissionWherePredicate = null;
-
-		for (Long objectDefinitionId :
-				objectEntryLocalService.<List<Long>>dslQuery(
-					DSLQueryFactoryUtil.selectDistinct(
-						ObjectEntryTable.INSTANCE.objectDefinitionId
-					).from(
-						ObjectEntryTable.INSTANCE
-					).where(
-						predicate
-					))) {
-
-			ObjectDefinition objectDefinition =
-				objectDefinitionLocalService.getObjectDefinition(
-					objectDefinitionId);
-
-			permissionWherePredicate = Predicate.or(
-				permissionWherePredicate,
-				ObjectEntryTable.INSTANCE.objectDefinitionId.eq(
-					objectDefinitionId
-				).and(
-					Predicate.withParentheses(
-						_inlineSQLHelper.getPermissionWherePredicate(
-							objectDefinition.getClassName(),
-							ObjectEntryTable.INSTANCE.objectEntryId, groupId))
-				));
-		}
-
-		return Predicate.withParentheses(permissionWherePredicate);
 	}
 
 	private Map<String, Serializable> _getValues(
@@ -433,9 +375,6 @@ public class ApplyDefaultValuesObjectBulkSelectionAction
 		target = "(filter.factory.key=" + ObjectDefinitionConstants.STORAGE_TYPE_DEFAULT + ")"
 	)
 	private FilterFactory<Predicate> _filterFactory;
-
-	@Reference
-	private InlineSQLHelper _inlineSQLHelper;
 
 	@Reference
 	private JSONFactory _jsonFactory;

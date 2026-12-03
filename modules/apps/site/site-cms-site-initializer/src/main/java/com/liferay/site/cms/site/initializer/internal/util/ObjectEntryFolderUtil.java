@@ -13,23 +13,32 @@ import com.liferay.object.entry.folder.util.ObjectEntryFolderThreadLocal;
 import com.liferay.object.field.attachment.AttachmentManager;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntryFolder;
+import com.liferay.object.model.ObjectEntryFolderTable;
+import com.liferay.object.model.ObjectEntryTable;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryFolderLocalServiceUtil;
+import com.liferay.object.service.ObjectEntryLocalServiceUtil;
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
+import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Repository;
+import com.liferay.portal.kernel.module.service.Snapshot;
+import com.liferay.portal.kernel.security.permission.InlineSQLHelper;
 import com.liferay.portal.kernel.service.RepositoryLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.TempFileEntryUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.repository.temporaryrepository.TemporaryFileEntryRepository;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -70,6 +79,113 @@ public class ObjectEntryFolderUtil {
 				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES,
 				depotEntry);
 		}
+	}
+
+	public static int getObjectEntriesCount(long groupId, String treePath)
+		throws PortalException {
+
+		return ObjectEntryLocalServiceUtil.dslQueryCount(
+			DSLQueryFactoryUtil.count(
+			).from(
+				ObjectEntryTable.INSTANCE
+			).where(
+				getObjectEntriesPredicate(groupId, treePath)
+			));
+	}
+
+	public static Predicate getObjectEntriesPredicate(
+			long groupId, String treePath)
+		throws PortalException {
+
+		Predicate predicate = ObjectEntryTable.INSTANCE.groupId.eq(
+			groupId
+		).and(
+			ObjectEntryTable.INSTANCE.objectEntryId.eq(
+				ObjectEntryTable.INSTANCE.headObjectEntryId)
+		).and(
+			ObjectEntryTable.INSTANCE.objectEntryFolderId.neq(
+				ObjectEntryFolderConstants.
+					PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT)
+		).and(
+			ObjectEntryTable.INSTANCE.status.neq(
+				WorkflowConstants.STATUS_IN_TRASH)
+		).and(
+			ObjectEntryTable.INSTANCE.treePath.like(
+				treePath + StringPool.PERCENT)
+		);
+
+		InlineSQLHelper inlineSQLHelper = _inlineSQLHelperSnapshot.get();
+
+		if (!inlineSQLHelper.isEnabled(groupId)) {
+			return predicate;
+		}
+
+		Predicate permissionWherePredicate = null;
+
+		for (Long objectDefinitionId :
+				ObjectEntryLocalServiceUtil.<List<Long>>dslQuery(
+					DSLQueryFactoryUtil.selectDistinct(
+						ObjectEntryTable.INSTANCE.objectDefinitionId
+					).from(
+						ObjectEntryTable.INSTANCE
+					).where(
+						predicate
+					))) {
+
+			ObjectDefinition objectDefinition =
+				ObjectDefinitionLocalServiceUtil.getObjectDefinition(
+					objectDefinitionId);
+
+			permissionWherePredicate = Predicate.or(
+				permissionWherePredicate,
+				ObjectEntryTable.INSTANCE.objectDefinitionId.eq(
+					objectDefinitionId
+				).and(
+					Predicate.withParentheses(
+						inlineSQLHelper.getPermissionWherePredicate(
+							objectDefinition.getClassName(),
+							ObjectEntryTable.INSTANCE.objectEntryId, groupId))
+				));
+		}
+
+		return predicate.and(
+			Predicate.withParentheses(permissionWherePredicate));
+	}
+
+	public static int getObjectEntryFoldersCount(
+		ObjectEntryFolder objectEntryFolder) {
+
+		Predicate predicate = ObjectEntryFolderTable.INSTANCE.groupId.eq(
+			objectEntryFolder.getGroupId()
+		).and(
+			ObjectEntryFolderTable.INSTANCE.objectEntryFolderId.neq(
+				objectEntryFolder.getObjectEntryFolderId())
+		).and(
+			ObjectEntryFolderTable.INSTANCE.status.neq(
+				WorkflowConstants.STATUS_IN_TRASH)
+		).and(
+			ObjectEntryFolderTable.INSTANCE.treePath.like(
+				objectEntryFolder.getTreePath() + StringPool.PERCENT)
+		);
+
+		InlineSQLHelper inlineSQLHelper = _inlineSQLHelperSnapshot.get();
+
+		if (inlineSQLHelper.isEnabled(objectEntryFolder.getGroupId())) {
+			predicate = predicate.and(
+				Predicate.withParentheses(
+					inlineSQLHelper.getPermissionWherePredicate(
+						ObjectEntryFolder.class,
+						ObjectEntryFolderTable.INSTANCE.objectEntryFolderId,
+						objectEntryFolder.getGroupId())));
+		}
+
+		return ObjectEntryFolderLocalServiceUtil.dslQueryCount(
+			DSLQueryFactoryUtil.count(
+			).from(
+				ObjectEntryFolderTable.INSTANCE
+			).where(
+				predicate
+			));
 	}
 
 	private static void _addObjectEntryFolder(
@@ -164,5 +280,8 @@ public class ObjectEntryFolderUtil {
 				objectEntryFolder);
 		}
 	}
+
+	private static final Snapshot<InlineSQLHelper> _inlineSQLHelperSnapshot =
+		new Snapshot<>(ObjectEntryFolderUtil.class, InlineSQLHelper.class);
 
 }

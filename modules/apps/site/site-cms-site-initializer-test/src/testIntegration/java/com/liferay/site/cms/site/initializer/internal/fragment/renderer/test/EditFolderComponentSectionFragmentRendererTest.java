@@ -14,10 +14,13 @@ import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.info.constants.InfoDisplayWebKeys;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
+import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.rest.filter.factory.FilterFactory;
+import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
+import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.string.StringBundler;
@@ -51,6 +54,8 @@ import com.liferay.site.cms.site.initializer.test.util.CMSDefaultValueTestUtil;
 import com.liferay.site.cms.site.initializer.util.CMSDefaultValueUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
+
+import java.io.Serializable;
 
 import java.util.Map;
 
@@ -142,8 +147,16 @@ public class EditFolderComponentSectionFragmentRendererTest {
 			_objectEntryFolder.getObjectEntryFolderId(), props.get("folderId"));
 
 		CMSDefaultValueUtil.addOrUpdateObjectEntry(
-			JSONUtil.put(_createJSONObject("title", "Text", "Title 1")),
-			_depotEntry, _filterFactory, TestPropsValues.getUserId());
+			JSONUtil.put(
+				JSONUtil.put(
+					"name", "title"
+				).put(
+					"type", "Text"
+				).put(
+					"value", "Title 1"
+				)),
+			_depotEntry, _filterFactory,
+			TestPropsValues.getUserId());
 
 		props = _getProps(
 			StringPool.BLANK, _parentObjectEntryFolder,
@@ -204,19 +217,45 @@ public class EditFolderComponentSectionFragmentRendererTest {
 
 		CMSDefaultValueUtil.addOrUpdateObjectEntry(
 			JSONUtil.putAll(
-				_createJSONObject(
-					"description", "RichText", RandomTestUtil.randomString()),
-				_createJSONObject("title", "Text", "Title 1")),
-			_depotEntry, _filterFactory, TestPropsValues.getUserId());
+				JSONUtil.put(
+					"name", "description"
+				).put(
+					"type", "RichText"
+				).put(
+					"value", RandomTestUtil.randomString()
+				),
+				JSONUtil.put(
+					"name", "title"
+				).put(
+					"type", "Text"
+				).put(
+					"value", "Title 1"
+				)),
+			_depotEntry, _filterFactory,
+			TestPropsValues.getUserId());
 		CMSDefaultValueUtil.addOrUpdateObjectEntry(
 			JSONUtil.put(
-				_createJSONObject("description", "RichText", "Description 2")),
+				JSONUtil.put(
+					"name", "description"
+				).put(
+					"type", "RichText"
+				).put(
+					"value", "Description 2"
+				)),
 			_filterFactory, _parentObjectEntryFolder,
 			TestPropsValues.getUserId());
 
 		ObjectEntry objectEntry = CMSDefaultValueUtil.addOrUpdateObjectEntry(
-			JSONUtil.put(_createJSONObject("title", "Text", "Title 3")),
-			_filterFactory, _objectEntryFolder, TestPropsValues.getUserId());
+			JSONUtil.put(
+				JSONUtil.put(
+					"name", "title"
+				).put(
+					"type", "Text"
+				).put(
+					"value", "Title 3"
+				)),
+			_filterFactory, _objectEntryFolder,
+			TestPropsValues.getUserId());
 
 		props = _getProps(
 			StringPool.BLANK, _objectEntryFolder, TestPropsValues.getUser());
@@ -281,6 +320,75 @@ public class EditFolderComponentSectionFragmentRendererTest {
 			sourceJSONObject.getString("className"));
 
 		Assert.assertEquals(2, inheritedItemsJSONArray.length());
+
+		_addObjectEntry(_parentObjectEntryFolder);
+		_addObjectEntry(_objectEntryFolder);
+
+		ObjectEntryFolder childObjectEntryFolder1 = _addObjectEntryFolder(
+			_group, _objectEntryFolder.getObjectEntryFolderId());
+
+		_addObjectEntry(childObjectEntryFolder1);
+
+		ObjectEntryFolder grandchildObjectEntryFolder = _addObjectEntryFolder(
+			_group, childObjectEntryFolder1.getObjectEntryFolderId());
+
+		_addObjectEntry(grandchildObjectEntryFolder);
+
+		ObjectEntryFolder childObjectEntryFolder2 = _addObjectEntryFolder(
+			_group, _objectEntryFolder.getObjectEntryFolderId());
+
+		_addObjectEntry(childObjectEntryFolder2);
+
+		_objectEntryFolderLocalService.moveObjectEntryFolderToTrash(
+			TestPropsValues.getUserId(), childObjectEntryFolder2,
+			ServiceContextTestUtil.getServiceContext());
+
+		objectEntry = _addObjectEntry(_objectEntryFolder);
+
+		_objectEntryLocalService.moveObjectEntryToTrash(
+			TestPropsValues.getUserId(), objectEntry,
+			ServiceContextTestUtil.getServiceContext());
+
+		props = _getProps(
+			StringPool.BLANK, _objectEntryFolder, TestPropsValues.getUser());
+
+		defaultValuesJSONObject = (JSONObject)props.get("defaultValues");
+
+		Assert.assertEquals(3, defaultValuesJSONObject.getInt("entriesCount"));
+		Assert.assertEquals(
+			2, defaultValuesJSONObject.getInt("subfoldersCount"));
+
+		props = _getProps(
+			StringPool.BLANK, grandchildObjectEntryFolder,
+			TestPropsValues.getUser());
+
+		defaultValuesJSONObject = (JSONObject)props.get("defaultValues");
+
+		Assert.assertEquals(1, defaultValuesJSONObject.getInt("entriesCount"));
+		Assert.assertEquals(
+			0, defaultValuesJSONObject.getInt("subfoldersCount"));
+	}
+
+	private ObjectEntry _addObjectEntry(ObjectEntryFolder objectEntryFolder)
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			_objectDefinitionLocalService.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_CMS_BASIC_WEB_CONTENT", _group.getCompanyId());
+
+		return _objectEntryLocalService.addObjectEntry(
+			_group.getGroupId(), TestPropsValues.getUserId(),
+			objectDefinition.getObjectDefinitionId(),
+			objectEntryFolder.getObjectEntryFolderId(),
+			LocaleUtil.toLanguageId(LocaleUtil.US),
+			HashMapBuilder.<String, Serializable>put(
+				"title_i18n",
+				HashMapBuilder.put(
+					"en_US", RandomTestUtil.randomString()
+				).build()
+			).build(),
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 	}
 
 	private ObjectEntryFolder _addObjectEntryFolder(
@@ -296,18 +404,6 @@ public class EditFolderComponentSectionFragmentRendererTest {
 			).build(),
 			RandomTestUtil.randomString(),
 			ServiceContextTestUtil.getServiceContext());
-	}
-
-	private JSONObject _createJSONObject(
-		String name, String type, Object value) {
-
-		return JSONUtil.put(
-			"name", name
-		).put(
-			"type", type
-		).put(
-			"value", value
-		);
 	}
 
 	private Map<String, Object> _getProps(
@@ -369,10 +465,17 @@ public class EditFolderComponentSectionFragmentRendererTest {
 	private FragmentRenderer _fragmentRenderer;
 
 	private Group _group;
+
+	@Inject
+	private ObjectDefinitionLocalService _objectDefinitionLocalService;
+
 	private ObjectEntryFolder _objectEntryFolder;
 
 	@Inject
 	private ObjectEntryFolderLocalService _objectEntryFolderLocalService;
+
+	@Inject
+	private ObjectEntryLocalService _objectEntryLocalService;
 
 	private ObjectEntryFolder _parentObjectEntryFolder;
 

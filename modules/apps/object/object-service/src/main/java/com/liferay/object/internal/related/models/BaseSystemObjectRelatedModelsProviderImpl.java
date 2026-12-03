@@ -102,24 +102,8 @@ public abstract class BaseSystemObjectRelatedModelsProviderImpl
 				deletionType,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE)) {
 
-			PersistedModelLocalService persistedModelLocalService =
-				PersistedModelLocalServiceRegistryUtil.
-					getPersistedModelLocalService(
-						systemObjectDefinitionManager.getModelClassName());
-
-			for (BaseModel<T> baseModel : relatedModels) {
-				BaseModel<?> existingBaseModel =
-					(BaseModel<?>)
-						persistedModelLocalService.fetchPersistedModel(
-							baseModel.getPrimaryKeyObj());
-
-				if (existingBaseModel == null) {
-					continue;
-				}
-
-				systemObjectDefinitionManager.deleteBaseModel(
-					existingBaseModel);
-			}
+			deleteBaseModels(
+				getClassName(), relatedModels, systemObjectDefinitionManager);
 		}
 		else if (Objects.equals(
 					deletionType,
@@ -344,6 +328,28 @@ public abstract class BaseSystemObjectRelatedModelsProviderImpl
 			_getUnrelatedModelsGroupByStep(
 				companyId, DSLQueryFactoryUtil.count(), groupId,
 				objectDefinition, objectRelationshipId));
+	}
+
+	protected static <T extends BaseModel<T>> void deleteBaseModels(
+			String className, List<T> baseModels,
+			SystemObjectDefinitionManager systemObjectDefinitionManager)
+		throws PortalException {
+
+		PersistedModelLocalService persistedModelLocalService =
+			PersistedModelLocalServiceRegistryUtil.
+				getPersistedModelLocalService(className);
+
+		for (T baseModel : baseModels) {
+			BaseModel<?> existingBaseModel =
+				(BaseModel<?>)persistedModelLocalService.fetchPersistedModel(
+					baseModel.getPrimaryKeyObj());
+
+			if (existingBaseModel == null) {
+				continue;
+			}
+
+			systemObjectDefinitionManager.deleteBaseModel(existingBaseModel);
+		}
 	}
 
 	private List<T> _executeDSLQuery(String className, DSLQuery dslQuery) {

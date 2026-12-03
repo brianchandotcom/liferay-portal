@@ -239,7 +239,8 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 
 		// Object relationship deletion type cascade
 
-		long[] primaryKeys = addBaseModels(5);
+		long[] primaryKeys = addBaseModels(3);
+		long[] relatedPrimaryKeys = addBaseModels(2);
 
 		ObjectRelationship objectRelationship1 = addObjectRelationship(
 			_objectDefinition, _systemObjectDefinition,
@@ -260,33 +261,39 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 			HashMapBuilder.<String, Serializable>put(
 				_relationshipObjectField.getName(), primaryKeys[0]
 			).build());
-
 		ObjectEntry objectEntry2 = ObjectEntryTestUtil.addObjectEntry(
 			groupId, _objectDefinition.getObjectDefinitionId(),
 			HashMapBuilder.<String, Serializable>put(
-				_relationshipObjectField.getName(), primaryKeys[3]
+				_relationshipObjectField.getName(), relatedPrimaryKeys[0]
 			).build());
 
-		ObjectField objectField1 = _objectFieldLocalService.getObjectField(
-			objectRelationship1.getObjectFieldId2());
+		ObjectField relationshipObjectField1 =
+			_objectFieldLocalService.getObjectField(
+				objectRelationship1.getObjectFieldId2());
 
 		_objectEntryLocalService.insertIntoOrUpdateExtensionTable(
 			TestPropsValues.getUserId(),
-			_systemObjectDefinition.getObjectDefinitionId(), primaryKeys[3],
+			_systemObjectDefinition.getObjectDefinitionId(),
+			relatedPrimaryKeys[0],
 			HashMapBuilder.<String, Serializable>put(
-				objectField1.getName(), objectEntry1.getObjectEntryId()
+				relationshipObjectField1.getName(),
+				objectEntry1.getObjectEntryId()
 			).build());
 
-		ObjectField objectField2 = _objectFieldLocalService.getObjectField(
-			objectRelationship2.getObjectFieldId2());
+		ObjectField relationshipObjectField2 =
+			_objectFieldLocalService.getObjectField(
+				objectRelationship2.getObjectFieldId2());
 
 		_objectEntryLocalService.insertIntoOrUpdateExtensionTable(
 			TestPropsValues.getUserId(),
-			_systemObjectDefinition.getObjectDefinitionId(), primaryKeys[4],
+			_systemObjectDefinition.getObjectDefinitionId(),
+			relatedPrimaryKeys[1],
 			HashMapBuilder.<String, Serializable>put(
-				objectField1.getName(), objectEntry1.getObjectEntryId()
+				relationshipObjectField1.getName(),
+				objectEntry1.getObjectEntryId()
 			).put(
-				objectField2.getName(), objectEntry2.getObjectEntryId()
+				relationshipObjectField2.getName(),
+				objectEntry2.getObjectEntryId()
 			).build());
 
 		AtomicInteger atomicInteger = new AtomicInteger();
@@ -309,8 +316,8 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 		Assert.assertEquals(3, atomicInteger.get());
 
 		assertFailure(primaryKeys[0]);
-		assertFailure(primaryKeys[3]);
-		assertFailure(primaryKeys[4]);
+		assertFailure(relatedPrimaryKeys[0]);
+		assertFailure(relatedPrimaryKeys[1]);
 
 		Assert.assertNull(
 			_objectEntryLocalService.fetchObjectEntry(

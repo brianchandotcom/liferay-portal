@@ -1008,33 +1008,6 @@ public class ObjectRelatedModelsProviderTest {
 			ResourceConstants.SCOPE_INDIVIDUAL);
 	}
 
-	private void _relateObjectEntries(
-			ObjectEntry objectEntry, ObjectEntry relatedObjectEntry,
-			String relationshipType)
-		throws Exception {
-
-		if (StringUtil.equals(
-				relationshipType,
-				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
-
-			ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
-				_objectRelationship.getObjectRelationshipId(),
-				objectEntry.getObjectEntryId(),
-				relatedObjectEntry.getObjectEntryId());
-
-			return;
-		}
-
-		_objectEntryLocalService.partialUpdateObjectEntry(
-			TestPropsValues.getUserId(), relatedObjectEntry.getObjectEntryId(),
-			relatedObjectEntry.getObjectEntryFolderId(),
-			HashMapBuilder.<String, Serializable>put(
-				_relationshipObjectField.getName(),
-				objectEntry.getObjectEntryId()
-			).build(),
-			ServiceContextTestUtil.getServiceContext());
-	}
-
 	private void _setUser(User user) {
 		PermissionThreadLocal.setPermissionChecker(
 			PermissionCheckerFactoryUtil.create(user));
@@ -1068,7 +1041,9 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
 			relationshipType);
 
-		_relateObjectEntries(objectEntry2, objectEntry3, relationshipType);
+		ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
+			_objectRelationship.getObjectRelationshipId(),
+			objectEntry2.getObjectEntryId(), objectEntry3.getObjectEntryId());
 
 		_objectEntryLocalService.deleteObjectEntry(objectEntry1);
 
@@ -1122,20 +1097,31 @@ public class ObjectRelatedModelsProviderTest {
 		ObjectEntry objectEntry2 = _addRelatedObjectEntry(
 			objectDefinition2, objectEntry1, relationshipType);
 
+		ObjectEntry objectEntry4 = _addObjectEntry(
+			objectDefinition1, Collections.emptyMap());
+
+		ObjectEntry objectEntry5 = _addRelatedObjectEntry(
+			objectDefinition2, objectEntry4, relationshipType);
+
 		_addObjectRelationship(
 			objectDefinition1, objectDefinition3,
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
 			relationshipType);
 
-		ObjectEntry objectEntry3 = _addRelatedObjectEntry(
-			objectDefinition3, objectEntry1, relationshipType);
+		ObjectEntry objectEntry6 = _addRelatedObjectEntry(
+			objectDefinition3, objectEntry4, relationshipType);
 
 		_addObjectRelationship(
 			objectDefinition2, objectDefinition3,
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
 			relationshipType);
 
-		_relateObjectEntries(objectEntry2, objectEntry3, relationshipType);
+		ObjectEntry objectEntry3 = _addRelatedObjectEntry(
+			objectDefinition3, objectEntry2, relationshipType);
+
+		ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
+			_objectRelationship.getObjectRelationshipId(),
+			objectEntry5.getObjectEntryId(), objectEntry6.getObjectEntryId());
 
 		_objectEntryLocalService.moveObjectEntryToTrash(
 			TestPropsValues.getUserId(), objectEntry1,
@@ -1148,16 +1134,6 @@ public class ObjectRelatedModelsProviderTest {
 		_assertObjectEntryStatus(
 			WorkflowConstants.STATUS_IN_TRASH, objectEntry3);
 
-		ObjectEntry objectEntry4 = _addObjectEntry(
-			objectDefinition2, Collections.emptyMap());
-
-		ObjectEntry objectEntry5 = _addRelatedObjectEntry(
-			objectDefinition3, objectEntry4, relationshipType);
-
-		_objectEntryLocalService.moveObjectEntryToTrash(
-			TestPropsValues.getUserId(), objectEntry5,
-			ServiceContextTestUtil.getServiceContext());
-
 		_objectEntryLocalService.moveObjectEntryToTrash(
 			TestPropsValues.getUserId(), objectEntry4,
 			ServiceContextTestUtil.getServiceContext());
@@ -1166,6 +1142,8 @@ public class ObjectRelatedModelsProviderTest {
 			WorkflowConstants.STATUS_IN_TRASH, objectEntry4);
 		_assertObjectEntryStatus(
 			WorkflowConstants.STATUS_IN_TRASH, objectEntry5);
+		_assertObjectEntryStatus(
+			WorkflowConstants.STATUS_IN_TRASH, objectEntry6);
 
 		ObjectRelationshipTestUtil.updateObjectRelationship(
 			_objectRelationship.getExternalReferenceCode(),
@@ -1173,21 +1151,21 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
 			_objectRelationship.getLabelMap());
 
-		ObjectEntry objectEntry6 = _addObjectEntry(
+		ObjectEntry objectEntry7 = _addObjectEntry(
 			objectDefinition2, Collections.emptyMap());
 
-		ObjectEntry objectEntry7 = _addRelatedObjectEntry(
-			objectDefinition3, objectEntry6, relationshipType);
+		ObjectEntry objectEntry8 = _addRelatedObjectEntry(
+			objectDefinition3, objectEntry7, relationshipType);
 
 		_objectEntryLocalService.moveObjectEntryToTrash(
-			TestPropsValues.getUserId(), objectEntry6,
+			TestPropsValues.getUserId(), objectEntry7,
 			ServiceContextTestUtil.getServiceContext());
 
 		_assertObjectEntryStatus(
-			WorkflowConstants.STATUS_IN_TRASH, objectEntry6);
+			WorkflowConstants.STATUS_IN_TRASH, objectEntry7);
 
 		_assertObjectEntryStatus(
-			WorkflowConstants.STATUS_APPROVED, objectEntry7);
+			WorkflowConstants.STATUS_APPROVED, objectEntry8);
 
 		ObjectRelationshipTestUtil.updateObjectRelationship(
 			_objectRelationship.getExternalReferenceCode(),
@@ -1195,11 +1173,11 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.DELETION_TYPE_PREVENT,
 			_objectRelationship.getLabelMap());
 
-		ObjectEntry objectEntry8 = _addObjectEntry(
+		ObjectEntry objectEntry9 = _addObjectEntry(
 			objectDefinition2, Collections.emptyMap());
 
 		_addRelatedObjectEntry(
-			objectDefinition3, objectEntry8, relationshipType);
+			objectDefinition3, objectEntry9, relationshipType);
 
 		AssertUtils.assertFailure(
 			RequiredObjectRelationshipException.class,
@@ -1208,7 +1186,7 @@ public class ObjectRelatedModelsProviderTest {
 				_objectRelationship.getObjectRelationshipId(),
 				" does not allow deletes"),
 			() -> _objectEntryLocalService.moveObjectEntryToTrash(
-				TestPropsValues.getUserId(), objectEntry8,
+				TestPropsValues.getUserId(), objectEntry9,
 				ServiceContextTestUtil.getServiceContext()));
 	}
 
@@ -1559,7 +1537,9 @@ public class ObjectRelatedModelsProviderTest {
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE,
 			relationshipType);
 
-		_relateObjectEntries(objectEntry2, objectEntry3, relationshipType);
+		ObjectRelationshipTestUtil.addObjectRelationshipMappingTableValues(
+			_objectRelationship.getObjectRelationshipId(),
+			objectEntry2.getObjectEntryId(), objectEntry3.getObjectEntryId());
 
 		objectEntry1 = _objectEntryLocalService.moveObjectEntryToTrash(
 			TestPropsValues.getUserId(), objectEntry1,

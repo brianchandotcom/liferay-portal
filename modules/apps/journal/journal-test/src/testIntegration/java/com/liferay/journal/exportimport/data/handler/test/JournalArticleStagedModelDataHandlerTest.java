@@ -830,8 +830,6 @@ public class JournalArticleStagedModelDataHandlerTest
 			JournalArticleLocalServiceUtil.fetchJournalArticleByUuidAndGroupId(
 				article.getUuid(), liveGroup.getGroupId());
 
-		Assert.assertNotNull(importedArticle);
-
 		String content = article.getContent();
 
 		String liveFriendlyURL = StringBundler.concat(

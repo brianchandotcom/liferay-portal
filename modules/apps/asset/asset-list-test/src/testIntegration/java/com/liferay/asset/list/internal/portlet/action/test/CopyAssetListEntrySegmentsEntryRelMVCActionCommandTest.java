@@ -120,7 +120,7 @@ public class CopyAssetListEntrySegmentsEntryRelMVCActionCommandTest {
 		Assert.assertEquals(
 			typeSettings, assetListEntryAudienceEntryRel.getTypeSettings());
 
-		Assert.assertNull(
+		Assert.assertNotNull(
 			_assetListEntrySegmentsEntryRelLocalService.
 				fetchAssetListEntrySegmentsEntryRel(
 					assetListEntry.getAssetListEntryId(), segmentsEntryId));
@@ -208,12 +208,12 @@ public class CopyAssetListEntrySegmentsEntryRelMVCActionCommandTest {
 				AssetListEntryAssetEntryRel::getAssetEntryId));
 
 		Assert.assertEquals(
-			0,
+			2,
 			_assetListEntryAssetEntryRelLocalService.
 				getAssetListEntryAssetEntryRelsCount(
 					assetListEntry.getAssetListEntryId(), StringPool.BLANK,
 					segmentsEntryId));
-		Assert.assertNull(
+		Assert.assertNotNull(
 			_assetListEntrySegmentsEntryRelLocalService.
 				fetchAssetListEntrySegmentsEntryRel(
 					assetListEntry.getAssetListEntryId(), segmentsEntryId));

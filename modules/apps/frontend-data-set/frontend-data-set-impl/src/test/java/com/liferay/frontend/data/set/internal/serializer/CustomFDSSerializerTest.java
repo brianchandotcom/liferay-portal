@@ -1205,7 +1205,8 @@ public class CustomFDSSerializerTest extends BaseFDSSerializerTestCase {
 
 		Mockito.when(
 			systemFDSSerializer.serializeSelectionFilterAPIURLs(
-				FDS_NAMES[1], httpServletRequest, false, null)
+				FDS_NAMES[1], httpServletRequest, false,
+				Collections.singletonMap(FIELD_NAMES[0], null))
 		).thenReturn(
 			Collections.singletonMap(FIELD_NAMES[0], itemProxyAPIURL)
 		);

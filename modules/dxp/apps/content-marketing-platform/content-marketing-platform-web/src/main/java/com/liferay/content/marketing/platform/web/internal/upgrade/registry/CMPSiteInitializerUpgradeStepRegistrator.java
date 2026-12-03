@@ -7,8 +7,8 @@ package com.liferay.content.marketing.platform.web.internal.upgrade.registry;
 
 import com.liferay.content.marketing.platform.web.internal.upgrade.v2_0_0.CMPDescriptionObjectFieldUpgradeProcess;
 import com.liferay.content.marketing.platform.web.internal.upgrade.v2_1_0.CMPDescriptionDisplayPageTemplateUpgradeProcess;
-import com.liferay.content.marketing.platform.web.internal.upgrade.v2_2_0.CMPPlanningAndTasksPagesUpgradeProcess;
 import com.liferay.content.marketing.platform.web.internal.upgrade.v2_2_0.CMPTaskDisplayPageTemplateUpgradeProcess;
+import com.liferay.content.marketing.platform.web.internal.upgrade.v2_3_0.CMPPlanningAndTasksPagesUpgradeProcess;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocalService;
@@ -64,7 +64,7 @@ public class CMPSiteInitializerUpgradeStepRegistrator
 				_segmentsExperienceLocalService));
 
 		registry.register(
-			"2.1.0", "2.2.0",
+			"2.2.0", "2.3.0",
 			new CMPPlanningAndTasksPagesUpgradeProcess(
 				_companyLocalService, _fragmentEntryLinkLocalService,
 				_groupLocalService, _layoutLocalService,

@@ -24,6 +24,7 @@ import {
 	removeItemsByIndex,
 } from '../utils/custom-inputs';
 import {isBoolean, isNil} from 'lodash';
+import {isHiddenEvent} from '../utils/utils';
 import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 import {getSegmentCategoryLabel} from 'segment/utils/labels';
 
@@ -62,7 +63,7 @@ const EventInput: React.FC<IEventInputProps> = ({
 	const [showAttributeFilter, setShowAttributeFilter] = useState(() =>
 		hasAttributeFilterCriterion(valueIMap, ATTRIBUTE_PROPERTY_PREFIX)
 	);
-	const {id: eventId, options} = property;
+	const {id: eventId} = property;
 
 	const getConjunctionDateFilterIMap = (value: CustomValue) => {
 		const conjunctionCriterion = value.getIn([
@@ -229,10 +230,7 @@ const EventInput: React.FC<IEventInputProps> = ({
 		[valueIMap]
 	);
 
-	if (
-		options!.length &&
-		options!.some((option) => option.label === 'hidden' && option.value)
-	) {
+	if (isHiddenEvent(property)) {
 		return (
 			<div className="criteria-statement">
 				<b className="non-existent-property-message">

@@ -31,6 +31,7 @@ import {
 import {fromJS, List, Map} from 'immutable';
 import {
 	getActivityKeysFromValue,
+	getApplicationIdFromValue,
 	getFilterCriterionIMapByPropertyName,
 	getFilterCriterionIMapByPropertyNamePrefix,
 	getFilterValueByPropertyName,
@@ -40,7 +41,7 @@ import {
 	removeItemsByIndex,
 } from '../utils/custom-inputs';
 import {isBoolean, isNil, isNull} from 'lodash';
-import {parseActivityKey, parseReferencedEntityId} from '../utils/utils';
+import {getReferencedEntityName, parseActivityKey} from '../utils/utils';
 
 type Touched = {
 	asset: boolean;
@@ -120,15 +121,7 @@ export class BehaviorInput extends React.Component<
 	// otherwise the stored applicationId.
 
 	getApplicationId(): string | undefined {
-		const {value} = this.props;
-
-		const [activityKey] = getActivityKeysFromValue(value);
-
-		if (activityKey) {
-			return parseActivityKey(activityKey).objectType;
-		}
-
-		return getFilterValueByPropertyName(value, 'applicationId');
+		return getApplicationIdFromValue(this.props.value);
 	}
 
 	getObjectDefinitionName(): string | undefined {
@@ -160,16 +153,14 @@ export class BehaviorInput extends React.Component<
 		return getActivityKeysFromValue(value).map((activityKey) => {
 			const {id} = parseActivityKey(activityKey);
 
-			const entity = referencedEntities.getIn([
-				EntityType.Assets,
-				parseReferencedEntityId(
+			const name =
+				getReferencedEntityName(
 					id,
 					referencedEntities,
 					EntityType.Assets
-				),
-			]);
+				) ?? id;
 
-			return {activityKey, id, name: entity ? entity.get('name') : id};
+			return {activityKey, id, name};
 		});
 	}
 

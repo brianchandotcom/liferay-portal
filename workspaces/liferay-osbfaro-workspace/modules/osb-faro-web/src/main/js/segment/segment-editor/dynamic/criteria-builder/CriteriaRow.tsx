@@ -537,6 +537,8 @@ class CriteriaRow extends React.Component<
 				keyboardTarget,
 				precedingConjunction,
 				referencedEntities,
+				segmentCategory,
+				segmentType,
 				stepNumber,
 			},
 			state: {selectedProperty},
@@ -553,7 +555,11 @@ class CriteriaRow extends React.Component<
 			'keyboard-movement-target': keyboardTarget,
 		});
 
-		const criterionLabel = getCriterionLabel(criterion, selectedProperty);
+		const criterionLabel = getCriterionLabel(criterion, selectedProperty, {
+			referencedEntities,
+			segmentCategory,
+			segmentType,
+		});
 
 		const label = criterionLabel
 			? [precedingConjunction, criterionLabel].filter(Boolean).join(' ')

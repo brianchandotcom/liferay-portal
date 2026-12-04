@@ -1,14 +1,22 @@
 import {
 	ACTIVITY_KEY,
 	Conjunctions,
+	EVER,
+	FunctionalOperators,
+	INPUT_DATE_FORMAT,
 	RelationalOperators,
+	SINCE,
+	TIME_CONJUNCTION_OPTIONS,
 	TIME_PERIOD_OPTIONS,
 } from './constants';
-import {createNewGroup} from './utils';
+import {createNewGroup, parseActivityKey} from './utils';
+import {Criterion} from './types';
 import {CustomValue} from 'shared/util/records';
+import {formatUTCDate} from 'shared/util/date';
 import {fromJS, List, Map} from 'immutable';
 import {ILifecycleDetail} from 'shared/api/lifecycle';
 import {isArray} from 'lodash';
+import {sub} from 'shared/util/lang';
 
 /**
  * Create the valueIMap for a custom input.
@@ -131,6 +139,22 @@ export const getActivityKeysFromValue = (valueIMap: CustomValue): string[] => {
 	}
 
 	return [];
+};
+
+/**
+ * The applicationId of a behavior: the one in its first activityKey when it
+ * targets specific assets, otherwise the stored applicationId.
+ */
+export const getApplicationIdFromValue = (
+	valueIMap: CustomValue
+): string | undefined => {
+	const [activityKey] = getActivityKeysFromValue(valueIMap);
+
+	if (activityKey) {
+		return parseActivityKey(activityKey).objectType;
+	}
+
+	return getFilterValueByPropertyName(valueIMap, 'applicationId');
 };
 
 type LifecycleStatusItem = {
@@ -338,6 +362,30 @@ export const getCampaignIds = (valueIMap: CustomValue): string[] => {
 	return value ? [value] : [];
 };
 
+const TIME_PERIOD_VALUES = TIME_PERIOD_OPTIONS.map(({value}) => value);
+
+/**
+ * The time conjunction a date filter criterion reads as, such as "since" for a
+ * relative time period or "ever" when it has no operator.
+ */
+export const getInitialConjunction = (
+	conjunctionCriterion: Criterion
+): FunctionalOperators | RelationalOperators | 'since' | 'ever' => {
+	const {operatorName, value} = conjunctionCriterion;
+
+	if (
+		operatorName === RelationalOperators.GT &&
+		TIME_PERIOD_VALUES.includes(value)
+	) {
+		return SINCE;
+	}
+	else if (!operatorName) {
+		return EVER;
+	}
+
+	return operatorName as FunctionalOperators | RelationalOperators;
+};
+
 /**
  * Get the time period label from the time period value.
  * @param {string} timePeriod - The time period value.
@@ -349,6 +397,50 @@ export const getTimePeriodLabel = (value: string): string => {
 	);
 
 	return timePeriod ? timePeriod.label : '';
+};
+
+const formatDate = (date: string): string =>
+	formatUTCDate(date, INPUT_DATE_FORMAT);
+
+/**
+ * The readable parts of a date filter criterion, such as `since` and `Last 24
+ * hours`. The value label is left out when there is nothing to read yet, such
+ * as "ever" or a date range missing one of its dates.
+ */
+export const getDateFilterLabels = (
+	dateFilterCriterion: Criterion
+): {
+	conjunction: ReturnType<typeof getInitialConjunction>;
+	conjunctionLabel: string;
+	valueLabel?: string;
+} => {
+	const {value} = dateFilterCriterion;
+
+	const conjunction = getInitialConjunction(dateFilterCriterion);
+
+	const {label: conjunctionLabel = ''} =
+		TIME_CONJUNCTION_OPTIONS.find(
+			(option) => option.value === conjunction
+		) ?? {};
+
+	let valueLabel: string | undefined;
+
+	if (conjunction === SINCE) {
+		valueLabel = getTimePeriodLabel(value);
+	}
+	else if (conjunction === FunctionalOperators.Between) {
+		if (value?.start && value?.end) {
+			valueLabel = sub(Liferay.Language.get('x-to-x'), [
+				formatDate(value.start),
+				formatDate(value.end),
+			]) as string;
+		}
+	}
+	else if (conjunction !== EVER && value) {
+		valueLabel = formatDate(value);
+	}
+
+	return {conjunction, conjunctionLabel, valueLabel};
 };
 
 /**

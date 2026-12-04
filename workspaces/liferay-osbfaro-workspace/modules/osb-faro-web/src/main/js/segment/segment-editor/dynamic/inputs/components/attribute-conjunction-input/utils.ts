@@ -1,8 +1,15 @@
 import {BetweenNumber} from '../BetweenNumberInput';
 import {BOOLEAN_LABELS_MAP} from 'event-analysis/utils/utils';
+import {Criterion} from '../../../utils/types';
 import {DataTypes} from 'shared/types/DataTypes';
 import {Operators} from 'event-analysis/utils/types';
 import {DateRange} from 'shared/components/DateRangeInput';
+import {
+	EntityType,
+	ReferencedEntities,
+} from '../../../context/referencedObjects';
+import {formatTime} from 'shared/util/time';
+import {formatUTCDate, getCustomDateFormat} from 'shared/util/date';
 import {
 	FunctionalOperators,
 	NotOperators,
@@ -175,4 +182,72 @@ export const validateAttributeValue = (
 		default:
 			return isValid(value);
 	}
+};
+
+const formatAttributeValue = (
+	value: any,
+	dataType: DataTypes,
+	operatorName?: string
+): string => {
+	switch (dataType) {
+		case DataTypes.Boolean:
+			return BOOLEAN_LABELS_MAP[value];
+		case DataTypes.Date:
+			if (FunctionalOperators.Between === operatorName) {
+				const {end, start} = value;
+
+				return `${formatUTCDate(
+					start,
+					getCustomDateFormat()
+				)} - ${formatUTCDate(end, getCustomDateFormat())}`;
+			}
+
+			return formatUTCDate(value, getCustomDateFormat());
+		case DataTypes.Duration:
+			return formatTime(value);
+		case DataTypes.Number:
+			if (FunctionalOperators.Between === operatorName) {
+				const {end, start} = value;
+
+				return `${start} - ${end}`;
+			}
+
+			return value;
+		case DataTypes.String:
+		default:
+			return `"${value}"`;
+	}
+};
+
+/**
+ * The readable name, operator and value of an event attribute filter, such as
+ * `fileName`, `contains` and `"report"`, or undefined when the filter has no
+ * attribute yet.
+ */
+export const getAttributeConditionLabels = (
+	{operatorName, propertyName, value}: Criterion,
+	referencedEntities: ReferencedEntities
+):
+	| {displayName: string; displayValue: string; operatorLabel: string}
+	| undefined => {
+	const [, id] = (propertyName ?? '').split('/');
+
+	if (!id) {
+		return undefined;
+	}
+
+	const attributeIMap = referencedEntities.getIn([EntityType.Attributes, id]);
+
+	const dataType = attributeIMap?.get('dataType') ?? DataTypes.String;
+
+	const {label: operatorLabel = Liferay.Language.get('is').toLowerCase()} =
+		getOperatorOptions(dataType)?.find(
+			({value}: {value: string}) => value === operatorName
+		) || {};
+
+	return {
+		displayName: attributeIMap?.get('displayName') ?? decodeAttributeId(id),
+		displayValue: formatAttributeValue(value, dataType, operatorName),
+		operatorLabel,
+	};
 };

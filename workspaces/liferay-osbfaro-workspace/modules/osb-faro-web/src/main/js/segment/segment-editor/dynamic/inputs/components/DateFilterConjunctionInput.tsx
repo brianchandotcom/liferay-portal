@@ -9,31 +9,14 @@ import {
 	RelationalOperators,
 	SINCE,
 	TIME_CONJUNCTION_OPTIONS,
-	TIME_PERIOD_OPTIONS,
 	TimeSpans,
 } from '../../utils/constants';
+import {getInitialConjunction} from '../../utils/custom-inputs';
 import {Map} from 'immutable';
 import {Option, Picker} from '@clayui/core';
 
 const {Between} = FunctionalOperators;
 const {EQ, GT, LT} = RelationalOperators;
-
-const TIME_PERIOD_VALUES = TIME_PERIOD_OPTIONS.map(({value}) => value);
-
-export const getInitialConjunction = (
-	conjunctionCriterion: Criterion
-): FunctionalOperators | RelationalOperators | 'since' | 'ever' => {
-	const {operatorName, value} = conjunctionCriterion;
-
-	if (operatorName === GT && TIME_PERIOD_VALUES.includes(value)) {
-		return SINCE;
-	}
-	else if (!operatorName) {
-		return EVER;
-	}
-
-	return operatorName as FunctionalOperators | RelationalOperators;
-};
 
 interface IDateFilterConjunctionInputProps {
 	conjunctionCriterion: Criterion & {

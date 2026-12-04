@@ -723,6 +723,13 @@ export const convertEventToProperty = (
 	});
 };
 
+/**
+ * Whether an event property comes from a custom event whose definition is
+ * hidden, which the segment shows as "Custom event no longer exists".
+ */
+export const isHiddenEvent = ({options}: Property): boolean =>
+	!!options?.some((option) => option.label === 'hidden' && option.value);
+
 export const convertFieldMappingsToProperties = (
 	fieldMappingsIMap: Map<
 		string,
@@ -845,6 +852,23 @@ export const parseReferencedEntityId = (
 	}
 
 	return parsedId;
+};
+
+/**
+ * The name of a referenced entity, or undefined when it has not been loaded.
+ */
+export const getReferencedEntityName = (
+	id: string,
+	referencedEntities: ReferencedEntities,
+	type: EntityType
+): string | undefined => {
+	if (!referencedEntities.has(type)) {
+		return undefined;
+	}
+
+	return referencedEntities
+		.getIn([type, parseReferencedEntityId(id, referencedEntities, type)])
+		?.get('name');
 };
 
 /**

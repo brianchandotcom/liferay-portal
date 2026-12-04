@@ -13,6 +13,7 @@ import {IDisplayComponentProps} from '../types';
 import {Map} from 'immutable';
 import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 import {getSegmentCategoryLabel} from 'segment/utils/labels';
+import {isHiddenEvent} from 'segment/segment-editor/dynamic/utils/utils';
 
 const EventDisplay: React.FC<IDisplayComponentProps> = ({
 	criterion,
@@ -26,7 +27,7 @@ const EventDisplay: React.FC<IDisplayComponentProps> = ({
 
 	const valueIMap = value as CustomValue;
 
-	const {label, options, type} = property;
+	const {label, type} = property;
 
 	const operatorKey = maybeFormatToKnownType(operatorName ?? '', name);
 
@@ -51,10 +52,7 @@ const EventDisplay: React.FC<IDisplayComponentProps> = ({
 		'attribute/'
 	);
 
-	if (
-		options?.length &&
-		options.some((option) => option.label === 'hidden' && option.value)
-	) {
+	if (isHiddenEvent(property)) {
 		return (
 			<b className="undefined-property">
 				{Liferay.Language.get('custom-event-no-longer-exists')}

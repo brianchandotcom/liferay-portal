@@ -290,7 +290,7 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			"LPD-107083", "LPD-107084", "LPD-107085", "LPD-107086",
 			"LPD-107087", "LPD-107088", "LPD-107149", "LPD-107185",
 			"LPD-107186", "LPD-107187", "LPD-107188", "LPD-107189",
-			"LPD-107706", "LPD-107754"
+			"LPD-107706", "LPD-107754", "LPD-119225"
 		}
 	)
 	public void testPostSiteFragment() throws Exception {
@@ -336,12 +336,13 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo({"LPD-88395", "LPD-95281"})
+	@TestInfo({"LPD-88395", "LPD-95281", "LPD-119225"})
 	public void testPostSiteFragmentSetFragment() throws Exception {
 		super.testPostSiteFragmentSetFragment();
 
 		_testPostSiteFragmentSetFragmentApproved();
 		_testPostSiteFragmentSetFragmentApprovedAndDraft();
+		_testPostSiteFragmentSetFragmentApprovedHTMLInvalidProblemException();
 		_testPostSiteFragmentSetFragmentDraft();
 		_testPostSiteFragmentSetFragmentDuplicateExternalReferenceCodeProblemException();
 		_testPostSiteFragmentSetFragmentDuplicateKeyProblemException();
@@ -363,7 +364,7 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			"LPD-107083", "LPD-107084", "LPD-107085", "LPD-107086",
 			"LPD-107087", "LPD-107088", "LPD-107149", "LPD-107185",
 			"LPD-107186", "LPD-107187", "LPD-107188", "LPD-107189",
-			"LPD-107706", "LPD-107754"
+			"LPD-107706", "LPD-107754", "LPD-119225"
 		}
 	)
 	public void testPutSiteFragment() throws Exception {
@@ -1241,6 +1242,10 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			"<lfr-editable id=\"", editableId,
 			"\" type=\"text\"></lfr-editable><lfr-editable id=\"", editableId,
 			"\" type=\"text\"></lfr-editable>");
+	}
+
+	private String _getHTMLWithInvalidFreeMarker() {
+		return "<div>${</div>";
 	}
 
 	private FragmentResource _getUserWithoutPermissionsFragmentResource()
@@ -2158,6 +2163,25 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 		_testPostFragmentApproved(true, true, postFragmentUnsafeFunction);
 	}
 
+	private void _testPostFragmentApprovedHTMLInvalidProblemException(
+			String html,
+			UnsafeFunction<Fragment, Fragment, Exception>
+				postFragmentUnsafeFunction)
+		throws Exception {
+
+		Fragment fragment = _randomFragment(true, false);
+
+		ApprovedFragmentVersion approvedFragmentVersion =
+			(ApprovedFragmentVersion)_getFragmentVersion(
+				fragment, FragmentVersion.Status.APPROVED);
+
+		approvedFragmentVersion.setHtml(html);
+
+		_assertProblemException(
+			"fragment-html-is-invalid",
+			() -> postFragmentUnsafeFunction.apply(fragment));
+	}
+
 	private void _testPostFragmentDraft(
 			UnsafeFunction<Fragment, Fragment, Exception>
 				postFragmentUnsafeFunction)
@@ -2429,16 +2453,10 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 	private void _testPostSiteFragmentApprovedHTMLInvalidProblemException()
 		throws Exception {
 
-		Fragment fragment = _randomFragment(true, false);
-
-		ApprovedFragmentVersion approvedFragmentVersion =
-			(ApprovedFragmentVersion)_getFragmentVersion(
-				fragment, FragmentVersion.Status.APPROVED);
-
-		approvedFragmentVersion.setHtml(_getHTMLWithDuplicateEditableIds());
-
-		_assertProblemException(
-			"fragment-html-is-invalid", () -> _postSiteFragment(fragment));
+		_testPostFragmentApprovedHTMLInvalidProblemException(
+			_getHTMLWithDuplicateEditableIds(), this::_postSiteFragment);
+		_testPostFragmentApprovedHTMLInvalidProblemException(
+			_getHTMLWithInvalidFreeMarker(), this::_postSiteFragment);
 	}
 
 	private void _testPostSiteFragmentBatch() throws Exception {
@@ -2857,6 +2875,17 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 		throws Exception {
 
 		_testPostFragmentApprovedAndDraft(this::_postSiteFragmentSetFragment);
+	}
+
+	private void _testPostSiteFragmentSetFragmentApprovedHTMLInvalidProblemException()
+		throws Exception {
+
+		_testPostFragmentApprovedHTMLInvalidProblemException(
+			_getHTMLWithDuplicateEditableIds(),
+			this::_postSiteFragmentSetFragment);
+		_testPostFragmentApprovedHTMLInvalidProblemException(
+			_getHTMLWithInvalidFreeMarker(),
+			this::_postSiteFragmentSetFragment);
 	}
 
 	private void _testPostSiteFragmentSetFragmentDraft() throws Exception {
@@ -3650,6 +3679,16 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 	private void _testPutSiteFragmentUpdateApprovedHTMLInvalidProblemException()
 		throws Exception {
 
+		_testPutSiteFragmentUpdateApprovedHTMLInvalidProblemException(
+			_getHTMLWithDuplicateEditableIds());
+		_testPutSiteFragmentUpdateApprovedHTMLInvalidProblemException(
+			_getHTMLWithInvalidFreeMarker());
+	}
+
+	private void _testPutSiteFragmentUpdateApprovedHTMLInvalidProblemException(
+			String html)
+		throws Exception {
+
 		Fragment postFragment = _postSiteFragmentSetFragment(
 			_randomFragment(true, false));
 
@@ -3661,7 +3700,7 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			(ApprovedFragmentVersion)_getFragmentVersion(
 				fragment, FragmentVersion.Status.APPROVED);
 
-		approvedFragmentVersion.setHtml(_getHTMLWithDuplicateEditableIds());
+		approvedFragmentVersion.setHtml(html);
 
 		_testPutSiteFragmentProblemException(
 			postFragment.getExternalReferenceCode(), fragment,

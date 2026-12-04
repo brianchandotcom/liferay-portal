@@ -24,7 +24,6 @@ import com.liferay.headless.admin.site.client.dto.v1_0.Settings;
 import com.liferay.headless.admin.site.client.dto.v1_0.WidgetPageSpecification;
 import com.liferay.headless.admin.site.client.scope.Scope;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Company;
@@ -160,25 +159,22 @@ public class SettingsTestUtil {
 			Assert.assertNull(masterPageItemExternalReference);
 		}
 		else {
-			long masterGroupId = layout.getGroupId();
-
-			LayoutPageTemplateEntry layoutPageTemplateEntry =
-				LayoutPageTemplateEntryLocalServiceUtil.
-					fetchLayoutPageTemplateEntryByPlid(layout.getPlid());
-
-			if (layoutPageTemplateEntry != null) {
-				masterGroupId = layoutPageTemplateEntry.getGroupId();
-			}
-
-			LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
-				LayoutPageTemplateEntryLocalServiceUtil.
-					fetchLayoutPageTemplateEntryByExternalReferenceCode(
-						layout.getMasterLayoutPageTemplateEntryERC(),
-						masterGroupId);
-
 			Assert.assertEquals(
-				masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+				layout.getMasterLayoutPageTemplateEntryERC(),
 				masterPageItemExternalReference.getExternalReferenceCode());
+
+			Scope scope = masterPageItemExternalReference.getScope();
+
+			if (Validator.isNull(
+					layout.getMasterLayoutPageTemplateEntryScopeERC())) {
+
+				Assert.assertNull(scope);
+			}
+			else {
+				Assert.assertEquals(
+					layout.getMasterLayoutPageTemplateEntryScopeERC(),
+					scope.getExternalReferenceCode());
+			}
 		}
 
 		ItemExternalReference styleBookItemExternalReference =

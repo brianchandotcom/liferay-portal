@@ -210,11 +210,6 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 	private <T extends BaseModel<T>> ServiceRegistration<?>
 		_getServiceRegistration(AtomicInteger atomicInteger) {
 
-		SystemObjectDefinitionManager systemObjectDefinitionManager =
-			_systemObjectDefinitionManagerRegistry.
-				getSystemObjectDefinitionManager(
-					_systemObjectDefinition.getName());
-
 		Bundle bundle = FrameworkUtil.getBundle(getClass());
 
 		BundleContext bundleContext = bundle.getBundleContext();
@@ -225,6 +220,12 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 
 				@Override
 				public Class<?> getModelClass() {
+					SystemObjectDefinitionManager
+						systemObjectDefinitionManager =
+							_systemObjectDefinitionManagerRegistry.
+								getSystemObjectDefinitionManager(
+									_systemObjectDefinition.getName());
+
 					return systemObjectDefinitionManager.getModelClass();
 				}
 

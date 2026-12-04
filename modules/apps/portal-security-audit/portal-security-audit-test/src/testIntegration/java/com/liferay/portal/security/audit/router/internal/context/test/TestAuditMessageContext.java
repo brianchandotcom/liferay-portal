@@ -5,17 +5,17 @@
 
 package com.liferay.portal.security.audit.router.internal.context.test;
 
-import com.liferay.portal.security.audit.context.AuditContext;
 import com.liferay.portal.security.audit.context.AuditDeliveryPath;
+import com.liferay.portal.security.audit.context.AuditMessageContext;
 
 import java.util.Set;
 
 /**
  * @author Álvaro Saugar
  */
-public class TestAuditContext implements AuditContext {
+public class TestAuditMessageContext implements AuditMessageContext {
 
-	public TestAuditContext(
+	public TestAuditMessageContext(
 		Set<AuditDeliveryPath> defaultAuditDeliveryPaths,
 		int maximumRetentionDays, int minimumRetentionDays,
 		String oAuth2ScopeName,

@@ -5,8 +5,8 @@
 
 package com.liferay.portal.security.audit.router.internal.context;
 
-import com.liferay.portal.security.audit.context.AuditContext;
 import com.liferay.portal.security.audit.context.AuditDeliveryPath;
+import com.liferay.portal.security.audit.context.AuditMessageContext;
 
 import java.util.Collections;
 import java.util.Set;
@@ -14,7 +14,7 @@ import java.util.Set;
 /**
  * @author Álvaro Saugar
  */
-public class InstanceAuditContext implements AuditContext {
+public class InstanceAuditMessageContext implements AuditMessageContext {
 
 	@Override
 	public Set<AuditDeliveryPath> getDefaultAuditDeliveryPaths() {

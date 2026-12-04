@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * @author Álvaro Saugar
  */
-public interface AuditContext {
+public interface AuditMessageContext {
 
 	public Set<AuditDeliveryPath> getDefaultAuditDeliveryPaths();
 

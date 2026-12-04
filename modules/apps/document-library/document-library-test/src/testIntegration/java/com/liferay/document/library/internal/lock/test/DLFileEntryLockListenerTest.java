@@ -57,7 +57,7 @@ public class DLFileEntryLockListenerTest {
 
 	@Test
 	public void testOnAfterExpireWithCancelCheckOutPolicy() throws Exception {
-		_testWithCancelCheckOutAsPolicy(
+		_withCancelCheckOutAsPolicy(
 			() -> {
 				FileEntry fileEntry = _dlAppLocalService.addFileEntry(
 					null, TestPropsValues.getUserId(), _group.getGroupId(),
@@ -90,7 +90,7 @@ public class DLFileEntryLockListenerTest {
 
 	@Test
 	public void testOnAfterExpireWithCheckInPolicy() throws Exception {
-		_testWithCheckInAsPolicy(
+		_withCheckInAsPolicy(
 			() -> {
 				FileEntry fileEntry = _dlAppLocalService.addFileEntry(
 					null, TestPropsValues.getUserId(), _group.getGroupId(),
@@ -123,7 +123,7 @@ public class DLFileEntryLockListenerTest {
 			});
 	}
 
-	private void _testWithCancelCheckOutAsPolicy(
+	private void _withCancelCheckOutAsPolicy(
 			UnsafeRunnable<Exception> unsafeRunnable)
 		throws Exception {
 
@@ -135,8 +135,7 @@ public class DLFileEntryLockListenerTest {
 		}
 	}
 
-	private void _testWithCheckInAsPolicy(
-			UnsafeRunnable<Exception> unsafeRunnable)
+	private void _withCheckInAsPolicy(UnsafeRunnable<Exception> unsafeRunnable)
 		throws Exception {
 
 		try (SafeCloseable safeCloseable =

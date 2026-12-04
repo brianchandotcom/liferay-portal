@@ -16,9 +16,9 @@ import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
-import com.liferay.portal.security.audit.context.AuditContext;
-import com.liferay.portal.security.audit.context.AuditContextRegistry;
 import com.liferay.portal.security.audit.context.AuditDeliveryPath;
+import com.liferay.portal.security.audit.context.AuditMessageContext;
+import com.liferay.portal.security.audit.context.AuditMessageContextRegistry;
 
 import java.util.Collections;
 import java.util.Set;
@@ -35,17 +35,18 @@ import org.osgi.util.tracker.ServiceTrackerCustomizer;
 /**
  * @author Álvaro Saugar
  */
-@Component(service = AuditContextRegistry.class)
-public class AuditContextRegistryImpl implements AuditContextRegistry {
+@Component(service = AuditMessageContextRegistry.class)
+public class AuditMessageContextRegistryImpl
+	implements AuditMessageContextRegistry {
 
 	@Override
-	public AuditContext getAuditContext(String name) {
+	public AuditMessageContext getAuditMessageContext(String name) {
 		if (name == null) {
 			return null;
 		}
 
 		if (name.equals(AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
-			return _instanceAuditContext;
+			return _instanceAuditMessageContext;
 		}
 
 		return _serviceTrackerMap.getService(name);
@@ -54,8 +55,8 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 	@Activate
 	protected void activate(BundleContext bundleContext) {
 		_serviceTrackerMap = ServiceTrackerMapFactory.openSingleValueMap(
-			bundleContext, AuditContext.class, "audit.context.name",
-			new AuditContextServiceTrackerCustomizer(bundleContext));
+			bundleContext, AuditMessageContext.class, "audit.context.name",
+			new AuditMessageContextServiceTrackerCustomizer(bundleContext));
 	}
 
 	@Deactivate
@@ -63,7 +64,9 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 		_serviceTrackerMap.close();
 	}
 
-	private void _validate(AuditContext auditContext, String name) {
+	private void _validate(
+		AuditMessageContext auditMessageContext, String name) {
+
 		if (name.equals(AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
 			throw new IllegalArgumentException("Name is reserved");
 		}
@@ -75,31 +78,31 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 				"Name does not match pattern " + _namePattern.pattern());
 		}
 
-		if (auditContext.getMinimumRetentionDays() < 1) {
+		if (auditMessageContext.getMinimumRetentionDays() < 1) {
 			throw new IllegalArgumentException(
 				"Minimum retention is less than 1 day");
 		}
 
-		if (auditContext.getMaximumRetentionDays() <
-				auditContext.getMinimumRetentionDays()) {
+		if (auditMessageContext.getMaximumRetentionDays() <
+				auditMessageContext.getMinimumRetentionDays()) {
 
 			throw new IllegalArgumentException(
 				"Maximum retention is less than minimum retention");
 		}
 
-		if (Validator.isNull(auditContext.getOAuth2ScopeName())) {
+		if (Validator.isNull(auditMessageContext.getOAuth2ScopeName())) {
 			throw new IllegalArgumentException("OAuth 2 scope name is null");
 		}
 
 		Set<AuditDeliveryPath> defaultAuditDeliveryPaths =
-			auditContext.getDefaultAuditDeliveryPaths();
+			auditMessageContext.getDefaultAuditDeliveryPaths();
 
 		if (SetUtil.isEmpty(defaultAuditDeliveryPaths)) {
 			throw new IllegalArgumentException("No default delivery path");
 		}
 
 		Set<AuditDeliveryPath> qualifyingAuditDeliveryPaths =
-			auditContext.getQualifyingAuditDeliveryPaths();
+			auditMessageContext.getQualifyingAuditDeliveryPaths();
 
 		if (SetUtil.isNotEmpty(qualifyingAuditDeliveryPaths) &&
 			Collections.disjoint(
@@ -109,7 +112,7 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 				"No default delivery path is qualifying");
 		}
 
-		Set<String> resourceActions = auditContext.getResourceActions();
+		Set<String> resourceActions = auditMessageContext.getResourceActions();
 
 		if (resourceActions == null) {
 			return;
@@ -128,31 +131,32 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
-		AuditContextRegistryImpl.class);
+		AuditMessageContextRegistryImpl.class);
 
 	private static final Pattern _namePattern = Pattern.compile("[A-Z0-9_]+");
 
-	private final AuditContext _instanceAuditContext =
-		new InstanceAuditContext();
-	private ServiceTrackerMap<String, AuditContext> _serviceTrackerMap;
+	private final AuditMessageContext _instanceAuditMessageContext =
+		new InstanceAuditMessageContext();
+	private ServiceTrackerMap<String, AuditMessageContext> _serviceTrackerMap;
 
-	private class AuditContextServiceTrackerCustomizer
-		implements ServiceTrackerCustomizer<AuditContext, AuditContext> {
+	private class AuditMessageContextServiceTrackerCustomizer
+		implements ServiceTrackerCustomizer
+			<AuditMessageContext, AuditMessageContext> {
 
-		public AuditContextServiceTrackerCustomizer(
+		public AuditMessageContextServiceTrackerCustomizer(
 			BundleContext bundleContext) {
 
 			_bundleContext = bundleContext;
 		}
 
 		@Override
-		public AuditContext addingService(
-			ServiceReference<AuditContext> serviceReference) {
+		public AuditMessageContext addingService(
+			ServiceReference<AuditMessageContext> serviceReference) {
 
-			AuditContext auditContext = _bundleContext.getService(
+			AuditMessageContext auditMessageContext = _bundleContext.getService(
 				serviceReference);
 
-			if (auditContext == null) {
+			if (auditMessageContext == null) {
 				return null;
 			}
 
@@ -160,13 +164,14 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 				serviceReference.getProperty("audit.context.name"));
 
 			try {
-				_validate(auditContext, name);
+				_validate(auditMessageContext, name);
 
-				return auditContext;
+				return auditMessageContext;
 			}
 			catch (Exception exception) {
 				if (_log.isWarnEnabled()) {
-					_log.warn("Ignoring audit context " + name, exception);
+					_log.warn(
+						"Ignoring audit message context " + name, exception);
 				}
 			}
 
@@ -177,14 +182,14 @@ public class AuditContextRegistryImpl implements AuditContextRegistry {
 
 		@Override
 		public void modifiedService(
-			ServiceReference<AuditContext> serviceReference,
-			AuditContext auditContext) {
+			ServiceReference<AuditMessageContext> serviceReference,
+			AuditMessageContext auditMessageContext) {
 		}
 
 		@Override
 		public void removedService(
-			ServiceReference<AuditContext> serviceReference,
-			AuditContext auditContext) {
+			ServiceReference<AuditMessageContext> serviceReference,
+			AuditMessageContext auditMessageContext) {
 
 			_bundleContext.ungetService(serviceReference);
 		}

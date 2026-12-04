@@ -11,8 +11,8 @@ import org.osgi.annotation.versioning.ProviderType;
  * @author Álvaro Saugar
  */
 @ProviderType
-public interface AuditContextRegistry {
+public interface AuditMessageContextRegistry {
 
-	public AuditContext getAuditContext(String name);
+	public AuditMessageContext getAuditMessageContext(String name);
 
 }

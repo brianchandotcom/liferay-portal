@@ -208,8 +208,12 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 	protected ObjectRelationshipLocalService objectRelationshipLocalService;
 
 	private <T extends BaseModel<T>> ServiceRegistration<?>
-		_registerModelListener(
-			AtomicInteger atomicInteger, Class<?> modelClass) {
+		_getServiceRegistration(AtomicInteger atomicInteger) {
+
+		SystemObjectDefinitionManager systemObjectDefinitionManager =
+			_systemObjectDefinitionManagerRegistry.
+				getSystemObjectDefinitionManager(
+					_systemObjectDefinition.getName());
 
 		Bundle bundle = FrameworkUtil.getBundle(getClass());
 
@@ -221,7 +225,7 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 
 				@Override
 				public Class<?> getModelClass() {
-					return modelClass;
+					return systemObjectDefinitionManager.getModelClass();
 				}
 
 				@Override
@@ -304,13 +308,8 @@ public abstract class BaseSystemObjectRelatedModelsProviderTestCase {
 
 		AtomicInteger atomicInteger = new AtomicInteger();
 
-		SystemObjectDefinitionManager systemObjectDefinitionManager =
-			_systemObjectDefinitionManagerRegistry.
-				getSystemObjectDefinitionManager(
-					_systemObjectDefinition.getName());
-
-		ServiceRegistration<?> serviceRegistration = _registerModelListener(
-			atomicInteger, systemObjectDefinitionManager.getModelClass());
+		ServiceRegistration<?> serviceRegistration = _getServiceRegistration(
+			atomicInteger);
 
 		try {
 			deleteBaseModel(primaryKeys[0]);

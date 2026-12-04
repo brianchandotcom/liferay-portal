@@ -8370,7 +8370,7 @@ ${docker.start.error}</fail>
 				<elseif>
 					<contains string="${data.archive.type}" substring="partition-large" />
 					<then>
-						<var name="database.docker.database.options.new" value="${database.docker.database.options} --character-set-server=utf8mb4 --innodb_buffer_pool_size=4G --innodb_log_buffer_size=256M --innodb_log_file_size=1G --innodb_write_io_threads=16 --innodb_flush_log_at_trx_commit=0 --innodb-doublewrite=0" />
+						<var name="database.docker.database.options.new" value="${database.docker.database.options} --character-set-server=utf8mb4 --disable-log-bin --innodb-doublewrite=0 --innodb_buffer_pool_size=4G --innodb_flush_log_at_trx_commit=0 --innodb_log_buffer_size=256M --innodb_log_file_size=256M --innodb_write_io_threads=16" />
 					</then>
 				</elseif>
 				<else>
@@ -15539,6 +15539,7 @@ cluster.link.bind.addr["cluster-link-udp"]=127.0.0.1</echo>
 		</if>
 
 		<local name="create.bare.mysql.sql.file" />
+		<local name="import.database.stdin.enabled" />
 
 		<if>
 			<or>
@@ -15702,6 +15703,99 @@ cluster.link.bind.addr["cluster-link-udp"]=127.0.0.1</echo>
 					</elseif>
 					<elseif>
 						<and>
+							<contains string="${data.archive.type}" substring="partition-large" />
+							<equals arg1="${database.partition.enabled}" arg2="true" />
+							<equals arg1="${database.type}" arg2="mysql" />
+						</and>
+						<then>
+							<is-less-than arg1="${database.version}" arg2="8.0" property.name="mysql.upgrade" />
+
+							<echo file="${import.database.sh.file.path}">
+								<![CDATA[
+									#!/bin/bash
+
+									mysql --password=${database.password} --user=${database.username}
+
+									if [[ ${mysql.upgrade} == "true" ]]
+									then
+										mysql_upgrade --force --password=${database.password} --user=${database.username}
+									fi
+								]]>
+							</echo>
+
+							<property name="import.database.src.path" value="${liferay.home}/${database.type}.sql" />
+							<property name="import.database.stdin.enabled" value="true" />
+
+							<property location="defer-secondary-keys.awk" name="defer.secondary.keys.awk.file.path" />
+
+							<echo file="${defer.secondary.keys.awk.file.path}">
+								<![CDATA[
+									function addKeys() {
+										if (alterTable != "") {
+											print alterTable ";"
+
+											alterTable = ""
+										}
+									}
+
+									/^(CREATE DATABASE|DROP TABLE IF EXISTS|USE )/ {
+										addKeys()
+									}
+
+									/^CREATE TABLE `/ {
+										print
+
+										keys = ""
+										size = 0
+
+										while ((getline line) > 0) {
+											if (line ~ /^\) /) {
+												break
+											}
+
+											if (line ~ /^ +(UNIQUE )?KEY `/) {
+												sub(/^ +/, "", line)
+												sub(/,$/, "", line)
+
+												keys = keys (keys == "" ? "" : ", ") "ADD " line
+											}
+											else {
+												lines[++size] = line
+											}
+										}
+
+										sub(/,$/, "", lines[size])
+
+										for (i = 1; i <= size; i++) {
+											print lines[i]
+										}
+
+										print line
+
+										if (keys != "") {
+											alterTable = "ALTER TABLE " $3 " " keys
+										}
+
+										next
+									}
+
+									{
+										print
+									}
+
+									/^UNLOCK TABLES;/ {
+										addKeys()
+									}
+
+									END {
+										addKeys()
+									}
+								]]>
+							</echo>
+						</then>
+					</elseif>
+					<elseif>
+						<and>
 							<equals arg1="${database.partition.enabled}" arg2="true" />
 							<equals arg1="${database.type}" arg2="mysql" />
 						</and>
@@ -15853,11 +15947,35 @@ cluster.link.bind.addr["cluster-link-udp"]=127.0.0.1</echo>
 				<execute>
 					<![CDATA[
 						docker cp ${import.database.sh.file.path} ${database.host}:/tmp/import-database.sh
-						docker cp ${import.database.src.path} ${database.host}:${docker.database.dest.path}
-
-						docker exec ${database.host} /bin/bash /tmp/import-database.sh
 					]]>
 				</execute>
+
+				<if>
+					<isset property="import.database.stdin.enabled" />
+					<then>
+						<exec executable="gzip" failonerror="true">
+							<arg value="--fast" />
+							<arg value="${import.database.src.path}" />
+						</exec>
+
+						<exec executable="/bin/bash" failonerror="true">
+							<arg value="-c" />
+							<arg value="set -o pipefail; gzip --decompress --stdout ${import.database.src.path}.gz | LC_ALL=C awk -f ${defer.secondary.keys.awk.file.path} | docker exec --interactive ${database.host} /bin/bash /tmp/import-database.sh" />
+						</exec>
+
+						<delete file="${defer.secondary.keys.awk.file.path}" />
+						<delete file="${import.database.src.path}.gz" />
+					</then>
+					<else>
+						<execute>
+							<![CDATA[
+								docker cp ${import.database.src.path} ${database.host}:${docker.database.dest.path}
+
+								docker exec ${database.host} /bin/bash /tmp/import-database.sh
+							]]>
+						</execute>
+					</else>
+				</if>
 			</then>
 			<else>
 				<if>

@@ -105,11 +105,28 @@ public class SystemObjectMtoMObjectRelatedModelsProviderImpl
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE) &&
 			!objectRelationship.isReverse()) {
 
-			BaseSystemObjectRelatedModelsProviderImpl.deleteBaseModels(
-				getClassName(), relatedModels,
+			SystemObjectDefinitionManager systemObjectDefinitionManager =
 				_systemObjectDefinitionManagerRegistry.
 					getSystemObjectDefinitionManager(
-						_objectDefinition.getName()));
+						_objectDefinition.getName());
+
+			PersistedModelLocalService persistedModelLocalService =
+				PersistedModelLocalServiceRegistryUtil.
+					getPersistedModelLocalService(getClassName());
+
+			for (BaseModel<T> baseModel : relatedModels) {
+				BaseModel<?> existingBaseModel =
+					(BaseModel<?>)
+						persistedModelLocalService.fetchPersistedModel(
+							baseModel.getPrimaryKeyObj());
+
+				if (existingBaseModel == null) {
+					continue;
+				}
+
+				systemObjectDefinitionManager.deleteBaseModel(
+					existingBaseModel);
+			}
 		}
 	}
 

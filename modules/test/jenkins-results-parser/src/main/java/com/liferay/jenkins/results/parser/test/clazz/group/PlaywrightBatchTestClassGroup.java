@@ -1391,7 +1391,7 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 				testClassesMaps);
 		}
 
-		boolean runPlaywrightGradleTask = _hasRunPlaywrightGradleTask(
+		boolean hasRunPlaywrightGradleTask = _hasRunPlaywrightGradleTask(
 			playwrightBaseDir);
 		String playwrightVersion = _getPlaywrightVersion(playwrightBaseDir);
 		String testDirPath = _getTestDirPath(playwrightBaseDir);
@@ -1455,7 +1455,7 @@ public class PlaywrightBatchTestClassGroup extends BatchTestClassGroup {
 
 						String result;
 
-						if (runPlaywrightGradleTask) {
+						if (hasRunPlaywrightGradleTask) {
 							result = _callGradleCommand(
 								playwrightBaseDir,
 								JenkinsResultsParserUtil.combine(

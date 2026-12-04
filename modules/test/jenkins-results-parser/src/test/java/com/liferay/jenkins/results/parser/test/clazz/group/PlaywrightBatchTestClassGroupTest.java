@@ -114,16 +114,15 @@ public class PlaywrightBatchTestClassGroupTest
 		File playwrightBaseDir = new File(portalDir, "modules/test/playwright");
 
 		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup,
 			new File(
 				portalDir,
 				"workspaces/" + workspaceName + "/playwright-liferay"),
-			workspaceName);
+			playwrightBatchTestClassGroup, workspaceName);
 		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup, playwrightBaseDir,
+			playwrightBaseDir, playwrightBatchTestClassGroup,
 			RandomTestUtil.randomString());
 		_assertGetPlaywrightBaseDir(
-			playwrightBatchTestClassGroup, playwrightBaseDir,
+			playwrightBaseDir, playwrightBatchTestClassGroup,
 			workspaceNameWithoutConfig);
 	}
 
@@ -237,22 +236,22 @@ public class PlaywrightBatchTestClassGroupTest
 	@Test
 	public void testIsDatabaseTypeSupportedWorkspace() throws Exception {
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-hypersonic",
-			"jdbc:hsqldb:data/hypersonic/lportal", true);
+			"playwright-js-tomcat101-hypersonic", true,
+			"jdbc:hsqldb:data/hypersonic/lportal");
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-mysql84",
-			"jdbc:hsqldb:data/hypersonic/lportal", false);
+			"playwright-js-tomcat101-mysql84", false,
+			"jdbc:hsqldb:data/hypersonic/lportal");
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-mysql84", "jdbc:mysql://database/lportal",
-			true);
+			"playwright-js-tomcat101-mysql84", false,
+			"jdbc:postgresql://database/lportal");
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-mysql84",
-			"jdbc:postgresql://database/lportal", false);
+			"playwright-js-tomcat101-mysql84", true,
+			"jdbc:mysql://database/lportal");
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-mysql84", null, true);
+			"playwright-js-tomcat101-mysql84", true, null);
 		_testIsDatabaseTypeSupportedWorkspace(
-			"playwright-js-tomcat101-postgresql163",
-			"jdbc:postgresql://database/lportal", true);
+			"playwright-js-tomcat101-postgresql163", true,
+			"jdbc:postgresql://database/lportal");
 	}
 
 	@Test
@@ -352,15 +351,13 @@ public class PlaywrightBatchTestClassGroupTest
 					return new Shell.ExecutionResult(0, "", "");
 				}));
 
-		PlaywrightBatchTestClassGroup playwrightBatchTestClassGroup =
-			Mockito.mock(PlaywrightBatchTestClassGroup.class);
-
 		try (MockedStatic<AntUtil> antUtilMockedStatic = Mockito.mockStatic(
 				AntUtil.class)) {
 
 			JSONObject playwrightJSONObject = ReflectionTestUtil.invoke(
-				playwrightBatchTestClassGroup, "_loadPlaywrightJSONObject",
-				new Class<?>[] {File.class}, playwrightBaseDir);
+				Mockito.mock(PlaywrightBatchTestClassGroup.class),
+				"_loadPlaywrightJSONObject", new Class<?>[] {File.class},
+				playwrightBaseDir);
 
 			Assert.assertTrue(
 				playwrightJSONObject.toString(),
@@ -401,13 +398,11 @@ public class PlaywrightBatchTestClassGroupTest
 
 		Assert.assertTrue(playwrightBaseDir.mkdirs());
 
-		PlaywrightBatchTestClassGroup playwrightBatchTestClassGroup =
-			Mockito.mock(PlaywrightBatchTestClassGroup.class);
-
 		try {
 			ReflectionTestUtil.invoke(
-				playwrightBatchTestClassGroup, "_loadPlaywrightJSONObject",
-				new Class<?>[] {File.class}, playwrightBaseDir);
+				Mockito.mock(PlaywrightBatchTestClassGroup.class),
+				"_loadPlaywrightJSONObject", new Class<?>[] {File.class},
+				playwrightBaseDir);
 
 			Assert.fail();
 		}
@@ -468,8 +463,6 @@ public class PlaywrightBatchTestClassGroupTest
 
 		AntException antException = new AntException();
 
-		File playwrightBaseDir = temporaryFolder.getRoot();
-
 		List<Throwable> throwables = new ArrayList<>();
 
 		try (MockedStatic<AntUtil> antUtilMockedStatic = Mockito.mockStatic(
@@ -486,7 +479,7 @@ public class PlaywrightBatchTestClassGroupTest
 					ReflectionTestUtil.invoke(
 						playwrightBatchTestClassGroup,
 						"_loadPlaywrightJSONObject",
-						new Class<?>[] {File.class}, playwrightBaseDir);
+						new Class<?>[] {File.class}, temporaryFolder.getRoot());
 
 					Assert.fail();
 				}
@@ -820,8 +813,9 @@ public class PlaywrightBatchTestClassGroupTest
 	public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
 	private void _assertGetPlaywrightBaseDir(
+		File expectedPlaywrightBaseDir,
 		PlaywrightBatchTestClassGroup playwrightBatchTestClassGroup,
-		File expectedPlaywrightBaseDir, String projectName) {
+		String projectName) {
 
 		Assert.assertEquals(
 			projectName, expectedPlaywrightBaseDir,
@@ -1081,7 +1075,7 @@ public class PlaywrightBatchTestClassGroupTest
 	}
 
 	private void _testIsDatabaseTypeSupportedWorkspace(
-			String batchName, String jdbcDefaultURL, boolean expected)
+			String batchName, boolean expected, String jdbcDefaultURL)
 		throws Exception {
 
 		File workingDirectory = temporaryFolder.newFolder();

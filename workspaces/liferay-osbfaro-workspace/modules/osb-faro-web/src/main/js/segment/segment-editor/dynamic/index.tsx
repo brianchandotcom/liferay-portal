@@ -489,6 +489,8 @@ class SegmentEditor extends React.Component<ISegmentEditorProps> {
 												newCriteria
 											)
 										}
+										segmentCategory={segmentCategory}
+										segmentType={type}
 										sequential={!!sequential}
 									>
 										<BaseEditPage.Body>

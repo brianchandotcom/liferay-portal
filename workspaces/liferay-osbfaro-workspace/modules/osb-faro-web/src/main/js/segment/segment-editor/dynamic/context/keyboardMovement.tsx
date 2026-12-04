@@ -23,9 +23,11 @@ import {
 } from '../utils/keyboardMovement';
 import {Property} from 'shared/util/records';
 import {
+	ReferencedEntities,
 	ReferencedObjectsContext,
 	ReferencedProperties,
 } from './referencedObjects';
+import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 import {sub} from 'shared/util/lang';
 import {useAnnouncement} from 'shared/components/condition-chip/AnnounceContext';
 
@@ -62,7 +64,12 @@ const POSITION_LABELS: Record<MovePosition, string> = {
 const getTargetLabel = (
 	node: Criteria,
 	referencedProperties: ReferencedProperties,
-	sequential: boolean
+	sequential: boolean,
+	labelOptions: {
+		referencedEntities: ReferencedEntities;
+		segmentCategory: SegmentCategories;
+		segmentType: SegmentTypes;
+	}
 ): string => {
 	if (isCriterionGroup(node)) {
 		return sequential
@@ -72,7 +79,8 @@ const getTargetLabel = (
 
 	return getCriterionLabel(
 		node,
-		findPropertyByCriterion(node, referencedProperties)
+		findPropertyByCriterion(node, referencedProperties),
+		labelOptions
 	);
 };
 
@@ -80,6 +88,8 @@ interface IKeyboardMovementProviderProps {
 	children: React.ReactNode;
 	criteria: CriterionGroup | null;
 	onChange: (criteria: CriterionGroup) => void;
+	segmentCategory: SegmentCategories;
+	segmentType: SegmentTypes;
 	sequential: boolean;
 }
 
@@ -92,9 +102,11 @@ export function KeyboardMovementProvider({
 	children,
 	criteria,
 	onChange,
+	segmentCategory,
+	segmentType,
 	sequential,
 }: IKeyboardMovementProviderProps) {
-	const {addProperty, referencedProperties} = useContext(
+	const {addProperty, referencedEntities, referencedProperties} = useContext(
 		ReferencedObjectsContext
 	);
 
@@ -111,7 +123,10 @@ export function KeyboardMovementProvider({
 		addProperty,
 		criteria,
 		onChange,
+		referencedEntities,
 		referencedProperties,
+		segmentCategory,
+		segmentType,
 		sequential,
 		targets,
 	});
@@ -120,7 +135,10 @@ export function KeyboardMovementProvider({
 		addProperty,
 		criteria,
 		onChange,
+		referencedEntities,
 		referencedProperties,
+		segmentCategory,
+		segmentType,
 		sequential,
 		targets,
 	};
@@ -191,8 +209,14 @@ export function KeyboardMovementProvider({
 		let currentIndex = latestRef.current.targets.length - 1;
 
 		const moveTo = (index: number) => {
-			const {referencedProperties, sequential, targets} =
-				latestRef.current;
+			const {
+				referencedEntities,
+				referencedProperties,
+				segmentCategory,
+				segmentType,
+				sequential,
+				targets,
+			} = latestRef.current;
 
 			currentIndex = Math.min(Math.max(index, 0), targets.length - 1);
 
@@ -203,7 +227,11 @@ export function KeyboardMovementProvider({
 			announce(
 				sub(Liferay.Language.get('targeting-x-of-x'), [
 					POSITION_LABELS[position],
-					getTargetLabel(node, referencedProperties, sequential),
+					getTargetLabel(node, referencedProperties, sequential, {
+						referencedEntities,
+						segmentCategory,
+						segmentType,
+					}),
 				]) as string
 			);
 		};

@@ -5,7 +5,6 @@
 
 package com.liferay.portal.security.auth;
 
-import com.liferay.petra.concurrent.DCLSingleton;
 import com.liferay.portal.kernel.model.Portlet;
 import com.liferay.portal.kernel.portlet.LiferayPortletURL;
 import com.liferay.portal.kernel.portlet.PortletIdCodec;
@@ -21,9 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 import java.security.MessageDigest;
 
-import java.util.Collections;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author Raymond Augé
@@ -31,12 +28,24 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class AuthTokenWhitelistImpl extends BaseAuthTokenWhitelist {
 
+	public AuthTokenWhitelistImpl() {
+		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_ORIGINS);
+		_originCSRFWhitelist = openWhitelist(
+			PropsKeys.AUTH_TOKEN_IGNORE_ORIGINS);
+
+		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_PORTLETS);
+		_portletCSRFWhitelist = openWhitelist(
+			PropsKeys.AUTH_TOKEN_IGNORE_PORTLETS);
+
+		registerPortalProperty(
+			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST);
+		_portletInvocationWhitelist = openWhitelist(
+			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST);
+	}
+
 	@Override
 	public boolean isOriginCSRFWhitelisted(long companyId, String origin) {
-		for (String whitelistedOrigin :
-				_originCSRFWhitelist.getSingleton(
-					this::_createOriginCSRFWhitelist)) {
-
+		for (String whitelistedOrigin : _originCSRFWhitelist) {
 			if (origin.startsWith(whitelistedOrigin)) {
 				return true;
 			}
@@ -49,21 +58,14 @@ public class AuthTokenWhitelistImpl extends BaseAuthTokenWhitelist {
 	public boolean isPortletCSRFWhitelisted(
 		HttpServletRequest httpServletRequest, Portlet portlet) {
 
-		Set<String> portletCSRFWhitelist = _portletCSRFWhitelist.getSingleton(
-			this::_createPortletCSRFWhitelist);
-
-		return portletCSRFWhitelist.contains(portlet.getRootPortletId());
+		return _portletCSRFWhitelist.contains(portlet.getRootPortletId());
 	}
 
 	@Override
 	public boolean isPortletInvocationWhitelisted(
 		HttpServletRequest httpServletRequest, Portlet portlet) {
 
-		Set<String> portletInvocationWhitelist =
-			_portletInvocationWhitelist.getSingleton(
-				this::_createPortletInvocationWhitelist);
-
-		return portletInvocationWhitelist.contains(portlet.getPortletId());
+		return _portletInvocationWhitelist.contains(portlet.getPortletId());
 	}
 
 	@Override
@@ -73,21 +75,14 @@ public class AuthTokenWhitelistImpl extends BaseAuthTokenWhitelist {
 		String rootPortletId = PortletIdCodec.decodePortletName(
 			liferayPortletURL.getPortletId());
 
-		Set<String> portletCSRFWhitelist = _portletCSRFWhitelist.getSingleton(
-			this::_createPortletCSRFWhitelist);
-
-		return portletCSRFWhitelist.contains(rootPortletId);
+		return _portletCSRFWhitelist.contains(rootPortletId);
 	}
 
 	@Override
 	public boolean isPortletURLPortletInvocationWhitelisted(
 		LiferayPortletURL liferayPortletURL) {
 
-		Set<String> portletInvocationWhitelist =
-			_portletInvocationWhitelist.getSingleton(
-				this::_createPortletInvocationWhitelist);
-
-		return portletInvocationWhitelist.contains(
+		return _portletInvocationWhitelist.contains(
 			liferayPortletURL.getPortletId());
 	}
 
@@ -107,49 +102,8 @@ public class AuthTokenWhitelistImpl extends BaseAuthTokenWhitelist {
 			expectedSharedSecret.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private Set<String> _createOriginCSRFWhitelist() {
-		Set<String> originCSRFWhitelist = Collections.newSetFromMap(
-			new ConcurrentHashMap<>());
-
-		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_ORIGINS);
-
-		trackWhitelistServices(
-			PropsKeys.AUTH_TOKEN_IGNORE_ORIGINS, originCSRFWhitelist);
-
-		return originCSRFWhitelist;
-	}
-
-	private Set<String> _createPortletCSRFWhitelist() {
-		Set<String> portletCSRFWhitelist = Collections.newSetFromMap(
-			new ConcurrentHashMap<>());
-
-		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_PORTLETS);
-
-		trackWhitelistServices(
-			PropsKeys.AUTH_TOKEN_IGNORE_PORTLETS, portletCSRFWhitelist);
-
-		return portletCSRFWhitelist;
-	}
-
-	private Set<String> _createPortletInvocationWhitelist() {
-		Set<String> portletInvocationWhitelist = Collections.newSetFromMap(
-			new ConcurrentHashMap<>());
-
-		registerPortalProperty(
-			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST);
-
-		trackWhitelistServices(
-			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST,
-			portletInvocationWhitelist);
-
-		return portletInvocationWhitelist;
-	}
-
-	private final DCLSingleton<Set<String>> _originCSRFWhitelist =
-		new DCLSingleton<>();
-	private final DCLSingleton<Set<String>> _portletCSRFWhitelist =
-		new DCLSingleton<>();
-	private final DCLSingleton<Set<String>> _portletInvocationWhitelist =
-		new DCLSingleton<>();
+	private final Set<String> _originCSRFWhitelist;
+	private final Set<String> _portletCSRFWhitelist;
+	private final Set<String> _portletInvocationWhitelist;
 
 }

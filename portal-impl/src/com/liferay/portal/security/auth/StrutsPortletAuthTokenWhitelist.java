@@ -5,7 +5,6 @@
 
 package com.liferay.portal.security.auth;
 
-import com.liferay.petra.concurrent.DCLSingleton;
 import com.liferay.petra.string.CharPool;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -22,14 +21,23 @@ import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.Collections;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author Tomas Polesovsky
  */
 public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
+
+	public StrutsPortletAuthTokenWhitelist() {
+		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_ACTIONS);
+		_portletCSRFWhitelist = openWhitelist(
+			PropsKeys.AUTH_TOKEN_IGNORE_ACTIONS);
+
+		registerPortalProperty(
+			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST_ACTIONS);
+		_portletInvocationWhitelist = openWhitelist(
+			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST_ACTIONS);
+	}
 
 	@Override
 	public boolean isPortletCSRFWhitelisted(
@@ -46,11 +54,7 @@ public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
 			return false;
 		}
 
-		Set<String> portletCSRFWhitelist =
-			_portletCSRFWhitelistDCLSingleton.getSingleton(
-				this::_createPortletCSRFWhitelist);
-
-		if (portletCSRFWhitelist.contains(strutsAction) &&
+		if (_portletCSRFWhitelist.contains(strutsAction) &&
 			isValidStrutsAction(
 				portlet.getCompanyId(),
 				PortletIdCodec.decodePortletName(portletId), strutsAction)) {
@@ -80,11 +84,7 @@ public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
 			return false;
 		}
 
-		Set<String> portletInvocationWhitelist =
-			_portletInvocationWhitelistDCLSingleton.getSingleton(
-				this::_createPortletInvocationWhitelist);
-
-		if (portletInvocationWhitelist.contains(strutsAction) &&
+		if (_portletInvocationWhitelist.contains(strutsAction) &&
 			isValidStrutsAction(
 				portlet.getCompanyId(), portletId, strutsAction)) {
 
@@ -104,11 +104,7 @@ public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
 			return false;
 		}
 
-		Set<String> portletCSRFWhitelist =
-			_portletCSRFWhitelistDCLSingleton.getSingleton(
-				this::_createPortletCSRFWhitelist);
-
-		if (portletCSRFWhitelist.contains(strutsAction)) {
+		if (_portletCSRFWhitelist.contains(strutsAction)) {
 			long plid = liferayPortletURL.getPlid();
 
 			Layout layout = LayoutLocalServiceUtil.fetchLayout(plid);
@@ -142,11 +138,7 @@ public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
 			return false;
 		}
 
-		Set<String> portletInvocationWhitelist =
-			_portletInvocationWhitelistDCLSingleton.getSingleton(
-				this::_createPortletInvocationWhitelist);
-
-		if (portletInvocationWhitelist.contains(strutsAction)) {
+		if (_portletInvocationWhitelist.contains(strutsAction)) {
 			long plid = liferayPortletURL.getPlid();
 
 			Layout layout = LayoutLocalServiceUtil.fetchLayout(plid);
@@ -198,38 +190,10 @@ public class StrutsPortletAuthTokenWhitelist extends BaseAuthTokenWhitelist {
 		return false;
 	}
 
-	private Set<String> _createPortletCSRFWhitelist() {
-		Set<String> portletCSRFWhitelist = Collections.newSetFromMap(
-			new ConcurrentHashMap<>());
-
-		registerPortalProperty(PropsKeys.AUTH_TOKEN_IGNORE_ACTIONS);
-
-		trackWhitelistServices(
-			PropsKeys.AUTH_TOKEN_IGNORE_ACTIONS, portletCSRFWhitelist);
-
-		return portletCSRFWhitelist;
-	}
-
-	private Set<String> _createPortletInvocationWhitelist() {
-		Set<String> portletInvocationWhitelist = Collections.newSetFromMap(
-			new ConcurrentHashMap<>());
-
-		registerPortalProperty(
-			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST_ACTIONS);
-
-		trackWhitelistServices(
-			PropsKeys.PORTLET_ADD_DEFAULT_RESOURCE_CHECK_WHITELIST_ACTIONS,
-			portletInvocationWhitelist);
-
-		return portletInvocationWhitelist;
-	}
-
 	private static final Log _log = LogFactoryUtil.getLog(
 		StrutsPortletAuthTokenWhitelist.class);
 
-	private final DCLSingleton<Set<String>> _portletCSRFWhitelistDCLSingleton =
-		new DCLSingleton<>();
-	private final DCLSingleton<Set<String>>
-		_portletInvocationWhitelistDCLSingleton = new DCLSingleton<>();
+	private final Set<String> _portletCSRFWhitelist;
+	private final Set<String> _portletInvocationWhitelist;
 
 }

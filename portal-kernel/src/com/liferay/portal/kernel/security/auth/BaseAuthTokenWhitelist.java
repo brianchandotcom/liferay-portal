@@ -5,24 +5,26 @@
 
 package com.liferay.portal.kernel.security.auth;
 
+import com.liferay.osgi.service.tracker.collections.ActivationScope;
+import com.liferay.osgi.service.tracker.collections.map.PropertyServiceReferenceMapper;
+import com.liferay.osgi.service.tracker.collections.map.ServiceReferenceMapper;
+import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
+import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.portal.kernel.model.Portlet;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
 import com.liferay.portal.kernel.portlet.LiferayPortletURL;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.PropsUtil;
-import com.liferay.portal.kernel.util.StringUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.ArrayList;
-import java.util.Collection;
+import java.util.AbstractSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
-import org.osgi.framework.ServiceRegistration;
-import org.osgi.util.tracker.ServiceTracker;
 import org.osgi.util.tracker.ServiceTrackerCustomizer;
 
 /**
@@ -69,86 +71,87 @@ public abstract class BaseAuthTokenWhitelist implements AuthTokenWhitelist {
 	}
 
 	protected void destroy() {
-		serviceRegistrations.forEach(ServiceRegistration::unregister);
+		_activationScope.close();
+	}
 
-		for (ServiceTracker<?, ?> serviceTracker : serviceTrackers) {
-			serviceTracker.close();
-		}
+	protected Set<String> openWhitelist(String whitelistName) {
+		return openWhitelist(
+			"(" + whitelistName + "=*)",
+			new PropertyServiceReferenceMapper<>(whitelistName));
+	}
+
+	protected Set<String> openWhitelist(
+		String filterString,
+		ServiceReferenceMapper<String, Object> serviceReferenceMapper) {
+
+		ServiceTrackerMap<String, List<ServiceReference<Object>>>
+			serviceTrackerMap = _activationScope.add(
+				ServiceTrackerMapFactory.openMultiValueMap(
+					_bundleContext, null, filterString, serviceReferenceMapper,
+					new ServiceReferenceServiceTrackerCustomizer()));
+
+		return new AbstractSet<String>() {
+
+			@Override
+			public boolean contains(Object object) {
+				Set<String> keySet = serviceTrackerMap.keySet();
+
+				return keySet.contains(object);
+			}
+
+			@Override
+			public Iterator<String> iterator() {
+				Set<String> keySet = serviceTrackerMap.keySet();
+
+				return keySet.iterator();
+			}
+
+			@Override
+			public int size() {
+				Set<String> keySet = serviceTrackerMap.keySet();
+
+				return keySet.size();
+			}
+
+		};
 	}
 
 	protected void registerPortalProperty(String key) {
 		String[] values = PropsUtil.getArray(key);
 
 		if (values.length > 0) {
-			serviceRegistrations.add(
+			_activationScope.add(
 				_bundleContext.registerService(
 					Object.class, new Object(),
 					MapUtil.singletonDictionary(key, values)));
 		}
 	}
 
-	protected void trackWhitelistServices(
-		String whitelistName, Set<String> whiteList) {
-
-		ServiceTracker<Object, Object> serviceTracker = new ServiceTracker<>(
-			SystemBundleUtil.getBundleContext(),
-			SystemBundleUtil.createFilter("(" + whitelistName + "=*)"),
-			new TokenWhitelistTrackerCustomizer(whitelistName, whiteList));
-
-		serviceTracker.open();
-
-		serviceTrackers.add(serviceTracker);
-	}
-
-	protected final List<ServiceRegistration<?>> serviceRegistrations =
-		new ArrayList<>();
-	protected final List<ServiceTracker<Object, Object>> serviceTrackers =
-		new ArrayList<>();
-
+	private final ActivationScope _activationScope = new ActivationScope();
 	private final BundleContext _bundleContext =
 		SystemBundleUtil.getBundleContext();
 
-	private static class TokenWhitelistTrackerCustomizer
-		implements ServiceTrackerCustomizer<Object, Object> {
-
-		public TokenWhitelistTrackerCustomizer(
-			String whitelistName, Set<String> whitelist) {
-
-			_whitelistName = whitelistName;
-			_whitelist = whitelist;
-		}
+	private static class ServiceReferenceServiceTrackerCustomizer
+		implements ServiceTrackerCustomizer<Object, ServiceReference<Object>> {
 
 		@Override
-		public Object addingService(ServiceReference<Object> serviceReference) {
-			List<String> authTokenIgnoreActions = StringUtil.asList(
-				serviceReference.getProperty(_whitelistName));
+		public ServiceReference<Object> addingService(
+			ServiceReference<Object> serviceReference) {
 
-			_whitelist.addAll(authTokenIgnoreActions);
-
-			return authTokenIgnoreActions;
+			return serviceReference;
 		}
 
 		@Override
 		public void modifiedService(
-			ServiceReference<Object> serviceReference, Object object) {
-
-			removedService(serviceReference, object);
-
-			addingService(serviceReference);
+			ServiceReference<Object> serviceReference,
+			ServiceReference<Object> trackedServiceReference) {
 		}
 
 		@Override
 		public void removedService(
-			ServiceReference<Object> serviceReference, Object object) {
-
-			Collection<String> authTokenIgnoreActions =
-				(Collection<String>)object;
-
-			_whitelist.removeAll(authTokenIgnoreActions);
+			ServiceReference<Object> serviceReference,
+			ServiceReference<Object> trackedServiceReference) {
 		}
-
-		private final Set<String> _whitelist;
-		private final String _whitelistName;
 
 	}
 

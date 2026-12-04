@@ -140,6 +140,10 @@ public class CustomAssetDisplayPageFriendlyURLResolver
 	}
 
 	private Layout _fetchLayoutByFriendlyURL(long groupId, String friendlyURL) {
+		if (DesignLibraryUtil.isDesignLibraryScope(groupId)) {
+			return null;
+		}
+
 		Layout layout = layoutLocalService.fetchLayoutByFriendlyURL(
 			groupId, false, friendlyURL);
 

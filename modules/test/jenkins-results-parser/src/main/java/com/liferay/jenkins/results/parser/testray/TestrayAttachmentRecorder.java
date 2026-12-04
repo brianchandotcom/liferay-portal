@@ -160,11 +160,11 @@ public class TestrayAttachmentRecorder {
 	}
 
 	private void _copyToRecordedFilesBuildDir(File sourceFile) {
-		_copyToRecordedFilesBuildDir(sourceFile, sourceFile.getName());
+		_copyToRecordedFilesBuildDir(sourceFile.getName(), sourceFile);
 	}
 
 	private void _copyToRecordedFilesBuildDir(
-		File sourceFile, String recordedFilePath) {
+		String recordedFilePath, File sourceFile) {
 
 		if (!sourceFile.exists()) {
 			return;
@@ -841,9 +841,9 @@ public class TestrayAttachmentRecorder {
 							"trace\\.zip")) {
 
 					_copyToRecordedFilesBuildDir(
-						traceZipFile,
 						JenkinsResultsParserUtil.getPathRelativeTo(
-							traceZipFile, playwrightTestDir));
+							traceZipFile, playwrightTestDir),
+						traceZipFile);
 				}
 
 				return;

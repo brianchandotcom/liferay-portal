@@ -6481,21 +6481,30 @@ public class DefaultObjectEntryManagerImplTest
 		String objectRelationshipERCObjectFieldName =
 			_getObjectRelationshipERCObjectFieldName(objectField);
 
-		_testGetObjectEntriesFilterBySystemObjectRelationshipExternalReferenceCode(
-			buildEqualsExpressionFilterString(
-				objectRelationshipERCObjectFieldName,
-				RandomTestUtil.randomString()),
-			objectDefinition);
-		_testGetObjectEntriesFilterBySystemObjectRelationshipExternalReferenceCode(
-			buildEqualsExpressionFilterString(
-				objectRelationshipERCObjectFieldName,
-				String.valueOf(accountEntry.getAccountEntryId())),
-			objectDefinition);
+		// Existing external reference code
+
 		_testGetObjectEntriesFilterBySystemObjectRelationshipExternalReferenceCode(
 			buildEqualsExpressionFilterString(
 				objectRelationshipERCObjectFieldName,
 				accountEntry.getExternalReferenceCode()),
 			objectDefinition, objectEntry.getId());
+
+		// Nonexistent external reference code
+
+		_testGetObjectEntriesFilterBySystemObjectRelationshipExternalReferenceCode(
+			buildEqualsExpressionFilterString(
+				objectRelationshipERCObjectFieldName,
+				RandomTestUtil.randomString()),
+			objectDefinition);
+
+		// Nonexistent external reference code that matches an account entry
+		// ID
+
+		_testGetObjectEntriesFilterBySystemObjectRelationshipExternalReferenceCode(
+			buildEqualsExpressionFilterString(
+				objectRelationshipERCObjectFieldName,
+				String.valueOf(accountEntry.getAccountEntryId())),
+			objectDefinition);
 	}
 
 	@Test

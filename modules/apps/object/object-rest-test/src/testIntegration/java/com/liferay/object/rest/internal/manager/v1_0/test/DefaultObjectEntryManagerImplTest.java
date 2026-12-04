@@ -129,6 +129,7 @@ import com.liferay.object.service.ObjectFilterLocalService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.object.test.util.ObjectEntryFolderTestUtil;
+import com.liferay.object.test.util.ObjectEntryVersionTestUtil;
 import com.liferay.object.test.util.TreeTestUtil;
 import com.liferay.object.tree.Edge;
 import com.liferay.object.tree.Node;
@@ -9686,7 +9687,7 @@ public class DefaultObjectEntryManagerImplTest
 		_defaultObjectEntryManager.restoreObjectEntryByVersion(
 			_simpleDTOConverterContext, "A1", objectDefinitionA, null, 2);
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -9724,12 +9725,12 @@ public class DefaultObjectEntryManagerImplTest
 						))
 				)
 			),
-			4, 4, objectEntry.getId(), _objectEntryVersionLocalService);
+			4, objectEntry.getId());
 
 		_defaultObjectEntryManager.restoreObjectEntryByVersion(
 			_simpleDTOConverterContext, "A1", objectDefinitionA, null, 1);
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -9740,7 +9741,7 @@ public class DefaultObjectEntryManagerImplTest
 					objectRelationshipA_AA.getName(), JSONUtil.putAll()
 				)
 			),
-			5, 5, objectEntry.getId(), _objectEntryVersionLocalService);
+			5, objectEntry.getId());
 
 		TreeTestUtil.deleteObjectDefinitionHierarchy(
 			objectDefinitionLocalService,
@@ -11393,7 +11394,7 @@ public class DefaultObjectEntryManagerImplTest
 			},
 			ObjectDefinitionConstants.SCOPE_COMPANY);
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -11424,7 +11425,7 @@ public class DefaultObjectEntryManagerImplTest
 						))
 				)
 			),
-			1, 1, objectEntry.getId(), _objectEntryVersionLocalService);
+			1, objectEntry.getId());
 
 		_defaultObjectEntryManager.updateObjectEntry(
 			_simpleDTOConverterContext, objectDefinitionA, objectEntry.getId(),
@@ -11454,7 +11455,7 @@ public class DefaultObjectEntryManagerImplTest
 				}
 			});
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -11485,7 +11486,7 @@ public class DefaultObjectEntryManagerImplTest
 						))
 				)
 			),
-			2, 2, objectEntry.getId(), _objectEntryVersionLocalService);
+			2, objectEntry.getId());
 
 		TreeTestUtil.deleteObjectDefinitionHierarchy(
 			objectDefinitionLocalService,

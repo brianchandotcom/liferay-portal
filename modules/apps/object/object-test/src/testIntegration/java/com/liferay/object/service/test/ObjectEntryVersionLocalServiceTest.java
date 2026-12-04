@@ -24,6 +24,7 @@ import com.liferay.object.service.ObjectEntryVersionLocalService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.object.service.persistence.ObjectEntryVersionUtil;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
+import com.liferay.object.test.util.ObjectEntryVersionTestUtil;
 import com.liferay.object.test.util.ObjectRelationshipTestUtil;
 import com.liferay.object.test.util.TreeTestUtil;
 import com.liferay.object.util.comparator.ObjectEntryVersionVersionComparator;
@@ -263,7 +264,7 @@ public class ObjectEntryVersionLocalServiceTest {
 				objectEntryAA2.getObjectEntryId()
 			).build());
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -292,8 +293,7 @@ public class ObjectEntryVersionLocalServiceTest {
 										"externalReferenceCode", "AAA2")))
 						)))
 			),
-			5, 5, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			5, objectEntryA1.getObjectEntryId());
 
 		Assert.assertEquals(
 			0,
@@ -305,7 +305,7 @@ public class ObjectEntryVersionLocalServiceTest {
 		_objectEntryLocalService.deleteObjectEntry(
 			objectEntryAA2.getObjectEntryId());
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -324,8 +324,7 @@ public class ObjectEntryVersionLocalServiceTest {
 										"externalReferenceCode", "AAA1")))
 						)))
 			),
-			6, 6, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			6, objectEntryA1.getObjectEntryId());
 
 		// Update root descendant object entry
 
@@ -341,7 +340,7 @@ public class ObjectEntryVersionLocalServiceTest {
 			).build(),
 			ServiceContextTestUtil.getServiceContext());
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -357,8 +356,7 @@ public class ObjectEntryVersionLocalServiceTest {
 								"textObjectFieldName", "textObjectFieldValue1")
 						)))
 			),
-			7, 7, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			7, objectEntryA1.getObjectEntryId());
 
 		// Update root descendant object entry as draft
 
@@ -379,7 +377,7 @@ public class ObjectEntryVersionLocalServiceTest {
 			).build(),
 			serviceContext);
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -395,8 +393,7 @@ public class ObjectEntryVersionLocalServiceTest {
 								"textObjectFieldName", "textObjectFieldValue2")
 						)))
 			),
-			8, 8, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			8, objectEntryA1.getObjectEntryId());
 
 		ObjectEntryVersion objectEntryVersion =
 			_objectEntryVersionLocalService.getObjectEntryVersion(
@@ -418,7 +415,7 @@ public class ObjectEntryVersionLocalServiceTest {
 			).build(),
 			serviceContext);
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -434,8 +431,7 @@ public class ObjectEntryVersionLocalServiceTest {
 								"textObjectFieldName", "textObjectFieldValue3")
 						)))
 			),
-			8, 8, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			8, objectEntryA1.getObjectEntryId());
 
 		// Update root descendant object entry with expired root object entry
 
@@ -460,7 +456,7 @@ public class ObjectEntryVersionLocalServiceTest {
 			).build(),
 			ServiceContextTestUtil.getServiceContext());
 
-		TreeTestUtil.assertRootObjectEntryVersion(
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
 				"externalReferenceCode", "A1"
 			).put(
@@ -476,8 +472,7 @@ public class ObjectEntryVersionLocalServiceTest {
 								"textObjectFieldName", "textObjectFieldValue4")
 						)))
 			),
-			9, 9, objectEntryA1.getObjectEntryId(),
-			_objectEntryVersionLocalService);
+			9, objectEntryA1.getObjectEntryId());
 
 		TreeTestUtil.deleteObjectDefinitionHierarchy(
 			_objectDefinitionLocalService,

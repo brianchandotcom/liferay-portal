@@ -1330,6 +1330,10 @@ public class LayoutLocalServiceWrapper
 		).fastLoad(
 			sourceLayout.getTypeSettings()
 		).setProperty(
+			LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED,
+			typeSettingsUnicodeProperties.getProperty(
+				LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED)
+		).setProperty(
 			"query-string",
 			typeSettingsUnicodeProperties.getProperty("query-string")
 		).setProperty(

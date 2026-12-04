@@ -5,25 +5,8 @@
 
 package com.liferay.portal.security.audit.context;
 
-import java.util.Set;
-
 /**
  * @author Álvaro Saugar
  */
 public interface AuditMessageContext {
-
-	public Set<AuditDeliveryPath> getDefaultAuditDeliveryPaths();
-
-	public default int getMaximumRetentionDays() {
-		return Integer.MAX_VALUE;
-	}
-
-	public int getMinimumRetentionDays();
-
-	public String getOAuth2ScopeName();
-
-	public Set<AuditDeliveryPath> getQualifyingAuditDeliveryPaths();
-
-	public Set<String> getResourceActions();
-
 }

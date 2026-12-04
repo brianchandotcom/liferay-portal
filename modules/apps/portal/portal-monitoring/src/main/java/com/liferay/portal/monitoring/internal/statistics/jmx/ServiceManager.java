@@ -5,66 +5,79 @@
 
 package com.liferay.portal.monitoring.internal.statistics.jmx;
 
-import com.liferay.portal.monitoring.internal.statistics.service.ServerStatisticsHelper;
+import com.liferay.portal.monitoring.internal.statistics.service.ServiceStatistics;
 
-import javax.management.DynamicMBean;
+import java.util.Map;
+
 import javax.management.NotCompliantMBeanException;
 import javax.management.StandardMBean;
-
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Michael C. Han
  */
-@Component(
-	enabled = false,
-	property = {
-		"jmx.objectname=com.liferay.portal.monitoring:classification=service_statistic,name=ServiceManager",
-		"jmx.objectname.cache.key=ServiceManager"
-	},
-	service = DynamicMBean.class
-)
 public class ServiceManager
 	extends StandardMBean implements ServiceManagerMBean {
 
-	public ServiceManager() throws NotCompliantMBeanException {
+	public ServiceManager(Map<String, ServiceStatistics> serviceStatistics)
+		throws NotCompliantMBeanException {
+
 		super(ServiceManagerMBean.class);
+
+		_serviceStatistics = serviceStatistics;
 	}
 
 	@Override
 	public long getErrorCount(
 		String className, String methodName, String[] parameterTypes) {
 
-		return _serverStatisticsHelper.getErrorCount(
-			className, methodName, parameterTypes);
+		ServiceStatistics serviceStatistics = _serviceStatistics.get(className);
+
+		if (serviceStatistics == null) {
+			return -1;
+		}
+
+		return serviceStatistics.getErrorCount(methodName, parameterTypes);
 	}
 
 	@Override
 	public long getMaxTime(
 		String className, String methodName, String[] parameterTypes) {
 
-		return _serverStatisticsHelper.getMaxTime(
-			className, methodName, parameterTypes);
+		ServiceStatistics serviceStatistics = _serviceStatistics.get(className);
+
+		if (serviceStatistics == null) {
+			return -1;
+		}
+
+		return serviceStatistics.getMaxTime(methodName, parameterTypes);
 	}
 
 	@Override
 	public long getMinTime(
 		String className, String methodName, String[] parameterTypes) {
 
-		return _serverStatisticsHelper.getMinTime(
-			className, methodName, parameterTypes);
+		ServiceStatistics serviceStatistics = _serviceStatistics.get(className);
+
+		if (serviceStatistics == null) {
+			return -1;
+		}
+
+		return serviceStatistics.getMinTime(methodName, parameterTypes);
 	}
 
 	@Override
 	public long getRequestCount(
 		String className, String methodName, String[] parameterTypes) {
 
-		return _serverStatisticsHelper.getRequestCount(
-			className, methodName, parameterTypes);
+		ServiceStatistics serviceStatistics = _serviceStatistics.get(className);
+
+		if (serviceStatistics == null) {
+			return -1;
+		}
+
+		return serviceStatistics.getRequestCount(methodName, parameterTypes);
 	}
 
-	@Reference
-	private ServerStatisticsHelper _serverStatisticsHelper;
+	private final Map<String, ServiceStatistics> _serviceStatistics;
 
 }

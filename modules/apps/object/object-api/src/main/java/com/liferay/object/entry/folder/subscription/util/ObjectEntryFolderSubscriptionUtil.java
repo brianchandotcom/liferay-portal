@@ -21,6 +21,15 @@ import java.util.List;
  */
 public class ObjectEntryFolderSubscriptionUtil {
 
+	public static ObjectEntryFolder fetchSubscribedAncestorObjectEntryFolder(
+			ObjectEntryFolder objectEntryFolder, long userId)
+		throws PortalException {
+
+		return _fetchSubscribedObjectEntryFolder(
+			objectEntryFolder.getCompanyId(),
+			objectEntryFolder.getAncestorObjectEntryFolderIds(), userId);
+	}
+
 	public static ObjectEntryFolder fetchSubscribedObjectEntryFolder(
 			long objectEntryFolderId, long userId)
 		throws PortalException {
@@ -39,22 +48,8 @@ public class ObjectEntryFolderSubscriptionUtil {
 		objectEntryFolderIds.addAll(
 			objectEntryFolder.getAncestorObjectEntryFolderIds());
 
-		List<Subscription> subscriptions =
-			SubscriptionLocalServiceUtil.getSubscriptions(
-				objectEntryFolder.getCompanyId(), userId,
-				ObjectEntryFolder.class.getName(),
-				ArrayUtil.toLongArray(objectEntryFolderIds));
-
-		for (long curObjectEntryFolderId : objectEntryFolderIds) {
-			for (Subscription subscription : subscriptions) {
-				if (subscription.getClassPK() == curObjectEntryFolderId) {
-					return ObjectEntryFolderLocalServiceUtil.
-						getObjectEntryFolder(curObjectEntryFolderId);
-				}
-			}
-		}
-
-		return null;
+		return _fetchSubscribedObjectEntryFolder(
+			objectEntryFolder.getCompanyId(), objectEntryFolderIds, userId);
 	}
 
 	public static boolean isSubscribedToObjectEntryFolder(
@@ -83,6 +78,33 @@ public class ObjectEntryFolderSubscriptionUtil {
 		return SubscriptionLocalServiceUtil.isSubscribed(
 			companyId, userId, ObjectEntryFolder.class.getName(),
 			ArrayUtil.toLongArray(classPKs));
+	}
+
+	private static ObjectEntryFolder _fetchSubscribedObjectEntryFolder(
+			long companyId, List<Long> objectEntryFolderIds, long userId)
+		throws PortalException {
+
+		if (objectEntryFolderIds.isEmpty()) {
+			return null;
+		}
+
+		List<Subscription> subscriptions =
+			SubscriptionLocalServiceUtil.getSubscriptions(
+				companyId, userId, ObjectEntryFolder.class.getName(),
+				ArrayUtil.toLongArray(objectEntryFolderIds));
+
+		for (int i = objectEntryFolderIds.size() - 1; i >= 0; i--) {
+			long objectEntryFolderId = objectEntryFolderIds.get(i);
+
+			for (Subscription subscription : subscriptions) {
+				if (subscription.getClassPK() == objectEntryFolderId) {
+					return ObjectEntryFolderLocalServiceUtil.
+						getObjectEntryFolder(objectEntryFolderId);
+				}
+			}
+		}
+
+		return null;
 	}
 
 }

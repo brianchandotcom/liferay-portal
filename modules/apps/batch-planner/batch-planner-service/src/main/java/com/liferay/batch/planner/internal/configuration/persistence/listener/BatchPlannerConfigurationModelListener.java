@@ -10,7 +10,7 @@ import com.liferay.portal.configuration.persistence.listener.ConfigurationModelL
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListenerException;
 import com.liferay.portal.kernel.upload.configuration.UploadServletRequestConfigurationProviderUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.LocaleThreadLocal;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.ResourceBundleUtil;
 
 import java.util.Dictionary;
@@ -47,7 +47,7 @@ public class BatchPlannerConfigurationModelListener
 
 	private ResourceBundle _getResourceBundle() {
 		return ResourceBundleUtil.getBundle(
-			LocaleThreadLocal.getThemeDisplayLocale(), getClass());
+			LocaleUtil.getMostRelevantLocale(), getClass());
 	}
 
 	private boolean _isValid(long value) {

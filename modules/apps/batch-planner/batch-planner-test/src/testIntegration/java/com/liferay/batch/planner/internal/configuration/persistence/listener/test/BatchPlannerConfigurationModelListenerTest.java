@@ -7,6 +7,7 @@ package com.liferay.batch.planner.internal.configuration.persistence.listener.te
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.batch.planner.configuration.BatchPlannerConfiguration;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListener;
@@ -14,8 +15,10 @@ import com.liferay.portal.configuration.persistence.listener.ConfigurationModelL
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -38,10 +41,12 @@ public class BatchPlannerConfigurationModelListenerTest {
 	public static final AggregateTestRule aggregateTestRule =
 		new LiferayIntegrationTestRule();
 
+	@FeatureFlag("LPD-119190")
 	@Test
 	@TestInfo("LPD-119190")
 	public void testOnBeforeSave() throws Exception {
 		_testOnBeforeSaveWithAbsolutePath();
+		_testOnBeforeSaveWithFeatureFlagDisabled();
 		_testOnBeforeSaveWithLocationVariable();
 		_testOnBeforeSaveWithRelativePath();
 	}
@@ -85,6 +90,15 @@ public class BatchPlannerConfigurationModelListenerTest {
 		File file = temporaryFolder.newFile();
 
 		_assertOnBeforeSaveFails(file.getAbsolutePath());
+	}
+
+	private void _testOnBeforeSaveWithFeatureFlagDisabled() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-119190")) {
+
+			_onBeforeSave(RandomTestUtil.randomString());
+		}
 	}
 
 	private void _testOnBeforeSaveWithLocationVariable() throws Exception {

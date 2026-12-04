@@ -18,6 +18,7 @@ import com.liferay.dispatch.executor.DispatchTaskExecutorOutput;
 import com.liferay.dispatch.model.DispatchTrigger;
 import com.liferay.dispatch.service.DispatchTriggerLocalService;
 import com.liferay.petra.function.UnsafeRunnable;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.ConfigurationTemporarySwapper;
@@ -28,6 +29,7 @@ import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.FileUtil;
@@ -39,6 +41,7 @@ import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -105,11 +108,13 @@ public class BatchPlannerDispatchTaskExecutorTest {
 		_webId = company.getWebId();
 	}
 
+	@FeatureFlag("LPD-119190")
 	@Test
 	@TestInfo("LPD-119190")
 	public void testDoExecute() throws Exception {
 		_testDoExecuteWithAbsolutePath();
 		_testDoExecuteWithDefaultConfiguration();
+		_testDoExecuteWithFeatureFlagDisabled();
 		_testDoExecuteWithRelativePath();
 		_testDoExecuteWithRelativePathOutsideExternalFileDirectory();
 	}
@@ -276,6 +281,30 @@ public class BatchPlannerDispatchTaskExecutorTest {
 				FileUtil.deltree(dirPath.toFile());
 			}
 		}
+	}
+
+	private void _testDoExecuteWithFeatureFlagDisabled() throws Exception {
+		File rootDir = temporaryFolder.getRoot();
+
+		Path filePath = _createFile(rootDir.toPath());
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-119190")) {
+
+			_runWithBatchPlannerConfiguration(
+				false,
+				() -> {
+					BatchPlannerPlan batchPlannerPlan = _execute(
+						String.valueOf(filePath));
+
+					Assert.assertEquals(
+						"file://" + filePath,
+						batchPlannerPlan.getExternalURL());
+				});
+		}
+
+		Assert.assertFalse(Files.exists(filePath));
 	}
 
 	private void _testDoExecuteWithRelativePath() throws Exception {

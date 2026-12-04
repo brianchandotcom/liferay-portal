@@ -8,7 +8,9 @@ package com.liferay.batch.planner.internal.configuration.persistence.listener;
 import com.liferay.batch.planner.configuration.BatchPlannerConfiguration;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListener;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListenerException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.resource.manager.ClassLoaderResourceManager;
+import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.settings.LocationVariableProtocol;
 import com.liferay.portal.kernel.settings.LocationVariableResolver;
 import com.liferay.portal.kernel.settings.SettingsLocatorHelper;
@@ -44,7 +46,9 @@ public class BatchPlannerConfigurationModelListener
 
 		Object externalFileDirectory = properties.get("externalFileDirectory");
 
-		if ((externalFileDirectory != null) &&
+		if (FeatureFlagManagerUtil.isEnabled(
+				CompanyThreadLocal.getCompanyId(), "LPD-119190") &&
+			(externalFileDirectory != null) &&
 			!_isValidExternalFileDirectory(
 				GetterUtil.getString(externalFileDirectory))) {
 

@@ -7,6 +7,7 @@ package com.liferay.batch.planner.configuration;
 
 import aQute.bnd.annotation.metatype.Meta;
 
+import com.liferay.portal.configuration.metatype.annotations.ExtendedAttributeDefinition;
 import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
 
 import org.osgi.annotation.versioning.ProviderType;
@@ -22,6 +23,7 @@ import org.osgi.annotation.versioning.ProviderType;
 @ProviderType
 public interface BatchPlannerConfiguration {
 
+	@ExtendedAttributeDefinition(featureFlagKey = "LPD-119190")
 	@Meta.AD(
 		deflt = "false",
 		description = "allow-absolute-external-file-paths-description",
@@ -29,6 +31,7 @@ public interface BatchPlannerConfiguration {
 	)
 	public boolean allowAbsoluteExternalFilePaths();
 
+	@ExtendedAttributeDefinition(featureFlagKey = "LPD-119190")
 	@Meta.AD(
 		deflt = "${server-property://com.liferay.portal/liferay.home}",
 		description = "external-file-directory-description",

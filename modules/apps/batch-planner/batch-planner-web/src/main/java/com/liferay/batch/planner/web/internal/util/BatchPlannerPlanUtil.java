@@ -22,6 +22,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Company;
@@ -147,7 +148,14 @@ public class BatchPlannerPlanUtil {
 
 		User user = UserLocalServiceUtil.fetchUser(userId);
 
-		externalURL = _getExternalURL(user.getCompanyId(), externalURL);
+		if (FeatureFlagManagerUtil.isEnabled(
+				user.getCompanyId(), "LPD-119190")) {
+
+			externalURL = _getExternalURL(user.getCompanyId(), externalURL);
+		}
+		else if (!externalURL.startsWith("file://")) {
+			externalURL = "file://" + externalURL;
+		}
 
 		PermissionChecker permissionChecker =
 			PermissionThreadLocal.getPermissionChecker();

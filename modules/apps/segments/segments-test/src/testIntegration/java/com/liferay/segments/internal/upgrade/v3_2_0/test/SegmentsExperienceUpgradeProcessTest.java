@@ -400,23 +400,29 @@ public class SegmentsExperienceUpgradeProcessTest
 			_segmentsExperienceLocalService.getSegmentsExperiences(
 				_group.getGroupId(), _draftLayout.getPlid());
 
-		DB db = DBManagerUtil.getDB();
-
-		for (SegmentsExperience segmentsExperience : segmentsExperiences) {
-			_resourceLocalService.deleteResource(
-				segmentsExperience, ResourceConstants.SCOPE_INDIVIDUAL);
-
-			db.runSQL(
-				"delete from SegmentsExperience where segmentsExperienceId = " +
-					segmentsExperience.getSegmentsExperienceId());
-		}
-
-		_multiVMPool.clear();
+		_deleteSegmentsExperiences(segmentsExperiences);
 
 		_assertFragmentEntryLinks(0, segmentsExperiences);
 
 		_assertLayoutPageTemplateStructureRels(_publishedLayout.getPlid());
 		_assertSegmentsExperiences(0, Collections.emptyList());
+	}
+
+	private void _deleteSegmentsExperiences(
+			List<SegmentsExperience> segmentsExperiences)
+		throws Exception {
+
+		for (SegmentsExperience segmentsExperience : segmentsExperiences) {
+			_resourceLocalService.deleteResource(
+				segmentsExperience, ResourceConstants.SCOPE_INDIVIDUAL);
+
+			_db.runSQL(
+				"delete from SegmentsExperience where ctCollectionId = 0 and " +
+					"segmentsExperienceId = " +
+						segmentsExperience.getSegmentsExperienceId());
+		}
+
+		_multiVMPool.clear();
 	}
 
 	private long _getPublishedSegmentsExperienceId(

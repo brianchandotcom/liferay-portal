@@ -1628,6 +1628,26 @@ public class ObjectDefinitionResourceTest
 		_assertWorkflowDefinitionLinks(
 			postObjectDefinition, workflowDefinitionLinks);
 
+		postObjectDefinition.setWorkflowDefinitionLinks(
+			(WorkflowDefinitionLink[])null);
+
+		postObjectDefinition = objectDefinitionResource.putObjectDefinition(
+			postObjectDefinition.getId(), postObjectDefinition);
+
+		_assertWorkflowDefinitionLinks(
+			postObjectDefinition, workflowDefinitionLinks);
+
+		workflowDefinitionLinks = new WorkflowDefinitionLink[0];
+
+		postObjectDefinition.setWorkflowDefinitionLinks(
+			workflowDefinitionLinks);
+
+		postObjectDefinition = objectDefinitionResource.putObjectDefinition(
+			postObjectDefinition.getId(), postObjectDefinition);
+
+		_assertWorkflowDefinitionLinks(
+			postObjectDefinition, workflowDefinitionLinks);
+
 		_objectDefinitionLocalService.deleteObjectDefinition(
 			postObjectDefinition.getId());
 

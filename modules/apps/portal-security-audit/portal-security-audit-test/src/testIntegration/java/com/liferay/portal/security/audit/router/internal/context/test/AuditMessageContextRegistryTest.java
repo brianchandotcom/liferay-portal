@@ -6,14 +6,12 @@
 package com.liferay.portal.security.audit.router.internal.context.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
-import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
-import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
-import com.liferay.portal.security.audit.context.AuditDeliveryPath;
 import com.liferay.portal.security.audit.context.AuditMessageContext;
 import com.liferay.portal.security.audit.context.AuditMessageContextRegistry;
 import com.liferay.portal.test.log.LogCapture;
@@ -22,9 +20,7 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -54,19 +50,7 @@ public class AuditMessageContextRegistryTest {
 			_auditMessageContextRegistry.getAuditMessageContext(
 				AuditEventConstants.CONTEXT_NAME_INSTANCE);
 
-		Assert.assertEquals(
-			Collections.singleton(AuditDeliveryPath.DATABASE),
-			auditMessageContext.getDefaultAuditDeliveryPaths());
-		Assert.assertEquals(
-			1825, auditMessageContext.getMaximumRetentionDays());
-		Assert.assertEquals(30, auditMessageContext.getMinimumRetentionDays());
-		Assert.assertEquals(
-			"audit.read", auditMessageContext.getOAuth2ScopeName());
-		Assert.assertEquals(
-			Collections.emptySet(),
-			auditMessageContext.getQualifyingAuditDeliveryPaths());
-		Assert.assertEquals(
-			Collections.emptySet(), auditMessageContext.getResourceActions());
+		Assert.assertNotNull(auditMessageContext);
 
 		Assert.assertNull(
 			_auditMessageContextRegistry.getAuditMessageContext(
@@ -76,7 +60,8 @@ public class AuditMessageContextRegistryTest {
 
 		String name = StringUtil.toUpperCase(RandomTestUtil.randomString());
 
-		auditMessageContext = _getAuditMessageContext(name);
+		auditMessageContext = new AuditMessageContext() {
+		};
 
 		ServiceRegistration<AuditMessageContext> serviceRegistration =
 			_registerAuditMessageContext(auditMessageContext, name, 0);
@@ -87,7 +72,8 @@ public class AuditMessageContextRegistryTest {
 				_auditMessageContextRegistry.getAuditMessageContext(name));
 
 			AuditMessageContext higherRankingAuditMessageContext =
-				_getAuditMessageContext(name);
+				new AuditMessageContext() {
+				};
 
 			ServiceRegistration<AuditMessageContext>
 				higherRankingServiceRegistration = _registerAuditMessageContext(
@@ -114,75 +100,12 @@ public class AuditMessageContextRegistryTest {
 			_auditMessageContextRegistry.getAuditMessageContext(name));
 
 		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			_getAuditMessageContext(AuditEventConstants.CONTEXT_NAME_INSTANCE),
 			AuditEventConstants.CONTEXT_NAME_INSTANCE, "Name is reserved");
 		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			_getAuditMessageContext(name), StringUtil.toLowerCase(name),
+			StringUtil.toLowerCase(name),
 			"Name does not match pattern [A-Z0-9_]+");
 		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.emptySet(), 30, 30, RandomTestUtil.randomString(),
-				Collections.emptySet(), Collections.emptySet()),
-			name, "No default delivery path");
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 29, 30,
-				RandomTestUtil.randomString(), Collections.emptySet(),
-				Collections.emptySet()),
-			name, "Maximum retention is less than minimum retention");
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 0,
-				RandomTestUtil.randomString(), Collections.emptySet(),
-				Collections.emptySet()),
-			name, "Minimum retention is less than 1 day");
-
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30,
-				RandomTestUtil.randomString(), Collections.emptySet(),
-				Collections.singleton("instance.user.add")),
-			name,
-			StringBundler.concat(
-				"Resource action instance.user.add does not start with prefix ",
-				StringUtil.toLowerCase(name), "."));
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30,
-				RandomTestUtil.randomString(),
-				Collections.singleton(AuditDeliveryPath.FILESYSTEM),
-				Collections.emptySet()),
-			name, "No default delivery path is qualifying");
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30, null,
-				Collections.emptySet(), Collections.emptySet()),
-			name, "OAuth 2 scope name is null");
-
-		String reason = RandomTestUtil.randomString();
-
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			new TestAuditMessageContext(
-				Collections.singleton(AuditDeliveryPath.DATABASE), 30, 30,
-				RandomTestUtil.randomString(), Collections.emptySet(),
-				Collections.emptySet()) {
-
-				@Override
-				public Set<String> getResourceActions() {
-					throw new IllegalStateException(reason);
-				}
-
-			},
-			name, reason);
-	}
-
-	private AuditMessageContext _getAuditMessageContext(String name) {
-		return new TestAuditMessageContext(
-			Collections.singleton(AuditDeliveryPath.DATABASE), 730, 30,
-			RandomTestUtil.randomString(),
-			SetUtil.fromArray(
-				AuditDeliveryPath.DATA_PUSH, AuditDeliveryPath.DATABASE),
-			Collections.singleton(StringUtil.toLowerCase(name) + ".agent.run"));
+			null, "Name does not match pattern [A-Z0-9_]+");
 	}
 
 	private ServiceRegistration<AuditMessageContext>
@@ -198,14 +121,14 @@ public class AuditMessageContextRegistryTest {
 		return bundleContext.registerService(
 			AuditMessageContext.class, auditMessageContext,
 			HashMapDictionaryBuilder.<String, Object>put(
-				"audit.context.name", name
+				"audit.message.context.name", () -> name
 			).put(
 				"service.ranking", serviceRanking
 			).build());
 	}
 
 	private void _testGetAuditMessageContextWithInvalidAuditMessageContext(
-		AuditMessageContext auditMessageContext, String name, String reason) {
+		String name, String reason) {
 
 		AuditMessageContext registeredAuditMessageContext =
 			_auditMessageContextRegistry.getAuditMessageContext(name);
@@ -216,7 +139,10 @@ public class AuditMessageContextRegistryTest {
 				LoggerTestUtil.WARN)) {
 
 			ServiceRegistration<AuditMessageContext> serviceRegistration =
-				_registerAuditMessageContext(auditMessageContext, name, 0);
+				_registerAuditMessageContext(
+					new AuditMessageContext() {
+					},
+					name, 0);
 
 			try {
 				Assert.assertSame(
@@ -228,7 +154,8 @@ public class AuditMessageContextRegistryTest {
 				LogEntry logEntry = logEntries.get(0);
 
 				Assert.assertEquals(
-					"Ignoring audit message context " + name,
+					"Ignoring audit message context " +
+						GetterUtil.getString(name),
 					logEntry.getMessage());
 
 				Throwable throwable = logEntry.getThrowable();

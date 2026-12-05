@@ -65,9 +65,7 @@ export async function createBatchSegment(page: Page) {
 	await clickAndExpectToBeVisible({
 		autoClick: true,
 		target: page.getByTestId('batch-segment-dropdown-item'),
-		trigger: page
-			.getByRole('button', {name: 'Menu'})
-			.filter({hasText: 'New Segment'}),
+		trigger: page.getByRole('button', {name: 'New Segment'}),
 	});
 }
 
@@ -141,7 +139,10 @@ export async function editCriteriaConjunction({
 	index?: number;
 	page: Page;
 }) {
-	await page.getByRole('combobox', {name: 'Match Logic'}).nth(index).click();
+	await page
+		.getByRole('combobox', {name: 'All of these criteria are met.'})
+		.nth(index)
+		.click();
 
 	await page.getByRole('option', {name: 'Any'}).click();
 }
@@ -196,9 +197,9 @@ export async function selectAsset({
 }) {
 	await page.getByRole('button', {name: 'Select'}).nth(index).click();
 
-	await page.getByPlaceholder('Search').first().click();
-	await page.getByPlaceholder('Search').first().fill(assetName);
-	await page.getByPlaceholder('Search').first().press('Enter');
+	await page.getByRole('dialog').getByPlaceholder('Search').click();
+	await page.getByRole('dialog').getByPlaceholder('Search').fill(assetName);
+	await page.getByRole('dialog').getByPlaceholder('Search').press('Enter');
 
 	await page.locator('.table-title').getByText(assetName).click();
 

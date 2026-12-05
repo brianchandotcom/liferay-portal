@@ -23,8 +23,10 @@ function main {
 		aws
 		aws-infrastructure-provider
 		aws-marketplace
+		aws-platform-node-pools
 		azure
 		azure-infrastructure-provider
+		azure-platform-node-pools
 		client-extension
 		default
 		dxp-operator
@@ -33,7 +35,8 @@ function main {
 		infrastructure
 		observability
 		observability-paas
-		platform
+		platform-base-config
+		platform-base-operators
 		platform-components
 	)
 

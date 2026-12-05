@@ -3,6 +3,10 @@ release:
     namespace: argocd-system
 set:
     gitops.repository.url: https://git.example.com/gitops.git
+    networkPolicy.apiServerSources:
+        kubernetes-endpoints:
+            -   ipBlock:
+                    cidr: 10.0.0.0/16
 suite: Operator Applications
 templates:
     -   templates/operator-applications.yaml
@@ -91,26 +95,6 @@ tests:
         it: Renders Envoy Gateway by default
     -   asserts:
             -   equal:
-                    path: metadata.annotations["argocd.argoproj.io/sync-wave"]
-                    value: "-100"
-            -   equal:
-                    path: spec.project
-                    value: liferay-operator
-            -   equal:
-                    path: spec.source.helm.valuesObject.installCRDs
-                    value: true
-            -   equal:
-                    path: spec.source.helm.valuesObject.resources.limits.memory
-                    value: 512Mi
-            -   equal:
-                    path: spec.source.helm.valuesObject.webhook.resources.limits.memory
-                    value: 256Mi
-        documentSelector:
-            path: metadata.name
-            value: external-secrets
-        it: Renders External Secrets by default
-    -   asserts:
-            -   equal:
                     path: spec.destination.namespace
                     value: keda
             -   equal:
@@ -149,7 +133,7 @@ tests:
             keda.values.podIdentity.azureWorkload.tenantId: 22222222-2222-2222-2222-222222222222
     -   asserts:
             -   hasDocuments:
-                    count: 6
+                    count: 5
         it: Renders one application for every enabled operator
     -   asserts:
             -   equal:

@@ -19,8 +19,10 @@ function main {
 		aws
 		aws-infrastructure-provider
 		aws-marketplace
+		aws-platform-node-pools
 		azure
 		azure-infrastructure-provider
+		azure-platform-node-pools
 		client-extension
 		default
 		dxp-operator
@@ -29,7 +31,8 @@ function main {
 		infrastructure
 		observability
 		observability-paas
-		platform
+		platform-base-config
+		platform-base-operators
 		platform-components
 	)
 
@@ -59,7 +62,7 @@ function main {
 		helm template liferay "${cloud_dir}/helm/${chart}" "${helm_template_args[@]}" | kubeconform \
 			--schema-location default \
 			--schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-			--skip ClientExtension,ClusterProviderConfig,LiferayEnvironment,LiferayInfrastructure,LiferayOverlay,PrivateDNSZone,PrivateDNSZoneVirtualNetworkLink,Subnet \
+			--skip ClientExtension,ClusterProviderConfig,CustomResourceDefinition,LiferayEnvironment,LiferayInfrastructure,LiferayOverlay,PrivateDNSZone,PrivateDNSZoneVirtualNetworkLink,Subnet \
 			--strict \
 			--summary
 	done

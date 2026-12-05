@@ -3,6 +3,10 @@ release:
     namespace: argocd-system
 set:
     gitops.repository.url: https://git.example.com/gitops.git
+    networkPolicy.apiServerSources:
+        kubernetes-endpoints:
+            -   ipBlock:
+                    cidr: 10.0.0.0/16
 suite: Liferay Gateway
 templates:
     -   templates/gateway.yaml
@@ -47,6 +51,18 @@ tests:
         it: Follows the Envoy Gateway namespace
         set:
             envoyGateway.namespace: custom-system
+    -   asserts:
+            -   documentIndex: 0
+                equal:
+                    path: spec.provider.kubernetes.envoyService.annotations
+                    value:
+                        example.com/scheme: internal
+        it: Lets the service annotations override the proxy defaults
+        set:
+            envoyProxyDefaults.serviceAnnotations:
+                example.com/scheme: external
+            gateway.envoyProxy.serviceAnnotations:
+                example.com/scheme: internal
     -   asserts:
             -   hasDocuments:
                     count: 0
@@ -148,3 +164,16 @@ tests:
         set:
             gateway.envoyProxy.maxReplicas: 5
             gateway.envoyProxy.minReplicas: 1
+    -   asserts:
+            -   documentIndex: 0
+                equal:
+                    path: spec.provider.kubernetes.envoyService.annotations
+                    value:
+                        example.com/scheme: external
+                        example.com/tags: DeploymentName=example
+        it: Starts the Envoy service annotations from the proxy defaults
+        set:
+            envoyProxyDefaults.serviceAnnotations:
+                example.com/scheme: external
+            gateway.envoyProxy.serviceAnnotations:
+                example.com/tags: DeploymentName=example

@@ -23,16 +23,7 @@ targetRevision: {{ .targetRevision | quote }}
 {{- end -}}
 
 {{- define "liferay-platform.clusterSecretStoreName" -}}
-{{- $clusterSecretStoreNames := list -}}
-{{- range $name, $clusterSecretStore := .Values.clusterSecretStores -}}
-{{- if or $clusterSecretStore.default (eq (len $.Values.clusterSecretStores) 1) -}}
-{{- $clusterSecretStoreNames = append $clusterSecretStoreNames $name -}}
-{{- end -}}
-{{- end -}}
-{{- if ne (len $clusterSecretStoreNames) 1 -}}
-{{- fail "The value \"clusterSecretStores\" must define one store, or mark exactly one store with \"default: true\"" -}}
-{{- end -}}
-{{- first $clusterSecretStoreNames -}}
+{{- required "The value \"clusterSecretStoreName\" is required" .Values.clusterSecretStoreName -}}
 {{- end -}}
 
 {{- define "liferay-platform.crossplaneDeploymentRuntimeConfigAnnotations" -}}
@@ -55,6 +46,15 @@ liferay.com/observable: "true"
 pod-security.kubernetes.io/enforce: restricted
 {{- end -}}
 
+{{- define "liferay-platform.envoyService" -}}
+{{- with mergeOverwrite (dict) .root.Values.envoyProxyDefaults.serviceAnnotations .envoyProxy.serviceAnnotations -}}
+annotations:
+    {{- toYaml . | nindent 4 }}
+{{ end -}}
+externalTrafficPolicy: Local
+type: LoadBalancer
+{{- end -}}
+
 {{- define "liferay-platform.infrastructureRepositoryRevision" -}}
 {{- .Values.gitops.infrastructureRepository.revision | default .Values.gitops.repository.revision -}}
 {{- end -}}
@@ -65,6 +65,14 @@ pod-security.kubernetes.io/enforce: restricted
 
 {{- define "liferay-platform.labels" -}}
 liferay.com/project: liferay-cloud-native
+{{- end -}}
+
+{{- define "liferay-platform.networkPolicyPeers" -}}
+{{- $peers := list -}}
+{{- range . -}}
+{{- $peers = concat $peers . -}}
+{{- end -}}
+{{- with $peers }}{{ toYaml . }}{{ end -}}
 {{- end -}}
 
 {{- define "liferay-platform.operators" -}}
@@ -89,20 +97,11 @@ eckOperator:
         pod-security.kubernetes.io/enforce: restricted
 envoyGateway:
     name: envoy-gateway
-externalSecrets:
-    chart: external-secrets
-    name: external-secrets
 keda:
     chart: keda
     extraDestinationNamespaces:
         -   kube-system
     name: keda
-{{- end -}}
-
-{{- define "liferay-platform.requireAPIServerSources" -}}
-{{- if not .apiServerSources -}}
-{{- fail (printf "The value \"networkPolicy.apiServerSources\" must not be empty when \"%s.enabled\" is true" .operatorApplication) -}}
-{{- end -}}
 {{- end -}}
 
 {{- define "liferay-platform.sourceRepoBase" -}}

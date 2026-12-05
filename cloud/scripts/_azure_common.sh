@@ -77,6 +77,7 @@ function validate_config_json {
 
 	local required_keys=(
 		".deployment_name"
+		".gitops.repository.url"
 		".region"
 		".subscription_id"
 		".tenant_id"
@@ -88,6 +89,13 @@ function validate_config_json {
 			".tfstate.container_name"
 			".tfstate.resource_group_name"
 			".tfstate.storage_account_name"
+		)
+	fi
+
+	if jq --exit-status ".argocd.gateway" "${configuration_json_file}" &> /dev/null
+	then
+		required_keys+=(
+			".argocd.gateway.hostname"
 		)
 	fi
 

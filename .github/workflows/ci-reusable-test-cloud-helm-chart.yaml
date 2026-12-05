@@ -63,8 +63,10 @@ jobs:
                     -   aws
                     -   aws-infrastructure-provider
                     -   aws-marketplace
+                    -   aws-platform-node-pools
                     -   azure
                     -   azure-infrastructure-provider
+                    -   azure-platform-node-pools
                     -   client-extension
                     -   default
                     -   dxp-operator
@@ -73,7 +75,8 @@ jobs:
                     -   infrastructure
                     -   observability
                     -   observability-paas
-                    -   platform
+                    -   platform-base-config
+                    -   platform-base-operators
                     -   platform-components
 on:
     workflow_call:

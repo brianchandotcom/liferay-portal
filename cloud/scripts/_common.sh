@@ -148,9 +148,19 @@ function set_up {
 
 	run_terraform "${cloud}" "platform" apply
 
-	echo "Liferay platform setup complete."
+	local bootstrap_values
 
-	_install_liferay_platform_chart "${cloud}" "${cluster_name}" "${configuration_json_file}"
+	bootstrap_values=$(run_terraform "${cloud}" "platform" output -json | jq --arg cluster_name "${cluster_name}" --from-file "${SCRIPTS_DIR}/_${cloud}_platform_values.jq" --slurpfile configuration "${configuration_json_file}")
+
+	_create_argocd_namespace
+
+	_install_liferay_platform_node_pools_chart "${cloud}" "${bootstrap_values}"
+
+	_install_liferay_platform_base_operators_chart "${bootstrap_values}"
+
+	_install_liferay_platform_base_config_chart "${bootstrap_values}"
+
+	echo "Liferay platform setup is complete. Argo CD is now syncing the platform from the GitOps repository. Follow the \"liferay-platform-root-app\" application in Argo CD."
 }
 
 function tear_down {
@@ -174,11 +184,15 @@ function tear_down {
 	then
 		_connect_to_cluster "${cluster_name}" "${cluster_terraform_stack}"
 
-		_uninstall_liferay_platform_chart
+		_uninstall_liferay_platform_base_config_chart
 
 		_delete_persistent_volumes
+
+		_uninstall_liferay_platform_base_operators_chart
+
+		_uninstall_liferay_platform_node_pools_chart "${cloud}"
 	else
-		echo "There is no Kubernetes cluster in the Terraform state. Skipping the Liferay platform root application uninstall and the persistent volume deletion."
+		echo "There is no Kubernetes cluster in the Terraform state. Skipping the Liferay platform chart uninstalls and the persistent volume deletion."
 	fi
 
 	echo "Destroying the Liferay platform."
@@ -205,6 +219,26 @@ function _connect_to_cluster {
 	export KUBE_CONFIG_PATH="${KUBECONFIG:-${HOME}/.kube/config}"
 
 	update_kubeconfig "${cluster_name}" "${cluster_terraform_stack}"
+}
+
+function _create_argocd_namespace {
+	echo "Creating the Argo CD namespace."
+
+	kubectl \
+		create \
+		namespace \
+		argocd-system \
+		--dry-run=client \
+		--output yaml \
+		| kubectl \
+			label \
+			--filename - \
+			--local \
+			--output yaml \
+			pod-security.kubernetes.io/enforce=restricted \
+		| kubectl \
+			apply \
+			--filename -
 }
 
 function _delete_persistent_volumes {
@@ -309,33 +343,85 @@ function _init_terraform {
 	run_terraform "${cloud}" "${terraform_stack}" init "${init_args[@]}"
 }
 
-function _install_liferay_platform_chart {
-	local cloud="${1}"
-	local cluster_name="${2}"
-	local configuration_json_file="${3}"
-
-	local platform_repo_url
-
-	platform_repo_url=$(jq --raw-output '"oci://\(.artifacts.charts."liferay-platform".registry // error("artifacts.charts.liferay-platform.registry is missing"))/liferay-platform"' "${configuration_json_file}")
-
-	local platform_target_revision
-
-	platform_target_revision=$(jq --raw-output '.artifacts.charts."liferay-platform".version // error("artifacts.charts.liferay-platform.version is missing")' "${configuration_json_file}")
-
-	local platform_values
-
-	platform_values=$(run_terraform "${cloud}" "platform" output -json | jq --arg cluster_name "${cluster_name}" --from-file "${SCRIPTS_DIR}/_${cloud}_platform_values.jq" --slurpfile configuration "${configuration_json_file}")
+function _install_liferay_platform_base_config_chart {
+	local bootstrap_values="${1}"
 
 	echo "Applying the Liferay platform root application."
 
 	helm \
 		upgrade \
-		liferay-platform \
-		"${platform_repo_url}" \
+		liferay-platform-base-config \
+		"${ROOT_CLOUD_DIR}/helm/platform-base-config" \
 		--install \
 		--namespace argocd-system \
-		--values <(echo "${platform_values}") \
-		--version "${platform_target_revision}"
+		--values <(jq '.platformBaseConfig' <<< "${bootstrap_values}")
+
+	echo "Waiting for External Secrets to create the GitOps repository credentials. If this times out, run \"kubectl describe externalsecret git-repo-gitops-credentials --namespace argocd-system\" to see why."
+
+	kubectl \
+		wait \
+		externalsecrets.external-secrets.io/git-repo-gitops-credentials \
+		--for condition=Ready \
+		--namespace argocd-system \
+		--timeout 5m0s
+
+	echo "Refreshing the Liferay platform root application."
+
+	kubectl \
+		annotate \
+		applications.argoproj.io \
+		liferay-platform-root-app \
+		argocd.argoproj.io/refresh=normal \
+		--namespace argocd-system \
+		--overwrite
+}
+
+function _install_liferay_platform_base_operators_chart {
+	local bootstrap_values="${1}"
+
+	local chart_dir="${ROOT_CLOUD_DIR}/helm/platform-base-operators"
+
+	if [[ ! -d ${chart_dir}/charts ]]
+	then
+		echo "Downloading the Argo CD and External Secrets charts."
+
+		helm dependency update "${chart_dir}"
+	fi
+
+	echo "Installing Argo CD and External Secrets."
+
+	helm \
+		upgrade \
+		liferay-platform-base-operators \
+		"${chart_dir}" \
+		--install \
+		--namespace argocd-system \
+		--timeout 15m0s \
+		--values <(jq '.platformBaseOperators' <<< "${bootstrap_values}") \
+		--wait
+}
+
+function _install_liferay_platform_node_pools_chart {
+	local cloud="${1}"
+	local bootstrap_values="${2}"
+
+	local chart_dir="${ROOT_CLOUD_DIR}/helm/${cloud}-platform-node-pools"
+
+	if [[ ! -d ${chart_dir} ]]
+	then
+		return
+	fi
+
+	echo "Installing the Karpenter node pools."
+
+	helm \
+		upgrade \
+		liferay-platform-node-pools \
+		"${chart_dir}" \
+		--install \
+		--namespace argocd-system \
+		--values <(jq '.platformNodePools' <<< "${bootstrap_values}") \
+		--wait
 }
 
 function _terminate_argocd_operations {
@@ -365,7 +451,7 @@ function _terminate_argocd_operations {
 	done
 }
 
-function _uninstall_liferay_platform_chart {
+function _uninstall_liferay_platform_base_config_chart {
 	if [[ -z $(kubectl get customresourcedefinitions applications.argoproj.io --ignore-not-found --output name) ]]
 	then
 		echo "Argo CD is not installed. Skipping the Liferay platform root application uninstall."
@@ -377,7 +463,7 @@ function _uninstall_liferay_platform_chart {
 
 	helm \
 		uninstall \
-		liferay-platform \
+		liferay-platform-base-config \
 		--ignore-not-found \
 		--namespace argocd-system
 
@@ -386,7 +472,7 @@ function _uninstall_liferay_platform_chart {
 
 	timeout=$(($(date +%s) + timeout_minutes * 60))
 
-	while [[ -n $(kubectl get applications.argoproj.io liferay-platform --ignore-not-found --namespace argocd-system --output name) ]]
+	while [[ -n $(kubectl get applications.argoproj.io liferay-platform-root-app --ignore-not-found --namespace argocd-system --output name) ]]
 	do
 		if [ $(date +%s) -ge ${timeout} ]
 		then
@@ -401,4 +487,37 @@ function _uninstall_liferay_platform_chart {
 
 		sleep 10
 	done
+}
+
+function _uninstall_liferay_platform_base_operators_chart {
+	echo "Uninstalling Argo CD and External Secrets."
+
+	helm \
+		uninstall \
+		liferay-platform-base-operators \
+		--ignore-not-found \
+		--namespace argocd-system \
+		--timeout 15m0s \
+		--wait
+}
+
+function _uninstall_liferay_platform_node_pools_chart {
+	local cloud="${1}"
+
+	local chart_dir="${ROOT_CLOUD_DIR}/helm/${cloud}-platform-node-pools"
+
+	if [[ ! -d ${chart_dir} ]]
+	then
+		return
+	fi
+
+	echo "Uninstalling the Karpenter node pools."
+
+	helm \
+		uninstall \
+		liferay-platform-node-pools \
+		--ignore-not-found \
+		--namespace argocd-system \
+		--timeout 15m0s \
+		--wait
 }

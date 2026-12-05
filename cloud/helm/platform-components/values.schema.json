@@ -1,6 +1,78 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"additionalProperties": false,
+	"if": {
+		"anyOf": [
+			{
+				"properties": {
+					"crossplane": {
+						"properties": {
+							"enabled": {
+								"const": true
+							}
+						},
+						"required": [
+							"enabled"
+						]
+					}
+				},
+				"required": [
+					"crossplane"
+				]
+			},
+			{
+				"properties": {
+					"eckOperator": {
+						"properties": {
+							"enabled": {
+								"const": true
+							}
+						},
+						"required": [
+							"enabled"
+						]
+					}
+				},
+				"required": [
+					"eckOperator"
+				]
+			},
+			{
+				"properties": {
+					"envoyGateway": {
+						"properties": {
+							"enabled": {
+								"const": true
+							}
+						},
+						"required": [
+							"enabled"
+						]
+					}
+				},
+				"required": [
+					"envoyGateway"
+				]
+			},
+			{
+				"properties": {
+					"keda": {
+						"properties": {
+							"enabled": {
+								"const": true
+							}
+						},
+						"required": [
+							"enabled"
+						]
+					}
+				},
+				"required": [
+					"keda"
+				]
+			}
+		]
+	},
 	"properties": {
 		"accessControl": {
 			"additionalProperties": false,
@@ -322,21 +394,6 @@
 						]
 					},
 					"type": "object"
-				},
-				"sso": {
-					"additionalProperties": false,
-					"description": "Single sign on for Argo CD.",
-					"properties": {
-						"credentialsSecretKey": {
-							"description": "Key in the default ClusterSecretStore holding the SSO credentials.",
-							"type": "string"
-						},
-						"enabled": {
-							"description": "Signs users in to Argo CD through SSO.",
-							"type": "boolean"
-						}
-					},
-					"type": "object"
 				}
 			},
 			"type": "object"
@@ -375,24 +432,9 @@
 			},
 			"type": "object"
 		},
-		"clusterSecretStores": {
-			"additionalProperties": {
-				"additionalProperties": false,
-				"description": "ClusterSecretStore, keyed by name.",
-				"properties": {
-					"default": {
-						"description": "Marks the store the chart reads its own secrets from. Required when there is more than one store.",
-						"type": "boolean"
-					},
-					"spec": {
-						"description": "Spec of the ClusterSecretStore.",
-						"type": "object"
-					}
-				},
-				"type": "object"
-			},
-			"description": "External Secrets ClusterSecretStores, keyed by name.",
-			"type": "object"
+		"clusterSecretStoreName": {
+			"description": "ClusterSecretStore the chart's ExternalSecrets read from. The bootstrap installs it next to Argo CD.",
+			"type": "string"
 		},
 		"crossplane": {
 			"additionalProperties": false,
@@ -644,28 +686,15 @@
 			},
 			"type": "object"
 		},
-		"externalSecrets": {
+		"envoyProxyDefaults": {
 			"additionalProperties": false,
-			"description": "External Secrets, installed as an Argo CD Application.",
+			"description": "Defaults for every gateway's Envoy proxy, set by the bootstrap.",
 			"properties": {
-				"enabled": {
-					"description": "Installs External Secrets.",
-					"type": "boolean"
-				},
-				"namespace": {
-					"description": "Namespace External Secrets is installed into.",
-					"type": "string"
-				},
-				"repoURL": {
-					"description": "Helm repository or OCI chart URL External Secrets is installed from.",
-					"type": "string"
-				},
-				"targetRevision": {
-					"description": "Chart version of External Secrets.",
-					"type": "string"
-				},
-				"values": {
-					"description": "Helm values passed to the External Secrets chart.",
+				"serviceAnnotations": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"description": "Annotations every gateway's proxy Service starts from. A gateway's envoyProxy.serviceAnnotations override them.",
 					"type": "object"
 				}
 			},
@@ -829,57 +858,13 @@
 					"additionalProperties": false,
 					"description": "Main GitOps repository.",
 					"properties": {
-						"credentialsSecretName": {
-							"description": "Key in the default ClusterSecretStore holding the repository credentials.",
-							"type": "string"
-						},
-						"githubAppIdProperty": {
-							"description": "Property holding the GitHub App ID.",
-							"type": "string"
-						},
-						"githubAppInstallationIdProperty": {
-							"description": "Property holding the GitHub App installation ID.",
-							"type": "string"
-						},
-						"githubAppPrivateKeyProperty": {
-							"description": "Property holding the GitHub App private key.",
-							"type": "string"
-						},
-						"internalSecretName": {
-							"description": "Name of the Secret the chart creates for Argo CD.",
-							"type": "string"
-						},
-						"method": {
-							"description": "How Argo CD authenticates to the repository.",
-							"enum": [
-								"github_app",
-								"https",
-								"ssh"
-							]
-						},
-						"registerCredentials": {
-							"description": "Registers the repository credentials with Argo CD.",
-							"type": "boolean"
-						},
 						"revision": {
 							"description": "Git revision to track.",
-							"type": "string"
-						},
-						"sshPrivateKeyProperty": {
-							"description": "Property holding the SSH private key.",
-							"type": "string"
-						},
-						"tokenProperty": {
-							"description": "Property holding the access token.",
 							"type": "string"
 						},
 						"url": {
 							"description": "Repository URL.",
 							"minLength": 1,
-							"type": "string"
-						},
-						"usernameProperty": {
-							"description": "Property holding the user name.",
 							"type": "string"
 						}
 					},
@@ -1007,18 +992,26 @@
 			"description": "Network policies of the operator namespaces.",
 			"properties": {
 				"apiServerSources": {
-					"description": "Peers that reach the operators from the Kubernetes API server, such as webhooks. Required while Crossplane, the ECK operator, Envoy Gateway, External Secrets or KEDA is enabled.",
-					"items": {
-						"type": "object"
+					"additionalProperties": {
+						"items": {
+							"type": "object"
+						},
+						"minItems": 1,
+						"type": "array"
 					},
-					"type": "array"
+					"description": "Named groups of peers that reach the operators from the Kubernetes API server, such as webhooks. Required while Crossplane, the ECK operator, Envoy Gateway or KEDA is enabled. The groups are admitted in key order; add a group to admit more peers.",
+					"type": "object"
 				},
 				"metricsSources": {
-					"description": "Peers that scrape operator metrics.",
-					"items": {
-						"type": "object"
+					"additionalProperties": {
+						"items": {
+							"type": "object"
+						},
+						"minItems": 1,
+						"type": "array"
 					},
-					"type": "array"
+					"description": "Named groups of peers that scrape operator metrics. The groups are admitted in key order; add a group to admit more peers.",
+					"type": "object"
 				}
 			},
 			"type": "object"
@@ -1057,6 +1050,23 @@
 			},
 			"type": "object"
 		}
+	},
+	"then": {
+		"properties": {
+			"networkPolicy": {
+				"properties": {
+					"apiServerSources": {
+						"minProperties": 1
+					}
+				},
+				"required": [
+					"apiServerSources"
+				]
+			}
+		},
+		"required": [
+			"networkPolicy"
+		]
 	},
 	"type": "object"
 }

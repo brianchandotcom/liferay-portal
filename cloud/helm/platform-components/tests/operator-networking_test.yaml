@@ -3,6 +3,10 @@ release:
     namespace: argocd-system
 set:
     gitops.repository.url: https://git.example.com/gitops.git
+    networkPolicy.apiServerSources:
+        kubernetes-endpoints:
+            -   ipBlock:
+                    cidr: 10.0.0.0/16
 suite: Operator Gateway Networking
 templates:
     -   templates/operator-networking.yaml
@@ -306,6 +310,36 @@ tests:
                     hostname: workflows.liferay.test
                 namespace: custom-workflows
     -   asserts:
+            -   documentSelector:
+                    path: metadata.name
+                    value: argocd-gateway-proxy-config
+                equal:
+                    path: spec.provider.kubernetes.envoyService.annotations
+                    value:
+                        example.com/scheme: internal
+            -   documentSelector:
+                    path: metadata.name
+                    value: argo-workflows-gateway-proxy-config
+                equal:
+                    path: spec.provider.kubernetes.envoyService.annotations
+                    value:
+                        example.com/scheme: external
+        it: Lets each gateway override the proxy defaults
+        set:
+            argoWorkflows:
+                gateway:
+                    enabled: true
+                    hostname: argo-workflows.liferay.test
+            argocd:
+                gateway:
+                    enabled: true
+                    envoyProxy:
+                        serviceAnnotations:
+                            example.com/scheme: internal
+                    hostname: argocd.liferay.test
+            envoyProxyDefaults.serviceAnnotations:
+                example.com/scheme: external
+    -   asserts:
             -   documentIndex: 4
                 isKind:
                     of: HTTPRoute
@@ -359,7 +393,7 @@ tests:
                     hostname: argocd.liferay.test
     -   asserts:
             -   failedTemplate:
-                    errorPattern: The value "clusterSecretStores" must define one store
+                    errorPattern: The value "clusterSecretStoreName" is required
         it: Rejects TLS without a cluster secret store name
         set:
             argocd:
@@ -405,8 +439,7 @@ tests:
                     tls:
                         externalSecretKey: liferay-certificates-workflows
                         secretName: workflows-certificate
-            clusterSecretStores:
-                liferay-test-secret-store: {}
+            clusterSecretStoreName: liferay-test-secret-store
     -   asserts:
             -   hasDocuments:
                     count: 10
@@ -504,8 +537,7 @@ tests:
                     hostname: argocd.liferay.test
                     tls:
                         externalSecretKey: liferay-certificates-argocd
-            clusterSecretStores:
-                liferay-secret-store: {}
+            clusterSecretStoreName: liferay-secret-store
     -   asserts:
             -   hasDocuments:
                     count: 7
@@ -540,8 +572,7 @@ tests:
                     hostname: workflows.liferay.test
                     tls:
                         externalSecretKey: liferay-certificates-workflows
-            clusterSecretStores:
-                liferay-test-secret-store: {}
+            clusterSecretStoreName: liferay-test-secret-store
     -   asserts:
             -   hasDocuments:
                     count: 7
@@ -620,8 +651,7 @@ tests:
                     hostname: argocd.liferay.test
                     tls:
                         externalSecretKey: liferay-certificates-argocd
-            clusterSecretStores:
-                liferay-test-secret-store: {}
+            clusterSecretStoreName: liferay-test-secret-store
             deploymentContext:
                 deploymentName: liferay-test
     -   asserts:

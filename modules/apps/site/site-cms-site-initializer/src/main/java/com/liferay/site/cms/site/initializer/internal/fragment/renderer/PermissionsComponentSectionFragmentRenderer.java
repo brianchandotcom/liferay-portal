@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.site.cms.site.initializer.internal.util.PermissionUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -126,6 +127,8 @@ public class PermissionsComponentSectionFragmentRenderer
 			ActionKeys.PERMISSIONS);
 
 		return HashMapBuilder.<String, Object>put(
+			"actions", _getActions(className, httpServletRequest, themeDisplay)
+		).put(
 			"backURL",
 			_portal.escapeRedirect(
 				ParamUtil.getString(httpServletRequest, "redirect"))
@@ -135,7 +138,20 @@ public class PermissionsComponentSectionFragmentRenderer
 			"classPK", classPK
 		).put(
 			"defaultSections", _getDefaultSections(className, classPK)
+		).put(
+			"roles", _getRoles(className, themeDisplay)
 		).build();
+	}
+
+	private Map<String, Map<String, Object>[]> _getActions(
+		String className, HttpServletRequest httpServletRequest,
+		ThemeDisplay themeDisplay) {
+
+		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			return Collections.emptyMap();
+		}
+
+		return PermissionUtil.getActionsMap(httpServletRequest, themeDisplay);
 	}
 
 	private List<String> _getDefaultSections(String className, long classPK) {
@@ -166,6 +182,16 @@ public class PermissionsComponentSectionFragmentRenderer
 		}
 
 		return ListUtil.fromArray("subfolders");
+	}
+
+	private Map<String, Object>[] _getRoles(
+		String className, ThemeDisplay themeDisplay) {
+
+		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			return new Map[0];
+		}
+
+		return PermissionUtil.getRoles(themeDisplay);
 	}
 
 	@Reference

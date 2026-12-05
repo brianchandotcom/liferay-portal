@@ -6,54 +6,101 @@
 import ClayButton from '@clayui/button';
 import ClayLayout from '@clayui/layout';
 import {ClayVerticalNav} from '@clayui/nav';
-import {navigate} from 'frontend-js-web';
-import React, {useState} from 'react';
+import {openToast} from 'frontend-js-components-web';
+import {escapeHTML, navigate} from 'frontend-js-web';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 
 import Toolbar from '../../common/components/Toolbar';
-import {OBJECT_ENTRY_FOLDER_CLASS_NAME} from '../../common/utils/constants';
+import {
+	ActionsMap,
+	Role,
+	RoleSelectedActions,
+} from '../default_permission/DefaultPermissionTypes';
+import PermissionsMatrix from './PermissionsMatrix';
+import {DefaultSection, OWN_PERMISSIONS} from './PermissionsPageConfig';
+import PermissionsSectionHeader from './PermissionsSectionHeader';
+import getPermissionsPageConfig from './getPermissionsPageConfig';
 
 import './Permissions.scss';
 
-type DefaultSection = 'contents' | 'files' | 'subfolders';
-
 interface PermissionsProps {
+	actions: ActionsMap;
 	backURL: string;
 	className: string;
 	classPK: number;
 	defaultSections: DefaultSection[];
-}
-
-const DEFAULT_SECTION_LABELS: Record<DefaultSection, string> = {
-	contents: Liferay.Language.get('contents'),
-	files: Liferay.Language.get('files'),
-	subfolders: Liferay.Language.get('subfolders'),
-};
-
-const OWN_PERMISSIONS = 'own-permissions';
-
-type SectionType = DefaultSection | typeof OWN_PERMISSIONS;
-
-function getSectionLabel(className: string, section: SectionType) {
-	if (section !== OWN_PERMISSIONS) {
-		return DEFAULT_SECTION_LABELS[section];
-	}
-
-	if (className === OBJECT_ENTRY_FOLDER_CLASS_NAME) {
-		return Liferay.Language.get('this-folder');
-	}
-
-	return Liferay.Language.get('permissions');
+	roles: Role[];
 }
 
 export default function Permissions({
+	actions,
 	backURL,
 	className,
+	classPK,
 	defaultSections,
+	roles,
 }: PermissionsProps) {
-	const [activeSection, setActiveSection] =
-		useState<SectionType>(OWN_PERMISSIONS);
+	const [activeSectionKey, setActiveSectionKey] =
+		useState<string>(OWN_PERMISSIONS);
+	const [failedSectionKeys, setFailedSectionKeys] = useState<string[]>([]);
+	const [values, setValues] = useState<Record<string, RoleSelectedActions>>(
+		{}
+	);
 
-	const sections: SectionType[] = [OWN_PERMISSIONS, ...defaultSections];
+	const requestedSectionKeysRef = useRef<Set<string>>(new Set());
+
+	const {sections} = useMemo(
+		() =>
+			getPermissionsPageConfig({
+				actions,
+				className,
+				classPK,
+				defaultSections,
+			}),
+		[actions, className, classPK, defaultSections]
+	);
+
+	const activeSection =
+		sections.find((section) => section.key === activeSectionKey) ||
+		sections[0];
+
+	useEffect(() => {
+		const {key} = activeSection;
+
+		if (
+			!activeSection.loadValues ||
+			requestedSectionKeysRef.current.has(key)
+		) {
+			return;
+		}
+
+		requestedSectionKeysRef.current.add(key);
+
+		setFailedSectionKeys((previousFailedSectionKeys) =>
+			previousFailedSectionKeys.filter(
+				(failedSectionKey) => failedSectionKey !== key
+			)
+		);
+
+		activeSection
+			.loadValues()
+			.then((loadedValues) =>
+				setValues((previousValues) => ({
+					...previousValues,
+					[key]: loadedValues,
+				}))
+			)
+			.catch((error: Error) => {
+				requestedSectionKeysRef.current.delete(key);
+
+				openToast({message: escapeHTML(error.message), type: 'danger'});
+
+				setFailedSectionKeys((previousFailedSectionKeys) => [
+					...previousFailedSectionKeys,
+					key,
+				]);
+			});
+	}, [activeSection]);
 
 	return (
 		<>
@@ -75,7 +122,7 @@ export default function Permissions({
 
 			<ClayLayout.ContainerFluid size={false}>
 				<ClayLayout.Row className="min-vh-100">
-					{defaultSections.length > 1 && (
+					{sections.length > 1 && (
 						<ClayLayout.Col
 							className="cms-sidebar-nav sidebar-layout"
 							md="auto"
@@ -85,12 +132,9 @@ export default function Permissions({
 								<ClayVerticalNav
 									items={sections.map((section) => ({
 										active: activeSection === section,
-										label: getSectionLabel(
-											className,
-											section
-										),
+										label: section.label,
 										onClick: () => {
-											setActiveSection(section);
+											setActiveSectionKey(section.key);
 										},
 									}))}
 								/>
@@ -100,9 +144,25 @@ export default function Permissions({
 
 					<ClayLayout.Col className="col-md px-4 py-4" sm={12}>
 						<ClayLayout.ContainerFluid size="xxl">
-							<h2 className="text-5">
-								{getSectionLabel(className, activeSection)}
-							</h2>
+							<PermissionsSectionHeader
+								description={activeSection.description}
+								label={activeSection.label}
+							/>
+
+							{!failedSectionKeys.includes(activeSection.key) && (
+								<PermissionsMatrix
+									key={activeSection.key}
+									onChange={(sectionValues) =>
+										setValues((previousValues) => ({
+											...previousValues,
+											[activeSection.key]: sectionValues,
+										}))
+									}
+									roles={roles}
+									section={activeSection}
+									values={values[activeSection.key]}
+								/>
+							)}
 						</ClayLayout.ContainerFluid>
 					</ClayLayout.Col>
 

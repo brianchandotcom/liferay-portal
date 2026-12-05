@@ -68,7 +68,6 @@ public class UserProcessorFactoryTest {
 	public void testMembershipUserGroups() throws Exception {
 		_user = UserTestUtil.addUser();
 
-
 		_assertProcess();
 		_assertProcess(null);
 

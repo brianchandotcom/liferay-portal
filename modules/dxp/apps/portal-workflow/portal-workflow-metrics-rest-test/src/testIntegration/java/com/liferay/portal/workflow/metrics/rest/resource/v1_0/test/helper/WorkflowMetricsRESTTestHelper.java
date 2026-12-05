@@ -1060,12 +1060,12 @@ public class WorkflowMetricsRESTTestHelper {
 			Class<T> clazz, Company company)
 		throws Exception {
 
-		Object builder = ReflectionTestUtil.invoke(
-			clazz, "builder", new Class<?>[0]);
-
 		String password = RandomTestUtil.randomString();
 
 		User user = UserTestUtil.addUser(company, password);
+
+		Object builder = ReflectionTestUtil.invoke(
+			clazz, "builder", new Class<?>[0]);
 
 		ReflectionTestUtil.invoke(
 			builder, "authentication",

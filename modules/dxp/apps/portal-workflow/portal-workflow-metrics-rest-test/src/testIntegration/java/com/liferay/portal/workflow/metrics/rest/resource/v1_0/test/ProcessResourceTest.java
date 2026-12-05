@@ -258,8 +258,6 @@ public class ProcessResourceTest extends BaseProcessResourceTestCase {
 	}
 
 	private void _testGraphQLGetProcessWithoutPermission() throws Exception {
-		String password = RandomTestUtil.randomString();
-
 		GraphQLField processGraphQLField = new GraphQLField(
 			"process",
 			HashMapBuilder.<String, Object>put(
@@ -271,6 +269,8 @@ public class ProcessResourceTest extends BaseProcessResourceTestCase {
 				}
 			).build(),
 			getGraphQLFields());
+
+		String password = RandomTestUtil.randomString();
 
 		User user = UserTestUtil.addUser(testCompany, password);
 
@@ -299,10 +299,11 @@ public class ProcessResourceTest extends BaseProcessResourceTestCase {
 		httpInvoker.userNameAndPassword(
 			user.getEmailAddress() + ":" + password);
 
-		HttpInvoker.HttpResponse httpResponse = httpInvoker.invoke();
+		HttpInvoker.HttpResponse workflowMetricsHttpResponse =
+			httpInvoker.invoke();
 
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			httpResponse.getContent());
+			workflowMetricsHttpResponse.getContent());
 
 		Assert.assertEquals(
 			"Not Found",

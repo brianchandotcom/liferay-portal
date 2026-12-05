@@ -131,11 +131,13 @@ public class ActionUtil {
 		PermissionChecker permissionChecker =
 			themeDisplay.getPermissionChecker();
 
+		MBMessage mbMessage = MBMessageLocalServiceUtil.getMessage(messageId);
+
 		if (permissionChecker.isContentReviewer(
-				themeDisplay.getUserId(), themeDisplay.getScopeGroupId())) {
+				mbMessage.getCompanyId(), mbMessage.getGroupId())) {
 
 			messageDisplay = MBMessageLocalServiceUtil.getMessageDisplay(
-				themeDisplay.getUserId(), messageId,
+				themeDisplay.getUserId(), mbMessage,
 				WorkflowConstants.STATUS_ANY);
 		}
 		else {

@@ -202,25 +202,38 @@ public abstract class BaseJob implements Job {
 
 	@Override
 	public List<Build> getBuildHistory(JenkinsMaster jenkinsMaster) {
+		List<Build> builds = new ArrayList<>();
+
+		for (String buildURL : getBuildHistoryURLs(jenkinsMaster)) {
+			if (!JenkinsAPIUtil.isBuildAvailable(buildURL)) {
+				continue;
+			}
+
+			builds.add(BuildFactory.newBuild(buildURL, null));
+		}
+
+		return builds;
+	}
+
+	@Override
+	public List<String> getBuildHistoryURLs(JenkinsMaster jenkinsMaster) {
 		JSONObject jobJSONObject = getJobJSONObject(
 			jenkinsMaster, "builds[number]");
 
 		JSONArray buildsJSONArray = jobJSONObject.getJSONArray("builds");
 
-		List<Build> builds = new ArrayList<>(buildsJSONArray.length());
+		List<String> buildURLs = new ArrayList<>(buildsJSONArray.length());
 
 		for (int i = 0; i < buildsJSONArray.length(); i++) {
 			JSONObject buildJSONObject = buildsJSONArray.getJSONObject(i);
 
-			builds.add(
-				BuildFactory.newBuild(
-					JenkinsResultsParserUtil.combine(
-						jenkinsMaster.getURL(), "/job/", getJobName(), "/",
-						String.valueOf(buildJSONObject.getInt("number"))),
-					null));
+			buildURLs.add(
+				JenkinsResultsParserUtil.combine(
+					jenkinsMaster.getURL(), "/job/", getJobName(), "/",
+					String.valueOf(buildJSONObject.getInt("number"))));
 		}
 
-		return builds;
+		return buildURLs;
 	}
 
 	@Override

@@ -10,9 +10,12 @@ import ClayLabel from '@clayui/label';
 import {useModal} from '@clayui/modal';
 import {IFrontendDataSetProps} from '@liferay/frontend-data-set-web';
 import {ItemSelectorModal} from '@liferay/frontend-js-item-selector-web';
+import {DesignLibraryNameLabel} from '@liferay/layout-js-components-web';
 import {openSelectionModal} from 'frontend-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useState} from 'react';
+
+import onEnterKeyDown from './onEnterKeyDown';
 
 type Scope = {
 	externalReferenceCode: string;
@@ -24,24 +27,6 @@ type StyleBook = {
 	name: string;
 	scope: Scope | null;
 };
-
-const DesignLibraryNameLabel = ({value}: {value: string}) => (
-	<ClayLabel
-		aria-label={sub(
-			Liferay.Language.get('style-book-from-x-design-library'),
-			value
-		)}
-		displayType="success"
-		inverse
-		withClose={false}
-	>
-		<ClayLabel.ItemBefore>
-			<ClayIcon symbol="books-brush" />
-		</ClayLabel.ItemBefore>
-
-		<ClayLabel.ItemExpand>{value}</ClayLabel.ItemExpand>
-	</ClayLabel>
-);
 
 const STYLE_BOOK_VIEWS: IFrontendDataSetProps['views'] = [
 	{
@@ -109,6 +94,24 @@ const STYLE_BOOK_VIEWS: IFrontendDataSetProps['views'] = [
 		thumbnail: 'table',
 	},
 ];
+
+interface IStyleBookDesignLibraryNameLabelProps {
+	value: string;
+}
+
+function StyleBookDesignLibraryNameLabel({
+	value,
+}: IStyleBookDesignLibraryNameLabelProps) {
+	return (
+		<DesignLibraryNameLabel
+			ariaLabel={sub(
+				Liferay.Language.get('style-book-from-x-design-library'),
+				value
+			)}
+			value={value}
+		/>
+	);
+}
 
 export default function StyleBookConfiguration({
 	changeStyleBookURL,
@@ -199,6 +202,7 @@ export default function StyleBookConfiguration({
 					<ClayInput
 						id={`${portletNamespace}styleBookEntry`}
 						onClick={handleChangeStyleBook}
+						onKeyDown={onEnterKeyDown(handleChangeStyleBook)}
 						readOnly
 						value={styleBookEntry.name}
 					/>
@@ -215,8 +219,8 @@ export default function StyleBookConfiguration({
 			</div>
 
 			{styleBookEntry.scope?.label && (
-				<div className="mt-2">
-					<DesignLibraryNameLabel
+				<div className="c-mt-2">
+					<StyleBookDesignLibraryNameLabel
 						value={styleBookEntry.scope.label}
 					/>
 				</div>
@@ -235,7 +239,7 @@ export default function StyleBookConfiguration({
 										value: Scope | null;
 									}) =>
 										value?.label ? (
-											<DesignLibraryNameLabel
+											<StyleBookDesignLibraryNameLabel
 												value={value.label}
 											/>
 										) : null,

@@ -1,6 +1,7 @@
 @import 'atlas-custom-properties/_variables';
 @import 'atlas-variables';
 
+@import 'DesignLibraryMasterLayoutCard';
 @import 'LayoutPageTemplateEntryCard';
 
 @import 'miller_columns/MillerColumns';
@@ -39,6 +40,13 @@
 
 	.add-layout-form .sheet-footer {
 		position: absolute;
+	}
+}
+
+.design-library-master-layout {
+	.sticker {
+		background-color: $teal-l5;
+		color: $teal-d2;
 	}
 }
 

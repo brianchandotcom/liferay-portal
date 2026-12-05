@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-package com.liferay.osb.faro.web.internal.model.listener.test;
+package com.liferay.osb.faro.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.osb.faro.constants.FaroProjectConstants;
@@ -18,6 +18,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -37,7 +38,7 @@ import org.junit.runner.RunWith;
  * @author Eudaldo Alonso
  */
 @RunWith(Arquillian.class)
-public class FaroUserModelListenerTest {
+public class FaroUserLocalServiceTest {
 
 	@ClassRule
 	@Rule
@@ -45,12 +46,28 @@ public class FaroUserModelListenerTest {
 		new LiferayIntegrationTestRule();
 
 	@Test
-	public void testOnAfterCreate() throws Exception {
+	public void testAddFaroUser() throws Exception {
 		FaroProject faroProject = _faroProjectLocalService.addFaroProject(
 			TestPropsValues.getUserId(), RandomTestUtil.randomString(), null,
 			null, null, null, Collections.emptyList(), null, null, null, null,
 			null, FaroProjectConstants.STATE_READY, StringPool.BLANK,
 			StringPool.UTC, null);
+
+		FaroUser faroUser = _addFaroUser(
+			faroProject.getGroupId(), RoleConstants.SITE_MEMBER,
+			FaroUserConstants.STATUS_APPROVED);
+
+		Assert.assertTrue(
+			_userLocalService.hasGroupUser(
+				faroUser.getGroupId(), faroUser.getLiveUserId()));
+
+		faroUser = _addFaroUser(
+			faroProject.getGroupId(), RoleConstants.SITE_MEMBER,
+			FaroUserConstants.STATUS_PENDING);
+
+		Assert.assertFalse(
+			_userLocalService.hasGroupUser(
+				faroUser.getGroupId(), faroUser.getLiveUserId()));
 
 		Assert.assertTrue(
 			_hasWorkspaceAdministratorRole(
@@ -75,7 +92,7 @@ public class FaroUserModelListenerTest {
 	}
 
 	@Test
-	public void testOnAfterUpdate() throws Exception {
+	public void testUpdateFaroUser() throws Exception {
 		FaroProject faroProject = _faroProjectLocalService.addFaroProject(
 			TestPropsValues.getUserId(), RandomTestUtil.randomString(), null,
 			null, null, null, Collections.emptyList(), null, null, null, null,
@@ -129,5 +146,8 @@ public class FaroUserModelListenerTest {
 
 	@Inject
 	private UserGroupRoleLocalService _userGroupRoleLocalService;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

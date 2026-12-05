@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-package com.liferay.osb.faro.web.internal.util;
+package com.liferay.osb.faro.internal.util;
 
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -13,25 +14,21 @@ import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
-import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.service.RoleLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
-import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.site.initializer.SiteInitializer;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * @author Eudaldo Alonso
  */
 public class SiteInitializerUtil {
 
-	public static void initialize(
-			Group group, SiteInitializer siteInitializer, String version)
-		throws Exception {
+	public static void initialize(Group group, SiteInitializer siteInitializer)
+		throws PortalException {
 
 		String name = PrincipalThreadLocal.getName();
 		PermissionChecker permissionChecker =
@@ -48,19 +45,6 @@ public class SiteInitializerUtil {
 
 		try {
 			siteInitializer.initialize(group.getGroupId());
-
-			group = GroupLocalServiceUtil.getGroup(group.getGroupId());
-
-			UnicodeProperties typeSettingsUnicodeProperties =
-				group.getTypeSettingsProperties();
-
-			typeSettingsUnicodeProperties.setProperty(
-				"siteInitializerKey", siteInitializer.getKey());
-			typeSettingsUnicodeProperties.setProperty(
-				"siteInitializerVersion", version);
-
-			GroupLocalServiceUtil.updateGroup(
-				group.getGroupId(), typeSettingsUnicodeProperties.toString());
 		}
 		finally {
 			PrincipalThreadLocal.setName(name);
@@ -71,31 +55,7 @@ public class SiteInitializerUtil {
 		}
 	}
 
-	public static boolean isInitialized(
-		Group group, SiteInitializer siteInitializer, String version) {
-
-		if (version.startsWith("0.")) {
-			return false;
-		}
-
-		UnicodeProperties typeSettingsUnicodeProperties =
-			group.getTypeSettingsProperties();
-
-		if (Objects.equals(
-				typeSettingsUnicodeProperties.getProperty("siteInitializerKey"),
-				siteInitializer.getKey()) &&
-			Objects.equals(
-				typeSettingsUnicodeProperties.getProperty(
-					"siteInitializerVersion"),
-				version)) {
-
-			return true;
-		}
-
-		return false;
-	}
-
-	private static User _getUser(long companyId) throws Exception {
+	private static User _getUser(long companyId) throws PortalException {
 		Role role = RoleLocalServiceUtil.fetchRole(
 			companyId, RoleConstants.ADMINISTRATOR);
 

@@ -62,31 +62,15 @@ public class UpgradeExecutor {
 		ReleaseGraphManager releaseGraphManager = new ReleaseGraphManager(
 			upgradeInfos);
 
-		String schemaVersionString = "0.0.0";
-
 		Release release = _releaseLocalService.fetchRelease(
 			bundle.getSymbolicName());
 
-		if ((release != null) &&
-			Validator.isNotNull(release.getSchemaVersion())) {
+		List<UpgradeInfo> pendingUpgradeInfos =
+			releaseGraphManager.getUpgradeInfos(
+				ReleaseManagerUtil.getSchemaVersionString(release));
 
-			schemaVersionString = release.getSchemaVersion();
-		}
-
-		List<List<UpgradeInfo>> upgradeInfosList =
-			releaseGraphManager.getUpgradeInfosList(schemaVersionString);
-
-		int size = upgradeInfosList.size();
-
-		if (size > 1) {
-			throw new IllegalStateException(
-				StringBundler.concat(
-					"There are ", size, " possible end nodes for ",
-					schemaVersionString));
-		}
-
-		if (size != 0) {
-			release = executeUpgradeInfos(bundle, upgradeInfosList.get(0));
+		if (!pendingUpgradeInfos.isEmpty()) {
+			release = executeUpgradeInfos(bundle, pendingUpgradeInfos);
 		}
 
 		_failedBundleSymbolicNames.remove(bundle.getSymbolicName());
@@ -187,6 +171,29 @@ public class UpgradeExecutor {
 		}
 	}
 
+	public UpgradeStepRegistry getUpgradeStepRegistry(
+		String bundleSymbolicName) {
+
+		return _serviceTrackerMap.getService(bundleSymbolicName);
+	}
+
+	public boolean isUpdateIndexesRequired(
+		Bundle bundle, List<UpgradeInfo> upgradeInfos) {
+
+		if (upgradeInfos.isEmpty() ||
+			(!BundleUtil.isLiferayRequireSchemaVersionBundle(bundle) &&
+			 !BundleUtil.isLiferayServiceBundle(bundle))) {
+
+			return false;
+		}
+
+		if (upgradeInfos.size() != 1) {
+			return true;
+		}
+
+		return !_isInitialRelease(upgradeInfos);
+	}
+
 	@Activate
 	protected void activate(BundleContext bundleContext) {
 		_bundleContext = bundleContext;
@@ -245,9 +252,9 @@ public class UpgradeExecutor {
 			}
 
 			for (UpgradeInfo upgradeInfo : upgradeInfos) {
-				UpgradeStep upgradeStep = upgradeInfo.getUpgradeStep();
-
-				upgradeStep.upgrade();
+				for (UpgradeStep upgradeStep : upgradeInfo.getUpgradeSteps()) {
+					upgradeStep.upgrade();
+				}
 
 				_releaseLocalService.updateRelease(
 					bundleSymbolicName, upgradeInfo.getToSchemaVersionString(),
@@ -271,7 +278,7 @@ public class UpgradeExecutor {
 			}
 		}
 
-		if (_requiresUpdateIndexes(bundle, upgradeInfos)) {
+		if (isUpdateIndexesRequired(bundle, upgradeInfos)) {
 			try {
 				IndexUpdaterUtil.updateIndexes(bundle);
 			}
@@ -289,22 +296,6 @@ public class UpgradeExecutor {
 		String fromSchemaVersion = upgradeInfo.getFromSchemaVersionString();
 
 		return fromSchemaVersion.equals("0.0.0");
-	}
-
-	private boolean _requiresUpdateIndexes(
-		Bundle bundle, List<UpgradeInfo> upgradeInfos) {
-
-		if (!BundleUtil.isLiferayRequireSchemaVersionBundle(bundle) &&
-			!BundleUtil.isLiferayServiceBundle(bundle)) {
-
-			return false;
-		}
-
-		if (upgradeInfos.size() != 1) {
-			return true;
-		}
-
-		return !_isInitialRelease(upgradeInfos);
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

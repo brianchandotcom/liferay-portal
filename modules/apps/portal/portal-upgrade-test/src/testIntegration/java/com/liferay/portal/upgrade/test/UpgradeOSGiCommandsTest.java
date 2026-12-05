@@ -7,6 +7,13 @@ package com.liferay.portal.upgrade.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.dao.db.DB;
+import com.liferay.portal.kernel.dao.db.DBManagerUtil;
+import com.liferay.portal.kernel.dao.db.DBType;
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Release;
 import com.liferay.portal.kernel.service.ReleaseLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
@@ -14,6 +21,9 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.PropsValuesTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.upgrade.DummyUpgradeStep;
+import com.liferay.portal.kernel.upgrade.UpgradeProcess;
+import com.liferay.portal.kernel.upgrade.UpgradeProcessFactory;
+import com.liferay.portal.kernel.upgrade.UpgradeStep;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
@@ -53,6 +63,271 @@ public class UpgradeOSGiCommandsTest {
 		if (_serviceRegistration != null) {
 			_serviceRegistration.unregister();
 		}
+	}
+
+	@Test
+	public void testDescribe() throws Exception {
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		String bundleSymbolicName = bundle.getSymbolicName();
+
+		Release release = _releaseLocalService.addRelease(
+			bundleSymbolicName, "1.0.0");
+
+		try {
+			TestUpgradeProcess testUpgradeProcess = new TestUpgradeProcess();
+
+			UpgradeStepRegistrator upgradeStepRegistrator =
+				_registerDescribedUpgradeStepRegistrator(
+					bundle, testUpgradeProcess);
+
+			JSONObject jsonObject = _describe(bundleSymbolicName);
+
+			JSONObject databaseJSONObject = jsonObject.getJSONObject(
+				"database");
+
+			Assert.assertEquals(
+				_getDBTypeName(), databaseJSONObject.getString("dbType"));
+
+			Assert.assertEquals(1, jsonObject.getInt("formatVersion"));
+			Assert.assertTrue(jsonObject.isNull("gaps"));
+			Assert.assertEquals("pending", jsonObject.getString("mode"));
+
+			JSONArray releaseChangesJSONArray = jsonObject.getJSONArray(
+				"releaseChanges");
+
+			Assert.assertEquals(0, releaseChangesJSONArray.length());
+
+			Assert.assertTrue(jsonObject.isNull("types"));
+			Assert.assertTrue(jsonObject.isNull("uniqueIndexDuplicates"));
+
+			JSONObject moduleJSONObject = _getModuleJSONObject(jsonObject);
+
+			Assert.assertEquals(
+				bundleSymbolicName,
+				moduleJSONObject.getString("bundleSymbolicName"));
+			Assert.assertEquals(
+				"1.0.0", moduleJSONObject.getString("schemaVersion"));
+			Assert.assertEquals("good", moduleJSONObject.getString("state"));
+			Assert.assertEquals(
+				"2.0.0", moduleJSONObject.getString("targetSchemaVersion"));
+			Assert.assertFalse(moduleJSONObject.getBoolean("updateIndexes"));
+
+			JSONArray edgesJSONArray = moduleJSONObject.getJSONArray("edges");
+
+			JSONObject edgeJSONObject = edgesJSONArray.getJSONObject(0);
+
+			Assert.assertEquals(
+				"1.0.0", edgeJSONObject.getString("fromSchemaVersion"));
+			Assert.assertTrue(edgeJSONObject.isNull("origin"));
+
+			Assert.assertEquals(
+				edgesJSONArray.toString(), 1, edgesJSONArray.length());
+
+			Class<?> upgradeStepRegistratorClass =
+				upgradeStepRegistrator.getClass();
+
+			Assert.assertEquals(
+				upgradeStepRegistratorClass.getName(),
+				edgeJSONObject.getString("registratorClassName"));
+
+			Assert.assertEquals(
+				"2.0.0", edgeJSONObject.getString("toSchemaVersion"));
+
+			JSONArray stepsJSONArray = edgeJSONObject.getJSONArray("steps");
+
+			JSONObject stepJSONObject = stepsJSONArray.getJSONObject(2);
+
+			Assert.assertEquals(
+				"com.liferay.portal.kernel.upgrade.UpgradeProcessFactory#" +
+					"dropTables",
+				stepJSONObject.getString("className"));
+			Assert.assertEquals(2, stepJSONObject.getInt("position"));
+
+			_assertSourceJSONObject(
+				TestUpgradeProcess.class.getName(), stepJSONObject);
+
+			_assertStepJSONObject(
+				TestPreUpgradeStep.class, 0, null,
+				stepsJSONArray.getJSONObject(0));
+			_assertStepJSONObject(
+				TestUpgradeProcess.class, 1, UpgradeOSGiCommandsTest.class,
+				stepsJSONArray.getJSONObject(1));
+
+			Assert.assertEquals(
+				stepsJSONArray.toString(), 3, stepsJSONArray.length());
+
+			Assert.assertEquals(0, testUpgradeProcess.getUpgradesCount());
+
+			release = _releaseLocalService.fetchRelease(bundleSymbolicName);
+
+			Assert.assertEquals("1.0.0", release.getSchemaVersion());
+		}
+		finally {
+			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
+	public void testDescribeWithFailedRegistration() throws Exception {
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		String bundleSymbolicName = bundle.getSymbolicName();
+
+		Release release = _releaseLocalService.addRelease(
+			bundleSymbolicName, "1.0.0");
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"UPGRADE_DATABASE_AUTO_RUN", false, false)) {
+
+			_registerFailingUpgradeStepRegistrator(bundle);
+
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.portal.upgrade.internal.release." +
+						"UpgradeDescriber",
+					LoggerTestUtil.OFF)) {
+
+				JSONObject moduleJSONObject = _getModuleJSONObject(
+					_describe(bundleSymbolicName));
+
+				Assert.assertEquals(
+					bundleSymbolicName,
+					moduleJSONObject.getString("bundleSymbolicName"));
+				Assert.assertEquals(
+					IllegalStateException.class.getName(),
+					moduleJSONObject.getString("error"));
+				Assert.assertEquals(
+					moduleJSONObject.toString(), 2, moduleJSONObject.length());
+			}
+		}
+		finally {
+			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
+	public void testDescribeWithFull() throws Exception {
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		String bundleSymbolicName = bundle.getSymbolicName();
+
+		Release release = _releaseLocalService.addRelease(
+			bundleSymbolicName, "1.0.0");
+
+		try {
+			_registerDescribedUpgradeStepRegistrator(
+				bundle, new TestUpgradeProcess());
+
+			JSONObject jsonObject = _describe("--full", bundleSymbolicName);
+
+			Assert.assertTrue(jsonObject.isNull("database"));
+			Assert.assertEquals("full", jsonObject.getString("mode"));
+			Assert.assertTrue(jsonObject.isNull("releaseChanges"));
+
+			JSONObject moduleJSONObject = _getModuleJSONObject(jsonObject);
+
+			Assert.assertTrue(moduleJSONObject.isNull("schemaVersion"));
+			Assert.assertTrue(moduleJSONObject.isNull("state"));
+			Assert.assertEquals(
+				"2.0.0", moduleJSONObject.getString("targetSchemaVersion"));
+			Assert.assertTrue(moduleJSONObject.isNull("updateIndexes"));
+
+			JSONArray edgesJSONArray = moduleJSONObject.getJSONArray("edges");
+
+			JSONObject edgeJSONObject = edgesJSONArray.getJSONObject(0);
+
+			Assert.assertEquals(
+				"0.0.0", edgeJSONObject.getString("fromSchemaVersion"));
+
+			JSONArray stepsJSONArray = edgeJSONObject.getJSONArray("steps");
+
+			_assertStepJSONObject(
+				DummyUpgradeStep.class, 0, UpgradeOSGiCommandsTest.class,
+				stepsJSONArray.getJSONObject(0));
+
+			Assert.assertEquals(
+				"1.0.0", edgeJSONObject.getString("toSchemaVersion"));
+
+			edgeJSONObject = edgesJSONArray.getJSONObject(1);
+
+			Assert.assertEquals(
+				"1.0.0", edgeJSONObject.getString("fromSchemaVersion"));
+			Assert.assertEquals(
+				"2.0.0", edgeJSONObject.getString("toSchemaVersion"));
+
+			Assert.assertEquals(
+				edgesJSONArray.toString(), 2, edgesJSONArray.length());
+		}
+		finally {
+			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
+	public void testDescribeWithMultipleEndNodes() throws Exception {
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		String bundleSymbolicName = bundle.getSymbolicName();
+
+		Release release = _releaseLocalService.addRelease(
+			bundleSymbolicName, "1.0.0");
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"UPGRADE_DATABASE_AUTO_RUN", false, false)) {
+
+			_registerUpgradeStepRegistrator(
+				bundle,
+				upgradeStepRegistry -> {
+					upgradeStepRegistry.register(
+						"1.0.0", "2.0.0", new DummyUpgradeStep());
+					upgradeStepRegistry.register(
+						"1.0.0", "3.0.0", new DummyUpgradeStep());
+				});
+
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.portal.upgrade.internal.release." +
+						"UpgradeDescriber",
+					LoggerTestUtil.WARN)) {
+
+				JSONObject moduleJSONObject = _getModuleJSONObject(
+					_describe(bundleSymbolicName));
+
+				Assert.assertEquals(
+					bundleSymbolicName,
+					moduleJSONObject.getString("bundleSymbolicName"));
+				Assert.assertEquals(
+					"There are 2 possible end nodes for 1.0.0",
+					moduleJSONObject.getString("error"));
+				Assert.assertEquals(
+					moduleJSONObject.toString(), 2, moduleJSONObject.length());
+
+				List<LogEntry> logEntries = logCapture.getLogEntries();
+
+				LogEntry logEntry = logEntries.get(0);
+
+				Assert.assertEquals(
+					"Unable to describe module " + bundleSymbolicName,
+					logEntry.getMessage());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
+			}
+		}
+		finally {
+			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
+	public void testDescribeWithUnregisteredModule() throws Exception {
+		JSONObject jsonObject = _describe(RandomTestUtil.randomString());
+
+		JSONArray modulesJSONArray = jsonObject.getJSONArray("modules");
+
+		Assert.assertEquals(
+			modulesJSONArray.toString(), 0, modulesJSONArray.length());
 	}
 
 	@Test
@@ -224,6 +499,44 @@ public class UpgradeOSGiCommandsTest {
 	}
 
 	@Test
+	public void testExecuteWithoutUpgradePath() throws Exception {
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		String bundleSymbolicName = bundle.getSymbolicName();
+
+		Release release = _releaseLocalService.addRelease(
+			bundleSymbolicName, "1.0.0");
+
+		try {
+			_registerDescribedUpgradeStepRegistrator(
+				bundle, new TestUpgradeProcess());
+
+			String toVersionString = RandomTestUtil.randomString();
+
+			String message = ReflectionTestUtil.invoke(
+				_upgradeOSGiCommands, "execute",
+				new Class<?>[] {String.class, String.class}, bundleSymbolicName,
+				toVersionString);
+
+			Assert.assertEquals(
+				StringBundler.concat(
+					"There is no upgrade path for ", bundleSymbolicName,
+					" from 1.0.0 to ", toVersionString),
+				message);
+
+			Release persistedRelease = _releaseLocalService.fetchRelease(
+				bundleSymbolicName);
+
+			Assert.assertEquals(
+				release.getModifiedDate(), persistedRelease.getModifiedDate());
+			Assert.assertEquals("1.0.0", persistedRelease.getSchemaVersion());
+		}
+		finally {
+			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
 	public void testListWithFailedRegistration() throws Exception {
 		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
 
@@ -310,6 +623,85 @@ public class UpgradeOSGiCommandsTest {
 			failedBundleSymbolicNames.contains(bundleSymbolicName));
 	}
 
+	private void _assertSourceJSONObject(
+		String expectedSourceClassName, JSONObject stepJSONObject) {
+
+		if (expectedSourceClassName == null) {
+			Assert.assertTrue(stepJSONObject.isNull("sourceClassName"));
+			Assert.assertTrue(stepJSONObject.isNull("sourceLineNumber"));
+
+			return;
+		}
+
+		Assert.assertEquals(
+			expectedSourceClassName,
+			stepJSONObject.getString("sourceClassName"));
+		Assert.assertFalse(stepJSONObject.isNull("sourceLineNumber"));
+	}
+
+	private void _assertStepJSONObject(
+		Class<?> expectedClass, int expectedPosition,
+		Class<?> expectedSourceClass, JSONObject stepJSONObject) {
+
+		Assert.assertEquals(
+			expectedClass.getName(), stepJSONObject.getString("className"));
+		Assert.assertTrue(stepJSONObject.isNull("operations"));
+		Assert.assertEquals(
+			expectedPosition, stepJSONObject.getInt("position"));
+
+		String expectedSourceClassName = null;
+
+		if (expectedSourceClass != null) {
+			expectedSourceClassName = expectedSourceClass.getName();
+		}
+
+		_assertSourceJSONObject(expectedSourceClassName, stepJSONObject);
+	}
+
+	private JSONObject _describe(String... arguments) throws Exception {
+		String json = ReflectionTestUtil.invoke(
+			_upgradeOSGiCommands, "describe", new Class<?>[] {String[].class},
+			new Object[] {arguments});
+
+		return JSONFactoryUtil.createJSONObject(json);
+	}
+
+	private String _getDBTypeName() {
+		DB db = DBManagerUtil.getDB();
+
+		DBType dbType = db.getDBType();
+
+		return dbType.getName();
+	}
+
+	private JSONObject _getModuleJSONObject(JSONObject jsonObject) {
+		JSONArray modulesJSONArray = jsonObject.getJSONArray("modules");
+
+		Assert.assertEquals(
+			modulesJSONArray.toString(), 1, modulesJSONArray.length());
+
+		return modulesJSONArray.getJSONObject(0);
+	}
+
+	private UpgradeStepRegistrator _registerDescribedUpgradeStepRegistrator(
+		Bundle bundle, TestUpgradeProcess testUpgradeProcess) {
+
+		UpgradeStepRegistrator upgradeStepRegistrator = upgradeStepRegistry -> {
+			upgradeStepRegistry.register(
+				"0.0.0", "1.0.0", new DummyUpgradeStep());
+			upgradeStepRegistry.register("1.0.0", "2.0.0", testUpgradeProcess);
+		};
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"UPGRADE_DATABASE_AUTO_RUN", false, false)) {
+
+			_registerUpgradeStepRegistrator(bundle, upgradeStepRegistrator);
+		}
+
+		return upgradeStepRegistrator;
+	}
+
 	private void _registerFailingUpgradeStepRegistrator(Bundle bundle) {
 		_registerUpgradeStepRegistrator(
 			bundle,
@@ -366,5 +758,47 @@ public class UpgradeOSGiCommandsTest {
 		type = Inject.NoType.class
 	)
 	private Object _upgradeOSGiCommands;
+
+	private static class TestPreUpgradeStep implements UpgradeStep {
+
+		@Override
+		public void upgrade() {
+			_upgradesCount.incrementAndGet();
+		}
+
+		private TestPreUpgradeStep(AtomicInteger upgradesCount) {
+			_upgradesCount = upgradesCount;
+		}
+
+		private final AtomicInteger _upgradesCount;
+
+	}
+
+	private static class TestUpgradeProcess extends UpgradeProcess {
+
+		public int getUpgradesCount() {
+			return _upgradesCount.get();
+		}
+
+		@Override
+		protected void doUpgrade() {
+			_upgradesCount.incrementAndGet();
+		}
+
+		@Override
+		protected UpgradeStep[] getPostUpgradeSteps() {
+			return new UpgradeStep[] {
+				UpgradeProcessFactory.dropTables(RandomTestUtil.randomString())
+			};
+		}
+
+		@Override
+		protected UpgradeStep[] getPreUpgradeSteps() {
+			return new UpgradeStep[] {new TestPreUpgradeStep(_upgradesCount)};
+		}
+
+		private final AtomicInteger _upgradesCount = new AtomicInteger();
+
+	}
 
 }

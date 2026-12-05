@@ -29,6 +29,8 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -52,14 +54,21 @@ public abstract class UpgradeProcess
 	extends BaseDBProcess implements UpgradeStep {
 
 	public UpgradeProcess() {
+		_sourceStackTraceElement = _getSourceStackTraceElement();
 	}
 
 	public UpgradeProcess(String upgradeInfo) {
 		_upgradeInfo = upgradeInfo;
+
+		_sourceStackTraceElement = _getSourceStackTraceElement();
 	}
 
 	public void clearIndexesCache() {
 		_portalIndexesSQL.clear();
+	}
+
+	public StackTraceElement getSourceStackTraceElement() {
+		return _sourceStackTraceElement;
 	}
 
 	public int getThreshold() {
@@ -336,6 +345,57 @@ public abstract class UpgradeProcess
 		return false;
 	}
 
+	private StackTraceElement _getSourceStackTraceElement() {
+		Set<String> classNames = new HashSet<>();
+
+		Class<?> clazz = getClass();
+
+		while (clazz != UpgradeProcess.class) {
+			classNames.add(clazz.getName());
+
+			clazz = clazz.getSuperclass();
+		}
+
+		clazz = getClass();
+
+		Method factoryMethod = clazz.getEnclosingMethod();
+
+		if (!clazz.isAnonymousClass() || (factoryMethod == null) ||
+			!Modifier.isStatic(factoryMethod.getModifiers())) {
+
+			factoryMethod = null;
+		}
+
+		Thread thread = Thread.currentThread();
+
+		for (StackTraceElement stackTraceElement : thread.getStackTrace()) {
+			String className = stackTraceElement.getClassName();
+			String methodName = stackTraceElement.getMethodName();
+
+			if (className.equals(Thread.class.getName()) ||
+				className.equals(UpgradeProcess.class.getName()) ||
+				(methodName.equals("<init>") &&
+				 classNames.contains(className))) {
+
+				continue;
+			}
+
+			if (factoryMethod != null) {
+				Class<?> factoryClass = factoryMethod.getDeclaringClass();
+
+				if (className.equals(factoryClass.getName()) &&
+					methodName.equals(factoryMethod.getName())) {
+
+					continue;
+				}
+			}
+
+			return stackTraceElement;
+		}
+
+		return null;
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(UpgradeProcess.class);
 
 	private static final Set<String> _portal62TableNames = new HashSet<>(
@@ -389,6 +449,7 @@ public abstract class UpgradeProcess
 		<String, List<ObjectValuePair<String, IndexMetadata>>>
 			_portalIndexesSQL = new HashMap<>();
 
+	private final StackTraceElement _sourceStackTraceElement;
 	private String _upgradeInfo;
 
 }

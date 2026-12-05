@@ -6,6 +6,7 @@
 package com.liferay.portal.upgrade.internal.graph;
 
 import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.upgrade.internal.registry.UpgradeInfo;
 
@@ -42,6 +43,41 @@ public class ReleaseGraphManager {
 				upgradeInfo.getToSchemaVersionString(),
 				new UpgradeProcessEdge(upgradeInfo));
 		}
+	}
+
+	public List<String> getEndVertices() {
+		return TransformUtil.transform(
+			_directedGraph.vertexSet(),
+			vertex -> {
+				Set<UpgradeProcessEdge> upgradeProcessEdges =
+					_directedGraph.outgoingEdgesOf(vertex);
+
+				if (upgradeProcessEdges.isEmpty()) {
+					return vertex;
+				}
+
+				return null;
+			});
+	}
+
+	public List<UpgradeInfo> getUpgradeInfos(String fromVersionString) {
+		List<List<UpgradeInfo>> upgradeInfosList = getUpgradeInfosList(
+			fromVersionString);
+
+		int size = upgradeInfosList.size();
+
+		if (size > 1) {
+			throw new IllegalStateException(
+				StringBundler.concat(
+					"There are ", size, " possible end nodes for ",
+					fromVersionString));
+		}
+
+		if (size == 0) {
+			return Collections.emptyList();
+		}
+
+		return upgradeInfosList.get(0);
 	}
 
 	public List<UpgradeInfo> getUpgradeInfos(
@@ -93,21 +129,6 @@ public class ReleaseGraphManager {
 
 				if (!upgradeInfos.isEmpty()) {
 					return upgradeInfos;
-				}
-
-				return null;
-			});
-	}
-
-	protected List<String> getEndVertices() {
-		return TransformUtil.transform(
-			_directedGraph.vertexSet(),
-			vertex -> {
-				Set<UpgradeProcessEdge> upgradeProcessEdges =
-					_directedGraph.outgoingEdgesOf(vertex);
-
-				if (upgradeProcessEdges.isEmpty()) {
-					return vertex;
 				}
 
 				return null;

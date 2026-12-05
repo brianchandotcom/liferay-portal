@@ -31,11 +31,15 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+import com.liferay.segments.SegmentsEntryRetriever;
 import com.liferay.segments.configuration.provider.SegmentsConfigurationProvider;
 import com.liferay.segments.constants.SegmentsWebKeys;
 import com.liferay.segments.criteria.Criteria;
@@ -118,19 +122,17 @@ public class SegmentsEntryRoleContributorTest {
 
 	@Test
 	public void testCachedSegmentsEntryId() throws Exception {
-		_role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
-		_organization = OrganizationTestUtil.addOrganization();
-
 		String actionKey = ActionKeys.DELETE;
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 		_resourcePermissionLocalService.addResourcePermission(
 			_group.getCompanyId(), Organization.class.getName(),
 			ResourceConstants.SCOPE_COMPANY,
-			String.valueOf(_group.getCompanyId()), _role.getRoleId(),
-			actionKey);
+			String.valueOf(_group.getCompanyId()), role.getRoleId(), actionKey);
 
 		_segmentsEntry = _addSegmentsEntry(_user);
+
+		Organization organization = OrganizationTestUtil.addOrganization();
 
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(_user);
@@ -138,10 +140,10 @@ public class SegmentsEntryRoleContributorTest {
 		Assert.assertFalse(
 			permissionChecker.hasPermission(
 				_group.getGroupId(), Organization.class.getName(),
-				_organization.getOrganizationId(), actionKey));
+				organization.getOrganizationId(), actionKey));
 
 		_segmentsEntryRoleLocalService.addSegmentsEntryRole(
-			_segmentsEntry.getSegmentsEntryId(), _role.getRoleId(),
+			_segmentsEntry.getSegmentsEntryId(), role.getRoleId(),
 			ServiceContextTestUtil.getServiceContext());
 
 		_mockHttpServletRequest.setAttribute(
@@ -152,14 +154,14 @@ public class SegmentsEntryRoleContributorTest {
 		Assert.assertFalse(
 			permissionChecker.hasPermission(
 				_group.getGroupId(), Organization.class.getName(),
-				_organization.getOrganizationId(), actionKey));
+				organization.getOrganizationId(), actionKey));
 	}
 
 	@Test
 	public void testHasGroupPermissionWhenDeletingSegmentsEntry()
 		throws Exception {
 
-		_setUpHasGroupPermissionTest();
+		_addSegmentsEntrySiteRole();
 
 		_segmentsEntryLocalService.deleteSegmentsEntry(
 			_segmentsEntry.getSegmentsEntryId());
@@ -177,7 +179,7 @@ public class SegmentsEntryRoleContributorTest {
 	public void testHasGroupPermissionWhenDeletingSegmentsEntryRole()
 		throws Exception {
 
-		_setUpHasGroupPermissionTest();
+		_addSegmentsEntrySiteRole();
 
 		_segmentsEntryRoleLocalService.setSegmentsEntrySiteRoles(
 			_segmentsEntry.getSegmentsEntryId(), new long[0],
@@ -194,9 +196,9 @@ public class SegmentsEntryRoleContributorTest {
 
 	@Test
 	public void testHasGroupPermissionWhenDeletingSiteRole() throws Exception {
-		_setUpHasGroupPermissionTest();
+		Role role = _addSegmentsEntrySiteRole();
 
-		_roleLocalService.deleteRole(_role.getRoleId());
+		_roleLocalService.deleteRole(role.getRoleId());
 
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(_user);
@@ -209,19 +211,17 @@ public class SegmentsEntryRoleContributorTest {
 
 	@Test
 	public void testHasPermission() throws Exception {
-		_role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
-		_organization = OrganizationTestUtil.addOrganization();
-
 		String actionKey = ActionKeys.DELETE;
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 		_resourcePermissionLocalService.addResourcePermission(
 			_group.getCompanyId(), Organization.class.getName(),
 			ResourceConstants.SCOPE_COMPANY,
-			String.valueOf(_group.getCompanyId()), _role.getRoleId(),
-			actionKey);
+			String.valueOf(_group.getCompanyId()), role.getRoleId(), actionKey);
 
 		_segmentsEntry = _addSegmentsEntry(_user);
+
+		Organization organization = OrganizationTestUtil.addOrganization();
 
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(_user);
@@ -229,10 +229,10 @@ public class SegmentsEntryRoleContributorTest {
 		Assert.assertFalse(
 			permissionChecker.hasPermission(
 				_group.getGroupId(), Organization.class.getName(),
-				_organization.getOrganizationId(), actionKey));
+				organization.getOrganizationId(), actionKey));
 
 		_segmentsEntryRoleLocalService.addSegmentsEntryRole(
-			_segmentsEntry.getSegmentsEntryId(), _role.getRoleId(),
+			_segmentsEntry.getSegmentsEntryId(), role.getRoleId(),
 			ServiceContextTestUtil.getServiceContext());
 
 		permissionChecker = PermissionCheckerFactoryUtil.create(_user);
@@ -240,7 +240,60 @@ public class SegmentsEntryRoleContributorTest {
 		Assert.assertTrue(
 			permissionChecker.hasPermission(
 				_group.getGroupId(), Organization.class.getName(),
-				_organization.getOrganizationId(), actionKey));
+				organization.getOrganizationId(), actionKey));
+	}
+
+	@Test
+	public void testHasPermissionInSimulationMode() throws Exception {
+		String actionKey = ActionKeys.DELETE;
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.addResourcePermission(
+			_group.getCompanyId(), Organization.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_group.getCompanyId()), role.getRoleId(), actionKey);
+
+		_segmentsEntry = _addSegmentsEntry(TestPropsValues.getUser());
+
+		_segmentsEntryRoleLocalService.addSegmentsEntryRole(
+			_segmentsEntry.getSegmentsEntryId(), role.getRoleId(),
+			ServiceContextTestUtil.getServiceContext());
+
+		_mockHttpServletRequest.setParameter("p_l_mode", Constants.PREVIEW);
+		_mockHttpServletRequest.setParameter(
+			"segmentsEntryId",
+			String.valueOf(_segmentsEntry.getSegmentsEntryId()));
+
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(TestPropsValues.getUser()));
+
+		try {
+			Assert.assertTrue(
+				ArrayUtil.contains(
+					_segmentsEntryRetriever.getSegmentsEntryIds(
+						_group.getGroupId(), _user.getUserId(), null),
+					_segmentsEntry.getSegmentsEntryId()));
+		}
+		finally {
+			PermissionThreadLocal.setPermissionChecker(permissionChecker);
+		}
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		PermissionChecker userPermissionChecker =
+			PermissionCheckerFactoryUtil.create(_user);
+
+		Assert.assertFalse(
+			userPermissionChecker.hasPermission(
+				_group.getGroupId(), Organization.class.getName(),
+				organization.getOrganizationId(), actionKey));
+
+		Assert.assertNull(
+			_mockHttpServletRequest.getAttribute(
+				SegmentsWebKeys.SEGMENTS_ENTRY_IDS));
 	}
 
 	@Test
@@ -251,33 +304,32 @@ public class SegmentsEntryRoleContributorTest {
 			PermissionThreadLocal.getPermissionChecker();
 
 		try {
-			_role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
-			_organization = OrganizationTestUtil.addOrganization();
-
 			String actionKey = ActionKeys.DELETE;
+			Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 			_resourcePermissionLocalService.addResourcePermission(
 				_group.getCompanyId(), Organization.class.getName(),
 				ResourceConstants.SCOPE_COMPANY,
-				String.valueOf(_group.getCompanyId()), _role.getRoleId(),
+				String.valueOf(_group.getCompanyId()), role.getRoleId(),
 				actionKey);
 
+			Organization organization = OrganizationTestUtil.addOrganization();
+
 			UserTestUtil.addUserGroupRole(
-				_user.getUserId(), _organization.getGroupId(),
+				_user.getUserId(), organization.getGroupId(),
 				RoleConstants.ORGANIZATION_USER);
 
 			_userLocalService.addOrganizationUsers(
-				_organization.getOrganizationId(),
+				organization.getOrganizationId(),
 				new long[] {_user.getUserId()});
 
-			_segmentsEntry = _addSegmentEntry(_organization);
+			_segmentsEntry = _addSegmentsEntry(organization);
 
 			_groupLocalService.addOrganizationGroup(
-				_organization.getOrganizationId(), _group.getGroupId());
+				organization.getOrganizationId(), _group.getGroupId());
 
 			_segmentsEntryRoleLocalService.addSegmentsEntryRole(
-				_segmentsEntry.getSegmentsEntryId(), _role.getRoleId(),
+				_segmentsEntry.getSegmentsEntryId(), role.getRoleId(),
 				ServiceContextTestUtil.getServiceContext());
 
 			PermissionChecker userPermissionChecker =
@@ -288,7 +340,7 @@ public class SegmentsEntryRoleContributorTest {
 			Assert.assertTrue(
 				userPermissionChecker.hasPermission(
 					_group.getGroupId(), Organization.class.getName(),
-					_organization.getOrganizationId(), actionKey));
+					organization.getOrganizationId(), actionKey));
 		}
 		finally {
 			PermissionThreadLocal.setPermissionChecker(permissionChecker);
@@ -307,23 +359,22 @@ public class SegmentsEntryRoleContributorTest {
 					"com.liferay.segments.configuration.SegmentsConfiguration",
 					properties)) {
 
-			_role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
-			_organization = OrganizationTestUtil.addOrganization();
-
 			String actionKey = ActionKeys.DELETE;
+			Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 			_resourcePermissionLocalService.addResourcePermission(
 				_group.getCompanyId(), Organization.class.getName(),
 				ResourceConstants.SCOPE_COMPANY,
-				String.valueOf(_group.getCompanyId()), _role.getRoleId(),
+				String.valueOf(_group.getCompanyId()), role.getRoleId(),
 				actionKey);
 
 			_segmentsEntry = _addSegmentsEntry(_user);
 
 			_segmentsEntryRoleLocalService.addSegmentsEntryRole(
-				_segmentsEntry.getSegmentsEntryId(), _role.getRoleId(),
+				_segmentsEntry.getSegmentsEntryId(), role.getRoleId(),
 				ServiceContextTestUtil.getServiceContext());
+
+			Organization organization = OrganizationTestUtil.addOrganization();
 
 			PermissionChecker permissionChecker =
 				PermissionCheckerFactoryUtil.create(_user);
@@ -331,11 +382,11 @@ public class SegmentsEntryRoleContributorTest {
 			Assert.assertFalse(
 				permissionChecker.hasPermission(
 					_group.getGroupId(), Organization.class.getName(),
-					_organization.getOrganizationId(), actionKey));
+					organization.getOrganizationId(), actionKey));
 		}
 	}
 
-	private SegmentsEntry _addSegmentEntry(Organization organization)
+	private SegmentsEntry _addSegmentsEntry(Organization organization)
 		throws Exception {
 
 		Criteria criteria = new Criteria();
@@ -368,13 +419,13 @@ public class SegmentsEntryRoleContributorTest {
 			).toString());
 	}
 
-	private void _setUpHasGroupPermissionTest() throws Exception {
-		_role = RoleTestUtil.addRole(RoleConstants.TYPE_SITE);
+	private Role _addSegmentsEntrySiteRole() throws Exception {
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_SITE);
 
 		_resourcePermissionLocalService.addResourcePermission(
 			_group.getCompanyId(), Group.class.getName(),
 			ResourceConstants.SCOPE_GROUP, String.valueOf(_group.getGroupId()),
-			_role.getRoleId(), _ACTION_KEY);
+			role.getRoleId(), _ACTION_KEY);
 
 		_segmentsEntry = _addSegmentsEntry(_user);
 
@@ -387,7 +438,7 @@ public class SegmentsEntryRoleContributorTest {
 				_ACTION_KEY));
 
 		_segmentsEntryRoleLocalService.setSegmentsEntrySiteRoles(
-			_segmentsEntry.getSegmentsEntryId(), new long[] {_role.getRoleId()},
+			_segmentsEntry.getSegmentsEntryId(), new long[] {role.getRoleId()},
 			ServiceContextTestUtil.getServiceContext());
 
 		permissionChecker = PermissionCheckerFactoryUtil.create(_user);
@@ -396,6 +447,8 @@ public class SegmentsEntryRoleContributorTest {
 			permissionChecker.hasPermission(
 				_group.getGroupId(), Group.class.getName(), _group.getGroupId(),
 				_ACTION_KEY));
+
+		return role;
 	}
 
 	private static final String _ACTION_KEY = ActionKeys.UPDATE;
@@ -412,14 +465,8 @@ public class SegmentsEntryRoleContributorTest {
 
 	private MockHttpServletRequest _mockHttpServletRequest;
 
-	@DeleteAfterTestRun
-	private Organization _organization;
-
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
-
-	@DeleteAfterTestRun
-	private Role _role;
 
 	@Inject
 	private RoleLocalService _roleLocalService;
@@ -431,6 +478,9 @@ public class SegmentsEntryRoleContributorTest {
 
 	@Inject
 	private SegmentsEntryLocalService _segmentsEntryLocalService;
+
+	@Inject
+	private SegmentsEntryRetriever _segmentsEntryRetriever;
 
 	@Inject
 	private SegmentsEntryRoleLocalService _segmentsEntryRoleLocalService;

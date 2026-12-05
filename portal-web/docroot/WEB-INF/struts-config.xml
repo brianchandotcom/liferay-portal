@@ -5,16 +5,10 @@
 	<!-- Global Forwards -->
 
 	<global-forwards>
-		<forward name="/common/forward_js.jsp" path="/common/forward_js.jsp" />
 		<forward name="/common/forward_jsp.jsp" path="/common/forward_jsp.jsp" />
-		<forward name="/common/null.html" path="/common/null.html" />
-		<forward name="/common/null.jsp" path="/common/null.jsp" />
 		<forward name="/common/referer_js.jsp" path="/common/referer_js.jsp" />
 		<forward name="/common/referer_jsp.jsp" path="/common/referer_jsp.jsp" />
 		<forward name="/portal/error" path="portal.error" />
-		<forward name="/portal/portlet_access_denied" path="portal.portlet_access_denied" />
-		<forward name="/portal/portlet_inactive" path="portal.portlet_inactive" />
-		<forward name="/portal/portlet_not_setup" path="portal.portlet_not_setup" />
 	</global-forwards>
 
 	<!-- Action Mappings -->
@@ -43,11 +37,7 @@
 		<action layout-required="false" path="/portal/logout" type="com.liferay.portal.action.LogoutAction" />
 		<action forward="/portal/protected.jsp" path="/portal/protected" />
 		<action path="/portal/rate_entry" type="com.liferay.portal.action.RateEntryAction" />
-
-		<action path="/portal/render_portlet" type="com.liferay.portal.action.RenderPortletAction">
-			<forward name="/portal/render_portlet" path="/portal/render_portlet.jsp" />
-		</action>
-
+		<action path="/portal/render_portlet" type="com.liferay.portal.action.RenderPortletAction" />
 		<action layout-required="false" path="/portal/session_click" type="com.liferay.portal.action.SessionClickAction" />
 
 		<action path="/portal/setup_wizard" type="com.liferay.portal.action.SetupWizardAction">

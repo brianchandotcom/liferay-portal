@@ -9,24 +9,19 @@ import com.liferay.adaptive.media.image.mime.type.AMImageMimeTypeProvider;
 import com.liferay.adaptive.media.image.validator.AMImageValidator;
 import com.liferay.document.library.configuration.DLFileEntryConfigurationProvider;
 import com.liferay.document.library.kernel.model.DLFileEntryTable;
+import com.liferay.document.library.kernel.model.DLFileVersionTable;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.sql.dsl.query.DSLQuery;
-import com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery;
-import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.log.Log;
-import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Validator;
-import com.liferay.trash.model.TrashEntryTable;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
 import org.osgi.service.component.annotations.Reference;
 
@@ -45,21 +40,42 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 			return 0;
 		}
 
-		AtomicInteger counter = new AtomicInteger(0);
+		int count = dlFileEntryLocalService.dslQueryCount(
+			_getCountDSLQuery(
+				DLFileEntryTable.INSTANCE.companyId.eq(companyId),
+				previewableProcessorMaxSize));
 
-		try {
-			_forEachGroup(
-				companyId,
-				_getCountDLFileEntryConsumer(
-					companyId, counter, previewableProcessorMaxSize));
+		Map<Long, Long> groupPreviewableProcessorMaxSizeMap =
+			dlFileEntryConfigurationProvider.
+				getGroupPreviewableProcessorMaxSizeMap();
+
+		for (Map.Entry<Long, Long> entry :
+				groupPreviewableProcessorMaxSizeMap.entrySet()) {
+
+			long key = entry.getKey();
+
+			Group group = GroupLocalServiceUtil.fetchGroup(key);
+
+			if ((group == null) || (group.getCompanyId() != companyId)) {
+				continue;
+			}
+
+			count -= dlFileEntryLocalService.dslQueryCount(
+				_getCountDSLQuery(
+					DLFileEntryTable.INSTANCE.groupId.eq(
+						key
+					).and(
+						Predicate.withParentheses(
+							DLFileEntryTable.INSTANCE.size.gte(
+								entry.getValue()
+							).or(
+								DLFileEntryTable.INSTANCE.size.eq(0L)
+							))
+					),
+					previewableProcessorMaxSize));
 		}
-		catch (PortalException portalException) {
-			_log.error(portalException);
 
-			return 0;
-		}
-
-		return counter.get();
+		return count;
 	}
 
 	protected abstract String getClassName();
@@ -79,72 +95,41 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 	@Reference
 	protected DLFileEntryLocalService dlFileEntryLocalService;
 
-	private void _forEachGroup(long companyId, Consumer<Group> consumer)
-		throws PortalException {
+	private DSLQuery _getCountDSLQuery(
+		Predicate predicate, long previewableProcessorMaxSize) {
 
-		ActionableDynamicQuery actionableDynamicQuery =
-			GroupLocalServiceUtil.getActionableDynamicQuery();
-
-		actionableDynamicQuery.setCompanyId(companyId);
-		actionableDynamicQuery.setModelClass(Group.class);
-		actionableDynamicQuery.setPerformActionMethod(
-			(ActionableDynamicQuery.PerformActionMethod<Group>)
-				consumer::accept);
-
-		actionableDynamicQuery.performActions();
-	}
-
-	private Consumer<Group> _getCountDLFileEntryConsumer(
-		long companyId, AtomicInteger counter,
-		long previewableProcessorMaxSize) {
-
-		Map<Long, Long> groupPreviewableProcessorMaxSizeMap =
-			dlFileEntryConfigurationProvider.
-				getGroupPreviewableProcessorMaxSizeMap();
-
-		return group -> {
-			long groupId = group.getGroupId();
-
-			long previewableGroupProcessorMaxSize =
-				groupPreviewableProcessorMaxSizeMap.getOrDefault(
-					groupId, previewableProcessorMaxSize);
-
-			DSLQuery dslQuery = DSLQueryFactoryUtil.count(
-			).from(
-				DLFileEntryTable.INSTANCE
-			).leftJoinOn(
-				TrashEntryTable.INSTANCE,
-				TrashEntryTable.INSTANCE.classPK.eq(
-					DLFileEntryTable.INSTANCE.fileEntryId)
-			).where(
-				DLFileEntryTable.INSTANCE.groupId.eq(
-					groupId
-				).and(
-					() -> {
-						if (Validator.isNotNull(getClassName())) {
-							return DLFileEntryTable.INSTANCE.classNameId.eq(
-								classNameLocalService.getClassNameId(
-									getClassName()));
-						}
-
-						return DLFileEntryTable.INSTANCE.repositoryId.eq(
-							groupId);
+		return DSLQueryFactoryUtil.count(
+		).from(
+			DLFileEntryTable.INSTANCE
+		).innerJoinON(
+			DLFileVersionTable.INSTANCE,
+			DLFileVersionTable.INSTANCE.fileEntryId.eq(
+				DLFileEntryTable.INSTANCE.fileEntryId
+			).and(
+				DLFileVersionTable.INSTANCE.version.eq(
+					DLFileEntryTable.INSTANCE.version)
+			)
+		).where(
+			predicate.and(
+				() -> {
+					if (Validator.isNotNull(getClassName())) {
+						return DLFileEntryTable.INSTANCE.classNameId.eq(
+							classNameLocalService.getClassNameId(
+								getClassName()));
 					}
-				).and(
-					DLFileEntryTable.INSTANCE.companyId.eq(companyId)
-				).and(
-					DLFileEntryTable.INSTANCE.mimeType.in(_getMimeTypes())
-				).and(
-					_getPredicate(previewableGroupProcessorMaxSize)
-				).and(
-					TrashEntryTable.INSTANCE.entryId.isNull()
-				)
-			);
 
-			int count = dlFileEntryLocalService.dslQueryCount(dslQuery);
-
-			counter.addAndGet(count);
-		};
+					return DLFileEntryTable.INSTANCE.repositoryId.eq(
+						DLFileEntryTable.INSTANCE.groupId);
+				}
+			).and(
+				DLFileEntryTable.INSTANCE.mimeType.in(_getMimeTypes())
+			).and(
+				_getPredicate(previewableProcessorMaxSize)
+			).and(
+				DLFileVersionTable.INSTANCE.status.neq(
+					WorkflowConstants.STATUS_IN_TRASH)
+			)
+		);
 	}
 
 	private String[] _getMimeTypes() {
@@ -153,16 +138,16 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 			amImageValidator::isProcessingSupported);
 	}
 
-	private Predicate _getPredicate(long previewableGroupProcessorMaxSize) {
-		if (previewableGroupProcessorMaxSize > 0) {
-			return DLFileEntryTable.INSTANCE.size.lte(
-				previewableGroupProcessorMaxSize);
+	private Predicate _getPredicate(long previewableProcessorMaxSize) {
+		if (previewableProcessorMaxSize > 0) {
+			return DLFileEntryTable.INSTANCE.size.gt(
+				0L
+			).and(
+				DLFileEntryTable.INSTANCE.size.lt(previewableProcessorMaxSize)
+			);
 		}
 
 		return Predicate.withParentheses(null);
 	}
-
-	private static final Log _log = LogFactoryUtil.getLog(
-		BaseAMImageCounter.class);
 
 }

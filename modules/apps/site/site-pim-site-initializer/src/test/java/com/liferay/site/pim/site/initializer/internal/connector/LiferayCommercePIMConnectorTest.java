@@ -16,17 +16,25 @@ import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.list.type.model.ListTypeEntry;
 import com.liferay.list.type.service.ListTypeEntryLocalServiceUtil;
 import com.liferay.object.constants.ObjectFieldConstants;
+import com.liferay.object.constants.ObjectFolderConstants;
+import com.liferay.object.constants.ObjectRelationshipConstants;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
+import com.liferay.object.model.ObjectFolder;
+import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectDefinitionLocalService;
-import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
+import com.liferay.object.service.ObjectEntryLocalServiceUtil;
 import com.liferay.object.service.ObjectFieldLocalServiceUtil;
+import com.liferay.object.service.ObjectFolderLocalServiceUtil;
+import com.liferay.object.service.ObjectRelationshipLocalServiceUtil;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -139,9 +147,6 @@ public class LiferayCommercePIMConnectorTest {
 		ReflectionTestUtil.setFieldValue(
 			_liferayCommercePIMConnector, "objectDefinitionLocalService",
 			_objectDefinitionLocalService);
-		ReflectionTestUtil.setFieldValue(
-			_liferayCommercePIMConnector, "objectEntryLocalService",
-			_objectEntryLocalService);
 
 		_modelHintsUtilMockedStatic.when(
 			() -> ModelHintsUtil.getMaxLength(
@@ -177,7 +182,11 @@ public class LiferayCommercePIMConnectorTest {
 		_htmlParserUtilMockedStatic.close();
 		_listTypeEntryLocalServiceUtilMockedStatic.close();
 		_modelHintsUtilMockedStatic.close();
+		_objectDefinitionLocalServiceUtilMockedStatic.close();
+		_objectEntryLocalServiceUtilMockedStatic.close();
 		_objectFieldLocalServiceUtilMockedStatic.close();
+		_objectFolderLocalServiceUtilMockedStatic.close();
+		_objectRelationshipLocalServiceUtilMockedStatic.close();
 	}
 
 	@Test
@@ -196,6 +205,7 @@ public class LiferayCommercePIMConnectorTest {
 		_testExecuteWithPicklistProductSpecification();
 		_testExecuteWithProductOptions();
 		_testExecuteWithProductSpecifications();
+		_testExecuteWithRepeatableGroupFieldMappings();
 		_testExecuteWithTags();
 		_testExecuteWithTrailingSlashURL();
 		_testExecuteWithVariantPIMLinks();
@@ -723,8 +733,8 @@ public class LiferayCommercePIMConnectorTest {
 			_OBJECT_DEFINITION_ID
 		);
 
-		Mockito.when(
-			_objectEntryLocalService.getValues(objectEntry)
+		_objectEntryLocalServiceUtilMockedStatic.when(
+			() -> ObjectEntryLocalServiceUtil.getValues(objectEntry)
 		).thenReturn(
 			HashMapBuilder.<String, Serializable>put(
 				"sku", sku
@@ -735,6 +745,26 @@ public class LiferayCommercePIMConnectorTest {
 			).putAll(
 				values
 			).build()
+		);
+
+		return objectEntry;
+	}
+
+	private ObjectEntry _mockRepeatableGroupObjectEntry(String title)
+		throws Exception {
+
+		ObjectEntry objectEntry = Mockito.mock(ObjectEntry.class);
+
+		Mockito.when(
+			objectEntry.getObjectEntryId()
+		).thenReturn(
+			RandomTestUtil.randomLong()
+		);
+
+		_objectEntryLocalServiceUtilMockedStatic.when(
+			() -> ObjectEntryLocalServiceUtil.getValues(objectEntry)
+		).thenReturn(
+			Collections.singletonMap("title", title)
 		);
 
 		return objectEntry;
@@ -971,11 +1001,11 @@ public class LiferayCommercePIMConnectorTest {
 
 		JSONArray jsonArray = jsonObject1.getJSONArray("categories");
 
-		jsonObject1 = jsonArray.getJSONObject(0);
+		JSONObject categoryJSONObject = jsonArray.getJSONObject(0);
 
 		Assert.assertEquals(
 			assetCategory3.getExternalReferenceCode(),
-			jsonObject1.getString("externalReferenceCode"));
+			categoryJSONObject.getString("externalReferenceCode"));
 
 		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
 
@@ -1693,6 +1723,222 @@ public class LiferayCommercePIMConnectorTest {
 		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
 	}
 
+	private void _testExecuteWithRepeatableGroupFieldMappings()
+		throws Exception {
+
+		Mockito.when(
+			_objectDefinition.getCompanyId()
+		).thenReturn(
+			_COMPANY_ID
+		);
+
+		ObjectFolder objectFolder = Mockito.mock(ObjectFolder.class);
+
+		Mockito.when(
+			objectFolder.getObjectFolderId()
+		).thenReturn(
+			_OBJECT_FOLDER_ID
+		);
+
+		_objectFolderLocalServiceUtilMockedStatic.when(
+			() ->
+				ObjectFolderLocalServiceUtil.
+					fetchObjectFolderByExternalReferenceCode(
+						ObjectFolderConstants.
+							EXTERNAL_REFERENCE_CODE_STRUCTURE_REPEATABLE_GROUPS,
+						_COMPANY_ID)
+		).thenReturn(
+			objectFolder
+		);
+
+		ObjectDefinition repeatableGroupObjectDefinition = Mockito.mock(
+			ObjectDefinition.class);
+
+		Mockito.when(
+			repeatableGroupObjectDefinition.getObjectDefinitionId()
+		).thenReturn(
+			_OBJECT_DEFINITION_ID_REPEATABLE_GROUP
+		);
+
+		Mockito.when(
+			repeatableGroupObjectDefinition.getObjectFolderId()
+		).thenReturn(
+			_OBJECT_FOLDER_ID
+		);
+
+		_objectDefinitionLocalServiceUtilMockedStatic.when(
+			() -> ObjectDefinitionLocalServiceUtil.fetchObjectDefinition(
+				_OBJECT_DEFINITION_ID_REPEATABLE_GROUP)
+		).thenReturn(
+			repeatableGroupObjectDefinition
+		);
+
+		ObjectField objectField = Mockito.mock(ObjectField.class);
+
+		_objectFieldLocalServiceUtilMockedStatic.when(
+			() -> ObjectFieldLocalServiceUtil.fetchObjectField(
+				_OBJECT_DEFINITION_ID_REPEATABLE_GROUP, "title")
+		).thenReturn(
+			objectField
+		);
+
+		ObjectRelationship objectRelationship = Mockito.mock(
+			ObjectRelationship.class);
+
+		Mockito.when(
+			objectRelationship.getObjectDefinitionId2()
+		).thenReturn(
+			_OBJECT_DEFINITION_ID_REPEATABLE_GROUP
+		);
+
+		Mockito.when(
+			objectRelationship.getObjectRelationshipId()
+		).thenReturn(
+			_OBJECT_RELATIONSHIP_ID
+		);
+
+		Mockito.when(
+			objectRelationship.getType()
+		).thenReturn(
+			ObjectRelationshipConstants.TYPE_ONE_TO_MANY
+		);
+
+		Mockito.when(
+			objectRelationship.isEdge()
+		).thenReturn(
+			true
+		);
+
+		_objectRelationshipLocalServiceUtilMockedStatic.when(
+			() ->
+				ObjectRelationshipLocalServiceUtil.
+					fetchObjectRelationshipByObjectDefinitionId1(
+						_OBJECT_DEFINITION_ID, "r_images")
+		).thenReturn(
+			objectRelationship
+		);
+
+		ObjectEntry pimProductObjectEntry = _mockPIMProductObjectEntry(
+			"SKU-1",
+			HashMapBuilder.<String, Serializable>put(
+				"description", StringPool.BLANK
+			).build());
+
+		long groupId = RandomTestUtil.randomLong();
+
+		Mockito.when(
+			pimProductObjectEntry.getGroupId()
+		).thenReturn(
+			groupId
+		);
+
+		long objectEntryId = RandomTestUtil.randomLong();
+
+		Mockito.when(
+			pimProductObjectEntry.getObjectEntryId()
+		).thenReturn(
+			objectEntryId
+		);
+
+		List<ObjectEntry> repeatableGroupObjectEntries = Arrays.asList(
+			_mockRepeatableGroupObjectEntry("Front"),
+			_mockRepeatableGroupObjectEntry(StringPool.BLANK),
+			_mockRepeatableGroupObjectEntry("Back"));
+
+		_objectEntryLocalServiceUtilMockedStatic.when(
+			() -> ObjectEntryLocalServiceUtil.getRelatedObjectEntries(
+				groupId, _OBJECT_RELATIONSHIP_ID, null, false, objectEntryId,
+				true, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null)
+		).thenReturn(
+			repeatableGroupObjectEntries
+		);
+
+		JSONObject jsonObject = _getProductJSONObject(
+			"SKU-1",
+			ListUtil.fromArray(
+				_mockPIMFieldMappingObjectEntry(
+					"catalogExternalReferenceCode", StringPool.BLANK,
+					StringPool.BLANK, "fixedValue",
+					_CATALOG_EXTERNAL_REFERENCE_CODE_1),
+				_mockPIMFieldMappingObjectEntry(
+					"name", StringPool.BLANK, "r_images/title", "dynamicValue",
+					StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"productOptions", StringPool.BLANK, "r_images/title",
+					"dynamicValue", StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"productType", StringPool.BLANK, StringPool.BLANK,
+					"fixedValue", "simple"),
+				_mockPIMFieldMappingObjectEntry(
+					"skus[].sku", StringPool.BLANK, "sku", "dynamicValue",
+					StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"tags", StringPool.BLANK, "description", "dynamicValue",
+					StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"tags", StringPool.BLANK, "r_deleted/title", "dynamicValue",
+					StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"tags", StringPool.BLANK, "r_images/deleted",
+					"dynamicValue", StringPool.BLANK),
+				_mockPIMFieldMappingObjectEntry(
+					"tags", StringPool.BLANK, "r_images/title", "dynamicValue",
+					StringPool.BLANK)),
+			Collections.<String, ObjectEntry>emptyMap(), pimProductObjectEntry);
+
+		JSONObject nameJSONObject = jsonObject.getJSONObject("name");
+
+		Assert.assertEquals("Front Back", nameJSONObject.getString("en_US"));
+
+		JSONArray jsonArray = jsonObject.getJSONArray("productOptions");
+
+		JSONObject productOptionJSONObject = jsonArray.getJSONObject(0);
+
+		Assert.assertEquals(
+			"r_images-title", productOptionJSONObject.getString("key"));
+		Assert.assertEquals(
+			"r_images-title",
+			productOptionJSONObject.getString("optionExternalReferenceCode"));
+
+		JSONArray productOptionValuesJSONArray =
+			productOptionJSONObject.getJSONArray("productOptionValues");
+
+		JSONObject productOptionValueJSONObject =
+			productOptionValuesJSONArray.getJSONObject(0);
+
+		Assert.assertEquals(
+			"front", productOptionValueJSONObject.getString("key"));
+
+		productOptionValueJSONObject =
+			productOptionValuesJSONArray.getJSONObject(1);
+
+		Assert.assertEquals(
+			"back", productOptionValueJSONObject.getString("key"));
+
+		Assert.assertEquals(
+			productOptionValuesJSONArray.toString(), 2,
+			productOptionValuesJSONArray.length());
+		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
+
+		JSONObject skuJSONObject = _getSkuJSONObject(0, jsonObject);
+
+		jsonArray = skuJSONObject.getJSONArray("skuOptions");
+
+		JSONObject skuOptionJSONObject = jsonArray.getJSONObject(0);
+
+		Assert.assertEquals(
+			"r_images-title", skuOptionJSONObject.getString("key"));
+		Assert.assertEquals("front", skuOptionJSONObject.getString("value"));
+
+		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
+
+		Assert.assertEquals(
+			JSONUtil.putAll(
+				"Front", "Back"
+			).toString(),
+			String.valueOf(jsonObject.getJSONArray("tags")));
+	}
+
 	private void _testExecuteWithTags() throws Exception {
 		String assetTagName1 = RandomTestUtil.randomString();
 		String sourceFieldName = RandomTestUtil.randomString();
@@ -1998,10 +2244,20 @@ public class LiferayCommercePIMConnectorTest {
 	private static final String _CLASS_NAME =
 		"com.liferay.object.model.ObjectDefinition#PIMBasicProduct";
 
+	private static final long _COMPANY_ID = RandomTestUtil.randomLong();
+
 	private static final long _LIST_TYPE_DEFINITION_ID =
 		RandomTestUtil.randomLong();
 
 	private static final long _OBJECT_DEFINITION_ID =
+		RandomTestUtil.randomLong();
+
+	private static final long _OBJECT_DEFINITION_ID_REPEATABLE_GROUP =
+		RandomTestUtil.randomLong();
+
+	private static final long _OBJECT_FOLDER_ID = RandomTestUtil.randomLong();
+
+	private static final long _OBJECT_RELATIONSHIP_ID =
 		RandomTestUtil.randomLong();
 
 	private static final Map<String, Serializable>
@@ -2039,11 +2295,21 @@ public class LiferayCommercePIMConnectorTest {
 		ObjectDefinition.class);
 	private final ObjectDefinitionLocalService _objectDefinitionLocalService =
 		Mockito.mock(ObjectDefinitionLocalService.class);
-	private final ObjectEntryLocalService _objectEntryLocalService =
-		Mockito.mock(ObjectEntryLocalService.class);
+	private final MockedStatic<ObjectDefinitionLocalServiceUtil>
+		_objectDefinitionLocalServiceUtilMockedStatic = Mockito.mockStatic(
+			ObjectDefinitionLocalServiceUtil.class);
+	private final MockedStatic<ObjectEntryLocalServiceUtil>
+		_objectEntryLocalServiceUtilMockedStatic = Mockito.mockStatic(
+			ObjectEntryLocalServiceUtil.class);
 	private final MockedStatic<ObjectFieldLocalServiceUtil>
 		_objectFieldLocalServiceUtilMockedStatic = Mockito.mockStatic(
 			ObjectFieldLocalServiceUtil.class);
+	private final MockedStatic<ObjectFolderLocalServiceUtil>
+		_objectFolderLocalServiceUtilMockedStatic = Mockito.mockStatic(
+			ObjectFolderLocalServiceUtil.class);
+	private final MockedStatic<ObjectRelationshipLocalServiceUtil>
+		_objectRelationshipLocalServiceUtilMockedStatic = Mockito.mockStatic(
+			ObjectRelationshipLocalServiceUtil.class);
 	private final List<Http.Options> _options = new ArrayList<>();
 	private final ObjectEntry _pimConnectorObjectEntry = Mockito.mock(
 		ObjectEntry.class);

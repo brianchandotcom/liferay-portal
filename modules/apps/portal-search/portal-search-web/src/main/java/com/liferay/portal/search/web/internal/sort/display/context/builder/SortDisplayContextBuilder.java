@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.module.configuration.ConfigurationException;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.WebKeys;
@@ -236,7 +237,8 @@ public class SortDisplayContextBuilder {
 
 	private String _getSortURL(String field) {
 		String sortURL = HttpComponentsUtil.removeParameter(
-			_currentURL, _parameterName);
+			GetterUtil.getString(_portal.escapeRedirect(_currentURL)),
+			_parameterName);
 
 		sortURL = HttpComponentsUtil.setParameter(
 			sortURL, _parameterName, field);

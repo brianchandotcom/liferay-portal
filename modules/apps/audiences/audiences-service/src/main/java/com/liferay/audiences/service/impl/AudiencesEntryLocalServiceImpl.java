@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
@@ -118,6 +119,16 @@ public class AudiencesEntryLocalServiceImpl
 			audiencesEntryPersistence.findByPrimaryKey(audiencesEntryId);
 
 		_validate(audiencesEntry.getCompanyId(), json, name);
+
+		if (!Objects.equals(
+				audiencesEntry.getExternalReferenceCode(),
+				externalReferenceCode)) {
+
+			_audiencesEntryGroupRelLocalService.
+				deleteAudiencesEntryGroupRelsByAudienceEntryERC(
+					audiencesEntry.getCompanyId(),
+					audiencesEntry.getExternalReferenceCode());
+		}
 
 		audiencesEntry.setExternalReferenceCode(externalReferenceCode);
 

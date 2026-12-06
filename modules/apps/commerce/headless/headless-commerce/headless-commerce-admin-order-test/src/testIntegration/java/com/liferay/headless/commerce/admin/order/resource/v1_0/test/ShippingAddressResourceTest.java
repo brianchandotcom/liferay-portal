@@ -33,7 +33,6 @@ import com.liferay.list.type.service.ListTypeDefinitionLocalService;
 import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
-import com.liferay.portal.kernel.bean.BeanPropertiesUtil;
 import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.Region;
@@ -255,9 +254,6 @@ public class ShippingAddressResourceTest
 		ShippingAddress expectedPatchShippingAddress =
 			randomPatchShippingAddress.clone();
 
-		BeanPropertiesUtil.copyProperties(
-			expectedPatchShippingAddress, randomPatchShippingAddress);
-
 		ShippingAddress getShippingAddress =
 			shippingAddressResource.
 				getOrderByExternalReferenceCodeShippingAddress(
@@ -278,9 +274,6 @@ public class ShippingAddressResourceTest
 
 		ShippingAddress expectedPatchShippingAddress =
 			randomPatchShippingAddress.clone();
-
-		BeanPropertiesUtil.copyProperties(
-			expectedPatchShippingAddress, randomPatchShippingAddress);
 
 		ShippingAddress getShippingAddress =
 			shippingAddressResource.getOrderIdShippingAddress(

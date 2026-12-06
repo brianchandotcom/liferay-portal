@@ -44,6 +44,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LoggingTimer;
@@ -113,7 +114,7 @@ public class GetLayoutsStrutsActionTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-112154", "LPD-116822"})
+	@TestInfo({"LPD-112154", "LPD-116822", "LPD-119256"})
 	public void testGetLayoutsStrutsActionWithIncludeDraftLayouts()
 		throws Exception {
 
@@ -150,6 +151,8 @@ public class GetLayoutsStrutsActionTest {
 
 		_assertLayoutInTree(false, unpublishedLayout, false);
 		_assertLayoutInTree(true, unpublishedLayout, true);
+
+		_testGetLayoutsStrutsActionWithItemSelectorReturnType();
 	}
 
 	@Test
@@ -343,8 +346,18 @@ public class GetLayoutsStrutsActionTest {
 			int start, int end, boolean includeDraftLayouts)
 		throws Exception {
 
+		return _getLayoutsStrutsActionResponseJSONObject(
+			start, end, includeDraftLayouts, StringPool.BLANK);
+	}
+
+	private JSONObject _getLayoutsStrutsActionResponseJSONObject(
+			int start, int end, boolean includeDraftLayouts,
+			String itemSelectorReturnType)
+		throws Exception {
+
 		MockHttpServletRequest mockHttpServletRequest =
-			_getMockHttpServletRequest(start, end, includeDraftLayouts);
+			_getMockHttpServletRequest(
+				start, end, includeDraftLayouts, itemSelectorReturnType);
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
 
@@ -371,12 +384,17 @@ public class GetLayoutsStrutsActionTest {
 			_themeDisplay.setPermissionChecker(originalPermissionChecker);
 		}
 
+		Assert.assertEquals(
+			ContentTypes.APPLICATION_JSON,
+			mockHttpServletResponse.getContentType());
+
 		return _jsonFactory.createJSONObject(
 			mockHttpServletResponse.getContentAsString());
 	}
 
 	private MockHttpServletRequest _getMockHttpServletRequest(
-		int start, int end, boolean includeDraftLayouts) {
+		int start, int end, boolean includeDraftLayouts,
+		String itemSelectorReturnType) {
 
 		MockHttpServletRequest mockHttpServletRequest =
 			new MockHttpServletRequest();
@@ -386,6 +404,8 @@ public class GetLayoutsStrutsActionTest {
 			"groupId", String.valueOf(_group.getGroupId()));
 		mockHttpServletRequest.addParameter(
 			"includeDraftLayouts", String.valueOf(includeDraftLayouts));
+		mockHttpServletRequest.addParameter(
+			"itemSelectorReturnType", itemSelectorReturnType);
 		mockHttpServletRequest.addParameter("start", String.valueOf(start));
 
 		mockHttpServletRequest.setAttribute(
@@ -402,6 +422,37 @@ public class GetLayoutsStrutsActionTest {
 		}
 
 		return false;
+	}
+
+	private void _testGetLayoutsStrutsActionWithItemSelectorReturnType()
+		throws Exception {
+
+		Layout layout = _layoutLocalService.addLayout(
+			null, TestPropsValues.getUserId(), _group.getGroupId(), false,
+			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID,
+			RandomTestUtil.randomString(), StringPool.BLANK, StringPool.BLANK,
+			LayoutConstants.TYPE_CONTENT, false, StringPool.BLANK,
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId(), TestPropsValues.getUserId()));
+
+		ContentLayoutTestUtil.publishLayout(layout.fetchDraftLayout(), layout);
+
+		JSONObject jsonObject = _getLayoutsStrutsActionResponseJSONObject(
+			0, _PAGE_SIZE, false, RandomTestUtil.randomString());
+
+		JSONArray jsonArray = jsonObject.getJSONArray("items");
+
+		for (int i = 0; i < jsonArray.length(); i++) {
+			JSONObject layoutJSONObject = jsonArray.getJSONObject(i);
+
+			Layout curLayout = _layoutLocalService.getLayout(
+				_group.getGroupId(), false,
+				layoutJSONObject.getLong("layoutId"));
+
+			Assert.assertEquals(
+				_portal.getLayoutRelativeURL(curLayout, _themeDisplay, false),
+				layoutJSONObject.getString("payload"));
+		}
 	}
 
 	private static final int _CHILDREN_PROBABILITY = 50;

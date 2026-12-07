@@ -72,7 +72,7 @@ function LayoutBreadcrumbsContent() {
 		<ReactPortal container={wrapperElement}>
 			<div
 				className={classNames(
-					'bg-white border-top cadmin page-editor__layout-breadcrumbs position-fixed px-3',
+					'cadmin page-editor__layout-breadcrumbs position-fixed px-3',
 					{'d-none': !breadcrumbItems.length}
 				)}
 				ref={containerRef}

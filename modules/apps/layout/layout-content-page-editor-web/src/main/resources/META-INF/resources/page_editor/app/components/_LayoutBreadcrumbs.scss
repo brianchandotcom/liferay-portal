@@ -3,7 +3,9 @@ $prefix: '.page-editor__layout-breadcrumbs';
 
 html#{$cadmin-selector} {
 	#{$prefix} {
+		background-color: $cadmin-white;
 		bottom: 0;
+		box-shadow: 0 -1px 0 0 $cadmin-c-divider-color;
 		height: $layoutBreadcrumbHeight;
 		left: $sidebarButtonWidth;
 		right: $defaultSidebarContentWidth;

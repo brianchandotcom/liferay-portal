@@ -19,6 +19,7 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Assert;
@@ -45,9 +46,15 @@ public class AuditMessageContextRegistryTest {
 
 	@Test
 	public void testGetAuditMessageContext() throws Exception {
-		Assert.assertNotNull(
+		AuditMessageContext instanceAuditMessageContext =
 			_auditMessageContextRegistry.getAuditMessageContext(
-				AuditEventConstants.CONTEXT_NAME_INSTANCE));
+				AuditEventConstants.CONTEXT_NAME_INSTANCE);
+
+		Assert.assertEquals(
+			Collections.emptyMap(),
+			instanceAuditMessageContext.
+				getAdditionalInfoAuditMessageFieldDataTypes());
+
 		Assert.assertNull(
 			_auditMessageContextRegistry.getAuditMessageContext(
 				RandomTestUtil.randomString()));

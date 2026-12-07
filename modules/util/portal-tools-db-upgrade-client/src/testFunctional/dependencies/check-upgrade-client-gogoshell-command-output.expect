@@ -26,5 +26,5 @@ set timeout 60
 expect {
 	"g! \r\ng!" {send "exit\r";send_user "PASS"}
 	"g! \r\n\r\ng!" {send_user "White line is printed!";exit 2}
-	 timeout {send_user "Empty command is not printed!";exit 2}
+	timeout {send_user "Empty command is not printed!";exit 2}
 }

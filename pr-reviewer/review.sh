@@ -471,7 +471,7 @@ function _write_diff_file {
 	for reviewed_file in $(git diff --name-only ${diff_args} -- "${pathspecs[@]}")
 	do
 		if _is_regenerated_workspace_file "${owned_workspace_paths_regex}" ${reviewed_file} ||
-		   git grep --ignore-case --quiet "@generated" ${grep_ref} -- ":(top)${reviewed_file}" 2> /dev/null
+			git grep --ignore-case --quiet "@generated" ${grep_ref} -- ":(top)${reviewed_file}" 2> /dev/null
 		then
 			generated_files+="|${reviewed_file}"
 		fi

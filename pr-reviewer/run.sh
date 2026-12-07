@@ -198,8 +198,8 @@ function _check_pr {
 	fi
 
 	if [[ ${mergeable} == false ]] || \
-	   [[ ${mergeable_state} == dirty ]] || \
-	   [[ ${rebaseable} == false ]]
+		[[ ${mergeable_state} == dirty ]] || \
+		[[ ${rebaseable} == false ]]
 	then
 		echo ""
 		echo "Closing unmergeable ${pr_number}:"

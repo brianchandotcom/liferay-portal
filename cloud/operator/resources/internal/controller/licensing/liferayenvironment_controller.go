@@ -1,6 +1,6 @@
 // +kubebuilder:rbac:groups=licensing.liferay.com,resources=liferayenvironments,verbs=get;list;watch
 // +kubebuilder:rbac:groups=licensing.liferay.com,resources=liferayenvironments/finalizers,verbs=update
-// +kubebuilder:rbac:groups=licensing.liferay.com,resources=liferayenvironments/status,verbs=get;update
+// +kubebuilder:rbac:groups=licensing.liferay.com,resources=liferayenvironments/status,verbs=get;patch;update
 package licensing
 
 import (
@@ -21,6 +21,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
+	wait "k8s.io/apimachinery/pkg/util/wait"
 	record "k8s.io/client-go/tools/record"
 	controllerruntime "sigs.k8s.io/controller-runtime"
 	builder "sigs.k8s.io/controller-runtime/pkg/builder"
@@ -28,6 +29,7 @@ import (
 	controllerutil "sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	handler "sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	controllermanager "sigs.k8s.io/controller-runtime/pkg/manager"
 	predicate "sigs.k8s.io/controller-runtime/pkg/predicate"
 )
 
@@ -36,6 +38,7 @@ const (
 	conditionActivated                       = "Activated"
 	conditionAddOnsReady                     = "AddOnsReady"
 	conditionLegacyGracePeriodExpired        = "GracePeriodExpired"
+	contractVersion                          = 1
 	environmentLabel                         = "licensing.liferay.com/environment"
 	fieldOwner                               = "liferay-dxp-operator"
 	phaseDegraded                            = "Degraded"
@@ -82,7 +85,15 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) Reconcile(
 		return controllerruntime.Result{}, error
 	}
 
+	liferayEnvironment.Status.ContractVersion = contractVersion
 	liferayEnvironment.Status.EnvironmentID = environmentID
+	liferayEnvironment.Status.ObservedGeneration = liferayEnvironment.Generation
+
+	if liferayEnvironment.Status.LastHeartbeatTime == nil {
+		now := metav1.Now()
+
+		liferayEnvironment.Status.LastHeartbeatTime = &now
+	}
 
 	privateKey, error := liferayEnvironmentReconciler.ensureIdentity(
 		context, liferayEnvironment,
@@ -186,6 +197,21 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) Reconcile(
 func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) SetupWithManager(
 	manager controllerruntime.Manager,
 ) error {
+	if error := manager.Add(
+		controllermanager.RunnableFunc(
+			func(context context.Context) error {
+				wait.UntilWithContext(
+					context, liferayEnvironmentReconciler.writeHeartbeats,
+					liferayEnvironmentReconciler.HeartbeatInterval,
+				)
+
+				return nil
+			},
+		),
+	); error != nil {
+		return error
+	}
+
 	customResourceDefinition := &metav1.PartialObjectMetadata{}
 
 	customResourceDefinition.SetGroupVersionKind(customResourceDefinitionGroupVersionKind)

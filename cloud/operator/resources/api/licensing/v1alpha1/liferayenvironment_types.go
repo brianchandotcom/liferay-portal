@@ -153,13 +153,25 @@ type LiferayEnvironmentStatus struct {
 	ConsecutiveFailures int32 `json:"consecutiveFailures,omitempty"`
 
 	// +optional
+	ContractVersion int32 `json:"contractVersion,omitempty"`
+
+	// +optional
 	EffectiveReplicas *int32 `json:"effectiveReplicas,omitempty"`
 
 	// +optional
 	EnvironmentID string `json:"environmentId,omitempty"`
 
 	// +optional
+	LastActivationRequest string `json:"lastActivationRequest,omitempty"`
+
+	// +optional
+	LastHeartbeatTime *metav1.Time `json:"lastHeartbeatTime,omitempty"`
+
+	// +optional
 	License LicenseStatus `json:"license,omitempty"`
+
+	// +optional
+	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 
 	// +kubebuilder:validation:Enum=Degraded;Pending;Ready
 	// +optional

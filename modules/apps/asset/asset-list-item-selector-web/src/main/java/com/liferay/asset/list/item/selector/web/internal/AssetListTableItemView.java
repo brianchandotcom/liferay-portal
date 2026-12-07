@@ -85,8 +85,9 @@ public class AssetListTableItemView implements TableItemView {
 
 		itemTypeTextSearchEntry.setCssClass("table-cell-expand text-truncate");
 		itemTypeTextSearchEntry.setName(
-			_assetListEntryItemSelectorDisplayContext.getType(
-				_assetListEntry, locale));
+			HtmlUtil.escape(
+				_assetListEntryItemSelectorDisplayContext.getType(
+					_assetListEntry, locale)));
 
 		searchEntries.add(itemTypeTextSearchEntry);
 
@@ -101,7 +102,7 @@ public class AssetListTableItemView implements TableItemView {
 			subtype = StringPool.DASH;
 		}
 
-		subtypeTextSearchEntry.setName(subtype);
+		subtypeTextSearchEntry.setName(HtmlUtil.escape(subtype));
 
 		searchEntries.add(subtypeTextSearchEntry);
 

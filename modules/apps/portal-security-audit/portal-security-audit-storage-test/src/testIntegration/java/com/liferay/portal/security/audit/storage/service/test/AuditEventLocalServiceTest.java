@@ -137,7 +137,7 @@ public class AuditEventLocalServiceTest {
 
 		Assert.assertEquals(companyId, persistedAuditEvent.getCompanyId());
 
-		_assertAuditEventAccountEntryRels(userAccountEntryIds, auditEvent);
+		_assertAuditEventAccountEntryRels(auditEvent, userAccountEntryIds);
 
 		_testAddAuditEvent(StringPool.BLANK);
 		_testAddAuditEvent(null);
@@ -163,9 +163,9 @@ public class AuditEventLocalServiceTest {
 			Arrays.asList(auditMessage1, auditMessage2));
 
 		_assertAuditEventAccountEntryRels(
-			userAccountEntryIds, _getAuditEvent(auditMessage1));
+			_getAuditEvent(auditMessage1), userAccountEntryIds);
 		_assertAuditEventAccountEntryRels(
-			new long[0], _getAuditEvent(auditMessage2));
+			_getAuditEvent(auditMessage2), new long[0]);
 	}
 
 	@Test
@@ -182,7 +182,7 @@ public class AuditEventLocalServiceTest {
 
 		_auditEventLocalService.deleteAuditEvent(auditEvent);
 
-		_assertAuditEventAccountEntryRels(new long[0], auditEvent);
+		_assertAuditEventAccountEntryRels(auditEvent, new long[0]);
 	}
 
 	@Test
@@ -302,7 +302,7 @@ public class AuditEventLocalServiceTest {
 	}
 
 	private void _assertAuditEventAccountEntryRels(
-			long[] userAccountEntryIds, AuditEvent auditEvent)
+			AuditEvent auditEvent, long[] userAccountEntryIds)
 		throws Exception {
 
 		List<AuditEventAccountEntryRel> auditEventAccountEntryRels =
@@ -391,7 +391,7 @@ public class AuditEventLocalServiceTest {
 			AuditEventConstants.CONTEXT_NAME_INSTANCE,
 			auditEvent.getContextName());
 
-		_assertAuditEventAccountEntryRels(new long[0], auditEvent);
+		_assertAuditEventAccountEntryRels(auditEvent, new long[0]);
 	}
 
 	@Inject

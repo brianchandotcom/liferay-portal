@@ -433,18 +433,16 @@ func (clientExtensionReconciler *ClientExtensionReconciler) cleanUpStaleExtProvi
 ) ([]string, error) {
 	var forbiddenConfigMapNames []string
 
-	for index := range ownedExtProvisions {
-		configMap := &ownedExtProvisions[index]
-
-		if client.ObjectKeyFromObject(configMap) == current {
+	for _, configMap := range ownedExtProvisions {
+		if client.ObjectKeyFromObject(&configMap) == current {
 			continue
 		}
 
-		error := clientExtensionReconciler.Delete(context, configMap)
+		error := clientExtensionReconciler.Delete(context, &configMap)
 
 		if apierrors.IsForbidden(error) {
 			forbiddenConfigMapNames = append(
-				forbiddenConfigMapNames, fmt.Sprintf("%q", client.ObjectKeyFromObject(configMap).String()),
+				forbiddenConfigMapNames, fmt.Sprintf("%q", client.ObjectKeyFromObject(&configMap).String()),
 			)
 
 			continue
@@ -663,15 +661,13 @@ func (clientExtensionReconciler *ClientExtensionReconciler) requestsForClientExt
 
 	var requests []reconcile.Request
 
-	for index := range clientExtensionList.Items {
-		clientExtension := &clientExtensionList.Items[index]
-
-		if effectiveDxpNamespace(clientExtension) != namespace {
+	for _, clientExtension := range clientExtensionList.Items {
+		if effectiveDxpNamespace(&clientExtension) != namespace {
 			continue
 		}
 
 		requests = append(requests, reconcile.Request{
-			NamespacedName: client.ObjectKeyFromObject(clientExtension),
+			NamespacedName: client.ObjectKeyFromObject(&clientExtension),
 		})
 	}
 
@@ -714,10 +710,8 @@ func (clientExtensionReconciler *ClientExtensionReconciler) requestsForConfigMap
 
 	var requests []reconcile.Request
 
-	for index := range clientExtensionList.Items {
-		clientExtension := &clientExtensionList.Items[index]
-
-		if effectiveDxpNamespace(clientExtension) != object.GetNamespace() {
+	for _, clientExtension := range clientExtensionList.Items {
+		if effectiveDxpNamespace(&clientExtension) != object.GetNamespace() {
 			continue
 		}
 
@@ -730,7 +724,7 @@ func (clientExtensionReconciler *ClientExtensionReconciler) requestsForConfigMap
 		}
 
 		requests = append(requests, reconcile.Request{
-			NamespacedName: client.ObjectKeyFromObject(clientExtension),
+			NamespacedName: client.ObjectKeyFromObject(&clientExtension),
 		})
 	}
 

@@ -86,10 +86,8 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) enforceHorizon
 		return error
 	}
 
-	for index := range horizontalPodAutoscalerList.Items {
-		horizontalPodAutoscaler := &horizontalPodAutoscalerList.Items[index]
-
-		if isOwnedByScaledObject(horizontalPodAutoscaler) ||
+	for _, horizontalPodAutoscaler := range horizontalPodAutoscalerList.Items {
+		if isOwnedByScaledObject(&horizontalPodAutoscaler) ||
 			!isScalingWorkload(
 				horizontalPodAutoscaler.Spec.ScaleTargetRef.Kind,
 				liferayEnvironment,
@@ -112,7 +110,7 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) enforceHorizon
 		horizontalPodAutoscaler.Spec.MinReplicas = &replicaBounds.Minimum
 
 		if error := liferayEnvironmentReconciler.Patch(
-			context, horizontalPodAutoscaler, patch, client.FieldOwner(fieldOwner),
+			context, &horizontalPodAutoscaler, patch, client.FieldOwner(fieldOwner),
 		); error != nil {
 			return error
 		}
@@ -155,10 +153,8 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) enforceScaledO
 		return error
 	}
 
-	for index := range scaledObjectList.Items {
-		scaledObject := &scaledObjectList.Items[index]
-
-		scaledObjectSpec, error := readScaledObjectSpec(scaledObject)
+	for _, scaledObject := range scaledObjectList.Items {
+		scaledObjectSpec, error := readScaledObjectSpec(&scaledObject)
 
 		if error != nil {
 			return error
@@ -214,7 +210,7 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) enforceScaledO
 
 		if error := liferayEnvironmentReconciler.Patch(
 			context,
-			scaledObject,
+			&scaledObject,
 			client.RawPatch(types.MergePatchType, patchJSON),
 			client.FieldOwner(fieldOwner),
 		); error != nil {
@@ -275,10 +271,8 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) enqueueScaleTa
 
 	var requests []controllerruntime.Request
 
-	for index := range liferayEnvironmentList.Items {
-		liferayEnvironment := &liferayEnvironmentList.Items[index]
-
-		if !isScalingWorkload(kind, liferayEnvironment, name) {
+	for _, liferayEnvironment := range liferayEnvironmentList.Items {
+		if !isScalingWorkload(kind, &liferayEnvironment, name) {
 			continue
 		}
 

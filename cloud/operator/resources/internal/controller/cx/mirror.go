@@ -106,10 +106,8 @@ func (clientExtensionReconciler *ClientExtensionReconciler) cleanUpStaleMirrors(
 		return error
 	}
 
-	for index := range configMapList.Items {
-		configMap := &configMapList.Items[index]
-
-		if slices.Contains(mirrorNames, configMap.Name) || !ownsMirror(clientExtension, configMap) {
+	for _, configMap := range configMapList.Items {
+		if slices.Contains(mirrorNames, configMap.Name) || !ownsMirror(clientExtension, &configMap) {
 			continue
 		}
 
@@ -121,7 +119,7 @@ func (clientExtensionReconciler *ClientExtensionReconciler) cleanUpStaleMirrors(
 		)
 
 		if len(configMap.OwnerReferences) > 0 {
-			if error := clientExtensionReconciler.Update(context, configMap); error != nil {
+			if error := clientExtensionReconciler.Update(context, &configMap); error != nil {
 				return error
 			}
 
@@ -129,7 +127,7 @@ func (clientExtensionReconciler *ClientExtensionReconciler) cleanUpStaleMirrors(
 		}
 
 		if error := clientExtensionReconciler.Delete(
-			context, configMap, client.Preconditions{ResourceVersion: &configMap.ResourceVersion},
+			context, &configMap, client.Preconditions{ResourceVersion: &configMap.ResourceVersion},
 		); client.IgnoreNotFound(error) != nil {
 			return error
 		}

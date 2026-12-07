@@ -1880,7 +1880,7 @@
 			<description name="Checks that local variables are not assigned via subshells." />
 			<property name="enabled" value="false" />
 		</check>
-		<check name="WhitespaceCheck">
+		<check name="SHWhitespaceCheck">
 			<category name="Styling" />
 			<description name="Finds missing and unnecessary whitespace." />
 		</check>

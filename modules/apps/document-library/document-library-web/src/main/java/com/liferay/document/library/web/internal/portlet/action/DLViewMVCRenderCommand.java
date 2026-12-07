@@ -202,25 +202,29 @@ public class DLViewMVCRenderCommand extends BaseFolderMVCRenderCommand {
 				themeDisplay.getUserId());
 		}
 
+		HttpServletRequest httpServletRequest = _portal.getHttpServletRequest(
+			renderRequest);
+
+		HttpSession httpSession = httpServletRequest.getSession();
+
+		String attributeName = StringBundler.concat(
+			DLViewMVCRenderCommand.class.getName(), StringPool.POUND,
+			dlFolder.getRepositoryId());
+
 		AuthorizationCapability authorizationCapability =
 			repository.getCapability(AuthorizationCapability.class);
 
 		if (!authorizationCapability.hasCustomRedirectFlow(
 				renderRequest, renderResponse)) {
 
+			if (rootFolder) {
+				httpSession.removeAttribute(attributeName);
+			}
+
 			return false;
 		}
 
 		if (rootFolder) {
-			HttpServletRequest httpServletRequest =
-				_portal.getHttpServletRequest(renderRequest);
-
-			HttpSession httpSession = httpServletRequest.getSession();
-
-			String attributeName = StringBundler.concat(
-				DLViewMVCRenderCommand.class.getName(), StringPool.POUND,
-				dlFolder.getRepositoryId());
-
 			if (httpSession.getAttribute(attributeName) != null) {
 				throw new PrincipalException(
 					"Repository " + dlFolder.getRepositoryId() +

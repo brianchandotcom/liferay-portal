@@ -699,7 +699,10 @@ definition {
 
 		WebContentNavigator.gotoEditCP(webContentTitle = "Web Content Title");
 
-		DataEngine.addRepeatableField(fieldLabel = "Fields Group 1");
+		Click(
+			index = 1,
+			key_fieldLabel = "Fields Group 1",
+			locator1 = "DataEngineRenderer#REPEATABLE_FIELD_OWN_ADD_BUTTON");
 
 		for (var labelCount : list "1,2,3") {
 			WebContent.editFieldValue(
@@ -731,7 +734,7 @@ definition {
 				value1 = "This is a Text field - ${labelCount}");
 		}
 
-		WebContent.removeDuplicatedFieldsGroup(index = 2);
+		WebContent.removeDuplicatedFieldsGroup(index = 1);
 
 		WebContent.publishExistingWCArticleWithPermissions();
 

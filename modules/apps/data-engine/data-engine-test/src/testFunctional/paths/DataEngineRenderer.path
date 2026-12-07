@@ -116,6 +116,11 @@
 	<td></td>
 </tr>
 <tr>
+	<td>REPEATABLE_FIELD_OWN_ADD_BUTTON</td>
+	<td>xpath=(//*[name()='label' or name()='legend'][normalize-space(text())='${key_fieldLabel}']/ancestor::div[contains(@class,'form-group')][1]/button[contains(@class,'repeatable-add-button')])[${index}]</td>
+	<td></td>
+</tr>
+<tr>
 	<td>SELECT_FROM_LIST_SELECT_OPTION_TRIGGER_INDEXED</td>
 	<td>xpath=(//label[normalize-space(text())='${key_fieldLabel}']//following-sibling::div//button[contains(@class, 'select')])[${index}]</td>
 	<td></td>

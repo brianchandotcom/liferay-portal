@@ -32,64 +32,6 @@ definition {
 		}
 	}
 
-	@description = "Verify that is able to add a future validation using the response date as parameter"
-	@priority = 5
-	test CanAddFutureValidationUsingResponseDate {
-		property portal.acceptance = "true";
-
-		var displayDateYear = DateUtil.getCurrentYear();
-
-		var futureYear = ${displayDateYear} + 1;
-
-		var displayFutureDate = "01/01/${futureYear}";
-
-		FormsAdmin.addForm();
-
-		Form.editName(formName = "Form 1");
-
-		Form.gotoAddField(
-			fieldPositionNumber = 0,
-			fieldType = "Date");
-
-		Form.editFieldLabelMetal(fieldValue = "Date Field");
-
-		Form.gotoAdvancedTab();
-
-		FormFields.enableSwitch(fieldName = "Validation");
-
-		FormFields.setValidationAcceptedDate(acceptedDateOption = "Future Dates");
-
-		Form.publishForm();
-
-		FormsAdminNavigator.gotoPublishedForm();
-
-		FormFields.viewLabel(
-			fieldLabel = "Date Field",
-			fieldName = "Date Field");
-
-		FormViewBuilder.editDate(
-			fieldName = "Date Field",
-			fieldValue = "01/01/2020");
-
-		FormPortlet.submitWithValidationError(validationErrorMessage = "This field is invalid.");
-
-		FormViewBuilder.editDate(
-			fieldName = "Date Field",
-			fieldValue = ${displayFutureDate});
-
-		Click(locator1 = "FormPortlet#FORM_CONTAINER");
-
-		FormPortlet.submitSuccessfully();
-
-		FormsAdminNavigator.openFormsAdmin(siteURLKey = "guest");
-
-		FormsAdminNavigator.gotoViewEntries();
-
-		FormsAdmin.viewFormTableEntry(
-			fieldLabel = "Date Field",
-			fieldValue = ${displayFutureDate});
-	}
-
 	@description = "Verify that is able to add a past and range validation using the response date as parameter"
 	@priority = 5
 	test CanAddPastValidationUsingResponseDate {

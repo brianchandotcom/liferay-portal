@@ -7,6 +7,7 @@ package com.liferay.portal.security.audit.router.internal.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.ConfigurationTemporarySwapper;
@@ -14,6 +15,7 @@ import com.liferay.portal.kernel.audit.AuditException;
 import com.liferay.portal.kernel.audit.AuditMessage;
 import com.liferay.portal.kernel.audit.AuditRouter;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Organization;
@@ -35,10 +37,14 @@ import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserGroupTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.security.audit.AuditMessageProcessor;
 import com.liferay.portal.security.audit.configuration.AuditConfiguration;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
+import com.liferay.portal.security.audit.context.AuditMessageContext;
+import com.liferay.portal.security.audit.context.AuditMessageFieldDataType;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
@@ -46,9 +52,13 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeSet;
 
 import org.junit.After;
@@ -81,16 +91,44 @@ public class DefaultAuditRouterTest {
 
 		BundleContext bundleContext = bundle.getBundleContext();
 
-		_serviceRegistration = bundleContext.registerService(
-			AuditMessageProcessor.class, _auditMessages::add,
+		_auditMessageContextServiceRegistration = bundleContext.registerService(
+			AuditMessageContext.class,
+			new AuditMessageContext() {
+
+				@Override
+				public Map<String, AuditMessageFieldDataType>
+					getAdditionalInfoAuditMessageFieldDataTypes() {
+
+					return HashMapBuilder.put(
+						"array", AuditMessageFieldDataType.ARRAY
+					).put(
+						"boolean", AuditMessageFieldDataType.BOOLEAN
+					).put(
+						"number", AuditMessageFieldDataType.NUMBER
+					).put(
+						"object", AuditMessageFieldDataType.OBJECT
+					).put(
+						"string", AuditMessageFieldDataType.STRING
+					).build();
+				}
+
+			},
 			HashMapDictionaryBuilder.<String, Object>put(
-				"eventTypes", "*"
+				"audit.message.context.name", _AUDIT_MESSAGE_CONTEXT_NAME
 			).build());
+
+		_auditMessageProcessorServiceRegistration =
+			bundleContext.registerService(
+				AuditMessageProcessor.class, _auditMessages::add,
+				HashMapDictionaryBuilder.<String, Object>put(
+					"eventTypes", "*"
+				).build());
 	}
 
 	@After
 	public void tearDown() throws Exception {
-		_serviceRegistration.unregister();
+		_auditMessageContextServiceRegistration.unregister();
+		_auditMessageProcessorServiceRegistration.unregister();
 	}
 
 	@Test
@@ -278,15 +316,83 @@ public class DefaultAuditRouterTest {
 
 		Assert.assertNull(auditMessage.getRoles());
 
+		auditMessage = _getAuditMessage(
+			RandomTestUtil.randomString(), _AUDIT_MESSAGE_CONTEXT_NAME,
+			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		auditMessage.setAdditionalInfo(
+			JSONUtil.put(
+				"array", JSONUtil.putAll(RandomTestUtil.randomString())
+			).put(
+				"boolean", RandomTestUtil.randomBoolean()
+			).put(
+				"number", RandomTestUtil.randomLong()
+			).put(
+				"object", JSONUtil.put("userId", RandomTestUtil.randomLong())
+			).put(
+				"string", RandomTestUtil.randomString()
+			).put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong()
+			));
+
+		_auditRouter.route(auditMessage);
+
+		Assert.assertTrue(_auditMessages.contains(auditMessage));
+
+		auditMessage = _getAuditMessage(
+			RandomTestUtil.randomString(), _AUDIT_MESSAGE_CONTEXT_NAME,
+			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		auditMessage.setAdditionalInfo(
+			JSONUtil.put("number", RandomTestUtil.randomLong()));
+
+		_auditRouter.route(auditMessage);
+
+		Assert.assertTrue(_auditMessages.contains(auditMessage));
+
+		auditMessage = _getAuditMessage(
+			RandomTestUtil.randomString(), _AUDIT_MESSAGE_CONTEXT_NAME,
+			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		auditMessage.setAdditionalInfo(
+			JSONFactoryUtil.createJSONObject("{\"number\": null}"));
+
+		_auditRouter.route(auditMessage);
+
+		Assert.assertTrue(_auditMessages.contains(auditMessage));
+
+		auditMessage = _getAuditMessage(
+			RandomTestUtil.randomString(), null, RandomTestUtil.randomString(),
+			RandomTestUtil.randomLong());
+
+		auditMessage.setAdditionalInfo(
+			JSONUtil.put("userId", RandomTestUtil.randomLong()));
+
+		_auditRouter.route(auditMessage);
+
+		Assert.assertTrue(_auditMessages.contains(auditMessage));
+
+		auditMessage = _getAuditMessage(
+			RandomTestUtil.randomString(),
+			StringUtil.toUpperCase(RandomTestUtil.randomString()),
+			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		auditMessage.setAdditionalInfo(
+			JSONUtil.put("message", RandomTestUtil.randomString()));
+
+		_auditRouter.route(auditMessage);
+
+		Assert.assertTrue(_auditMessages.contains(auditMessage));
+
 		_testRouteWhenAuditIsDisabled();
 
 		_testRouteWithInvalidAuditMessage(
-			"Submit",
+			"Submit", null, null,
 			"Resource action instance.organization.Submit does not match " +
 				"format \"<contextName>.<resourceType>.<action>\"",
 			null, "organization");
 		_testRouteWithInvalidAuditMessage(
-			"assign",
+			"assign", null, null,
 			"Resource action instance.Organization.assign does not match " +
 				"format \"<contextName>.<resourceType>.<action>\"",
 			null, "Organization");
@@ -294,15 +400,40 @@ public class DefaultAuditRouterTest {
 		String action = RandomTestUtil.randomString();
 
 		_testRouteWithInvalidAuditMessage(
-			action,
+			action, null, null,
 			"Action " + action +
 				" does not match resource action ai_hub.prompt.submit",
 			"ai_hub.prompt.submit", null);
 
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("UserId", RandomTestUtil.randomLong()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field UserId is reserved", null, null);
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("array", RandomTestUtil.randomString()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field array is not of type ARRAY", null, null);
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("boolean", RandomTestUtil.randomString()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field boolean is not of type BOOLEAN", null, null);
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("number", RandomTestUtil.randomString()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field number is not of type NUMBER", null, null);
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("object", RandomTestUtil.randomString()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field object is not of type OBJECT", null, null);
+		_testRouteWithInvalidAuditMessage(
+			null, JSONUtil.put("string", RandomTestUtil.randomInt()),
+			_AUDIT_MESSAGE_CONTEXT_NAME,
+			"Additional info field string is not of type STRING", null, null);
+
 		String resourceType = RandomTestUtil.randomString();
 
 		_testRouteWithInvalidAuditMessage(
-			null,
+			null, null, null,
 			"Resource type " + resourceType +
 				" does not match resource action ai_hub.prompt.submit",
 			"ai_hub.prompt.submit", resourceType);
@@ -310,11 +441,13 @@ public class DefaultAuditRouterTest {
 		String resourceAction = RandomTestUtil.randomString();
 
 		_testRouteWithInvalidAuditMessage(
-			null,
+			null, null, null,
 			StringBundler.concat(
 				"Resource action ", resourceAction, " does not match format ",
 				"\"<contextName>.<resourceType>.<action>\""),
 			resourceAction, null);
+
+		_testRouteWithReservedFieldNames();
 	}
 
 	private AuditMessage _getAuditMessage(
@@ -398,15 +531,17 @@ public class DefaultAuditRouterTest {
 	}
 
 	private void _testRouteWithInvalidAuditMessage(
-			String action, String expectedMessage, String resourceAction,
+			String action, JSONObject additionalInfoJSONObject,
+			String contextName, String expectedMessage, String resourceAction,
 			String resourceType)
 		throws Exception {
 
 		AuditMessage auditMessage = _getAuditMessage(
-			RandomTestUtil.randomString(), null, RandomTestUtil.randomString(),
-			RandomTestUtil.randomLong());
+			RandomTestUtil.randomString(), contextName,
+			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
 
 		auditMessage.setAction(action);
+		auditMessage.setAdditionalInfo(additionalInfoJSONObject);
 		auditMessage.setResourceAction(resourceAction);
 		auditMessage.setResourceType(resourceType);
 
@@ -417,6 +552,34 @@ public class DefaultAuditRouterTest {
 		Assert.assertFalse(_auditMessages.contains(auditMessage));
 	}
 
+	private void _testRouteWithReservedFieldNames() throws Exception {
+		for (Field field :
+				ReflectionUtil.getDeclaredFields(AuditMessage.class)) {
+
+			if (!Modifier.isStatic(field.getModifiers()) ||
+				(field.getType() != String.class) ||
+				Objects.equals(field.getName(), "_DATE_FORMAT")) {
+
+				continue;
+			}
+
+			String fieldName = (String)field.get(null);
+
+			_testRouteWithInvalidAuditMessage(
+				null, JSONUtil.put(fieldName, RandomTestUtil.randomString()),
+				_AUDIT_MESSAGE_CONTEXT_NAME,
+				"Additional info field " + fieldName + " is reserved", null,
+				null);
+		}
+	}
+
+	private static final String _AUDIT_MESSAGE_CONTEXT_NAME =
+		StringUtil.toUpperCase(RandomTestUtil.randomString());
+
+	private ServiceRegistration<AuditMessageContext>
+		_auditMessageContextServiceRegistration;
+	private ServiceRegistration<AuditMessageProcessor>
+		_auditMessageProcessorServiceRegistration;
 	private final List<AuditMessage> _auditMessages = new ArrayList<>();
 
 	@Inject
@@ -439,8 +602,6 @@ public class DefaultAuditRouterTest {
 
 	@Inject
 	private RoleLocalService _roleLocalService;
-
-	private ServiceRegistration<AuditMessageProcessor> _serviceRegistration;
 
 	@DeleteAfterTestRun
 	private Role _siteRole;

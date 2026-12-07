@@ -8,9 +8,9 @@ function main {
 	_get_changed_files > "${LOG_DIR}/changed-files.txt"
 
 	if [ ! -s ${LOG_DIR}/changed-files.txt ] ||
-	   _is_selected full-portal-build ||
-	   grep --extended-regexp "(^|/)package\.json$|^modules/node-scripts\.config\.js$|^modules/frontend-sdk/" "${LOG_DIR}/changed-files.txt" > /dev/null ||
-	   bash "${SKILL_DIR}/find_modules.sh" "${MERGE_BASE}" < "${LOG_DIR}/changed-files.txt" | grep "^- " > /dev/null
+		_is_selected full-portal-build ||
+		grep --extended-regexp "(^|/)package\.json$|^modules/node-scripts\.config\.js$|^modules/frontend-sdk/" "${LOG_DIR}/changed-files.txt" > /dev/null ||
+		bash "${SKILL_DIR}/find_modules.sh" "${MERGE_BASE}" < "${LOG_DIR}/changed-files.txt" | grep "^- " > /dev/null
 	then
 		return 1
 	fi

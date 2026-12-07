@@ -538,7 +538,7 @@ function reverse {
 
 	for ((i = ${#array[@]} - 1; i >= 0; i--))
 	do
-	  echo "${array[$i]}"
+		echo "${array[$i]}"
 	done
 }
 

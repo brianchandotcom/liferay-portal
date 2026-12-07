@@ -24,7 +24,7 @@ function refresh_workspaces {
 	for workspace_dir in "${workspaces_dir}/"*
 	do
 		if [[ ${workspace_dir} = "${PWD}/liferay-sample-workspace" ]] ||
-		   [[ ! -d ${workspace_dir} ]]
+			[[ ! -d ${workspace_dir} ]]
 		then
 			continue
 		fi

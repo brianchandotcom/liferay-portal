@@ -51,7 +51,7 @@ function main {
 		command=$(awk '/^## / {in_command = ($0 == "## Command")} in_command' "${validation_file}")
 
 		if [ $(echo "${command}" | grep --count "^\`\`\`bash$") -ne 1 ] ||
-		   ! echo "${command}" | grep --fixed-strings --line-regexp 'FINDINGS=$(' > /dev/null
+			! echo "${command}" | grep --fixed-strings --line-regexp 'FINDINGS=$(' > /dev/null
 		then
 			echo "${name} needs a subagent"
 

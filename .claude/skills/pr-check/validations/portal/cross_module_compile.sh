@@ -72,7 +72,7 @@ function main {
 		fi
 
 		if [ $(grep --count --extended-regexp "^> Task :.*:compileTest(Integration)?Java$" "${LOG_DIR}/check.log") -ne ${test_tasks_count} ] ||
-		   grep --fixed-strings "only showing the first" "${LOG_DIR}/check.log" > /dev/null
+			grep --fixed-strings "only showing the first" "${LOG_DIR}/check.log" > /dev/null
 		then
 			return 1
 		fi

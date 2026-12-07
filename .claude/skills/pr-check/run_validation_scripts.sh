@@ -23,7 +23,7 @@ function main {
 		script_file=${skill_dir}/$(dirname "${validation_file}")/$(basename "${validation_file}" .md | tr - _).sh
 
 		if [ ! -f ${script_file} ] ||
-		   ! grep "^== .*/${validation_file}  (" build/pr-check/selection.txt > /dev/null
+			! grep "^== .*/${validation_file}  (" build/pr-check/selection.txt > /dev/null
 		then
 			continue
 		fi

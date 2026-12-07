@@ -14,7 +14,7 @@ function main {
 	local repository=liferay/liferay-portal
 
 	if git remote --verbose | grep --extended-regexp "[:/]liferay/liferay-portal-ee(\.git)? " > /dev/null &&
-	   git merge-base HEAD master-private > /dev/null 2>&1
+		git merge-base HEAD master-private > /dev/null 2>&1
 	then
 		base_branch=master-private
 		forward_target=""
@@ -96,7 +96,7 @@ function main {
 		fi
 
 		if [[ ! -z ${forward_tip} ]] &&
-		   ! git merge-base --is-ancestor "$(git merge-base HEAD "${forward_tip}")" "${remote}/${base_branch}"
+			! git merge-base --is-ancestor "$(git merge-base HEAD "${forward_tip}")" "${remote}/${base_branch}"
 		then
 			base_ref=${forward_tip}
 
@@ -166,7 +166,7 @@ function main {
 		fi
 
 		if [[ ${repository} == liferay/liferay-portal-ee ]] &&
-		   [[ ${skill_dir} == $(pwd -P)/* ]]
+			[[ ${skill_dir} == $(pwd -P)/* ]]
 		then
 			git fetch --quiet "${remote}" master
 

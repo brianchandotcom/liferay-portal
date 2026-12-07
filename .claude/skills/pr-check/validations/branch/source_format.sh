@@ -21,7 +21,7 @@ function main {
 		git log --format= --grep="Apply pr-reviewer rules$" --max-count=1 --name-only "${MERGE_BASE}..HEAD" > "${LOG_DIR}/pr-reviewer-files.txt"
 
 		if [ ! -s ${LOG_DIR}/violations.txt ] ||
-		   grep --file="${LOG_DIR}/pr-reviewer-files.txt" --fixed-strings "${LOG_DIR}/violations.txt" > /dev/null
+			grep --file="${LOG_DIR}/pr-reviewer-files.txt" --fixed-strings "${LOG_DIR}/violations.txt" > /dev/null
 		then
 			return 1
 		fi

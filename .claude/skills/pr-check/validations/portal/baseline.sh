@@ -6,7 +6,7 @@ function main {
 	_set_up "${1}"
 
 	if _is_selected full-portal-build ||
-	   ! git diff --quiet "${MERGE_BASE}...HEAD" -- "*bnd.bnd" "*packageinfo"
+		! git diff --quiet "${MERGE_BASE}...HEAD" -- "*bnd.bnd" "*packageinfo"
 	then
 		return 1
 	fi
@@ -32,7 +32,7 @@ function _run_baselines {
 	(cd "${REPO_ROOT}" && ant baseline-all) > "${LOG_DIR}/baseline-all.log" 2>&1
 
 	if _has_warnings "${LOG_DIR}/baseline-all.log" ||
-	   [[ ! -z $(git status --porcelain --untracked-files=all -- "*bnd.bnd" "*packageinfo") ]]
+		[[ ! -z $(git status --porcelain --untracked-files=all -- "*bnd.bnd" "*packageinfo") ]]
 	then
 		return 1
 	fi
@@ -53,13 +53,13 @@ function _run_baselines {
 	for module in $(_get_changed_modules)
 	do
 		if grep "^Export-Package" "${module}/bnd.bnd" > /dev/null 2>&1 ||
-		   git show "${MERGE_BASE}:${module}/bnd.bnd" 2> /dev/null | grep "^Export-Package" > /dev/null
+			git show "${MERGE_BASE}:${module}/bnd.bnd" 2> /dev/null | grep "^Export-Package" > /dev/null
 		then
 			_run_standalone_baseline "${module}" "> Task :$(echo "${module}" | _get_gradle_paths):baseline" || return 1
 
 			((++modules_count))
 		elif [[ ${module} == *-api ]] &&
-		     git diff "${MERGE_BASE}...HEAD" -- "${module}/src/main/java" | grep --extended-regexp "^[-+][[:space:]]*(public|protected)\b" > /dev/null
+			git diff "${MERGE_BASE}...HEAD" -- "${module}/src/main/java" | grep --extended-regexp "^[-+][[:space:]]*(public|protected)\b" > /dev/null
 		then
 			return 1
 		fi

@@ -113,10 +113,8 @@ func (clientExtensionReconciler *ClientExtensionReconciler) deleteExtProvisionCo
 
 	var errorMessages []string
 
-	for index := range ownedExtProvisionConfigMaps.Items {
-		configMap := &ownedExtProvisionConfigMaps.Items[index]
-
-		deleteError := clientExtensionReconciler.Delete(context, configMap)
+	for _, configMap := range ownedExtProvisionConfigMaps.Items {
+		deleteError := clientExtensionReconciler.Delete(context, &configMap)
 
 		if apierrors.IsForbidden(deleteError) {
 			errorMessages = append(

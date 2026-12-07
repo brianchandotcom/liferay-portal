@@ -164,15 +164,15 @@ func (clientExtensionReconciler *ClientExtensionReconciler) requestsForWorkload(
 
 		var requests []reconcile.Request
 
-		for index := range clientExtensionList.Items {
-			workloadRef := clientExtensionList.Items[index].Spec.WorkloadRef
+		for _, clientExtension := range clientExtensionList.Items {
+			workloadRef := clientExtension.Spec.WorkloadRef
 
 			if (workloadRef == nil) || (workloadKind != workloadRef.Kind) || (object.GetName() != workloadRef.Name) {
 				continue
 			}
 
 			requests = append(requests, reconcile.Request{
-				NamespacedName: client.ObjectKeyFromObject(&clientExtensionList.Items[index]),
+				NamespacedName: client.ObjectKeyFromObject(&clientExtension),
 			})
 		}
 

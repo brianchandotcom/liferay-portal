@@ -45,13 +45,13 @@ func containerImage(workload client.Object) string {
 func cronJobAvailableCondition(cronJob *batchv1.CronJob, jobs []batchv1.Job) metav1.Condition {
 	var lastJob *batchv1.Job
 
-	for index := range jobs {
-		if !metav1.IsControlledBy(&jobs[index], cronJob) {
+	for _, job := range jobs {
+		if !metav1.IsControlledBy(&job, cronJob) {
 			continue
 		}
 
-		if (lastJob == nil) || lastJob.CreationTimestamp.Before(&jobs[index].CreationTimestamp) {
-			lastJob = &jobs[index]
+		if (lastJob == nil) || lastJob.CreationTimestamp.Before(&job.CreationTimestamp) {
+			lastJob = &job
 		}
 	}
 
@@ -151,11 +151,9 @@ func jobAvailableCondition(job *batchv1.Job, podProblem string) metav1.Condition
 }
 
 func jobCondition(conditionType batchv1.JobConditionType, job *batchv1.Job) *batchv1.JobCondition {
-	for index := range job.Status.Conditions {
-		condition := &job.Status.Conditions[index]
-
+	for _, condition := range job.Status.Conditions {
 		if (condition.Status == corev1.ConditionTrue) && (condition.Type == conditionType) {
-			return condition
+			return &condition
 		}
 	}
 

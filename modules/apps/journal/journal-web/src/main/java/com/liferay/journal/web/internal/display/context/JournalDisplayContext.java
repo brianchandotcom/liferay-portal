@@ -1330,7 +1330,11 @@ public class JournalDisplayContext {
 	}
 
 	public boolean isNavigationStructure() {
-		return Objects.equals(getNavigation(), "structure");
+		if (!isHighlightedDDMStructure() && (getDDMStructureId() > 0)) {
+			return true;
+		}
+
+		return false;
 	}
 
 	public boolean isSearch() {

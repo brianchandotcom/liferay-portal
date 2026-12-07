@@ -5,8 +5,18 @@
 
 package com.liferay.portal.security.audit.context;
 
+import java.util.Collections;
+import java.util.Map;
+
 /**
  * @author Álvaro Saugar
  */
 public interface AuditMessageContext {
+
+	public default Map<String, AuditMessageFieldDataType>
+		getAdditionalInfoAuditMessageFieldDataTypes() {
+
+		return Collections.emptyMap();
+	}
+
 }

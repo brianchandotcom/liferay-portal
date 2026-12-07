@@ -8,7 +8,7 @@ function main {
 	local force=false
 
 	if [[ ${1:-} == -f ]] ||
-	   [[ ${1:-} == --force ]]
+		[[ ${1:-} == --force ]]
 	then
 		force=true
 	fi
@@ -16,7 +16,7 @@ function main {
 	local license_file=../../build/docker/deploy/license.xml
 
 	if [[ -f ${license_file} ]] &&
-	   [[ ${force} == false ]]
+		[[ ${force} == false ]]
 	then
 		echo "A trial license already exists at ${license_file}."
 

@@ -14,9 +14,11 @@ import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.sharepoint.rest.repository.internal.configuration.SharepointRepositoryConfiguration;
+import com.liferay.sharepoint.rest.repository.internal.document.library.repository.authorization.oauth2.SharepointRepositoryAuthenticationResult;
 import com.liferay.sharepoint.rest.repository.internal.document.library.repository.authorization.oauth2.SharepointRepositoryToken;
 import com.liferay.sharepoint.rest.repository.internal.document.library.repository.authorization.oauth2.SharepointRepositoryTokenBroker;
 
+import com.microsoft.aad.msal4j.IAuthenticationResult;
 import com.microsoft.aad.msal4j.MsalClientException;
 import com.microsoft.aad.msal4j.MsalInteractionRequiredException;
 
@@ -27,6 +29,7 @@ import java.lang.reflect.Constructor;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.ExecutionException;
 
 import org.junit.Assert;
@@ -109,8 +112,14 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 
 	@Test
 	public void testAuthorize() throws Exception {
+		_testAuthorizeWhenTokenAccountIsNull();
 		_testAuthorizeWhenTokenRequiresInteraction();
 		_testAuthorizeWhenTokenRequiresInteractionOnFileEntry();
+	}
+
+	@Test
+	public void testHasCustomRedirectFlow() throws Exception {
+		_testHasCustomRedirectFlowWhenTokenIsValid();
 		_testHasCustomRedirectFlowWhenTokenRequestFails();
 	}
 
@@ -159,6 +168,23 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 		);
 	}
 
+	private void _testAuthorizeWhenTokenAccountIsNull() throws Exception {
+		_setUpRequestAccessTokenSilently(
+			Mockito.doThrow(new NoSuchElementException()));
+
+		Assert.assertTrue(
+			_sharepointRepositoryAuthorizationCapability.hasCustomRedirectFlow(
+				_portletRequest, _portletResponse));
+
+		_sharepointRepositoryAuthorizationCapability.authorize(
+			_portletRequest, _portletResponse);
+
+		Assert.assertEquals(
+			_AUTHORIZATION_REQUEST_URL,
+			_mockHttpServletResponse.getRedirectedUrl());
+		Assert.assertNull(_tokenStore.get(_NAME, _USER_ID));
+	}
+
 	private void _testAuthorizeWhenTokenRequiresInteraction() throws Exception {
 		_setUpRequestAccessTokenSilently(
 			Mockito.doThrow(
@@ -196,6 +222,26 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 			_sharepointRepositoryAuthorizationCapability.hasCustomRedirectFlow(
 				_portletRequest, _portletResponse));
 		Assert.assertNull(_tokenStore.get(_NAME, _USER_ID));
+	}
+
+	private void _testHasCustomRedirectFlowWhenTokenIsValid() throws Exception {
+		_setUpRequestAccessTokenSilently(
+			Mockito.doReturn(
+				new SharepointRepositoryAuthenticationResult(
+					Mockito.mock(IAuthenticationResult.class),
+					RandomTestUtil.randomString())));
+
+		Assert.assertFalse(
+			_sharepointRepositoryAuthorizationCapability.hasCustomRedirectFlow(
+				_portletRequest, _portletResponse));
+		Assert.assertNull(_mockHttpServletResponse.getRedirectedUrl());
+		Assert.assertSame(_token, _tokenStore.get(_NAME, _USER_ID));
+
+		Mockito.verify(
+			_tokenStore
+		).save(
+			Mockito.eq(_NAME), Mockito.eq(_USER_ID), Mockito.any(Token.class)
+		);
 	}
 
 	private void _testHasCustomRedirectFlowWhenTokenRequestFails()

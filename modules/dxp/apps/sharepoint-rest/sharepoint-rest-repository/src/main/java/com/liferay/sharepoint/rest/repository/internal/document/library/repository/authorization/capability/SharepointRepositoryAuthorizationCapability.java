@@ -80,16 +80,16 @@ public class SharepointRepositoryAuthorizationCapability
 			PortletRequest portletRequest, PortletResponse portletResponse)
 		throws PortalException {
 
-		if (_hasAuthorizationGrant(
-				PortalUtil.getHttpServletRequest(portletRequest))) {
+		HttpServletRequest httpServletRequest =
+			PortalUtil.getHttpServletRequest(portletRequest);
 
+		if (_hasAuthorizationGrant(httpServletRequest)) {
 			return true;
 		}
 
 		Token token = _tokenStore.get(
 			_sharepointRepositoryConfiguration.name(),
-			PortalUtil.getUserId(
-				PortalUtil.getHttpServletRequest(portletRequest)));
+			PortalUtil.getUserId(httpServletRequest));
 
 		if (token == null) {
 			return true;
@@ -99,8 +99,7 @@ public class SharepointRepositoryAuthorizationCapability
 			return Validator.isNull(token.getRefreshToken());
 		}
 
-		return !_requestAccessToken(
-			PortalUtil.getHttpServletRequest(portletRequest), token);
+		return !_isTokenRefreshed(httpServletRequest, token);
 	}
 
 	private void _authorize(
@@ -119,7 +118,7 @@ public class SharepointRepositoryAuthorizationCapability
 				PortalUtil.getUserId(httpServletRequest));
 
 			if ((token == null) ||
-				!_requestAccessToken(httpServletRequest, token)) {
+				!_isTokenRefreshed(httpServletRequest, token)) {
 
 				_requestAuthorizationGrant(
 					httpServletRequest, httpServletResponse);
@@ -139,6 +138,41 @@ public class SharepointRepositoryAuthorizationCapability
 		String code = ParamUtil.getString(httpServletRequest, "code");
 
 		return Validator.isNotNull(code);
+	}
+
+	private boolean _isTokenRefreshed(
+			HttpServletRequest httpServletRequest, Token token)
+		throws PortalException {
+
+		try {
+			SharepointRepositoryAuthenticationResult
+				sharepointRepositoryAuthenticationResult =
+					_sharepointOAuth2AuthorizationServer.
+						requestAccessTokenSilently(token);
+
+			_tokenStore.save(
+				_sharepointRepositoryConfiguration.name(),
+				PortalUtil.getUserId(httpServletRequest),
+				sharepointRepositoryAuthenticationResult.getToken());
+
+			return true;
+		}
+		catch (ExecutionException executionException) {
+			if (!(executionException.getCause() instanceof
+					MsalInteractionRequiredException)) {
+
+				throw new PortalException(executionException);
+			}
+
+			_tokenStore.delete(
+				_sharepointRepositoryConfiguration.name(),
+				PortalUtil.getUserId(httpServletRequest));
+
+			return false;
+		}
+		catch (InterruptedException | MalformedURLException exception) {
+			throw new PortalException(exception);
+		}
 	}
 
 	private void _requestAccessToken(
@@ -173,41 +207,6 @@ public class SharepointRepositoryAuthorizationCapability
 		catch (ExecutionException | InterruptedException | IOException |
 			   URISyntaxException exception) {
 
-			throw new PortalException(exception);
-		}
-	}
-
-	private boolean _requestAccessToken(
-			HttpServletRequest httpServletRequest, Token token)
-		throws PortalException {
-
-		try {
-			SharepointRepositoryAuthenticationResult
-				sharepointRepositoryAuthenticationResult =
-					_sharepointOAuth2AuthorizationServer.
-						requestAccessTokenSilently(token);
-
-			_tokenStore.save(
-				_sharepointRepositoryConfiguration.name(),
-				PortalUtil.getUserId(httpServletRequest),
-				sharepointRepositoryAuthenticationResult.getToken());
-
-			return true;
-		}
-		catch (ExecutionException executionException) {
-			if (!(executionException.getCause() instanceof
-					MsalInteractionRequiredException)) {
-
-				throw new PortalException(executionException);
-			}
-
-			_tokenStore.delete(
-				_sharepointRepositoryConfiguration.name(),
-				PortalUtil.getUserId(httpServletRequest));
-
-			return false;
-		}
-		catch (InterruptedException | MalformedURLException exception) {
 			throw new PortalException(exception);
 		}
 	}

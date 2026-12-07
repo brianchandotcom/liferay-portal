@@ -117,6 +117,7 @@ public class NotificationTemplateResourceTest
 		super.testGetNotificationTemplatesPage();
 
 		_testGetNotificationTemplatesPageWithObjectDefinitionIdFilter();
+		_testGetNotificationTemplatesPageWithSearch();
 		_testGetNotificationTemplatesPageWithSystemFilter();
 	}
 
@@ -645,6 +646,28 @@ public class NotificationTemplateResourceTest
 		Assert.assertFalse(
 			notificationTemplateIds.contains(
 				objectNotificationTemplate.getId()));
+	}
+
+	private void _testGetNotificationTemplatesPageWithSearch()
+		throws Exception {
+
+		NotificationTemplate notificationTemplate1 = _addNotificationTemplate(
+			randomNotificationTemplate());
+		NotificationTemplate notificationTemplate2 = _addNotificationTemplate(
+			randomNotificationTemplate());
+
+		Page<NotificationTemplate> page =
+			notificationTemplateResource.getNotificationTemplatesPage(
+				notificationTemplate1.getName(), null, null,
+				Pagination.of(1, 100), null);
+
+		List<Long> notificationTemplateIds = TransformUtil.transform(
+			page.getItems(), NotificationTemplate::getId);
+
+		Assert.assertTrue(
+			notificationTemplateIds.contains(notificationTemplate1.getId()));
+		Assert.assertFalse(
+			notificationTemplateIds.contains(notificationTemplate2.getId()));
 	}
 
 	private void _testGetNotificationTemplatesPageWithSystemFilter()

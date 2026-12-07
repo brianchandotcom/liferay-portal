@@ -59,7 +59,8 @@ public class GoogleDriveOAuth2Servlet extends HttpServlet {
 		if (!OAuth2StateUtil.isValid(oAuth2State, httpServletRequest)) {
 			OAuth2StateUtil.cleanUp(httpServletRequest);
 
-			httpServletResponse.sendRedirect(oAuth2State.getFailureURL());
+			httpServletResponse.sendRedirect(
+				_getRedirect(httpServletRequest, oAuth2State.getFailureURL()));
 		}
 		else {
 			_requestAuthorizationToken(
@@ -76,6 +77,18 @@ public class GoogleDriveOAuth2Servlet extends HttpServlet {
 		doGet(httpServletRequest, httpServletResponse);
 	}
 
+	private String _getRedirect(
+		HttpServletRequest httpServletRequest, String url) {
+
+		String redirect = _portal.escapeRedirect(url);
+
+		if (Validator.isNull(redirect)) {
+			return _portal.getPortalURL(httpServletRequest);
+		}
+
+		return redirect;
+	}
+
 	private void _requestAuthorizationToken(
 			HttpServletRequest httpServletRequest,
 			HttpServletResponse httpServletResponse, OAuth2State oAuth2State)
@@ -85,7 +98,8 @@ public class GoogleDriveOAuth2Servlet extends HttpServlet {
 
 		if (Validator.isNull(code)) {
 			OAuth2StateUtil.cleanUp(httpServletRequest);
-			httpServletResponse.sendRedirect(oAuth2State.getFailureURL());
+			httpServletResponse.sendRedirect(
+				_getRedirect(httpServletRequest, oAuth2State.getFailureURL()));
 		}
 		else {
 			try {
@@ -97,7 +111,9 @@ public class GoogleDriveOAuth2Servlet extends HttpServlet {
 
 				OAuth2StateUtil.cleanUp(httpServletRequest);
 
-				httpServletResponse.sendRedirect(oAuth2State.getSuccessURL());
+				httpServletResponse.sendRedirect(
+					_getRedirect(
+						httpServletRequest, oAuth2State.getSuccessURL()));
 			}
 			catch (TokenResponseException tokenResponseException) {
 				if (_log.isDebugEnabled()) {
@@ -108,7 +124,9 @@ public class GoogleDriveOAuth2Servlet extends HttpServlet {
 
 				SessionErrors.add(httpServletRequest, "externalServiceFailed");
 
-				httpServletResponse.sendRedirect(oAuth2State.getFailureURL());
+				httpServletResponse.sendRedirect(
+					_getRedirect(
+						httpServletRequest, oAuth2State.getFailureURL()));
 			}
 			catch (PortalException portalException) {
 				throw new IOException(portalException);

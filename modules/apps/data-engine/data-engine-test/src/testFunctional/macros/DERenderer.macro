@@ -6,24 +6,6 @@ definition {
 	}
 
 	@summary = "Default summary"
-	macro addSourceContentonRichText(content = null) {
-		Click(locator1 = "CKEditor#TOOLBAR_SOURCE_BUTTON");
-
-		WaitForVisible(locator1 = "CKEditor#BODY_FIELD_SOURCE_EITHER_EDITOR");
-
-		if (IsElementPresent(locator1 = "CKEditor#BODY_FIELD_SOURCE_ON")) {
-			Type.typeCodeMirrorEditorNoError(
-				locator1 = "CKEditor#BODY_FIELD_SOURCE_ON",
-				value1 = ${content});
-		}
-		else {
-			Type(
-				locator1 = "CKEditor#BODY_FIELD_SOURCE_TEXTAREA",
-				value1 = ${content});
-		}
-	}
-
-	@summary = "Default summary"
 	macro assertBoldContentonRichText() {
 		AssertElementPresent(locator1 = "DataEngineRenderer#TOOLBAR_BOLD_BUTTON_ON");
 	}
@@ -305,15 +287,6 @@ definition {
 	@summary = "Default summary"
 	macro clickCollapseFieldsGroup() {
 		Click(locator1 = "Form#COLLAPSE_BUTTON");
-	}
-
-	@summary = "Default summary"
-	macro clickOnPreviewSourceContent(content = null) {
-		Click(locator1 = "CKEditor#TOOLBAR_PREVIEW_BUTTON");
-
-		AssertTextEquals.assertPartialText(
-			locator1 = "CKEditor#SOURCE_CODE_DIALOG",
-			value1 = ${content});
 	}
 
 	@summary = "Default summary"

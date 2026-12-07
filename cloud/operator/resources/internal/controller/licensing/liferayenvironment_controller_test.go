@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -26,11 +27,15 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
+	rest "k8s.io/client-go/rest"
 	record "k8s.io/client-go/tools/record"
 	controllerruntime "sigs.k8s.io/controller-runtime"
 	client "sigs.k8s.io/controller-runtime/pkg/client"
 	fake "sigs.k8s.io/controller-runtime/pkg/client/fake"
 	interceptor "sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+	controllerconfig "sigs.k8s.io/controller-runtime/pkg/config"
+	envtest "sigs.k8s.io/controller-runtime/pkg/envtest"
+	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 )
 
 func (stubProvisioning *stubProvisioning) Activate(
@@ -214,6 +219,44 @@ func TestReconcileIsNotBlockedByAddOns(t *testing.T) {
 	}
 }
 
+func TestReconcileObservesSpecGeneration(t *testing.T) {
+	liferayEnvironment := pendingEnvironment()
+
+	liferayEnvironment.Spec.Offline = true
+
+	setUpClient, _ := createEnvironment(startTestEnvironment(t), liferayEnvironment, t)
+
+	liferayEnvironmentReconciler := newReconciler(setUpClient, &stubProvisioning{}, t)
+
+	reconcile(liferayEnvironmentReconciler, t)
+
+	liferayEnvironment = getEnvironment(liferayEnvironmentReconciler, t)
+
+	if liferayEnvironment.Status.ObservedGeneration != 1 {
+		t.Errorf(
+			"Status.ObservedGeneration = %d, want 1 before the spec change",
+			liferayEnvironment.Status.ObservedGeneration,
+		)
+	}
+
+	liferayEnvironment.Spec.OfflineActivationBundle = "activation-bundle.zip"
+
+	if error := setUpClient.Update(context.Background(), liferayEnvironment); error != nil {
+		t.Fatalf("Unable to submit the offline activation bundle: %v", error)
+	}
+
+	reconcile(liferayEnvironmentReconciler, t)
+
+	liferayEnvironment = getEnvironment(liferayEnvironmentReconciler, t)
+
+	if liferayEnvironment.Status.ObservedGeneration != 2 {
+		t.Errorf(
+			"Status.ObservedGeneration = %d, want 2 after the spec change",
+			liferayEnvironment.Status.ObservedGeneration,
+		)
+	}
+}
+
 func TestReconcileOrphansRemovedEntitlement(t *testing.T) {
 	entitlements := &provisioning.Entitlements{
 		LicenseXML: []byte(virtualClusterLicenseXML(
@@ -250,6 +293,113 @@ func TestReconcileOrphansRemovedEntitlement(t *testing.T) {
 
 	if appStatus.VirtualEntryID != 77 {
 		t.Errorf("VirtualEntryID = %d, want 77", appStatus.VirtualEntryID)
+	}
+}
+
+func TestReconcilePublishesHandshake(t *testing.T) {
+	testCases := map[string]struct {
+		activated       bool
+		activatedReason string
+		offline         bool
+	}{
+		"an activated environment": {
+			activated:       true,
+			activatedReason: "Activated",
+			offline:         false,
+		},
+		"an offline environment awaiting its bundle": {
+			activated:       false,
+			activatedReason: "AwaitingOfflineActivationBundle",
+			offline:         true,
+		},
+		"an online environment awaiting its activation code": {
+			activated:       false,
+			activatedReason: "AwaitingActivationCode",
+			offline:         false,
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			liferayEnvironment := pendingEnvironment()
+
+			liferayEnvironment.Spec.Offline = testCase.offline
+
+			var objects []client.Object
+
+			if testCase.activated {
+				objects = append(
+					objects,
+					&corev1.Secret{
+						Data: map[string][]byte{
+							"activationCode": []byte("one-time-code"),
+						},
+						ObjectMeta: metav1.ObjectMeta{
+							Name:      "dev-activation",
+							Namespace: "liferay-dev",
+						},
+					},
+					newWorkload("liferay-dev", licensingv1alpha1.WorkloadKindStatefulSet),
+				)
+			}
+
+			setUpClient, environmentID := createEnvironment(
+				startTestEnvironment(t), liferayEnvironment, t, objects...,
+			)
+
+			liferayEnvironmentReconciler := newReconciler(
+				setUpClient,
+				&stubProvisioning{
+					entitlements: &provisioning.Entitlements{
+						LicenseXML: []byte(virtualClusterLicenseXML(
+							"Friday, March 2, 2029 12:00:00 AM GMT", 3, environmentID,
+						)),
+						MaxClusterNodes: 3,
+					},
+				},
+				t,
+			)
+
+			reconcile(liferayEnvironmentReconciler, t)
+
+			liferayEnvironment = getEnvironment(liferayEnvironmentReconciler, t)
+
+			condition := meta.FindStatusCondition(
+				liferayEnvironment.Status.Conditions, conditionActivated,
+			)
+
+			if condition == nil || condition.Reason != testCase.activatedReason {
+				t.Fatalf(
+					"Activated condition = %v, want reason %s",
+					condition, testCase.activatedReason,
+				)
+			}
+
+			if liferayEnvironment.Status.ContractVersion != contractVersion {
+				t.Errorf(
+					"Status.ContractVersion = %d, want %d",
+					liferayEnvironment.Status.ContractVersion, contractVersion,
+				)
+			}
+
+			if liferayEnvironment.Status.EnvironmentID != environmentID {
+				t.Errorf(
+					"Status.EnvironmentID = %q, want the namespace UID %q",
+					liferayEnvironment.Status.EnvironmentID, environmentID,
+				)
+			}
+
+			if liferayEnvironment.Status.LastHeartbeatTime == nil {
+				t.Errorf("Status.LastHeartbeatTime = nil, want the time of the reconcile")
+			}
+
+			if liferayEnvironment.Status.ObservedGeneration != liferayEnvironment.Generation {
+				t.Errorf(
+					"Status.ObservedGeneration = %d, want metadata.generation %d",
+					liferayEnvironment.Status.ObservedGeneration, liferayEnvironment.Generation,
+				)
+			}
+		})
 	}
 }
 
@@ -473,6 +623,130 @@ func TestReconcileSurfacesAddOnError(t *testing.T) {
 	}
 }
 
+func TestSetupWithManagerKeepsHeartbeatFreshWhileActivationFails(t *testing.T) {
+	testCases := map[string]struct {
+		activatedReason   string
+		activationCodeKey string
+	}{
+		"activation is rejected": {
+			activatedReason:   "ActivationRejected",
+			activationCodeKey: "activationCode",
+		},
+		"reconcile returns an error": {
+			activatedReason:   "",
+			activationCodeKey: "unexpectedKey",
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			config := startTestEnvironment(t)
+
+			setUpClient, _ := createEnvironment(
+				config, pendingEnvironment(), t,
+				&corev1.Secret{
+					Data: map[string][]byte{
+						testCase.activationCodeKey: []byte("one-time-code"),
+					},
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "dev-activation",
+						Namespace: "liferay-dev",
+					},
+				},
+			)
+
+			skipNameValidation := true
+
+			manager, error := controllerruntime.NewManager(
+				config,
+				controllerruntime.Options{
+					Controller: controllerconfig.Controller{
+						SkipNameValidation: &skipNameValidation,
+					},
+					HealthProbeBindAddress: "0",
+					Metrics:                metricsserver.Options{BindAddress: "0"},
+					Scheme:                 newScheme(t),
+				},
+			)
+
+			if error != nil {
+				t.Fatalf("Unable to build the manager: %v", error)
+			}
+
+			liferayEnvironmentReconciler := newReconciler(
+				manager.GetClient(),
+				&stubProvisioning{
+					activateError: fmt.Errorf("provisioning: activation code rejected"),
+				},
+				t,
+			)
+
+			liferayEnvironmentReconciler.HeartbeatInterval = 2 * time.Second
+			liferayEnvironmentReconciler.RetryInitialDelay = time.Hour
+			liferayEnvironmentReconciler.RetryMaxDelay = time.Hour
+
+			if error := liferayEnvironmentReconciler.SetupWithManager(manager); error != nil {
+				t.Fatalf("Unable to set up the controller: %v", error)
+			}
+
+			startManager(manager, t)
+
+			var heartbeatTimes []time.Time
+			var liferayEnvironment licensingv1alpha1.LiferayEnvironment
+
+			awaitCondition(
+				func() bool {
+					if error := setUpClient.Get(
+						context.Background(),
+						types.NamespacedName{Name: "dev", Namespace: "liferay-dev"},
+						&liferayEnvironment,
+					); error != nil {
+						return false
+					}
+
+					lastHeartbeatTime := liferayEnvironment.Status.LastHeartbeatTime
+
+					if lastHeartbeatTime != nil &&
+						(len(heartbeatTimes) == 0 ||
+							lastHeartbeatTime.After(heartbeatTimes[len(heartbeatTimes)-1])) {
+
+						heartbeatTimes = append(heartbeatTimes, lastHeartbeatTime.Time)
+					}
+
+					return len(heartbeatTimes) == 3
+				},
+				"the heartbeat to advance twice",
+				t,
+			)
+
+			if liferayEnvironment.Status.ContractVersion != contractVersion {
+				t.Errorf(
+					"Status.ContractVersion = %d, want %d from the heartbeat",
+					liferayEnvironment.Status.ContractVersion, contractVersion,
+				)
+			}
+
+			condition := meta.FindStatusCondition(
+				liferayEnvironment.Status.Conditions, conditionActivated,
+			)
+
+			if testCase.activatedReason == "" {
+				if condition != nil || liferayEnvironment.Status.EnvironmentID != "" {
+					t.Errorf(
+						"Activated condition = %v and Status.EnvironmentID = %q, want neither, since no reconcile writes the status",
+						condition, liferayEnvironment.Status.EnvironmentID,
+					)
+				}
+			} else if condition == nil || condition.Reason != testCase.activatedReason {
+				t.Errorf(
+					"Activated condition = %v, want reason %s while the heartbeat advances",
+					condition, testCase.activatedReason,
+				)
+			}
+		})
+	}
+}
+
 func activatedEnvironment() *licensingv1alpha1.LiferayEnvironment {
 	activatedAt := metav1.Now()
 
@@ -588,6 +862,41 @@ func awaitCondition(condition func() bool, description string, t *testing.T) {
 
 		time.Sleep(200 * time.Millisecond)
 	}
+}
+
+func createEnvironment(
+	config *rest.Config,
+	liferayEnvironment *licensingv1alpha1.LiferayEnvironment,
+	t *testing.T,
+	objects ...client.Object,
+) (client.Client, string) {
+	t.Helper()
+
+	setUpClient, error := client.New(config, client.Options{Scheme: newScheme(t)})
+
+	if error != nil {
+		t.Fatalf("Unable to build a client: %v", error)
+	}
+
+	namespace := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{Name: liferayEnvironment.Namespace},
+	}
+
+	if error := setUpClient.Create(context.Background(), namespace); error != nil {
+		t.Fatalf("Unable to create the namespace: %v", error)
+	}
+
+	for _, object := range objects {
+		if error := setUpClient.Create(context.Background(), object); error != nil {
+			t.Fatalf("Unable to create %T %q: %v", object, object.GetName(), error)
+		}
+	}
+
+	if error := setUpClient.Create(context.Background(), liferayEnvironment); error != nil {
+		t.Fatalf("Unable to create the environment: %v", error)
+	}
+
+	return setUpClient, string(namespace.UID)
 }
 
 func developerLicenseXML(expirationDate string, owner string) string {
@@ -917,6 +1226,30 @@ func newHorizontalPodAutoscaler(
 	}
 }
 
+func newReconciler(
+	client client.Client,
+	provisioningClient provisioning.Client,
+	t *testing.T,
+) *LiferayEnvironmentReconciler {
+	t.Helper()
+
+	return &LiferayEnvironmentReconciler{
+		Client:                  client,
+		ExpirationGracePeriod:   90 * 24 * time.Hour,
+		HeartbeatInterval:       10 * time.Minute,
+		MarketplaceMountPath:    t.TempDir(),
+		Provisioning:            provisioningClient,
+		ProvisioningGracePeriod: 7 * 24 * time.Hour,
+		Recorder:                record.NewFakeRecorder(10),
+		RetryInitialDelay:       30 * time.Second,
+		RetryMaxDelay:           30 * time.Minute,
+		Syncer: addon.NewSyncer(
+			provisioningClient, 15*time.Second, 30*time.Second, 30*time.Minute,
+			inlineRunner{},
+		),
+	}
+}
+
 func newScaledObject(
 	maxReplicaCount int32,
 	minReplicaCount int32,
@@ -1042,36 +1375,11 @@ func reconcileEnvironment(
 ) (*LiferayEnvironmentReconciler, controllerruntime.Result) {
 	t.Helper()
 
-	liferayEnvironmentReconciler := &LiferayEnvironmentReconciler{
-		Client:                  newFakeClient(t, objects...),
-		ExpirationGracePeriod:   90 * 24 * time.Hour,
-		HeartbeatInterval:       10 * time.Minute,
-		MarketplaceMountPath:    t.TempDir(),
-		Provisioning:            provisioningClient,
-		ProvisioningGracePeriod: 7 * 24 * time.Hour,
-		Recorder:                record.NewFakeRecorder(10),
-		RetryInitialDelay:       30 * time.Second,
-		RetryMaxDelay:           30 * time.Minute,
-		Syncer: addon.NewSyncer(
-			provisioningClient, 15*time.Second, 30*time.Second, 30*time.Minute,
-			inlineRunner{},
-		),
-	}
-
-	result, error := liferayEnvironmentReconciler.Reconcile(
-		context.Background(), controllerruntime.Request{
-			NamespacedName: types.NamespacedName{
-				Name:      "dev",
-				Namespace: "liferay-dev",
-			},
-		},
+	liferayEnvironmentReconciler := newReconciler(
+		newFakeClient(t, objects...), provisioningClient, t,
 	)
 
-	if error != nil {
-		t.Fatalf("Unexpected reconcile error: %v", error)
-	}
-
-	return liferayEnvironmentReconciler, result
+	return liferayEnvironmentReconciler, reconcile(liferayEnvironmentReconciler, t)
 }
 
 func reconcileOfflineActivationBundle(
@@ -1111,6 +1419,38 @@ func startManager(manager controllerruntime.Manager, t *testing.T) {
 			t.Errorf("Unexpected error from the manager: %v", error)
 		}
 	})
+}
+
+func startTestEnvironment(t *testing.T) *rest.Config {
+	t.Helper()
+
+	assetsDir := envtestAssetsDir(t)
+
+	if assetsDir == "" {
+		t.Skip(
+			"Set KUBEBUILDER_ASSETS, or install the envtest binaries with setup-envtest, to run this test",
+		)
+	}
+
+	testEnvironment := &envtest.Environment{
+		BinaryAssetsDirectory: assetsDir,
+		CRDDirectoryPaths:     []string{filepath.Join(chartDir, "crds")},
+		ErrorIfCRDPathMissing: true,
+	}
+
+	config, error := testEnvironment.Start()
+
+	if error != nil {
+		t.Fatalf("Unable to start the test environment: %v", error)
+	}
+
+	t.Cleanup(func() {
+		if error := testEnvironment.Stop(); error != nil {
+			t.Errorf("Unable to stop the test environment: %v", error)
+		}
+	})
+
+	return config
 }
 
 func virtualClusterLicenseXML(

@@ -110,6 +110,7 @@ tests:
                     path: rules[?(@.resources[0]=="liferayenvironments/status")].verbs
                     value:
                         -   get
+                        -   patch
                         -   update
         documentSelector:
             path: kind

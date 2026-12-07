@@ -20,6 +20,8 @@ import com.liferay.sharepoint.rest.repository.internal.document.library.reposito
 import com.liferay.sharepoint.rest.repository.internal.document.library.repository.authorization.oauth2.SharepointRepositoryRequestState;
 import com.liferay.sharepoint.rest.repository.internal.document.library.repository.authorization.oauth2.SharepointRepositoryTokenBroker;
 
+import com.microsoft.aad.msal4j.MsalInteractionRequiredException;
+
 import jakarta.portlet.PortletRequest;
 import jakarta.portlet.PortletResponse;
 
@@ -97,7 +99,8 @@ public class SharepointRepositoryAuthorizationCapability
 			return Validator.isNull(token.getRefreshToken());
 		}
 
-		return false;
+		return !_requestAccessToken(
+			PortalUtil.getHttpServletRequest(portletRequest), token);
 	}
 
 	private void _authorize(
@@ -115,10 +118,9 @@ public class SharepointRepositoryAuthorizationCapability
 				_sharepointRepositoryConfiguration.name(),
 				PortalUtil.getUserId(httpServletRequest));
 
-			if (token != null) {
-				_requestAccessToken(httpServletRequest, token);
-			}
-			else {
+			if ((token == null) ||
+				!_requestAccessToken(httpServletRequest, token)) {
+
 				_requestAuthorizationGrant(
 					httpServletRequest, httpServletResponse);
 			}
@@ -175,7 +177,7 @@ public class SharepointRepositoryAuthorizationCapability
 		}
 	}
 
-	private void _requestAccessToken(
+	private boolean _requestAccessToken(
 			HttpServletRequest httpServletRequest, Token token)
 		throws PortalException {
 
@@ -189,10 +191,23 @@ public class SharepointRepositoryAuthorizationCapability
 				_sharepointRepositoryConfiguration.name(),
 				PortalUtil.getUserId(httpServletRequest),
 				sharepointRepositoryAuthenticationResult.getToken());
-		}
-		catch (ExecutionException | InterruptedException | MalformedURLException
-					exception) {
 
+			return true;
+		}
+		catch (ExecutionException executionException) {
+			if (!(executionException.getCause() instanceof
+					MsalInteractionRequiredException)) {
+
+				throw new PortalException(executionException);
+			}
+
+			_tokenStore.delete(
+				_sharepointRepositoryConfiguration.name(),
+				PortalUtil.getUserId(httpServletRequest));
+
+			return false;
+		}
+		catch (InterruptedException | MalformedURLException exception) {
 			throw new PortalException(exception);
 		}
 	}

@@ -4,7 +4,8 @@
  */
 
 import '@testing-library/jest-dom';
-import {render} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {FormProvider} from 'data-engine-js-components-web';
 import React from 'react';
 
@@ -81,6 +82,39 @@ describe('ValidationDate', () => {
 
 	afterAll(() => {
 		Liferay.Language.direction = globalLanguageDirection;
+	});
+
+	it('lists the accepted date options in localization mode', () => {
+		render(
+			<ValidationDateProvider
+				defaultLanguageId="en_US"
+				editingLanguageId="pt_BR"
+				localizationMode={true}
+				localizedValue={localizedValue}
+				name="validationDate"
+				onChange={() => {}}
+				parameter={parameters}
+				selectedValidation={{
+					label: '',
+					name: 'futureDates',
+					parameterMessage: '',
+					template: 'futureDates({name}, "{parameter}")',
+				}}
+				validations={validations}
+				visible={true}
+			/>
+		);
+
+		userEvent.click(
+			screen.getByText('Future Dates', {selector: '.option-selected'})
+		);
+
+		expect(
+			screen.getByRole('menuitem', {name: 'Past Dates'})
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('menuitem', {name: 'Range'})
+		).toBeInTheDocument();
 	});
 
 	it('shows future dates validation', () => {

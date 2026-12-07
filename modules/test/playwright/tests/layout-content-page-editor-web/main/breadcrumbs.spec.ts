@@ -103,3 +103,65 @@ test('Check that the breadcrumbs maintain the hierarchy and work correctly', asy
 		'Grid'
 	);
 });
+
+test(
+	'Breadcrumb bar follows the dark color scheme',
+	{tag: '@LPD-105563'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Create a container with a heading
+
+		const headingId = getRandomString();
+
+		const containerDefinition = getContainerDefinition({
+			id: getRandomString(),
+			pageElements: [
+				getFragmentDefinition({
+					id: headingId,
+					key: 'BASIC_COMPONENT-heading',
+				}),
+			],
+		});
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([containerDefinition]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		// Go to edit mode, switch to the dark color scheme, and select the heading
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		await page.evaluate(() => {
+			document.documentElement.dataset.colorScheme = 'dark';
+		});
+
+		await pageEditorPage.selectFragment(headingId);
+
+		// Check that the breadcrumb bar has the same dark background and divider color as the toolbar
+
+		const [toolbarBackgroundColor, toolbarBorderColor] = await page
+			.locator('.page-editor__toolbar')
+			.evaluate((element) => {
+				const {backgroundColor, borderBottomColor} =
+					getComputedStyle(element);
+
+				return [backgroundColor, borderBottomColor];
+			});
+
+		expect(toolbarBackgroundColor).not.toBe('rgb(255, 255, 255)');
+
+		const breadcrumbBar = page.locator('.page-editor__layout-breadcrumbs');
+
+		await expect(breadcrumbBar).toHaveCSS(
+			'background-color',
+			toolbarBackgroundColor
+		);
+
+		await expect(breadcrumbBar).toHaveCSS(
+			'box-shadow',
+			`${toolbarBorderColor} 0px -1px 0px 0px`
+		);
+	}
+);

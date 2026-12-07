@@ -11,6 +11,8 @@ import com.liferay.document.library.repository.authorization.oauth2.OAuth2Author
 import com.liferay.document.library.repository.authorization.oauth2.Token;
 import com.liferay.document.library.repository.authorization.oauth2.TokenStore;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.repository.DocumentRepository;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -33,6 +35,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
@@ -164,15 +167,24 @@ public class SharepointRepositoryAuthorizationCapability
 				throw new PortalException(executionException);
 			}
 
-			_tokenStore.delete(
-				_sharepointRepositoryConfiguration.name(),
-				PortalUtil.getUserId(httpServletRequest));
-
-			return false;
+			if (_log.isDebugEnabled()) {
+				_log.debug(executionException);
+			}
 		}
 		catch (InterruptedException | MalformedURLException exception) {
 			throw new PortalException(exception);
 		}
+		catch (NoSuchElementException noSuchElementException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(noSuchElementException);
+			}
+		}
+
+		_tokenStore.delete(
+			_sharepointRepositoryConfiguration.name(),
+			PortalUtil.getUserId(httpServletRequest));
+
+		return false;
 	}
 
 	private void _requestAccessToken(
@@ -250,6 +262,9 @@ public class SharepointRepositoryAuthorizationCapability
 				error, description);
 		}
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		SharepointRepositoryAuthorizationCapability.class);
 
 	private final DocumentRepository _documentRepository;
 	private final SharepointRepositoryTokenBroker

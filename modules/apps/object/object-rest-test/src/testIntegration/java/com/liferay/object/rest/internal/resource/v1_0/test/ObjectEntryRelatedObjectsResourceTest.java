@@ -2007,17 +2007,16 @@ public class ObjectEntryRelatedObjectsResourceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-116207")
 	public void testPostByExternalReferenceCodeCurrentExternalReferenceCodeObjectRelationshipNameRelatedExternalReferenceCodeDisassociate()
 		throws Exception {
 
+		// Administrator user
+
 		_testDisassociateRelatedModel(
 			_objectDefinition1, _objectDefinition2, null);
-	}
 
-	@Test
-	@TestInfo("LPD-116207")
-	public void testPostByExternalReferenceCodeCurrentExternalReferenceCodeObjectRelationshipNameRelatedExternalReferenceCodeDisassociateWithoutUpdatePermission()
-		throws Exception {
+		// Regular user
 
 		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 

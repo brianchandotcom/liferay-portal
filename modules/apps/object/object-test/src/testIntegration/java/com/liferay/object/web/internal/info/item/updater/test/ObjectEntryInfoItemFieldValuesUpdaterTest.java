@@ -732,6 +732,11 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
 				relatedObjectEntry2.getObjectEntryId());
 
+			objectEntry2 = objectEntryLocalService.getObjectEntry(
+				objectEntry2.getObjectEntryId());
+
+			String name = MapUtil.getString(objectEntry2.getValues(), "name");
+
 			AssertUtils.assertFailure(
 				InfoFormException.class, null,
 				() -> _updateFromInfoItemFieldValues(
@@ -745,6 +750,12 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			_assertManyToManyObjectEntries(
 				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
 				relatedObjectEntry2.getObjectEntryId());
+
+			objectEntry2 = objectEntryLocalService.getObjectEntry(
+				objectEntry2.getObjectEntryId());
+
+			Assert.assertEquals(
+				name, MapUtil.getString(objectEntry2.getValues(), "name"));
 
 			_setResourcePermissions(
 				relatedObjectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);

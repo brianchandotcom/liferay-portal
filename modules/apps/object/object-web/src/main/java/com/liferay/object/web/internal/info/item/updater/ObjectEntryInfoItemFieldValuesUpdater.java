@@ -27,6 +27,7 @@ import com.liferay.object.system.SystemObjectDefinitionManagerRegistry;
 import com.liferay.object.web.internal.info.item.handler.ObjectEntryInfoItemExceptionRequestHandler;
 import com.liferay.object.web.internal.util.ObjectEntryCMSInfoItemFieldValuesUtil;
 import com.liferay.object.web.internal.util.ObjectEntryUtil;
+import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.exception.InfoFormException;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -99,6 +100,20 @@ public class ObjectEntryInfoItemFieldValuesUpdater
 		ThemeDisplay themeDisplay = serviceContext.getThemeDisplay();
 
 		try {
+			UnsafeConsumer<ObjectEntry, Exception>
+				relateObjectEntriesUnsafeConsumer = null;
+
+			if (objectDefinition.isDefaultStorageType()) {
+				relateObjectEntriesUnsafeConsumer =
+					ObjectEntryUtil.prepareRelateObjectEntries(
+						themeDisplay.getCompanyId(), objectEntry.getGroupId(),
+						infoItemFieldValues, objectDefinition,
+						_objectRelatedModelsProviderRegistry,
+						objectEntry.getPrimaryKey(), serviceContext,
+						_systemObjectDefinitionManagerRegistry,
+						themeDisplay.getUserId());
+			}
+
 			infoItemFieldValues =
 				ObjectEntryCMSInfoItemFieldValuesUtil.
 					normalizeInfoItemFieldValues(
@@ -229,20 +244,8 @@ public class ObjectEntryInfoItemFieldValuesUpdater
 			ObjectEntry updatedObjectEntry = ObjectEntryUtil.toObjectEntry(
 				objectDefinition, dtoObjectEntry);
 
-			if (objectDefinition.isDefaultStorageType()) {
-				ObjectEntryUtil.relateObjectEntries(
-					infoItemFieldValues, objectDefinition,
-					_objectRelatedModelsProviderRegistry,
-					updatedObjectEntry.getPrimaryKey(), serviceContext,
-					_systemObjectDefinitionManagerRegistry,
-					themeDisplay.getUserId());
-
-				ObjectEntryUtil.relateNestedObjectEntries(
-					themeDisplay.getCompanyId(),
-					updatedObjectEntry.getGroupId(), infoItemFieldValues,
-					_objectRelatedModelsProviderRegistry, serviceContext,
-					_systemObjectDefinitionManagerRegistry,
-					themeDisplay.getUserId());
+			if (relateObjectEntriesUnsafeConsumer != null) {
+				relateObjectEntriesUnsafeConsumer.accept(updatedObjectEntry);
 			}
 
 			return updatedObjectEntry;

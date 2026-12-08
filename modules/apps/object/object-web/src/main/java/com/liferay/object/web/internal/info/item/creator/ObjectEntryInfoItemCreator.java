@@ -23,6 +23,7 @@ import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.system.SystemObjectDefinitionManagerRegistry;
 import com.liferay.object.web.internal.info.item.handler.ObjectEntryInfoItemExceptionRequestHandler;
 import com.liferay.object.web.internal.util.ObjectEntryUtil;
+import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.portal.kernel.exception.InfoFormException;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
@@ -90,6 +91,28 @@ public class ObjectEntryInfoItemCreator
 
 			ThemeDisplay themeDisplay = serviceContext.getThemeDisplay();
 
+			String scopeKey = ObjectEntryInfoItemUtil.getScopeKey(
+				groupId, objectDefinition, _objectScopeProviderRegistry);
+
+			UnsafeConsumer<ObjectEntry, Exception>
+				relateObjectEntriesUnsafeConsumer = null;
+
+			if (objectDefinition.isDefaultStorageType()) {
+				long scopeGroupId = 0;
+
+				if (scopeKey != null) {
+					scopeGroupId = groupId;
+				}
+
+				relateObjectEntriesUnsafeConsumer =
+					ObjectEntryUtil.prepareRelateObjectEntries(
+						themeDisplay.getCompanyId(), scopeGroupId,
+						infoItemFieldValues, objectDefinition,
+						_objectRelatedModelsProviderRegistry, 0, serviceContext,
+						_systemObjectDefinitionManagerRegistry,
+						themeDisplay.getUserId());
+			}
+
 			Map<String, Object> curProperties = _getProperties(
 				infoItemFieldValues, objectDefinition, themeDisplay);
 
@@ -137,26 +160,12 @@ public class ObjectEntryInfoItemCreator
 									serviceContext.getAssetCategoryIds()));
 						}
 					},
-					ObjectEntryInfoItemUtil.getScopeKey(
-						groupId, objectDefinition,
-						_objectScopeProviderRegistry));
+					scopeKey);
 
-			if (objectDefinition.isDefaultStorageType()) {
-				ObjectEntry addedObjectEntry = ObjectEntryUtil.toObjectEntry(
-					objectDefinition, objectEntry);
-
-				ObjectEntryUtil.relateObjectEntries(
-					infoItemFieldValues, objectDefinition,
-					_objectRelatedModelsProviderRegistry,
-					addedObjectEntry.getPrimaryKey(), serviceContext,
-					_systemObjectDefinitionManagerRegistry,
-					themeDisplay.getUserId());
-
-				ObjectEntryUtil.relateNestedObjectEntries(
-					themeDisplay.getCompanyId(), addedObjectEntry.getGroupId(),
-					infoItemFieldValues, _objectRelatedModelsProviderRegistry,
-					serviceContext, _systemObjectDefinitionManagerRegistry,
-					themeDisplay.getUserId());
+			if (relateObjectEntriesUnsafeConsumer != null) {
+				relateObjectEntriesUnsafeConsumer.accept(
+					ObjectEntryUtil.toObjectEntry(
+						objectDefinition, objectEntry));
 			}
 
 			ObjectEntry serviceBuilderObjectEntry =

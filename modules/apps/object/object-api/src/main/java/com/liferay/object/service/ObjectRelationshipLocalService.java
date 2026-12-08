@@ -96,6 +96,11 @@ public interface ObjectRelationshipLocalService
 			long primaryKey2, ServiceContext serviceContext)
 		throws PortalException;
 
+	public void addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			long userId, long objectRelationshipId, long primaryKey1,
+			long[] primaryKeys2)
+		throws PortalException;
+
 	@Indexable(type = IndexableType.REINDEX)
 	public ObjectRelationship createManyToManyObjectRelationshipTable(
 			long userId, ObjectRelationship objectRelationship)
@@ -455,4 +460,4 @@ public interface ObjectRelationshipLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-550115278
+// LIFERAY-SERVICE-BUILDER-HASH:-999089618

@@ -91,6 +91,16 @@ public class ObjectRelationshipLocalServiceUtil {
 			serviceContext);
 	}
 
+	public static void
+			addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+				long userId, long objectRelationshipId, long primaryKey1,
+				long[] primaryKeys2)
+		throws PortalException {
+
+		getService().addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			userId, objectRelationshipId, primaryKey1, primaryKeys2);
+	}
+
 	public static ObjectRelationship createManyToManyObjectRelationshipTable(
 			long userId, ObjectRelationship objectRelationship)
 		throws PortalException {
@@ -614,4 +624,4 @@ public class ObjectRelationshipLocalServiceUtil {
 			ObjectRelationshipLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1512288175
+// LIFERAY-SERVICE-BUILDER-HASH:1493685762

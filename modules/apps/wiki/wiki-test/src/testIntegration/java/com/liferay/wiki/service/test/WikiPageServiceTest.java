@@ -128,6 +128,45 @@ public class WikiPageServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-119780")
+	public void testDeletePage() throws Exception {
+		_user = UserTestUtil.addUser();
+
+		_userLocalService.addGroupUser(_group.getGroupId(), _user);
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		WikiPage parentPage = WikiTestUtil.addPage(
+			_user.getUserId(), _node.getNodeId(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), true, serviceContext);
+
+		WikiPage childPage = WikiTestUtil.addPage(
+			TestPropsValues.getUserId(), _node.getNodeId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			parentPage.getTitle(), true, serviceContext);
+
+		PrincipalException.MustHavePermission mustHavePermission =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _deletePage(parentPage));
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.DELETE}, mustHavePermission.actionId);
+		Assert.assertEquals(
+			childPage.getResourcePrimKey(), mustHavePermission.resourceId);
+		Assert.assertEquals(
+			WikiPage.class.getName(), mustHavePermission.resourceName);
+
+		Assert.assertNotNull(
+			_wikiPageLocalService.fetchPage(
+				_node.getNodeId(), childPage.getTitle()));
+		Assert.assertNotNull(
+			_wikiPageLocalService.fetchPage(
+				_node.getNodeId(), parentPage.getTitle()));
+	}
+
+	@Test
 	@TestInfo("LPD-116194")
 	public void testGetPagesRSS() throws Exception {
 		String approvedContent = RandomTestUtil.randomString();
@@ -242,6 +281,14 @@ public class WikiPageServiceTest {
 			_wikiPageService.copyPageAttachments(
 				templatePage.getNodeId(), templatePage.getTitle(),
 				page.getNodeId(), page.getTitle());
+		}
+	}
+
+	private void _deletePage(WikiPage page) throws Exception {
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_wikiPageService.deletePage(page.getNodeId(), page.getTitle());
 		}
 	}
 

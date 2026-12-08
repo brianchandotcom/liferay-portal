@@ -40,7 +40,7 @@ AssetRenderer<?> assetRenderer = (AssetRenderer)request.getAttribute(WebKeys.ASS
 
 				</c:when>
 				<c:otherwise>
-					<%= summary %>
+					<%= HtmlUtil.escape(summary) %>
 				</c:otherwise>
 			</c:choose>
 		</div>

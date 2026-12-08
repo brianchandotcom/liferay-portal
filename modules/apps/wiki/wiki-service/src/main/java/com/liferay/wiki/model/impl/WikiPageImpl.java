@@ -192,8 +192,10 @@ public class WikiPageImpl extends WikiPageBaseImpl {
 
 		long attachmentsFolderId = getAttachmentsFolderId();
 
-		if (attachmentsFolderId ==
-				portletFileEntryByExternalReferenceCode.getFolderId()) {
+		if ((attachmentsFolderId !=
+				DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) &&
+			(attachmentsFolderId ==
+				portletFileEntryByExternalReferenceCode.getFolderId())) {
 
 			return portletFileEntryByExternalReferenceCode;
 		}

@@ -126,7 +126,10 @@ public class MBMessageImpl extends MBMessageBaseImpl {
 
 		long attachmentsFolderId = getAttachmentsFolderId();
 
-		if (attachmentsFolderId == fileEntry.getFolderId()) {
+		if ((attachmentsFolderId !=
+				DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) &&
+			(attachmentsFolderId == fileEntry.getFolderId())) {
+
 			return fileEntry;
 		}
 

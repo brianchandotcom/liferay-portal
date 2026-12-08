@@ -127,6 +127,8 @@ definition {
 
 		CalendarScheduler.gotoAddViaDayView();
 
+		CalendarScheduler.gotoEditViaDialogBox();
+
 		CalendarEvent.viewUnavailableCalendarsNotPresent(unavailableCalendarList = "Site Name");
 
 		CalendarEvent.viewAvailableCalendars(availableCalendarList = "Test Test");

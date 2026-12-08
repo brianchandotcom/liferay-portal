@@ -249,6 +249,9 @@ public class ObjectEntryRelatedObjectsResourceTest {
 							_objectEntry3.getPrimaryKey()),
 						Http.Method.DELETE));
 
+				_assertRelatedObjectEntries(objectRelationship1, _objectEntry2);
+				_assertRelatedObjectEntries(objectRelationship2, _objectEntry3);
+
 				_setResourcePermissions(
 					_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
 
@@ -269,6 +272,9 @@ public class ObjectEntryRelatedObjectsResourceTest {
 							_objectEntry3.getPrimaryKey()),
 						Http.Method.DELETE));
 
+				_assertRelatedObjectEntries(objectRelationship1, _objectEntry2);
+				_assertRelatedObjectEntries(objectRelationship2, _objectEntry3);
+
 				_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
 				_setResourcePermissions(
 					_objectEntry2, role, ActionKeys.UPDATE, ActionKeys.VIEW);
@@ -283,6 +289,9 @@ public class ObjectEntryRelatedObjectsResourceTest {
 							objectRelationship1.getName(),
 							_objectEntry2.getPrimaryKey()),
 						Http.Method.DELETE));
+
+				_assertRelatedObjectEntries(objectRelationship1, _objectEntry2);
+
 				Assert.assertEquals(
 					204,
 					HTTPTestUtil.invokeToHttpCode(
@@ -2029,6 +2038,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					HTTPTestUtil.invokeToHttpCode(
 						null, endpoint, Http.Method.POST));
 
+				_assertRelatedObjectEntries(objectRelationship, _objectEntry2);
+
 				_setResourcePermissions(
 					_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
 
@@ -2036,6 +2047,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					403,
 					HTTPTestUtil.invokeToHttpCode(
 						null, endpoint, Http.Method.POST));
+
+				_assertRelatedObjectEntries(objectRelationship, _objectEntry2);
 
 				_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
 				_setResourcePermissions(
@@ -2045,6 +2058,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					403,
 					HTTPTestUtil.invokeToHttpCode(
 						null, endpoint, Http.Method.POST));
+
+				_assertRelatedObjectEntries(objectRelationship, _objectEntry2);
 
 				_setResourcePermissions(
 					_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
@@ -2942,6 +2957,16 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		JSONArray itemsJSONArray = jsonObject.getJSONArray("items");
 
 		Assert.assertEquals(2, itemsJSONArray.length());
+	}
+
+	private void _assertRelatedObjectEntries(
+			ObjectRelationship objectRelationship, BaseModel<?> baseModel)
+		throws Exception {
+
+		JSONObject jsonObject = HTTPTestUtil.invokeToJSONObject(
+			null, _getEndpoint(objectRelationship.getName()), Http.Method.GET);
+
+		_assertEquals(baseModel, jsonObject.getJSONArray("items"));
 	}
 
 	private void _assertSystemObjectEntry(

@@ -55,6 +55,16 @@ public class ObjectRelationshipServiceUtil {
 			objectRelationshipId, primaryKey1, primaryKey2, serviceContext);
 	}
 
+	public static void
+			addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+				long objectRelationshipId, long primaryKey1,
+				long[] primaryKeys2)
+		throws PortalException {
+
+		getService().addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			objectRelationshipId, primaryKey1, primaryKeys2);
+	}
+
 	public static ObjectRelationship deleteObjectRelationship(
 			long objectRelationshipId)
 		throws PortalException {
@@ -126,4 +136,4 @@ public class ObjectRelationshipServiceUtil {
 			ObjectRelationshipService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1776371229
+// LIFERAY-SERVICE-BUILDER-HASH:905867844

@@ -59,6 +59,10 @@ public interface ObjectRelationshipService extends BaseService {
 			ServiceContext serviceContext)
 		throws PortalException;
 
+	public void addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			long objectRelationshipId, long primaryKey1, long[] primaryKeys2)
+		throws PortalException;
+
 	public ObjectRelationship deleteObjectRelationship(
 			long objectRelationshipId)
 		throws PortalException;
@@ -98,4 +102,4 @@ public interface ObjectRelationshipService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:703295495
+// LIFERAY-SERVICE-BUILDER-HASH:-1762196098

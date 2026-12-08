@@ -246,7 +246,7 @@ public class MicroblogsWebUtil {
 				String assetTagUserName = PortalUtil.getUserName(
 					assetTagUser.getUserId(), assetTagScreenName);
 
-				sb.append(assetTagUserName);
+				sb.append(HtmlUtil.escape(assetTagUserName));
 
 				sb.append("</a>");
 

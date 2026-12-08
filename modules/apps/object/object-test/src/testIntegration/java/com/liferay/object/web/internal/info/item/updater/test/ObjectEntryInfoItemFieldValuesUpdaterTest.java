@@ -88,14 +88,12 @@ import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
-import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
-import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -531,8 +529,11 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 	}
 
 	@Test
+	@TestInfo("LPD-116207")
 	public void testUpdateFromInfoItemFieldValuesWithManyToManyObjectRelationship()
 		throws Exception {
+
+		// Administrator user
 
 		ObjectDefinition objectDefinition =
 			ObjectDefinitionTestUtil.publishObjectDefinition(
@@ -604,6 +605,8 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 
 		_assertManyToManyObjectEntries(objectRelationship);
 
+		// Regular user
+
 		_objectRelationshipLocalService.addObjectRelationshipMappingTableValues(
 			TestPropsValues.getUserId(),
 			objectRelationship.getObjectRelationshipId(),
@@ -657,78 +660,6 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 						String.valueOf(
 							relatedObjectEntry2.getObjectEntryId()))),
 				objectDefinition2, objectEntry2);
-		}
-
-		_assertManyToManyObjectEntries(
-			objectRelationship, relatedObjectEntry1.getObjectEntryId(),
-			relatedObjectEntry2.getObjectEntryId());
-
-		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
-	}
-
-	@Test
-	@TestInfo("LPD-116207")
-	public void testUpdateFromInfoItemFieldValuesWithManyToManyObjectRelationshipWithoutUpdatePermission()
-		throws Exception {
-
-		ObjectDefinition objectDefinition =
-			ObjectDefinitionTestUtil.publishObjectDefinition(
-				Collections.singletonList(
-					new TextObjectFieldBuilder(
-					).labelMap(
-						RandomTestUtil.randomLocaleStringMap()
-					).name(
-						"name"
-					).build()));
-
-		ObjectRelationship objectRelationship =
-			ObjectRelationshipTestUtil.addObjectRelationship(
-				_objectRelationshipLocalService, objectDefinition2,
-				objectDefinition,
-				ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
-				StringUtil.randomId(),
-				ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
-
-		ObjectEntry relatedObjectEntry1 = ObjectEntryTestUtil.addObjectEntry(
-			0, objectDefinition.getObjectDefinitionId(),
-			HashMapBuilder.<String, Serializable>put(
-				"name", RandomTestUtil.randomString()
-			).build());
-		ObjectEntry relatedObjectEntry2 = ObjectEntryTestUtil.addObjectEntry(
-			0, objectDefinition.getObjectDefinitionId(),
-			HashMapBuilder.<String, Serializable>put(
-				"name", RandomTestUtil.randomString()
-			).build());
-
-		_objectRelationshipLocalService.addObjectRelationshipMappingTableValues(
-			TestPropsValues.getUserId(),
-			objectRelationship.getObjectRelationshipId(),
-			objectEntry2.getObjectEntryId(),
-			relatedObjectEntry1.getObjectEntryId(),
-			ServiceContextTestUtil.getServiceContext());
-
-		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
-		_setResourcePermissions(
-			objectEntry2, role, ActionKeys.UPDATE, ActionKeys.VIEW);
-		_setResourcePermissions(relatedObjectEntry1, role, ActionKeys.VIEW);
-		_setResourcePermissions(relatedObjectEntry2, role, ActionKeys.VIEW);
-
-		User user = UserTestUtil.addUser();
-
-		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
-
-		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
-				user)) {
-
-			_updateFromInfoItemFieldValues(
-				_getInfoItemFieldValues(
-					objectRelationship,
-					Arrays.asList(
-						String.valueOf(relatedObjectEntry1.getObjectEntryId()),
-						String.valueOf(
-							relatedObjectEntry2.getObjectEntryId()))),
-				objectDefinition2, objectEntry2);
 
 			_assertManyToManyObjectEntries(
 				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
@@ -759,8 +690,12 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			Assert.assertEquals(
 				name, MapUtil.getString(objectEntry2.getValues(), "name"));
 
-			_setResourcePermissions(
-				relatedObjectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
+			_resourcePermissionLocalService.setResourcePermissions(
+				TestPropsValues.getCompanyId(), objectDefinition.getClassName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(relatedObjectEntry1.getObjectEntryId()),
+				role.getRoleId(),
+				new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
 
 			_updateFromInfoItemFieldValues(
 				_getInfoItemFieldValues(
@@ -769,16 +704,12 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 						String.valueOf(
 							relatedObjectEntry2.getObjectEntryId()))),
 				objectDefinition2, objectEntry2);
-
-			_assertManyToManyObjectEntries(
-				objectRelationship, relatedObjectEntry2.getObjectEntryId());
 		}
-		finally {
-			_userLocalService.deleteUser(user);
 
-			_objectDefinitionLocalService.deleteObjectDefinition(
-				objectDefinition);
-		}
+		_assertManyToManyObjectEntries(
+			objectRelationship, relatedObjectEntry2.getObjectEntryId());
+
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}
 
 	@Test
@@ -1431,17 +1362,6 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			ObjectEntryManager.class, objectEntryManager, null);
 	}
 
-	private void _setResourcePermissions(
-			ObjectEntry objectEntry, Role role, String... actionIds)
-		throws Exception {
-
-		_resourcePermissionLocalService.setResourcePermissions(
-			TestPropsValues.getCompanyId(), objectEntry.getModelClassName(),
-			ResourceConstants.SCOPE_INDIVIDUAL,
-			String.valueOf(objectEntry.getPrimaryKey()), role.getRoleId(),
-			actionIds);
-	}
-
 	private void _testUpdateFromInfoItemFieldValuesWithAttachmentObjectField(
 			boolean showFilesInLibrary, String storageDLFolderPath)
 		throws Exception {
@@ -1874,9 +1794,6 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 
 	@DeleteAfterTestRun
 	private User _user;
-
-	@Inject
-	private UserLocalService _userLocalService;
 
 	private static class TestObjectEntryManager implements ObjectEntryManager {
 

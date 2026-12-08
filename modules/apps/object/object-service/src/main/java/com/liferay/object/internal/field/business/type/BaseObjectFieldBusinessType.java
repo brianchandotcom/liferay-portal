@@ -91,6 +91,26 @@ public abstract class BaseObjectFieldBusinessType
 		).build();
 	}
 
+	@Override
+	public void validateObjectFieldSettingsDefaultValue(
+			ObjectField objectField,
+			Map<String, String> objectFieldSettingsValuesMap)
+		throws PortalException {
+
+		ObjectFieldBusinessType.super.validateObjectFieldSettingsDefaultValue(
+			objectField, objectFieldSettingsValuesMap);
+
+		String defaultValue = objectFieldSettingsValuesMap.get(
+			ObjectFieldSettingConstants.NAME_DEFAULT_VALUE);
+
+		if (Validator.isNull(defaultValue)) {
+			return;
+		}
+
+		validateDefaultValue(
+			objectField, defaultValue, objectFieldSettingsValuesMap);
+	}
+
 	protected Map<String, String> getObjectFieldSettingsValues(
 		List<ObjectFieldSetting> objectFieldSettings) {
 
@@ -122,6 +142,12 @@ public abstract class BaseObjectFieldBusinessType
 				objectFieldName, objectFieldSettingName,
 				objectFieldSettingValue);
 		}
+	}
+
+	protected void validateDefaultValue(
+			ObjectField objectField, String defaultValue,
+			Map<String, String> objectFieldSettingsValuesMap)
+		throws PortalException {
 	}
 
 	protected void validateMaxLength(

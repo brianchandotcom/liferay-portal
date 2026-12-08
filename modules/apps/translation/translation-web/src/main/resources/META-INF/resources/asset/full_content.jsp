@@ -63,7 +63,7 @@ ViewTranslationDisplayContext viewTranslationDisplayContext = (ViewTranslationDi
 				continue;
 			}
 
-			String infoFieldSetLabel = viewTranslationDisplayContext.getInfoFieldSetLabel(infoFieldSetEntry, locale);
+			String infoFieldSetLabel = HtmlUtil.escape(viewTranslationDisplayContext.getInfoFieldSetLabel(infoFieldSetEntry, locale));
 		%>
 
 			<c:if test="<%= Validator.isNotNull(infoFieldSetLabel) %>">

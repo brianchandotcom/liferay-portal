@@ -13,6 +13,10 @@ import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
 import jakarta.portlet.Portlet;
 import jakarta.portlet.PortletException;
+import jakarta.portlet.RenderRequest;
+import jakarta.portlet.RenderResponse;
+
+import java.io.IOException;
 
 import org.osgi.service.component.annotations.Component;
 
@@ -59,6 +63,27 @@ public class DisplayPortlet extends AdminPortlet {
 		}
 
 		return super.callActionMethod(actionRequest, actionResponse);
+	}
+
+	@Override
+	protected void doDispatch(
+			RenderRequest renderRequest, RenderResponse renderResponse)
+		throws IOException, PortletException {
+
+		String path = getPath(renderRequest, renderResponse);
+
+		if ((path != null) &&
+			!path.equals("/admin/report/deliver_report.jsp") &&
+			!path.equals("/admin/report/requested_report_detail.jsp") &&
+			!path.equals("/admin/view.jsp") &&
+			!path.equals("/display/reports_display.jsp")) {
+
+			include(viewTemplate, renderRequest, renderResponse);
+
+			return;
+		}
+
+		super.doDispatch(renderRequest, renderResponse);
 	}
 
 }

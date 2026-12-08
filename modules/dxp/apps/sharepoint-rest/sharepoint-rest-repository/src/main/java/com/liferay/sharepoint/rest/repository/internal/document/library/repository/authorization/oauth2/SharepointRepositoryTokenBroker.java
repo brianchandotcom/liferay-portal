@@ -8,6 +8,8 @@ package com.liferay.sharepoint.rest.repository.internal.document.library.reposit
 import com.liferay.document.library.repository.authorization.oauth2.Token;
 import com.liferay.petra.string.CharPool;
 import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -21,6 +23,7 @@ import com.microsoft.aad.msal4j.ClientCredentialFactory;
 import com.microsoft.aad.msal4j.ConfidentialClientApplication;
 import com.microsoft.aad.msal4j.IAccount;
 import com.microsoft.aad.msal4j.IAuthenticationResult;
+import com.microsoft.aad.msal4j.MsalClientException;
 import com.microsoft.aad.msal4j.Prompt;
 import com.microsoft.aad.msal4j.ResponseMode;
 import com.microsoft.aad.msal4j.SilentParameters;
@@ -102,10 +105,19 @@ public class SharepointRepositoryTokenBroker {
 		ConfidentialClientApplication confidentialClientApplication =
 			_getConfidentialClientApplication();
 
-		confidentialClientApplication.tokenCache(
-		).deserialize(
-			token.getAccessToken()
-		);
+		try {
+			confidentialClientApplication.tokenCache(
+			).deserialize(
+				token.getAccessToken()
+			);
+		}
+		catch (MsalClientException msalClientException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(msalClientException);
+			}
+
+			return null;
+		}
 
 		IAuthenticationResult iAuthenticationResult =
 			confidentialClientApplication.acquireTokenSilently(
@@ -165,6 +177,9 @@ public class SharepointRepositoryTokenBroker {
 
 		return scopes;
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		SharepointRepositoryTokenBroker.class);
 
 	private final Map<String, Object> _properties;
 	private final SharepointRepositoryConfiguration

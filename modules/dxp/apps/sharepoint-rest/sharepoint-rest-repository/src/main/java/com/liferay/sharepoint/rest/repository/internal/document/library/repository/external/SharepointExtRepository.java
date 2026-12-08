@@ -787,6 +787,14 @@ public class SharepointExtRepository implements ExtRepository {
 					sharepointRepositoryTokenBroker.requestAccessTokenSilently(
 						token);
 
+			if (sharepointRepositoryAuthenticationResult == null) {
+				_tokenStore.delete(
+					_sharepointRepositoryConfiguration.name(),
+					PrincipalThreadLocal.getUserId());
+
+				throw new PrincipalException();
+			}
+
 			_tokenStore.save(
 				_sharepointRepositoryConfiguration.name(),
 				PrincipalThreadLocal.getUserId(),

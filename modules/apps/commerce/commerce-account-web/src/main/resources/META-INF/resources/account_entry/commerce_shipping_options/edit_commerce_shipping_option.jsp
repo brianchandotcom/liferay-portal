@@ -31,7 +31,7 @@ CommerceAccountDisplayContext commerceAccountDisplayContext = (CommerceAccountDi
 		for (CommerceShippingFixedOption commerceShippingFixedOption : commerceAccountDisplayContext.getCommerceShippingFixedOptions()) {
 		%>
 
-			<aui:input checked="<%= commerceAccountDisplayContext.isCommerceShippingFixedOptionChecked(commerceShippingFixedOption.getKey()) %>" label="<%= commerceAccountDisplayContext.getCommerceShippingOptionLabel(commerceShippingFixedOption) %>" name="commerceShippingFixedOptionId" type="radio" value="<%= commerceShippingFixedOption.getCommerceShippingFixedOptionId() %>" />
+			<aui:input checked="<%= commerceAccountDisplayContext.isCommerceShippingFixedOptionChecked(commerceShippingFixedOption.getKey()) %>" label="<%= HtmlUtil.escape(commerceAccountDisplayContext.getCommerceShippingOptionLabel(commerceShippingFixedOption)) %>" name="commerceShippingFixedOptionId" type="radio" value="<%= commerceShippingFixedOption.getCommerceShippingFixedOptionId() %>" />
 
 		<%
 		}

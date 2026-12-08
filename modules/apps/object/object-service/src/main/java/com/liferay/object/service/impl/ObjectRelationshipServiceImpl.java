@@ -94,6 +94,30 @@ public class ObjectRelationshipServiceImpl
 	}
 
 	@Override
+	public void addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			long objectRelationshipId, long primaryKey1, long[] primaryKeys2)
+		throws PortalException {
+
+		ObjectRelationship objectRelationship =
+			objectRelationshipPersistence.findByPrimaryKey(
+				objectRelationshipId);
+
+		_checkModelResourcePermission(
+			objectRelationship.getObjectDefinitionId1(), primaryKey1,
+			ActionKeys.UPDATE);
+
+		for (long primaryKey2 : primaryKeys2) {
+			_checkModelResourcePermission(
+				objectRelationship.getObjectDefinitionId2(), primaryKey2,
+				ActionKeys.UPDATE);
+		}
+
+		objectRelationshipLocalService.
+			addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+				getUserId(), objectRelationshipId, primaryKey1, primaryKeys2);
+	}
+
+	@Override
 	public ObjectRelationship deleteObjectRelationship(
 			long objectRelationshipId)
 		throws PortalException {

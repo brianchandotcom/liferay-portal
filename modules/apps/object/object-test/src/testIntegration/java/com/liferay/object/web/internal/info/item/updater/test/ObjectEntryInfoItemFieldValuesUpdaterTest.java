@@ -738,7 +738,7 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			String name = MapUtil.getString(objectEntry2.getValues(), "name");
 
 			AssertUtils.assertFailure(
-				InfoFormException.class, null,
+				InfoFormValidationException.InvalidInfoFieldValue.class, null,
 				() -> _updateFromInfoItemFieldValues(
 					_getInfoItemFieldValues(
 						objectRelationship,

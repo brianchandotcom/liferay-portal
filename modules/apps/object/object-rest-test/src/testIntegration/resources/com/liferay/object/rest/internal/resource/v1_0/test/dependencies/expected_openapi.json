@@ -2680,6 +2680,38 @@
 					"name": "Status"
 				}
 			},
+			"SubscribedObjectEntryFolderBrief": {
+				"description": "Brief of the topmost ancestor folder the user making the request is subscribed to, present only when that subscription already covers this object entry.",
+				"properties": {
+					"externalReferenceCode": {
+						"description": "The subscribed object entry folder's external reference code.",
+						"readOnly": true,
+						"type": "string"
+					},
+					"id": {
+						"description": "The subscribed object entry folder's ID.",
+						"format": "int64",
+						"readOnly": true,
+						"type": "integer"
+					},
+					"title": {
+						"description": "The subscribed object entry folder's main title/name.",
+						"readOnly": true,
+						"type": "string"
+					},
+					"x-class-name": {
+						"default": "com.liferay.object.rest.dto.v1_0.SubscribedObjectEntryFolderBrief",
+						"readOnly": true,
+						"type": "string"
+					}
+				},
+				"type": "object",
+				"x-filterable": {
+				},
+				"xml": {
+					"name": "SubscribedObjectEntryFolderBrief"
+				}
+			},
 			"TaxonomyCategoryBrief": {
 				"description": "The categories associated with this object entry.",
 				"properties": {

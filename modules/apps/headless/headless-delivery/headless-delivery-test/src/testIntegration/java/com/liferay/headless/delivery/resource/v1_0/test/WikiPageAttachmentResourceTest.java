@@ -16,6 +16,7 @@ import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.Folder;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.constants.TestDataConstants;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -231,6 +232,7 @@ public class WikiPageAttachmentResourceTest
 
 	@Override
 	@Test
+	@TestInfo("LPD-119791")
 	public void testGetSiteWikiPageByExternalReferenceCodeWikiPageExternalReferenceCodeWikiPageAttachmentByExternalReferenceCode()
 		throws Exception {
 
@@ -265,6 +267,21 @@ public class WikiPageAttachmentResourceTest
 					testGetSiteWikiPageByExternalReferenceCodeWikiPageExternalReferenceCodeWikiPageAttachmentByExternalReferenceCode_getSiteId(),
 					testGetSiteWikiPageByExternalReferenceCodeWikiPageExternalReferenceCodeWikiPageAttachmentByExternalReferenceCode_getWikiPageExternalReferenceCode(),
 					RandomTestUtil.randomString()));
+
+		// Wiki page without attachments
+
+		FileEntry fileEntry = _addFileEntry(
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+		WikiPageAttachmentResource siteMemberWikiPageAttachmentResource =
+			_getSiteMemberWikiPageAttachmentResource();
+		WikiPage wikiPage = _addWikiPage();
+
+		assertHttpResponseStatusCode(
+			404,
+			siteMemberWikiPageAttachmentResource.
+				getSiteWikiPageByExternalReferenceCodeWikiPageExternalReferenceCodeWikiPageAttachmentByExternalReferenceCodeHttpResponse(
+					wikiPage.getGroupId(), wikiPage.getExternalReferenceCode(),
+					fileEntry.getExternalReferenceCode()));
 	}
 
 	@Override
@@ -498,6 +515,20 @@ public class WikiPageAttachmentResourceTest
 		return _addFileEntry(RandomTestUtil.randomString());
 	}
 
+	private FileEntry _addFileEntry(long folderId) throws Exception {
+		ServiceContext serviceContext = new ServiceContext();
+
+		serviceContext.setAddGroupPermissions(true);
+		serviceContext.setScopeGroupId(testGroup.getGroupId());
+
+		return DLAppLocalServiceUtil.addFileEntry(
+			null, TestPropsValues.getUserId(), testGroup.getGroupId(), folderId,
+			RandomTestUtil.randomString() + ".txt", ContentTypes.TEXT_PLAIN,
+			RandomTestUtil.randomString(), null, null, null,
+			TestDataConstants.TEST_BYTE_ARRAY, null, null, null,
+			serviceContext);
+	}
+
 	private FileEntry _addFileEntry(String folderName) throws Exception {
 		ServiceContext serviceContext = new ServiceContext();
 
@@ -509,12 +540,7 @@ public class WikiPageAttachmentResourceTest
 			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, folderName,
 			RandomTestUtil.randomString(), serviceContext);
 
-		return DLAppLocalServiceUtil.addFileEntry(
-			null, TestPropsValues.getUserId(), testGroup.getGroupId(),
-			folder.getFolderId(), RandomTestUtil.randomString() + ".txt",
-			ContentTypes.TEXT_PLAIN, RandomTestUtil.randomString(), null, null,
-			null, TestDataConstants.TEST_BYTE_ARRAY, null, null, null,
-			serviceContext);
+		return _addFileEntry(folder.getFolderId());
 	}
 
 	private WikiPageAttachment _addRestrictedWikiPageAttachment()

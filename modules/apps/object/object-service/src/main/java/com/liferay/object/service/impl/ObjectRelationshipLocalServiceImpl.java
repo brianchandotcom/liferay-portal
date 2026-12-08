@@ -44,6 +44,8 @@ import com.liferay.object.petra.sql.dsl.DynamicObjectDefinitionTable;
 import com.liferay.object.petra.sql.dsl.DynamicObjectDefinitionTableUtil;
 import com.liferay.object.petra.sql.dsl.DynamicObjectRelationshipMappingTable;
 import com.liferay.object.petra.sql.dsl.DynamicObjectRelationshipMappingTableFactory;
+import com.liferay.object.related.models.ObjectRelatedModelsProvider;
+import com.liferay.object.related.models.ObjectRelatedModelsProviderRegistry;
 import com.liferay.object.relationship.util.ObjectRelationshipUtil;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectDefinitionSettingLocalService;
@@ -66,6 +68,7 @@ import com.liferay.object.tree.Node;
 import com.liferay.object.tree.ObjectDefinitionTreeFactory;
 import com.liferay.object.tree.Tree;
 import com.liferay.object.tree.constants.TreeConstants;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.sql.dsl.Column;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.sql.dsl.expression.Predicate;
@@ -76,6 +79,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.jdbc.CurrentConnection;
 import com.liferay.portal.kernel.dao.orm.FinderCacheUtil;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
@@ -84,6 +88,7 @@ import com.liferay.portal.kernel.license.util.App;
 import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.BaseModel;
 import com.liferay.portal.kernel.model.PersistedModel;
 import com.liferay.portal.kernel.model.ShardedModel;
 import com.liferay.portal.kernel.model.SystemEventConstants;
@@ -222,59 +227,23 @@ public class ObjectRelationshipLocalServiceImpl
 		ObjectDefinition objectDefinition1 =
 			_objectDefinitionPersistence.findByPrimaryKey(
 				objectRelationship.getObjectDefinitionId1());
-
-		_validateObjectEntryId(objectDefinition1, primaryKey1);
-
 		ObjectDefinition objectDefinition2 =
 			_objectDefinitionPersistence.findByPrimaryKey(
 				objectRelationship.getObjectDefinitionId2());
 
-		_validateObjectEntryId(objectDefinition2, primaryKey2);
-
-		if (Objects.equals(
-				objectDefinition1.getScope(), objectDefinition2.getScope()) &&
-			!Objects.equals(
-				_getObjectEntryGroupId(objectDefinition1, primaryKey1),
-				_getObjectEntryGroupId(objectDefinition2, primaryKey2))) {
-
-			throw new ObjectEntryGroupIdException.MustShareSameGroupId();
-		}
+		_validateObjectEntryIds(
+			objectDefinition1, objectDefinition2, primaryKey1, primaryKey2);
 
 		if (Objects.equals(
 				objectRelationship.getType(),
 				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
 
-			DynamicObjectRelationshipMappingTable
-				dynamicObjectRelationshipMappingTable =
-					DynamicObjectRelationshipMappingTableFactory.create(
-						objectRelationship.getDBTableName(), objectDefinition1,
-						objectDefinition2, objectRelationship.isReverse());
-
-			if (_hasManyToManyObjectRelationshipMappingTableValues(
-					dynamicObjectRelationshipMappingTable, primaryKey1,
-					primaryKey2)) {
+			if (!_addManyToManyObjectRelationshipMappingTableValues(
+					objectDefinition1, objectDefinition2, objectRelationship,
+					primaryKey1, primaryKey2)) {
 
 				return;
 			}
-
-			Column<DynamicObjectRelationshipMappingTable, Long>
-				primaryKeyColumn1 =
-					dynamicObjectRelationshipMappingTable.
-						getPrimaryKeyColumn1();
-			Column<DynamicObjectRelationshipMappingTable, Long>
-				primaryKeyColumn2 =
-					dynamicObjectRelationshipMappingTable.
-						getPrimaryKeyColumn2();
-
-			runSQL(
-				StringBundler.concat(
-					"insert into ", objectRelationship.getDBTableName(), " (",
-					primaryKeyColumn1.getName(), ", ",
-					primaryKeyColumn2.getName(), ") values (", primaryKey1,
-					", ", primaryKey2, ")"));
-
-			FinderCacheUtil.clearDSLQueryCache(
-				objectRelationship.getDBTableName());
 
 			_addOrUpdateObjectEntryVersion(
 				userId, objectDefinition1, primaryKey1);
@@ -306,6 +275,63 @@ public class ObjectRelationshipLocalServiceImpl
 					objectField2.getName(), primaryKey1
 				).build(),
 				serviceContext);
+		}
+	}
+
+	@Override
+	public void addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+			long userId, long objectRelationshipId, long primaryKey1,
+			long[] primaryKeys2)
+		throws PortalException {
+
+		ObjectRelationship objectRelationship =
+			objectRelationshipPersistence.findByPrimaryKey(
+				objectRelationshipId);
+
+		if (!Objects.equals(
+				objectRelationship.getType(),
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+			return;
+		}
+
+		ObjectDefinition objectDefinition1 =
+			_objectDefinitionPersistence.findByPrimaryKey(
+				objectRelationship.getObjectDefinitionId1());
+		ObjectDefinition objectDefinition2 =
+			_objectDefinitionPersistence.findByPrimaryKey(
+				objectRelationship.getObjectDefinitionId2());
+
+		for (long primaryKey2 :
+				_getPrimaryKeys2(
+					objectDefinition1, objectDefinition2, objectRelationship,
+					primaryKey1)) {
+
+			if (ArrayUtil.contains(primaryKeys2, primaryKey2)) {
+				continue;
+			}
+
+			_deleteManyToManyObjectRelationshipMappingTableValues(
+				objectDefinition1, objectDefinition2, objectRelationship,
+				primaryKey1, primaryKey2);
+
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition2, primaryKey2);
+		}
+
+		for (long primaryKey2 : primaryKeys2) {
+			_validateObjectEntryIds(
+				objectDefinition1, objectDefinition2, primaryKey1, primaryKey2);
+
+			if (!_addManyToManyObjectRelationshipMappingTableValues(
+					objectDefinition1, objectDefinition2, objectRelationship,
+					primaryKey1, primaryKey2)) {
+
+				continue;
+			}
+
+			_addOrUpdateObjectEntryVersion(
+				userId, objectDefinition2, primaryKey2);
 		}
 	}
 
@@ -577,33 +603,12 @@ public class ObjectRelationshipLocalServiceImpl
 				_objectDefinitionPersistence.findByPrimaryKey(
 					objectRelationship.getObjectDefinitionId2());
 
-			if (!_hasManyToManyObjectRelationshipMappingTableValues(
-					DynamicObjectRelationshipMappingTableFactory.create(
-						objectRelationship.getDBTableName(), objectDefinition1,
-						objectDefinition2, objectRelationship.isReverse()),
+			if (!_deleteManyToManyObjectRelationshipMappingTableValues(
+					objectDefinition1, objectDefinition2, objectRelationship,
 					primaryKey1, primaryKey2)) {
 
 				return;
 			}
-
-			Map<String, String> pkObjectFieldDBColumnNames =
-				ObjectRelationshipUtil.getPKObjectFieldDBColumnNames(
-					objectDefinition1, objectDefinition2,
-					objectRelationship.isReverse());
-
-			runSQL(
-				StringBundler.concat(
-					"delete from ", objectRelationship.getDBTableName(),
-					" where ",
-					pkObjectFieldDBColumnNames.get(
-						"pkObjectFieldDBColumnName1"),
-					" = ", primaryKey1, " and ",
-					pkObjectFieldDBColumnNames.get(
-						"pkObjectFieldDBColumnName2"),
-					" = ", primaryKey2));
-
-			FinderCacheUtil.clearDSLQueryCache(
-				objectRelationship.getDBTableName());
 
 			_addOrUpdateObjectEntryVersion(
 				userId, objectDefinition1, primaryKey1);
@@ -1236,6 +1241,42 @@ public class ObjectRelationshipLocalServiceImpl
 		}
 	}
 
+	private boolean _addManyToManyObjectRelationshipMappingTableValues(
+			ObjectDefinition objectDefinition1,
+			ObjectDefinition objectDefinition2,
+			ObjectRelationship objectRelationship, long primaryKey1,
+			long primaryKey2)
+		throws PortalException {
+
+		DynamicObjectRelationshipMappingTable
+			dynamicObjectRelationshipMappingTable =
+				DynamicObjectRelationshipMappingTableFactory.create(
+					objectRelationship.getDBTableName(), objectDefinition1,
+					objectDefinition2, objectRelationship.isReverse());
+
+		if (_hasManyToManyObjectRelationshipMappingTableValues(
+				dynamicObjectRelationshipMappingTable, primaryKey1,
+				primaryKey2)) {
+
+			return false;
+		}
+
+		Column<DynamicObjectRelationshipMappingTable, Long> primaryKeyColumn1 =
+			dynamicObjectRelationshipMappingTable.getPrimaryKeyColumn1();
+		Column<DynamicObjectRelationshipMappingTable, Long> primaryKeyColumn2 =
+			dynamicObjectRelationshipMappingTable.getPrimaryKeyColumn2();
+
+		runSQL(
+			StringBundler.concat(
+				"insert into ", objectRelationship.getDBTableName(), " (",
+				primaryKeyColumn1.getName(), ", ", primaryKeyColumn2.getName(),
+				") values (", primaryKey1, ", ", primaryKey2, ")"));
+
+		FinderCacheUtil.clearDSLQueryCache(objectRelationship.getDBTableName());
+
+		return true;
+	}
+
 	private ObjectField _addObjectField(
 			String externalReferenceCode, User user,
 			ObjectDefinition objectDefinition1,
@@ -1563,6 +1604,40 @@ public class ObjectRelationshipLocalServiceImpl
 		return null;
 	}
 
+	private boolean _deleteManyToManyObjectRelationshipMappingTableValues(
+			ObjectDefinition objectDefinition1,
+			ObjectDefinition objectDefinition2,
+			ObjectRelationship objectRelationship, long primaryKey1,
+			long primaryKey2)
+		throws PortalException {
+
+		if (!_hasManyToManyObjectRelationshipMappingTableValues(
+				DynamicObjectRelationshipMappingTableFactory.create(
+					objectRelationship.getDBTableName(), objectDefinition1,
+					objectDefinition2, objectRelationship.isReverse()),
+				primaryKey1, primaryKey2)) {
+
+			return false;
+		}
+
+		Map<String, String> pkObjectFieldDBColumnNames =
+			ObjectRelationshipUtil.getPKObjectFieldDBColumnNames(
+				objectDefinition1, objectDefinition2,
+				objectRelationship.isReverse());
+
+		runSQL(
+			StringBundler.concat(
+				"delete from ", objectRelationship.getDBTableName(), " where ",
+				pkObjectFieldDBColumnNames.get("pkObjectFieldDBColumnName1"),
+				" = ", primaryKey1, " and ",
+				pkObjectFieldDBColumnNames.get("pkObjectFieldDBColumnName2"),
+				" = ", primaryKey2));
+
+		FinderCacheUtil.clearDSLQueryCache(objectRelationship.getDBTableName());
+
+		return true;
+	}
+
 	private void _deleteObjectFields(
 			long objectDefinitionId, ObjectRelationship objectRelationship)
 		throws PortalException {
@@ -1659,6 +1734,35 @@ public class ObjectRelationshipLocalServiceImpl
 			primaryKey);
 
 		return objectEntry.getGroupId();
+	}
+
+	private long[] _getPrimaryKeys2(
+			ObjectDefinition objectDefinition1,
+			ObjectDefinition objectDefinition2,
+			ObjectRelationship objectRelationship, long primaryKey1)
+		throws PortalException {
+
+		if (!objectDefinition2.isUnmodifiableSystemObject()) {
+			return TransformUtil.transformToLongArray(
+				_objectEntryLocalService.getManyToManyObjectEntries(
+					_getObjectEntryGroupId(objectDefinition1, primaryKey1),
+					objectRelationship.getObjectRelationshipId(), primaryKey1,
+					true, objectRelationship.isReverse(), null,
+					QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+				ObjectEntry::getObjectEntryId);
+		}
+
+		ObjectRelatedModelsProvider<?> objectRelatedModelsProvider =
+			_objectRelatedModelsProviderRegistry.getObjectRelatedModelsProvider(
+				objectDefinition2.getClassName(),
+				objectDefinition2.getCompanyId(), objectRelationship.getType());
+
+		return TransformUtil.transformToLongArray(
+			objectRelatedModelsProvider.getRelatedModels(
+				_getObjectEntryGroupId(objectDefinition1, primaryKey1),
+				objectRelationship.getObjectRelationshipId(), null, false,
+				primaryKey1, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null),
+			BaseModel::getPrimaryKeyObj);
 	}
 
 	private int _getRelatedRootDescendantNodeObjectEntriesCount(
@@ -2240,6 +2344,25 @@ public class ObjectRelationshipLocalServiceImpl
 		}
 	}
 
+	private void _validateObjectEntryIds(
+			ObjectDefinition objectDefinition1,
+			ObjectDefinition objectDefinition2, long primaryKey1,
+			long primaryKey2)
+		throws PortalException {
+
+		_validateObjectEntryId(objectDefinition1, primaryKey1);
+		_validateObjectEntryId(objectDefinition2, primaryKey2);
+
+		if (Objects.equals(
+				objectDefinition1.getScope(), objectDefinition2.getScope()) &&
+			!Objects.equals(
+				_getObjectEntryGroupId(objectDefinition1, primaryKey1),
+				_getObjectEntryGroupId(objectDefinition2, primaryKey2))) {
+
+			throw new ObjectEntryGroupIdException.MustShareSameGroupId();
+		}
+	}
+
 	private void _validateObjectFieldDBColumnName(
 			String objectFieldDBColumnName)
 		throws PortalException {
@@ -2535,6 +2658,10 @@ public class ObjectRelationshipLocalServiceImpl
 
 	@Reference
 	private ObjectLayoutTabLocalService _objectLayoutTabLocalService;
+
+	@Reference
+	private ObjectRelatedModelsProviderRegistry
+		_objectRelatedModelsProviderRegistry;
 
 	private final Map<String, ServiceRegistration<?>> _serviceRegistrations =
 		new ConcurrentHashMap<>();

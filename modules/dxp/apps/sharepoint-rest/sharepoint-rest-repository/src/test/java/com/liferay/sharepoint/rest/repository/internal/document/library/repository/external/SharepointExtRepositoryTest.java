@@ -62,6 +62,7 @@ public class SharepointExtRepositoryTest {
 					RandomTestUtil.randomString(),
 					RandomTestUtil.randomString())));
 		_testGetAccessToken(true, new NoSuchElementException());
+		_testGetAccessToken(true, null);
 	}
 
 	@Test
@@ -179,11 +180,22 @@ public class SharepointExtRepositoryTest {
 			token
 		);
 
-		Mockito.when(
-			sharepointRepositoryTokenBroker.requestAccessTokenSilently(token)
-		).thenThrow(
-			throwable
-		);
+		if (throwable == null) {
+			Mockito.when(
+				sharepointRepositoryTokenBroker.requestAccessTokenSilently(
+					token)
+			).thenReturn(
+				null
+			);
+		}
+		else {
+			Mockito.when(
+				sharepointRepositoryTokenBroker.requestAccessTokenSilently(
+					token)
+			).thenThrow(
+				throwable
+			);
+		}
 
 		String originalName = PrincipalThreadLocal.getName();
 

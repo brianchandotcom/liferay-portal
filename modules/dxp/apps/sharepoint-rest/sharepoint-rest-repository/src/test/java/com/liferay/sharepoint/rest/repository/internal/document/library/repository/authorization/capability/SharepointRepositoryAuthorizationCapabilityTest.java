@@ -113,6 +113,7 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 	@Test
 	public void testAuthorize() throws Exception {
 		_testAuthorizeWhenTokenAccountIsNull();
+		_testAuthorizeWhenTokenCacheIsInvalid();
 		_testAuthorizeWhenTokenRequiresInteraction();
 		_testAuthorizeWhenTokenRequiresInteractionOnFileEntry();
 	}
@@ -171,6 +172,22 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 	private void _testAuthorizeWhenTokenAccountIsNull() throws Exception {
 		_setUpRequestAccessTokenSilently(
 			Mockito.doThrow(new NoSuchElementException()));
+
+		Assert.assertTrue(
+			_sharepointRepositoryAuthorizationCapability.hasCustomRedirectFlow(
+				_portletRequest, _portletResponse));
+
+		_sharepointRepositoryAuthorizationCapability.authorize(
+			_portletRequest, _portletResponse);
+
+		Assert.assertEquals(
+			_AUTHORIZATION_REQUEST_URL,
+			_mockHttpServletResponse.getRedirectedUrl());
+		Assert.assertNull(_tokenStore.get(_NAME, _USER_ID));
+	}
+
+	private void _testAuthorizeWhenTokenCacheIsInvalid() throws Exception {
+		_setUpRequestAccessTokenSilently(Mockito.doReturn(null));
 
 		Assert.assertTrue(
 			_sharepointRepositoryAuthorizationCapability.hasCustomRedirectFlow(

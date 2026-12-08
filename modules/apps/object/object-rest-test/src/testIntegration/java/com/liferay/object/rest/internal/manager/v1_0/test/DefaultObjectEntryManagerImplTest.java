@@ -9501,8 +9501,9 @@ public class DefaultObjectEntryManagerImplTest
 
 		assertEquals(
 			_defaultObjectEntryManager.restoreObjectEntryByVersion(
-				dtoConverterContext, objectEntry1.getExternalReferenceCode(),
-				_objectDefinition1, null, 1),
+				_createDTOConverterContext(adminUser),
+				objectEntry1.getExternalReferenceCode(), _objectDefinition1,
+				null, 1),
 			new ObjectEntry() {
 				{
 					setExternalReferenceCode(
@@ -9534,8 +9535,9 @@ public class DefaultObjectEntryManagerImplTest
 
 		assertEquals(
 			_defaultObjectEntryManager.restoreObjectEntryByVersion(
-				dtoConverterContext, objectEntry2.getExternalReferenceCode(),
-				_objectDefinition4, _group.getGroupKey(), 1),
+				_createDTOConverterContext(adminUser),
+				objectEntry2.getExternalReferenceCode(), _objectDefinition4,
+				_group.getGroupKey(), 1),
 			new ObjectEntry() {
 				{
 					setExternalReferenceCode(
@@ -9562,8 +9564,9 @@ public class DefaultObjectEntryManagerImplTest
 		_assertFailureWithStatusInTrash(
 			objectEntryExternalReferenceCode ->
 				_defaultObjectEntryManager.restoreObjectEntryByVersion(
-					dtoConverterContext, objectEntryExternalReferenceCode,
-					_objectDefinition4, _group.getGroupKey(), 1));
+					_createDTOConverterContext(adminUser),
+					objectEntryExternalReferenceCode, _objectDefinition4,
+					_group.getGroupKey(), 1));
 	}
 
 	@FeatureFlag("LPD-116183")
@@ -9685,7 +9688,8 @@ public class DefaultObjectEntryManagerImplTest
 			});
 
 		_defaultObjectEntryManager.restoreObjectEntryByVersion(
-			_simpleDTOConverterContext, "A1", objectDefinitionA, null, 2);
+			_createDTOConverterContext(adminUser), "A1", objectDefinitionA,
+			null, 2);
 
 		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
@@ -9728,7 +9732,8 @@ public class DefaultObjectEntryManagerImplTest
 			4, objectEntry.getId());
 
 		_defaultObjectEntryManager.restoreObjectEntryByVersion(
-			_simpleDTOConverterContext, "A1", objectDefinitionA, null, 1);
+			_createDTOConverterContext(adminUser), "A1", objectDefinitionA,
+			null, 1);
 
 		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
 			JSONUtil.put(
@@ -9750,6 +9755,88 @@ public class DefaultObjectEntryManagerImplTest
 				objectDefinitionAAA.getName()
 			},
 			_objectEntryLocalService, _objectRelationshipLocalService);
+	}
+
+	@FeatureFlag("LPD-116183")
+	@Test
+	public void testRestoreObjectEntryByVersionWithManyToManyObjectRelationship()
+		throws Exception {
+
+		_enableObjectEntryVersioning();
+
+		ObjectEntry objectEntry1 = _addObjectEntry(
+			_objectDefinition1, Collections.emptyMap());
+		ObjectEntry objectEntry2 = _addObjectEntry(
+			_objectDefinition5, Collections.emptyMap());
+		ObjectEntry objectEntry3 = _addObjectEntry(
+			_objectDefinition5, Collections.emptyMap());
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
+				_objectDefinition1, _objectDefinition5, adminUser.getUserId(),
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
+
+		ObjectRelationshipTestUtil.relateObjectEntries(
+			objectEntry1.getId(), objectEntry2.getId(), objectRelationship,
+			adminUser.getUserId());
+		ObjectRelationshipTestUtil.relateObjectEntries(
+			objectEntry1.getId(), objectEntry3.getId(), objectRelationship,
+			adminUser.getUserId());
+
+		_defaultObjectEntryManager.restoreObjectEntryByVersion(
+			_createDTOConverterContext(adminUser),
+			objectEntry1.getExternalReferenceCode(), _objectDefinition1, null,
+			2);
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(JSONUtil.put("id", objectEntry2.getId())))),
+			4, objectEntry1.getId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(JSONUtil.put("id", objectEntry1.getId())))),
+			2, objectEntry2.getId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(objectRelationship.getName(), JSONUtil.putAll())),
+			3, objectEntry3.getId());
+
+		_defaultObjectEntryManager.restoreObjectEntryByVersion(
+			_createDTOConverterContext(adminUser),
+			objectEntry1.getExternalReferenceCode(), _objectDefinition1, null,
+			3);
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(
+						JSONUtil.put("id", objectEntry2.getId()),
+						JSONUtil.put("id", objectEntry3.getId())))),
+			5, objectEntry1.getId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(JSONUtil.put("id", objectEntry1.getId())))),
+			2, objectEntry2.getId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(JSONUtil.put("id", objectEntry1.getId())))),
+			4, objectEntry3.getId());
 	}
 
 	@Test

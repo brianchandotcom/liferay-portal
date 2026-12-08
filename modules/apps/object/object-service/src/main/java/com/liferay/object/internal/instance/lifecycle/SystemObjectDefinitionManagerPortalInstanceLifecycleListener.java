@@ -54,6 +54,7 @@ import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
+import com.liferay.object.service.ObjectRelationshipService;
 import com.liferay.object.service.ObjectStateFlowLocalService;
 import com.liferay.object.service.ObjectStateLocalService;
 import com.liferay.object.system.JaxRsApplicationDescriptor;
@@ -385,7 +386,7 @@ public class SystemObjectDefinitionManagerPortalInstanceLifecycleListener
 				new SystemObjectMtoMObjectRelatedModelsProviderImpl(
 					_inlineSQLHelper, objectDefinition,
 					_objectDefinitionLocalService, _objectFieldLocalService,
-					_objectRelationshipLocalService,
+					_objectRelationshipLocalService, _objectRelationshipService,
 					systemObjectDefinitionManager,
 					_systemObjectDefinitionManagerRegistry));
 		}
@@ -482,6 +483,9 @@ public class SystemObjectDefinitionManagerPortalInstanceLifecycleListener
 
 	@Reference
 	private ObjectRelationshipLocalService _objectRelationshipLocalService;
+
+	@Reference
+	private ObjectRelationshipService _objectRelationshipService;
 
 	@Reference
 	private ObjectScopeProviderRegistry _objectScopeProviderRegistry;

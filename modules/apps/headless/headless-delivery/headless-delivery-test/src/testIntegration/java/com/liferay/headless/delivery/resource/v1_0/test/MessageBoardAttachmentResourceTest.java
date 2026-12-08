@@ -78,6 +78,7 @@ public class MessageBoardAttachmentResourceTest
 
 	@Override
 	@Test
+	@TestInfo("LPD-119791")
 	public void testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCode()
 		throws Exception {
 
@@ -90,6 +91,8 @@ public class MessageBoardAttachmentResourceTest
 
 		_testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithNonexistentMessageBoardMessage();
 
+		_testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithRootFolderFileEntry();
+
 		_testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithoutUpdatePermission();
 	}
 
@@ -99,6 +102,18 @@ public class MessageBoardAttachmentResourceTest
 		super.testGetMessageBoardAttachment();
 
 		_testGetMessageBoardAttachmentWithoutPermission();
+	}
+
+	@Override
+	@Test
+	@TestInfo("LPD-119791")
+	public void testGetSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCode()
+		throws Exception {
+
+		super.
+			testGetSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCode();
+
+		_testGetSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithRootFolderFileEntry();
 	}
 
 	@Ignore
@@ -348,6 +363,21 @@ public class MessageBoardAttachmentResourceTest
 				getMultipartFiles());
 	}
 
+	private FileEntry _addRootFolderFileEntry() throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				testGroup.getGroupId(), TestPropsValues.getUserId());
+
+		serviceContext.setAddGroupPermissions(false);
+		serviceContext.setAddGuestPermissions(false);
+
+		return DLAppLocalServiceUtil.addFileEntry(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			testGroup.getGroupId(), 0, RandomTestUtil.randomString() + ".txt",
+			"text/plain", RandomTestUtil.randomBytes(), null, null, null,
+			serviceContext);
+	}
+
 	private MBMessage _addSiteMBMessage() throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(
@@ -490,6 +520,24 @@ public class MessageBoardAttachmentResourceTest
 					messageBoardAttachment.getExternalReferenceCode()));
 	}
 
+	private void _testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithRootFolderFileEntry()
+		throws Exception {
+
+		FileEntry fileEntry = _addRootFolderFileEntry();
+		MBMessage mbMessage = _addSiteMBMessage();
+
+		assertHttpResponseStatusCode(
+			404,
+			messageBoardAttachmentResource.
+				deleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeHttpResponse(
+					testGroup.getGroupId(),
+					mbMessage.getExternalReferenceCode(),
+					fileEntry.getExternalReferenceCode()));
+
+		Assert.assertNotNull(
+			DLAppLocalServiceUtil.fetchFileEntry(fileEntry.getFileEntryId()));
+	}
+
 	private void _testDeleteSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithoutUpdatePermission()
 		throws Exception {
 
@@ -543,6 +591,25 @@ public class MessageBoardAttachmentResourceTest
 			userWithoutPermissionsMessageBoardAttachmentResource.
 				getMessageBoardAttachmentHttpResponse(
 					messageBoardAttachment.getId()));
+	}
+
+	private void _testGetSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeWithRootFolderFileEntry()
+		throws Exception {
+
+		FileEntry fileEntry = _addRootFolderFileEntry();
+		MBMessage mbMessage = _addSiteMBMessage();
+
+		MessageBoardAttachmentResource
+			siteMemberMessageBoardAttachmentResource =
+				_getSiteMemberMessageBoardAttachmentResource();
+
+		assertHttpResponseStatusCode(
+			404,
+			siteMemberMessageBoardAttachmentResource.
+				getSiteMessageBoardMessageByExternalReferenceCodeMessageBoardMessageExternalReferenceCodeMessageBoardAttachmentByExternalReferenceCodeHttpResponse(
+					testGroup.getGroupId(),
+					mbMessage.getExternalReferenceCode(),
+					fileEntry.getExternalReferenceCode()));
 	}
 
 	private void _testPostMessageBoardMessageMessageBoardAttachmentWithRestrictedMessageBoardMessage()

@@ -153,12 +153,14 @@ public class SharepointRepositoryAuthorizationCapability
 					_sharepointOAuth2AuthorizationServer.
 						requestAccessTokenSilently(token);
 
-			_tokenStore.save(
-				_sharepointRepositoryConfiguration.name(),
-				PortalUtil.getUserId(httpServletRequest),
-				sharepointRepositoryAuthenticationResult.getToken());
+			if (sharepointRepositoryAuthenticationResult != null) {
+				_tokenStore.save(
+					_sharepointRepositoryConfiguration.name(),
+					PortalUtil.getUserId(httpServletRequest),
+					sharepointRepositoryAuthenticationResult.getToken());
 
-			return true;
+				return true;
+			}
 		}
 		catch (ExecutionException executionException) {
 			if (!(executionException.getCause() instanceof

@@ -56,8 +56,8 @@
 			<c:otherwise>
 				<liferay-ui:search-container-column-text
 					name="author"
-					property="userName"
 					truncate="<%= true %>"
+					value="<%= HtmlUtil.escape(mbMessage.getUserName()) %>"
 				/>
 
 				<liferay-ui:search-container-column-text

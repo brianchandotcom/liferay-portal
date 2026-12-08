@@ -22,7 +22,9 @@ import com.liferay.object.scope.ObjectScopeProvider;
 import com.liferay.object.scope.ObjectScopeProviderRegistry;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.object.service.ObjectRelationshipService;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -246,6 +248,50 @@ public class ObjectRelationshipExtensionProvider
 			List<ObjectEntry> nestedObjectEntries =
 				objectRelationshipElementsParser.parse(
 					objectRelationship, entry.getValue());
+
+			if (FeatureFlagManagerUtil.isEnabled(
+					objectDefinition.getCompanyId(), "LPD-116183") &&
+				Objects.equals(
+					objectRelationship.getType(),
+					ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+				long objectRelationshipId =
+					objectRelationship.getObjectRelationshipId();
+
+				if (objectRelationship.getObjectDefinitionId1() !=
+						objectDefinition.getObjectDefinitionId()) {
+
+					ObjectRelationship reverseObjectRelationship =
+						_objectRelationshipLocalService.getObjectRelationship(
+							objectDefinition.getObjectDefinitionId(),
+							objectRelationship.getName());
+
+					objectRelationshipId =
+						reverseObjectRelationship.getObjectRelationshipId();
+				}
+
+				_objectRelationshipService.
+					addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+						objectRelationshipId, primaryKey,
+						TransformUtil.unsafeTransformToLongArray(
+							nestedObjectEntries,
+							nestedObjectEntry -> {
+								ObjectEntry updatedObjectEntry =
+									_updateObjectEntry(
+										objectDefinition.getCompanyId(),
+										_getDefaultDTOConverterContext(
+											objectDefinition, primaryKey, null,
+											userId),
+										relatedObjectDefinition,
+										nestedObjectEntry, partialUpdate);
+
+								return updatedObjectEntry.getId();
+							}));
+
+				NestedFieldsSupplier.addNestedField(entry.getKey());
+
+				continue;
+			}
 
 			DefaultObjectEntryManager defaultObjectEntryManager =
 				DefaultObjectEntryManagerProvider.provide(

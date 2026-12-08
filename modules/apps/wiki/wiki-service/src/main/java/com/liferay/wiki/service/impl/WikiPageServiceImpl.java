@@ -256,6 +256,8 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 		_wikiPageModelResourcePermission.check(
 			getPermissionChecker(), page, ActionKeys.DELETE);
 
+		_checkDeletePermissions(page);
+
 		wikiPageLocalService.deletePage(page);
 	}
 
@@ -892,6 +894,28 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 		return wikiPageLocalService.updatePage(
 			getUserId(), nodeId, title, version, content, summary, minorEdit,
 			format, parentTitle, redirectTitle, serviceContext);
+	}
+
+	private void _checkDeletePermissions(WikiPage page) throws PortalException {
+		for (WikiPage childPage :
+				wikiPagePersistence.findByN_P(
+					page.getNodeId(), page.getTitle())) {
+
+			_wikiPageModelResourcePermission.check(
+				getPermissionChecker(), childPage, ActionKeys.DELETE);
+
+			_checkDeletePermissions(childPage);
+		}
+
+		for (WikiPage redirectorPage :
+				wikiPagePersistence.findByN_R(
+					page.getNodeId(), page.getTitle())) {
+
+			_wikiPageModelResourcePermission.check(
+				getPermissionChecker(), redirectorPage, ActionKeys.DELETE);
+
+			_checkDeletePermissions(redirectorPage);
+		}
 	}
 
 	private String _exportToRSS(

@@ -1427,8 +1427,7 @@ public class DefaultObjectEntryManagerImpl
 				objectEntry.getId(), version);
 
 		if (FeatureFlagManagerUtil.isEnabled(
-				objectDefinition.getCompanyId(), "LPD-116183") &&
-			objectDefinition.isRootNode()) {
+				objectDefinition.getCompanyId(), "LPD-116183")) {
 
 			ObjectEntry contentObjectEntry = ObjectEntry.unsafeToDTO(
 				objectEntryVersion.getContent());
@@ -1440,6 +1439,9 @@ public class DefaultObjectEntryManagerImpl
 					objectDefinition.getObjectDefinitionId(),
 					(Map<String, Object>)properties.get("properties")),
 				objectEntry.getProperties());
+
+			dtoConverterContext.setAttribute(
+				"simplifiedRelatedObjectEntry", Boolean.TRUE);
 		}
 
 		updateObjectEntry(
@@ -1977,6 +1979,24 @@ public class DefaultObjectEntryManagerImpl
 			SystemObjectDefinitionManager systemObjectDefinitionManager)
 		throws Exception {
 
+		if (GetterUtil.getBoolean(
+				dtoConverterContext.getAttribute(
+					"simplifiedRelatedObjectEntry"))) {
+
+			BaseModel<?> baseModel =
+				systemObjectDefinitionManager.
+					fetchBaseModelByExternalReferenceCode(
+						GetterUtil.getString(
+							nestedObjectEntry.get("externalReferenceCode")),
+						relatedObjectDefinition.getCompanyId());
+
+			if (baseModel == null) {
+				return 0;
+			}
+
+			return (long)baseModel.getPrimaryKeyObj();
+		}
+
 		try {
 			return systemObjectDefinitionManager.upsertBaseModel(
 				String.valueOf(nestedObjectEntry.get("externalReferenceCode")),
@@ -2362,6 +2382,64 @@ public class DefaultObjectEntryManagerImpl
 				objectRelationshipElementsParser.parse(
 					objectRelationship, properties.get(entry.getKey()));
 
+			if (GetterUtil.getBoolean(
+					dtoConverterContext.getAttribute(
+						"simplifiedRelatedObjectEntry")) &&
+				Objects.equals(
+					objectRelationship.getType(),
+					ObjectRelationshipConstants.TYPE_MANY_TO_MANY) &&
+				!relatedObjectDefinition.isUnmodifiableSystemObject()) {
+
+				long objectRelationshipId =
+					objectRelationship.getObjectRelationshipId();
+
+				if (objectRelationship.getObjectDefinitionId1() !=
+						objectDefinition.getObjectDefinitionId()) {
+
+					ObjectRelationship reverseObjectRelationship =
+						_objectRelationshipLocalService.getObjectRelationship(
+							objectDefinition.getObjectDefinitionId(),
+							objectRelationship.getName());
+
+					objectRelationshipId =
+						reverseObjectRelationship.getObjectRelationshipId();
+				}
+
+				try (SafeCloseable safeCloseable =
+						ObjectEntryThreadLocal.
+							setSkipObjectEntryVersionWithSafeCloseable(false)) {
+
+					_objectRelationshipService.
+						addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+							objectRelationshipId,
+							serviceBuilderObjectEntry.getPrimaryKey(),
+							TransformUtil.transformToLongArray(
+								(List<ObjectEntry>)nestedObjectEntries,
+								nestedObjectEntry -> {
+									com.liferay.object.model.ObjectEntry
+										nestedServiceBuilderObjectEntry =
+											_objectEntryService.
+												fetchObjectEntry(
+													GetterUtil.getLong(
+														nestedObjectEntry.
+															getId()));
+
+									if (nestedServiceBuilderObjectEntry ==
+											null) {
+
+										return null;
+									}
+
+									return nestedServiceBuilderObjectEntry.
+										getObjectEntryId();
+								}));
+				}
+
+				NestedFieldsSupplier.addNestedField(entry.getKey());
+
+				continue;
+			}
+
 			if (Objects.equals(
 					objectRelationship.getType(),
 					ObjectRelationshipConstants.TYPE_ONE_TO_ONE)) {
@@ -2394,6 +2472,10 @@ public class DefaultObjectEntryManagerImpl
 							dtoConverterContext, (Map<String, Object>)item,
 							relatedObjectDefinition,
 							systemObjectDefinitionManager);
+
+					if (nestedObjectEntryId == 0) {
+						continue;
+					}
 
 					_relateNestedObjectEntry(
 						objectDefinition, objectRelationship,
@@ -2708,11 +2790,25 @@ public class DefaultObjectEntryManagerImpl
 
 		for (ObjectRelationship objectRelationship :
 				_objectRelationshipLocalService.getObjectRelationships(
-					objectDefinitionId, true)) {
+					objectDefinitionId)) {
 
 			Object value = properties.get(objectRelationship.getName());
 
 			if (!(value instanceof Object[])) {
+				continue;
+			}
+
+			if (Objects.equals(
+					objectRelationship.getType(),
+					ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+				nestedObjectEntriesProperties.put(
+					objectRelationship.getName(), value);
+
+				continue;
+			}
+
+			if (!objectRelationship.isEdge()) {
 				continue;
 			}
 
@@ -2739,6 +2835,13 @@ public class DefaultObjectEntryManagerImpl
 		for (ObjectRelationship objectRelationship :
 				_objectRelationshipLocalService.getObjectRelationships(
 					objectDefinitionId, false)) {
+
+			if (Objects.equals(
+					objectRelationship.getType(),
+					ObjectRelationshipConstants.TYPE_MANY_TO_MANY)) {
+
+				continue;
+			}
 
 			properties.remove(objectRelationship.getName());
 		}

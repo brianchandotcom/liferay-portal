@@ -267,14 +267,7 @@ public class ObjectEntryResourceImpl
 	public void deleteByExternalReferenceCode(String externalReferenceCode)
 		throws Exception {
 
-		ObjectEntryManager objectEntryManager =
-			_objectEntryManagerRegistry.getObjectEntryManager(
-				_objectDefinition.getCompanyId(),
-				_objectDefinition.getStorageType());
-
-		objectEntryManager.deleteObjectEntry(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, _objectDefinition, null);
+		deleteScopeScopeKeyByExternalReferenceCode(null, externalReferenceCode);
 	}
 
 	@Override
@@ -353,15 +346,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.getApprovedObjectEntry(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, _objectDefinition, null);
+		return getScopeScopeKeyApprovedByExternalReferenceCode(
+			null, externalReferenceCode);
 	}
 
 	@Override
@@ -370,30 +356,16 @@ public class ObjectEntryResourceImpl
 			Pagination pagination, Sort[] sorts)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.getApprovedObjectEntries(
-			contextCompany.getCompanyId(), _objectDefinition, null, aggregation,
-			_getDTOConverterContext(null), _getFilterString(), pagination,
-			search, sorts);
+		return getScopeScopeKeyApprovedPage(
+			null, search, aggregation, filter, pagination, sorts);
 	}
 
 	@Override
 	public ObjectEntry getByExternalReferenceCode(String externalReferenceCode)
 		throws Exception {
 
-		ObjectEntryManager objectEntryManager =
-			_objectEntryManagerRegistry.getObjectEntryManager(
-				_objectDefinition.getCompanyId(),
-				_objectDefinition.getStorageType());
-
-		return objectEntryManager.getObjectEntry(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, _objectDefinition, null);
+		return getScopeScopeKeyByExternalReferenceCode(
+			null, externalReferenceCode);
 	}
 
 	@Override
@@ -401,19 +373,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, Integer version)
 		throws Exception {
 
-		if (!_objectDefinition.isEnableObjectEntryVersioning()) {
-			throw new UnsupportedOperationException();
-		}
-
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.getObjectEntryByVersion(
-			_getDTOConverterContext(null), externalReferenceCode,
-			_objectDefinition, null, version);
+		return getScopeScopeKeyByExternalReferenceCodeByVersion(
+			null, externalReferenceCode, version);
 	}
 
 	@Override
@@ -421,19 +382,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, Pagination pagination, Sort[] sorts)
 		throws Exception {
 
-		if (!_objectDefinition.isEnableObjectEntryVersioning()) {
-			throw new UnsupportedOperationException();
-		}
-
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.getVersionedObjectEntries(
-			_getDTOConverterContext(null), externalReferenceCode,
-			_objectDefinition, null, pagination, sorts);
+		return getScopeScopeKeyByExternalReferenceCodeVersionsPage(
+			null, externalReferenceCode, pagination, sorts);
 	}
 
 	@Override
@@ -832,14 +782,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, ObjectEntry objectEntry)
 		throws Exception {
 
-		ObjectEntryManager objectEntryManager =
-			_objectEntryManagerRegistry.getObjectEntryManager(
-				_objectDefinition.getCompanyId(),
-				_objectDefinition.getStorageType());
-
-		return objectEntryManager.partialUpdateObjectEntry(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, _objectDefinition, objectEntry, null);
+		return patchScopeScopeKeyByExternalReferenceCode(
+			null, externalReferenceCode, objectEntry);
 	}
 
 	@Override
@@ -895,19 +839,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, Integer version)
 		throws Exception {
 
-		if (!_objectDefinition.isEnableObjectEntryVersioning()) {
-			throw new UnsupportedOperationException();
-		}
-
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.expireObjectEntryByVersion(
-			_getDTOConverterContext(null), externalReferenceCode,
-			_objectDefinition, null, version);
+		return postScopeScopeKeyByExternalReferenceCodeByVersionExpire(
+			null, externalReferenceCode, version);
 	}
 
 	@Override
@@ -931,14 +864,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		defaultObjectEntryManager.subscribeObjectEntry(
-			externalReferenceCode, _objectDefinition, null);
+		postScopeScopeKeyByExternalReferenceCodeSubscribe(
+			null, externalReferenceCode);
 	}
 
 	@Override
@@ -946,14 +873,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		defaultObjectEntryManager.unsubscribeObjectEntry(
-			externalReferenceCode, _objectDefinition, null);
+		postScopeScopeKeyByExternalReferenceCodeUnsubscribe(
+			null, externalReferenceCode);
 	}
 
 	@Override
@@ -1223,14 +1144,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, ObjectEntry objectEntry)
 		throws Exception {
 
-		ObjectEntryManager objectEntryManager =
-			_objectEntryManagerRegistry.getObjectEntryManager(
-				_objectDefinition.getCompanyId(),
-				_objectDefinition.getStorageType());
-
-		return objectEntryManager.updateObjectEntry(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, _objectDefinition, objectEntry, null);
+		return putScopeScopeKeyByExternalReferenceCode(
+			null, externalReferenceCode, objectEntry);
 	}
 
 	@Override
@@ -1238,19 +1153,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, Integer version)
 		throws Exception {
 
-		if (!_objectDefinition.isEnableObjectEntryVersioning()) {
-			throw new UnsupportedOperationException();
-		}
-
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.restoreObjectEntryByVersion(
-			_getDTOConverterContext(null), externalReferenceCode,
-			_objectDefinition, null, version);
+		return putScopeScopeKeyByExternalReferenceCodeByVersionRestore(
+			null, externalReferenceCode, version);
 	}
 
 	@Override
@@ -1258,15 +1162,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode, String objectActionName)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		defaultObjectEntryManager.executeObjectAction(
-			contextCompany.getCompanyId(), _getDTOConverterContext(null),
-			externalReferenceCode, objectActionName, _objectDefinition, null);
+		putScopeScopeKeyByExternalReferenceCodeObjectActionObjectActionName(
+			null, externalReferenceCode, objectActionName);
 	}
 
 	@Override
@@ -1274,15 +1171,8 @@ public class ObjectEntryResourceImpl
 			String externalReferenceCode)
 		throws Exception {
 
-		DefaultObjectEntryManager defaultObjectEntryManager =
-			DefaultObjectEntryManagerProvider.provide(
-				_objectEntryManagerRegistry.getObjectEntryManager(
-					_objectDefinition.getCompanyId(),
-					_objectDefinition.getStorageType()));
-
-		return defaultObjectEntryManager.restoreObjectEntry(
-			_getDTOConverterContext(null), externalReferenceCode,
-			_objectDefinition, null);
+		return putScopeScopeKeyByExternalReferenceCodeRestore(
+			null, externalReferenceCode);
 	}
 
 	@Override

@@ -31,7 +31,6 @@ import com.liferay.object.rest.dto.v1_0.FileEntry;
 import com.liferay.object.rest.dto.v1_0.ListEntry;
 import com.liferay.object.rest.dto.v1_0.Status;
 import com.liferay.object.rest.manager.v1_0.DefaultObjectEntryManager;
-import com.liferay.object.rest.manager.v1_0.DefaultObjectEntryManagerProvider;
 import com.liferay.object.rest.manager.v1_0.ObjectEntryManagerRegistry;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryLocalServiceUtil;
@@ -40,6 +39,7 @@ import com.liferay.object.service.ObjectRelationshipLocalServiceUtil;
 import com.liferay.object.system.SystemObjectDefinitionManager;
 import com.liferay.object.system.SystemObjectDefinitionManagerRegistry;
 import com.liferay.object.web.internal.model.ProxyObjectEntry;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -55,7 +55,6 @@ import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.StringUtil;
-import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
 
 import java.io.Serializable;
 
@@ -261,10 +260,6 @@ public class ObjectEntryUtil {
 						groupId, objectDefinition.getObjectDefinitionId());
 
 				_relateObjectEntries(
-					DefaultObjectEntryManagerProvider.provide(
-						objectEntryManagerRegistry.getObjectEntryManager(
-							objectDefinition.getCompanyId(),
-							objectDefinition.getStorageType())),
 					objectDefinition,
 					ObjectRelationshipLocalServiceUtil.getObjectRelationship(
 						objectDefinition.getObjectDefinitionId(),
@@ -273,8 +268,7 @@ public class ObjectEntryUtil {
 							ObjectRelationshipConstants.
 								OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX)),
 					objectEntry.getPrimaryKey(), (List<String>)value,
-					serviceContext, systemObjectDefinitionManagerRegistry,
-					userId);
+					systemObjectDefinitionManagerRegistry, userId);
 			}
 		}
 	}
@@ -318,9 +312,9 @@ public class ObjectEntryUtil {
 			}
 
 			_relateObjectEntries(
-				defaultObjectEntryManager, objectDefinition, objectRelationship,
-				primaryKey, (List<String>)value, serviceContext,
-				systemObjectDefinitionManagerRegistry, userId);
+				objectDefinition, objectRelationship, primaryKey,
+				(List<String>)value, systemObjectDefinitionManagerRegistry,
+				userId);
 		}
 	}
 
@@ -674,10 +668,9 @@ public class ObjectEntryUtil {
 	}
 
 	private static void _relateObjectEntries(
-			DefaultObjectEntryManager defaultObjectEntryManager,
 			ObjectDefinition objectDefinition,
 			ObjectRelationship objectRelationship, long primaryKey,
-			List<String> relatedObjectEntryIds, ServiceContext serviceContext,
+			List<String> relatedObjectEntryIds,
 			SystemObjectDefinitionManagerRegistry
 				systemObjectDefinitionManagerRegistry,
 			long userId)
@@ -730,31 +723,26 @@ public class ObjectEntryUtil {
 			}
 		}
 
-		defaultObjectEntryManager.disassociateRelatedModels(
-			new DefaultDTOConverterContext(
-				false, null, null, null,
-				LocaleUtil.fromLanguageId(
-					objectDefinition.getDefaultLanguageId(), true, false),
-				null, null),
-			objectDefinition, objectRelationship, primaryKey,
-			relatedObjectDefinition, userId);
-
-		for (String relatedObjectEntryId : relatedObjectEntryIds) {
-			try {
-				ObjectRelationshipLocalServiceUtil.
-					addObjectRelationshipMappingTableValues(
-						userId, objectRelationship.getObjectRelationshipId(),
-						primaryKey, GetterUtil.getLong(relatedObjectEntryId),
-						serviceContext);
-			}
-			catch (NoSuchModelException noSuchModelException) {
-				throw new ObjectEntryValuesException.InvalidValue(
-					noSuchModelException.getMessage(),
-					ObjectRelationshipConstants.
-						OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX +
-							objectRelationship.getName());
-			}
+		try {
+			ObjectRelationshipLocalServiceUtil.
+				addOrUpdateManyToManyObjectRelationshipMappingTableValues(
+					userId, objectRelationship.getObjectRelationshipId(),
+					primaryKey,
+					TransformUtil.transformToLongArray(
+						relatedObjectEntryIds,
+						relatedObjectEntryId -> GetterUtil.getLong(
+							relatedObjectEntryId)));
 		}
+		catch (NoSuchModelException noSuchModelException) {
+			throw new ObjectEntryValuesException.InvalidValue(
+				noSuchModelException.getMessage(),
+				ObjectRelationshipConstants.
+					OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX +
+						objectRelationship.getName());
+		}
+
+		ObjectEntryLocalServiceUtil.updateLatestObjectEntryVersion(
+			userId, primaryKey);
 	}
 
 }

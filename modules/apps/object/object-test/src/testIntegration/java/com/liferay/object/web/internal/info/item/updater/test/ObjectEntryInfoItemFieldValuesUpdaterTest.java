@@ -652,14 +652,16 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			_updateFromInfoItemFieldValues(
 				_getInfoItemFieldValues(
 					objectRelationship,
-					Collections.singletonList(
+					Arrays.asList(
+						String.valueOf(relatedObjectEntry1.getObjectEntryId()),
 						String.valueOf(
 							relatedObjectEntry2.getObjectEntryId()))),
 				objectDefinition2, objectEntry2);
 		}
 
 		_assertManyToManyObjectEntries(
-			objectRelationship, relatedObjectEntry2.getObjectEntryId());
+			objectRelationship, relatedObjectEntry1.getObjectEntryId(),
+			relatedObjectEntry2.getObjectEntryId());
 
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}

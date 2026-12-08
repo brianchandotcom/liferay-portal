@@ -489,11 +489,15 @@ public class ObjectRelationshipServiceTest {
 						objectEntry1.getObjectEntryId(),
 						objectEntry2.getObjectEntryId()));
 
+		_setUser(TestPropsValues.getUser());
+
 		Assert.assertEquals(
 			1,
 			_objectEntryLocalService.getManyToManyObjectEntriesCount(
 				0, objectRelationship.getObjectRelationshipId(),
 				objectEntry1.getObjectEntryId(), true, false, null));
+
+		_setUser(user);
 
 		_resourcePermissionLocalService.setResourcePermissions(
 			TestPropsValues.getCompanyId(), objectDefinition1.getClassName(),
@@ -504,6 +508,8 @@ public class ObjectRelationshipServiceTest {
 		_objectRelationshipService.deleteObjectRelationshipMappingTableValues(
 			objectRelationship.getObjectRelationshipId(),
 			objectEntry1.getObjectEntryId(), objectEntry2.getObjectEntryId());
+
+		_setUser(TestPropsValues.getUser());
 
 		Assert.assertEquals(
 			0,

@@ -124,8 +124,6 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 		_repositoryLocalService.deleteRepository(_repository);
 
 		ConfigurationTestUtil.deleteFactoryConfiguration(_pid, _FACTORY_PID);
-
-		_tokenStore.delete(_name, TestPropsValues.getUserId());
 	}
 
 	@Test
@@ -134,8 +132,8 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 		_testAuthorize();
 		_testAuthorizeWhenRootFolderDoesNotExist();
 		_testAuthorizeWhenRootFolderIsNotMountPoint();
+		_testAuthorizeWhenTokenIsInvalid();
 		_testAuthorizeWhenUserDeniesAccess();
-		_testAuthorizeWhenUserHasToken();
 		_testAuthorizeWhenUserIsNotSignedIn();
 	}
 
@@ -156,29 +154,55 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 		return layout;
 	}
 
-	private void _assertRenderReadsRepository(
+	private void _assertRenderRedirectsWithInvalidToken(
 			Layout layout, MockHttpServletRequest mockHttpServletRequest)
 		throws Exception {
+
+		_tokenStore.save(
+			_name, TestPropsValues.getUserId(),
+			new Token() {
+
+				@Override
+				public String getAccessToken() {
+					return _accessToken;
+				}
+
+				@Override
+				public Date getExpirationDate() {
+					return null;
+				}
+
+				@Override
+				public String getRefreshToken() {
+					return _refreshToken;
+				}
+
+				@Override
+				public boolean isExpired() {
+					return false;
+				}
+
+				private final String _accessToken =
+					RandomTestUtil.randomString();
+				private final String _refreshToken =
+					RandomTestUtil.randomString();
+
+			});
 
 		MockLiferayPortletRenderResponse mockLiferayPortletRenderResponse =
 			new MockLiferayPortletRenderResponse();
 
-		try {
+		Assert.assertEquals(
+			MVCRenderConstants.MVC_PATH_VALUE_SKIP_DISPATCH,
 			_render(
 				layout, mockHttpServletRequest,
-				mockLiferayPortletRenderResponse, true);
+				mockLiferayPortletRenderResponse, true));
+		Assert.assertTrue(
+			StringUtil.startsWith(
+				_getRedirectedURL(mockLiferayPortletRenderResponse),
+				"https://login.microsoftonline.com"));
 
-			Assert.fail();
-		}
-		catch (RuntimeException runtimeException) {
-			Class<?> clazz = runtimeException.getClass();
-
-			Assert.assertEquals(
-				"com.microsoft.aad.msal4j.MsalClientException",
-				clazz.getName());
-		}
-
-		Assert.assertNull(_getRedirectedURL(mockLiferayPortletRenderResponse));
+		Assert.assertNull(_tokenStore.get(_name, TestPropsValues.getUserId()));
 	}
 
 	private String _getRedirectedURL(
@@ -326,6 +350,27 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 		Assert.assertNull(_getRedirectedURL(mockLiferayPortletRenderResponse));
 	}
 
+	private void _testAuthorizeWhenTokenIsInvalid() throws Exception {
+		Folder mountFolder = _dlAppLocalService.getMountFolder(
+			_repository.getRepositoryId());
+
+		Layout layout = _addLayout(mountFolder.getExternalReferenceCode());
+
+		_assertRenderRedirectsWithInvalidToken(
+			layout, new MockHttpServletRequest());
+
+		MockHttpServletRequest viewFolderMockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		viewFolderMockHttpServletRequest.addParameter(
+			"folderId", String.valueOf(mountFolder.getFolderId()));
+		viewFolderMockHttpServletRequest.addParameter(
+			"mvcRenderCommandName", "/document_library/view_folder");
+
+		_assertRenderRedirectsWithInvalidToken(
+			layout, viewFolderMockHttpServletRequest);
+	}
+
 	private void _testAuthorizeWhenUserDeniesAccess() throws Exception {
 		Folder mountFolder = _dlAppLocalService.getMountFolder(
 			_repository.getRepositoryId());
@@ -376,56 +421,6 @@ public class SharepointRepositoryAuthorizationCapabilityTest {
 				returnMockLiferayPortletRenderResponse, true));
 		Assert.assertNull(
 			_getRedirectedURL(returnMockLiferayPortletRenderResponse));
-	}
-
-	private void _testAuthorizeWhenUserHasToken() throws Exception {
-		_tokenStore.save(
-			_name, TestPropsValues.getUserId(),
-			new Token() {
-
-				@Override
-				public String getAccessToken() {
-					return _accessToken;
-				}
-
-				@Override
-				public Date getExpirationDate() {
-					return null;
-				}
-
-				@Override
-				public String getRefreshToken() {
-					return _refreshToken;
-				}
-
-				@Override
-				public boolean isExpired() {
-					return false;
-				}
-
-				private final String _accessToken =
-					RandomTestUtil.randomString();
-				private final String _refreshToken =
-					RandomTestUtil.randomString();
-
-			});
-
-		Folder mountFolder = _dlAppLocalService.getMountFolder(
-			_repository.getRepositoryId());
-
-		Layout layout = _addLayout(mountFolder.getExternalReferenceCode());
-
-		_assertRenderReadsRepository(layout, new MockHttpServletRequest());
-
-		MockHttpServletRequest viewFolderMockHttpServletRequest =
-			new MockHttpServletRequest();
-
-		viewFolderMockHttpServletRequest.addParameter(
-			"folderId", String.valueOf(mountFolder.getFolderId()));
-		viewFolderMockHttpServletRequest.addParameter(
-			"mvcRenderCommandName", "/document_library/view_folder");
-
-		_assertRenderReadsRepository(layout, viewFolderMockHttpServletRequest);
 	}
 
 	private void _testAuthorizeWhenUserIsNotSignedIn() throws Exception {

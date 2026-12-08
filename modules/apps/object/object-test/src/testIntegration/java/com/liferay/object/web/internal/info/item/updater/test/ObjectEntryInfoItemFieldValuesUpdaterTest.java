@@ -652,19 +652,6 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 				String.valueOf(relatedObjectEntry2.getObjectEntryId()),
 				role.getRoleId(), new String[] {ActionKeys.VIEW});
 
-			_updateFromInfoItemFieldValues(
-				_getInfoItemFieldValues(
-					objectRelationship,
-					Arrays.asList(
-						String.valueOf(relatedObjectEntry1.getObjectEntryId()),
-						String.valueOf(
-							relatedObjectEntry2.getObjectEntryId()))),
-				objectDefinition2, objectEntry2);
-
-			_assertManyToManyObjectEntries(
-				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
-				relatedObjectEntry2.getObjectEntryId());
-
 			objectEntry2 = objectEntryLocalService.getObjectEntry(
 				objectEntry2.getObjectEntryId());
 
@@ -681,14 +668,26 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 					objectDefinition2, objectEntry2));
 
 			_assertManyToManyObjectEntries(
-				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
-				relatedObjectEntry2.getObjectEntryId());
+				objectRelationship, relatedObjectEntry1.getObjectEntryId());
 
 			objectEntry2 = objectEntryLocalService.getObjectEntry(
 				objectEntry2.getObjectEntryId());
 
 			Assert.assertEquals(
 				name, MapUtil.getString(objectEntry2.getValues(), "name"));
+
+			_updateFromInfoItemFieldValues(
+				_getInfoItemFieldValues(
+					objectRelationship,
+					Arrays.asList(
+						String.valueOf(relatedObjectEntry1.getObjectEntryId()),
+						String.valueOf(
+							relatedObjectEntry2.getObjectEntryId()))),
+				objectDefinition2, objectEntry2);
+
+			_assertManyToManyObjectEntries(
+				objectRelationship, relatedObjectEntry1.getObjectEntryId(),
+				relatedObjectEntry2.getObjectEntryId());
 
 			_resourcePermissionLocalService.setResourcePermissions(
 				TestPropsValues.getCompanyId(), objectDefinition.getClassName(),

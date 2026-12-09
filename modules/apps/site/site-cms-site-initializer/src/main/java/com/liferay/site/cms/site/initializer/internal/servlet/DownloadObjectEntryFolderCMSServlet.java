@@ -249,7 +249,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 		return requestURI.substring(path.length() + 1);
 	}
 
-	private String _getUniqueFileName(Set<String> fileNames, String fileName) {
+	private String _getUniqueFileName(String fileName, Set<String> fileNames) {
 		if (fileNames.add(fileName)) {
 			return fileName;
 		}
@@ -265,7 +265,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 	}
 
 	private String _getUniqueFolderName(
-		Set<String> folderNames, String folderName) {
+		String folderName, Set<String> folderNames) {
 
 		if (folderNames.add(folderName)) {
 			return folderName;
@@ -322,7 +322,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 			_zipObjectEntryFolder(
 				objectEntryFolder.getGroupId(), classPK,
-				_getUniqueFolderName(names, objectEntryFolder.getName()),
+				_getUniqueFolderName(objectEntryFolder.getName(), names),
 				themeDisplay, zipWriter);
 		}
 		else {
@@ -395,7 +395,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 			zipWriter.addEntry(
 				StringBundler.concat(
 					path, StringPool.SLASH,
-					_getUniqueFileName(fileNames, fileEntry.getFileName())),
+					_getUniqueFileName(fileEntry.getFileName(), fileNames)),
 				fileEntry.getContentStream());
 		}
 	}

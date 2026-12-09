@@ -594,6 +594,7 @@ public class JournalManagementToolbarDisplayContext
 	@Override
 	public Boolean isDisabled() {
 		if ((getItemsTotal() > 0) || _journalDisplayContext.hasAssetFilter() ||
+			_journalDisplayContext.isNavigationStructure() ||
 			_journalDisplayContext.isSearch() ||
 			!_journalDisplayContext.isNavigationHome() ||
 			(_journalDisplayContext.getStatus() !=
@@ -655,7 +656,8 @@ public class JournalManagementToolbarDisplayContext
 		filterNavigationDropdownItems.add(
 			DropdownItemBuilder.setActive(
 				!_journalDisplayContext.hasAssetFilter() &&
-				_journalDisplayContext.isNavigationHome()
+				_journalDisplayContext.isNavigationHome() &&
+				!_journalDisplayContext.isNavigationStructure()
 			).setHref(
 				PortletURLBuilder.create(
 					getPortletURL()

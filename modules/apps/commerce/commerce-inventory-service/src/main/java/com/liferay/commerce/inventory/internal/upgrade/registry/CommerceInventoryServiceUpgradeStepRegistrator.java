@@ -210,6 +210,17 @@ public class CommerceInventoryServiceUpgradeStepRegistrator
 		registry.register(
 			"2.11.5", "2.11.6", new CommerceInventoryWarehouseUpgradeProcess());
 
+		registry.register(
+			"2.11.6", "2.11.7",
+			new BaseExternalReferenceCodeUpgradeProcess() {
+
+				@Override
+				protected String[] getTableNames() {
+					return new String[] {"CIAudit"};
+				}
+
+			});
+
 		if (_log.isInfoEnabled()) {
 			_log.info("Commerce inventory upgrade step registrator finished");
 		}

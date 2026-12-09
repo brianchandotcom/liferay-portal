@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.service.ResourceActionLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.upgrade.BaseExternalReferenceCodeUpgradeProcess;
 import com.liferay.portal.kernel.upgrade.DeleteDuplicateUniqueFinderRowsUpgradeProcess;
 import com.liferay.portal.kernel.upgrade.MVCCVersionUpgradeProcess;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
@@ -64,6 +65,17 @@ public class CommerceWishListItemServiceUpgradeStepRegistrator
 					"commerceWishListId", "CPInstanceUuid", "CProductId"
 				},
 				"createDate desc"));
+
+		registry.register(
+			"2.0.0", "2.0.1",
+			new BaseExternalReferenceCodeUpgradeProcess() {
+
+				@Override
+				protected String[] getTableNames() {
+					return new String[] {"CommerceWishList"};
+				}
+
+			});
 
 		if (_log.isInfoEnabled()) {
 			_log.info("Commerce wish list upgrade step registrator finished");

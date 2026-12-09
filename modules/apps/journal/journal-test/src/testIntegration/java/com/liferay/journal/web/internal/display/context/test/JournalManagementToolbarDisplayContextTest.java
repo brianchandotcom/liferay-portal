@@ -121,18 +121,27 @@ public class JournalManagementToolbarDisplayContextTest {
 
 	@Test
 	public void testGetFilterNavigationDropdownItems() throws Exception {
-		Assert.assertTrue(
-			_isDDMStructuresDropdownItemActive(
+		Assert.assertFalse(
+			_isFilterNavigationDropdownItemActive(
+				"all",
 				HashMapBuilder.put(
 					"ddmStructureId", _ddmStructureId
 				).build()));
 		Assert.assertTrue(
-			_isDDMStructuresDropdownItemActive(_getNavigationMineParameters()));
+			_isFilterNavigationDropdownItemActive(
+				"structures",
+				HashMapBuilder.put(
+					"ddmStructureId", _ddmStructureId
+				).build()));
 		Assert.assertTrue(
-			_isDDMStructuresDropdownItemActive(
-				_getNavigationRecentParameters()));
+			_isFilterNavigationDropdownItemActive(
+				"structures", _getNavigationMineParameters()));
+		Assert.assertTrue(
+			_isFilterNavigationDropdownItemActive(
+				"structures", _getNavigationRecentParameters()));
 		Assert.assertFalse(
-			_isDDMStructuresDropdownItemActive(
+			_isFilterNavigationDropdownItemActive(
+				"structures",
 				HashMapBuilder.put(
 					"navigation", "recent"
 				).put(
@@ -165,6 +174,17 @@ public class JournalManagementToolbarDisplayContextTest {
 			(LiferayPortletURL)searchContainer.getIteratorURL();
 
 		Assert.assertNull(liferayPortletURL.getParameter("ddmStructureId"));
+	}
+
+	@Test
+	public void testIsDisabled() throws Exception {
+		Assert.assertFalse(
+			ReflectionTestUtil.invoke(
+				_getJournalManagementToolbarDisplayContext(
+					HashMapBuilder.put(
+						"ddmStructureId", _ddmStructureId
+					).build()),
+				"isDisabled", new Class<?>[0]));
 	}
 
 	private JournalArticle _addJournalArticle(DDMStructure ddmStructure)
@@ -281,15 +301,15 @@ public class JournalManagementToolbarDisplayContextTest {
 		).build();
 	}
 
-	private boolean _isDDMStructuresDropdownItemActive(
-			Map<String, String> parameters)
+	private boolean _isFilterNavigationDropdownItemActive(
+			String key, Map<String, String> parameters)
 		throws Exception {
 
 		List<Map<String, Object>> dropdownItems = ReflectionTestUtil.invoke(
 			_getJournalManagementToolbarDisplayContext(parameters),
 			"getFilterNavigationDropdownItems", new Class<?>[0]);
 
-		String label = LanguageUtil.get(LocaleUtil.getDefault(), "structures");
+		String label = LanguageUtil.get(LocaleUtil.getDefault(), key);
 
 		for (Map<String, Object> dropdownItem : dropdownItems) {
 			if (label.equals(dropdownItem.get("label"))) {

@@ -66,12 +66,12 @@ public class FIPSOSGiCommands implements OSGiCommands {
 					UserTable.INSTANCE.password.like("_%")
 				);
 
-				int otherPrefixCount = _count(
+				int otherPrefixCount = _getCount(
 					hashedPredicate.and(
 						UserTable.INSTANCE.password.like("{%")));
 
 				for (String algorithm : _ALGORITHMS) {
-					int count = _count(
+					int count = _getCount(
 						hashedPredicate.and(
 							DSLFunctionFactoryUtil.lower(
 								UserTable.INSTANCE.password
@@ -90,13 +90,13 @@ public class FIPSOSGiCommands implements OSGiCommands {
 					"Another Prefix", otherPrefixCount, Integer::sum);
 				passwordHashCounts.merge(
 					"No Prefix",
-					_count(
+					_getCount(
 						hashedPredicate.and(
 							UserTable.INSTANCE.password.notLike("{%"))),
 					Integer::sum);
 				passwordHashCounts.merge(
 					"Not Hashed",
-					_count(
+					_getCount(
 						predicate.and(
 							UserTable.INSTANCE.passwordEncrypted.eq(false))),
 					Integer::sum);
@@ -131,7 +131,7 @@ public class FIPSOSGiCommands implements OSGiCommands {
 		return sb.toString();
 	}
 
-	private int _count(Predicate predicate) {
+	private int _getCount(Predicate predicate) {
 		return _userLocalService.dslQueryCount(
 			DSLQueryFactoryUtil.count(
 			).from(

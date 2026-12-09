@@ -8,7 +8,9 @@ package com.liferay.site.pim.site.initializer.internal.util;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.URLCodec;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -25,11 +27,12 @@ public class PIMURLUtil {
 
 		String backURL = ParamUtil.getString(httpServletRequest, "backURL");
 
-		if (Validator.isNotNull(backURL)) {
-			return backURL;
+		if (Validator.isNull(backURL)) {
+			return defaultBackURL;
 		}
 
-		return defaultBackURL;
+		return GetterUtil.getString(
+			PortalUtil.escapeRedirect(backURL), defaultBackURL);
 	}
 
 	public static String getConnectorExecuteURL(String objectEntryId) {

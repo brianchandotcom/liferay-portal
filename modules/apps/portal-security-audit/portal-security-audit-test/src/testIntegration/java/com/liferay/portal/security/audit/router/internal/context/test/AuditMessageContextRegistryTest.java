@@ -6,11 +6,10 @@
 package com.liferay.portal.security.audit.router.internal.context.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
-import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
-import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
 import com.liferay.portal.security.audit.context.AuditMessageContext;
 import com.liferay.portal.security.audit.context.AuditMessageContextRegistry;
@@ -46,66 +45,69 @@ public class AuditMessageContextRegistryTest {
 
 	@Test
 	public void testGetAuditMessageContext() throws Exception {
-		AuditMessageContext auditMessageContext =
+		Assert.assertNotNull(
 			_auditMessageContextRegistry.getAuditMessageContext(
-				AuditEventConstants.CONTEXT_NAME_INSTANCE);
-
-		Assert.assertNotNull(auditMessageContext);
-
+				AuditEventConstants.CONTEXT_NAME_INSTANCE));
 		Assert.assertNull(
 			_auditMessageContextRegistry.getAuditMessageContext(
 				RandomTestUtil.randomString()));
 		Assert.assertNull(
 			_auditMessageContextRegistry.getAuditMessageContext(null));
 
-		String name = StringUtil.toUpperCase(RandomTestUtil.randomString());
-
-		auditMessageContext = new AuditMessageContext() {
+		AuditMessageContext auditMessageContext1 = new AuditMessageContext() {
 		};
+		String name = RandomTestUtil.randomString(75);
 
-		ServiceRegistration<AuditMessageContext> serviceRegistration =
-			_registerAuditMessageContext(auditMessageContext, name, 0);
+		ServiceRegistration<AuditMessageContext> serviceRegistration1 =
+			_registerAuditMessageContext(auditMessageContext1, name, 0);
 
 		try {
 			Assert.assertSame(
-				auditMessageContext,
+				auditMessageContext1,
 				_auditMessageContextRegistry.getAuditMessageContext(name));
 
-			AuditMessageContext higherRankingAuditMessageContext =
+			AuditMessageContext auditMessageContext2 =
 				new AuditMessageContext() {
 				};
 
-			ServiceRegistration<AuditMessageContext>
-				higherRankingServiceRegistration = _registerAuditMessageContext(
-					higherRankingAuditMessageContext, name, 1);
+			ServiceRegistration<AuditMessageContext> serviceRegistration2 =
+				_registerAuditMessageContext(auditMessageContext2, name, 1);
 
 			try {
 				Assert.assertSame(
-					higherRankingAuditMessageContext,
+					auditMessageContext2,
 					_auditMessageContextRegistry.getAuditMessageContext(name));
 			}
 			finally {
-				higherRankingServiceRegistration.unregister();
+				serviceRegistration2.unregister();
 			}
 
 			Assert.assertSame(
-				auditMessageContext,
+				auditMessageContext1,
 				_auditMessageContextRegistry.getAuditMessageContext(name));
 		}
 		finally {
-			serviceRegistration.unregister();
+			serviceRegistration1.unregister();
 		}
 
 		Assert.assertNull(
 			_auditMessageContextRegistry.getAuditMessageContext(name));
 
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			AuditEventConstants.CONTEXT_NAME_INSTANCE, "Name is reserved");
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			StringUtil.toLowerCase(name),
-			"Name does not match pattern [A-Z0-9_]+");
-		_testGetAuditMessageContextWithInvalidAuditMessageContext(
-			null, "Name does not match pattern [A-Z0-9_]+");
+		_testGetAuditMessageContextWithInvalidName(
+			"Audit message context name INSTANCE is reserved",
+			AuditEventConstants.CONTEXT_NAME_INSTANCE);
+		_testGetAuditMessageContextWithInvalidName(
+			"Audit message context name instance is reserved", "instance");
+		_testGetAuditMessageContextWithInvalidName(
+			"Audit message context name is blank", null);
+
+		name = RandomTestUtil.randomString(76);
+
+		_testGetAuditMessageContextWithInvalidName(
+			StringBundler.concat(
+				"Audit message context name ", name,
+				" is longer than 75 characters"),
+			name);
 	}
 
 	private ServiceRegistration<AuditMessageContext>
@@ -127,8 +129,8 @@ public class AuditMessageContextRegistryTest {
 			).build());
 	}
 
-	private void _testGetAuditMessageContextWithInvalidAuditMessageContext(
-		String name, String reason) {
+	private void _testGetAuditMessageContextWithInvalidName(
+		String message, String name) {
 
 		AuditMessageContext registeredAuditMessageContext =
 			_auditMessageContextRegistry.getAuditMessageContext(name);
@@ -153,14 +155,7 @@ public class AuditMessageContextRegistryTest {
 
 				LogEntry logEntry = logEntries.get(0);
 
-				Assert.assertEquals(
-					"Ignoring audit message context " +
-						GetterUtil.getString(name),
-					logEntry.getMessage());
-
-				Throwable throwable = logEntry.getThrowable();
-
-				Assert.assertEquals(reason, throwable.getMessage());
+				Assert.assertEquals(message, logEntry.getMessage());
 
 				Assert.assertEquals(
 					logEntries.toString(), 1, logEntries.size());

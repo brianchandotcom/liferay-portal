@@ -117,6 +117,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.osgi.framework.BundleContext;
 
@@ -928,6 +929,8 @@ public class TemplateContextHelper {
 			"getLayoutURL",
 			(UnsafeBiFunction<Layout, ThemeDisplay, String, PortalException>)
 				PortalUtil::getLayoutURL);
+		variables.put(
+			"isSystemGroup", (Predicate<String>)PortalUtil::isSystemGroup);
 		variables.put(
 			"setPageTitle",
 			(BiConsumer<String, HttpServletRequest>)PortalUtil::setPageTitle);

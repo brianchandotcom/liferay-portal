@@ -665,11 +665,7 @@ test(
 				waitUntil: 'networkidle',
 			});
 
-			if (
-				await commerceThemeMiniumPage.productMenuCloseButton.isVisible()
-			) {
-				await commerceThemeMiniumPage.closeProductMenu();
-			}
+			await commerceThemeMiniumPage.closeProductMenu();
 
 			await commerceThemeMiniumCatalogPage.openAccountSelectorDropdown();
 

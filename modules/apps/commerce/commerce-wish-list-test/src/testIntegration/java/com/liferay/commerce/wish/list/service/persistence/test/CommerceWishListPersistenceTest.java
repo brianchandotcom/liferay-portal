@@ -6,6 +6,7 @@
 package com.liferay.commerce.wish.list.service.persistence.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.wish.list.exception.DuplicateCommerceWishListExternalReferenceCodeException;
 import com.liferay.commerce.wish.list.exception.NoSuchWishListException;
 import com.liferay.commerce.wish.list.model.CommerceWishList;
 import com.liferay.commerce.wish.list.service.CommerceWishListLocalServiceUtil;
@@ -116,6 +117,9 @@ public class CommerceWishListPersistenceTest {
 
 		newCommerceWishList.setUuid(RandomTestUtil.randomString());
 
+		newCommerceWishList.setExternalReferenceCode(
+			RandomTestUtil.randomString());
+
 		newCommerceWishList.setGroupId(RandomTestUtil.nextLong());
 
 		newCommerceWishList.setCompanyId(RandomTestUtil.nextLong());
@@ -145,6 +149,9 @@ public class CommerceWishListPersistenceTest {
 		Assert.assertEquals(
 			existingCommerceWishList.getUuid(), newCommerceWishList.getUuid());
 		Assert.assertEquals(
+			existingCommerceWishList.getExternalReferenceCode(),
+			newCommerceWishList.getExternalReferenceCode());
+		Assert.assertEquals(
 			existingCommerceWishList.getCommerceWishListId(),
 			newCommerceWishList.getCommerceWishListId());
 		Assert.assertEquals(
@@ -170,6 +177,28 @@ public class CommerceWishListPersistenceTest {
 		Assert.assertEquals(
 			existingCommerceWishList.isDefaultWishList(),
 			newCommerceWishList.isDefaultWishList());
+	}
+
+	@Test(
+		expected = DuplicateCommerceWishListExternalReferenceCodeException.class
+	)
+	public void testUpdateWithExistingExternalReferenceCode() throws Exception {
+		CommerceWishList commerceWishList = addCommerceWishList();
+
+		CommerceWishList newCommerceWishList = addCommerceWishList();
+
+		newCommerceWishList.setCompanyId(commerceWishList.getCompanyId());
+
+		newCommerceWishList = _persistence.update(newCommerceWishList);
+
+		Session session = _persistence.getCurrentSession();
+
+		session.evict(newCommerceWishList);
+
+		newCommerceWishList.setExternalReferenceCode(
+			commerceWishList.getExternalReferenceCode());
+
+		_persistence.update(newCommerceWishList);
 	}
 
 	@Test
@@ -239,6 +268,15 @@ public class CommerceWishListPersistenceTest {
 	}
 
 	@Test
+	public void testCountByERC_C() throws Exception {
+		_persistence.countByERC_C("", RandomTestUtil.nextLong());
+
+		_persistence.countByERC_C("null", 0L);
+
+		_persistence.countByERC_C((String)null, 0L);
+	}
+
+	@Test
 	public void testFindByPrimaryKeyExisting() throws Exception {
 		CommerceWishList newCommerceWishList = addCommerceWishList();
 
@@ -264,9 +302,10 @@ public class CommerceWishListPersistenceTest {
 	protected OrderByComparator<CommerceWishList> getOrderByComparator() {
 		return OrderByComparatorFactoryUtil.create(
 			"CommerceWishList", "mvccVersion", true, "uuid", true,
-			"commerceWishListId", true, "groupId", true, "companyId", true,
-			"userId", true, "userName", true, "createDate", true,
-			"modifiedDate", true, "name", true, "defaultWishList", true);
+			"externalReferenceCode", true, "commerceWishListId", true,
+			"groupId", true, "companyId", true, "userId", true, "userName",
+			true, "createDate", true, "modifiedDate", true, "name", true,
+			"defaultWishList", true);
 	}
 
 	@Test
@@ -548,6 +587,17 @@ public class CommerceWishListPersistenceTest {
 			ReflectionTestUtil.<Long>invoke(
 				commerceWishList, "getColumnOriginalValue",
 				new Class<?>[] {String.class}, "groupId"));
+
+		Assert.assertEquals(
+			commerceWishList.getExternalReferenceCode(),
+			ReflectionTestUtil.invoke(
+				commerceWishList, "getColumnOriginalValue",
+				new Class<?>[] {String.class}, "externalReferenceCode"));
+		Assert.assertEquals(
+			Long.valueOf(commerceWishList.getCompanyId()),
+			ReflectionTestUtil.<Long>invoke(
+				commerceWishList, "getColumnOriginalValue",
+				new Class<?>[] {String.class}, "companyId"));
 	}
 
 	protected CommerceWishList addCommerceWishList() throws Exception {
@@ -556,6 +606,9 @@ public class CommerceWishListPersistenceTest {
 		CommerceWishList commerceWishList = _persistence.create(pk);
 
 		commerceWishList.setUuid(RandomTestUtil.randomString());
+
+		commerceWishList.setExternalReferenceCode(
+			RandomTestUtil.randomString());
 
 		commerceWishList.setGroupId(RandomTestUtil.nextLong());
 
@@ -584,4 +637,4 @@ public class CommerceWishListPersistenceTest {
 	private ClassLoader _dynamicQueryClassLoader;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1270860889
+// LIFERAY-SERVICE-BUILDER-HASH:727347247

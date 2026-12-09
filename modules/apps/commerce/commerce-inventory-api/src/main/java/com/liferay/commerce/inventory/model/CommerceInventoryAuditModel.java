@@ -8,6 +8,7 @@ package com.liferay.commerce.inventory.model;
 import com.liferay.portal.kernel.bean.AutoEscape;
 import com.liferay.portal.kernel.model.AuditedModel;
 import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.ExternalReferenceCodeModel;
 import com.liferay.portal.kernel.model.MVCCModel;
 import com.liferay.portal.kernel.model.ShardedModel;
 
@@ -30,8 +31,8 @@ import org.osgi.annotation.versioning.ProviderType;
  */
 @ProviderType
 public interface CommerceInventoryAuditModel
-	extends AuditedModel, BaseModel<CommerceInventoryAudit>, MVCCModel,
-			ShardedModel {
+	extends AuditedModel, BaseModel<CommerceInventoryAudit>,
+			ExternalReferenceCodeModel, MVCCModel, ShardedModel {
 
 	/*
 	 * NOTE FOR DEVELOPERS:
@@ -68,6 +69,23 @@ public interface CommerceInventoryAuditModel
 	 */
 	@Override
 	public void setMvccVersion(long mvccVersion);
+
+	/**
+	 * Returns the external reference code of this commerce inventory audit.
+	 *
+	 * @return the external reference code of this commerce inventory audit
+	 */
+	@AutoEscape
+	@Override
+	public String getExternalReferenceCode();
+
+	/**
+	 * Sets the external reference code of this commerce inventory audit.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce inventory audit
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode);
 
 	/**
 	 * Returns the commerce inventory audit ID of this commerce inventory audit.
@@ -262,4 +280,4 @@ public interface CommerceInventoryAuditModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1702389861
+// LIFERAY-SERVICE-BUILDER-HASH:1219772143

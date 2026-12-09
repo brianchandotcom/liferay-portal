@@ -1,3 +1,4 @@
+create unique index IX_17641AF0 on CIAudit (companyId, externalReferenceCode[$COLUMN_LENGTH:75$]);
 create index IX_45C5C370 on CIAudit (companyId, sku[$COLUMN_LENGTH:75$], unitOfMeasureKey[$COLUMN_LENGTH:75$]);
 create index IX_E7D143D9 on CIAudit (createDate);
 

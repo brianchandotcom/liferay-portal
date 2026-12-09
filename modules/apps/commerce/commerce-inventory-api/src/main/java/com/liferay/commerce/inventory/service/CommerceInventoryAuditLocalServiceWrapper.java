@@ -258,6 +258,16 @@ public class CommerceInventoryAuditLocalServiceWrapper
 	}
 
 	@Override
+	public com.liferay.commerce.inventory.model.CommerceInventoryAudit
+		fetchCommerceInventoryAuditByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return _commerceInventoryAuditLocalService.
+			fetchCommerceInventoryAuditByExternalReferenceCode(
+				externalReferenceCode, companyId);
+	}
+
+	@Override
 	public com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -278,6 +288,17 @@ public class CommerceInventoryAuditLocalServiceWrapper
 
 		return _commerceInventoryAuditLocalService.getCommerceInventoryAudit(
 			commerceInventoryAuditId);
+	}
+
+	@Override
+	public com.liferay.commerce.inventory.model.CommerceInventoryAudit
+			getCommerceInventoryAuditByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceInventoryAuditLocalService.
+			getCommerceInventoryAuditByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	/**
@@ -383,4 +404,4 @@ public class CommerceInventoryAuditLocalServiceWrapper
 		_commerceInventoryAuditLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1592015579
+// LIFERAY-SERVICE-BUILDER-HASH:-186321893

@@ -275,6 +275,16 @@ public class CommerceNotificationTemplateLocalServiceWrapper
 			fetchCommerceNotificationTemplate(commerceNotificationTemplateId);
 	}
 
+	@Override
+	public com.liferay.commerce.notification.model.CommerceNotificationTemplate
+		fetchCommerceNotificationTemplateByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return _commerceNotificationTemplateLocalService.
+			fetchCommerceNotificationTemplateByExternalReferenceCode(
+				externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce notification template matching the UUID and group.
 	 *
@@ -313,6 +323,17 @@ public class CommerceNotificationTemplateLocalServiceWrapper
 
 		return _commerceNotificationTemplateLocalService.
 			getCommerceNotificationTemplate(commerceNotificationTemplateId);
+	}
+
+	@Override
+	public com.liferay.commerce.notification.model.CommerceNotificationTemplate
+			getCommerceNotificationTemplateByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationTemplateLocalService.
+			getCommerceNotificationTemplateByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	/**
@@ -518,4 +539,4 @@ public class CommerceNotificationTemplateLocalServiceWrapper
 		_commerceNotificationTemplateLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-900652774
+// LIFERAY-SERVICE-BUILDER-HASH:-920008536

@@ -277,6 +277,16 @@ public class CommerceWishListLocalServiceWrapper
 			userId, groupId, defaultWishList, orderByComparator);
 	}
 
+	@Override
+	public com.liferay.commerce.wish.list.model.CommerceWishList
+		fetchCommerceWishListByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return _commerceWishListLocalService.
+			fetchCommerceWishListByExternalReferenceCode(
+				externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce wish list matching the UUID and group.
 	 *
@@ -333,6 +343,17 @@ public class CommerceWishListLocalServiceWrapper
 
 		return _commerceWishListLocalService.getCommerceWishList(
 			commerceWishListId);
+	}
+
+	@Override
+	public com.liferay.commerce.wish.list.model.CommerceWishList
+			getCommerceWishListByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceWishListLocalService.
+			getCommerceWishListByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	/**
@@ -552,4 +573,4 @@ public class CommerceWishListLocalServiceWrapper
 	private CommerceWishListLocalService _commerceWishListLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1580409396
+// LIFERAY-SERVICE-BUILDER-HASH:-556819140

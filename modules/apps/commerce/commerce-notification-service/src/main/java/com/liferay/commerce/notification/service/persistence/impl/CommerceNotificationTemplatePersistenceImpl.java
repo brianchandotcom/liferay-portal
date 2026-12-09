@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.notification.service.persistence.impl;
 
+import com.liferay.commerce.notification.exception.DuplicateCommerceNotificationTemplateExternalReferenceCodeException;
 import com.liferay.commerce.notification.exception.NoSuchNotificationTemplateException;
 import com.liferay.commerce.notification.model.CommerceNotificationTemplate;
 import com.liferay.commerce.notification.model.CommerceNotificationTemplateTable;
@@ -19,7 +20,12 @@ import com.liferay.portal.kernel.dao.orm.FinderCache;
 import com.liferay.portal.kernel.dao.orm.FinderPath;
 import com.liferay.portal.kernel.dao.orm.Session;
 import com.liferay.portal.kernel.dao.orm.SessionFactory;
+import com.liferay.portal.kernel.exception.SystemException;
+import com.liferay.portal.kernel.sanitizer.Sanitizer;
+import com.liferay.portal.kernel.sanitizer.SanitizerException;
+import com.liferay.portal.kernel.sanitizer.SanitizerUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
+import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.persistence.impl.BasePersistenceImpl;
@@ -27,6 +33,8 @@ import com.liferay.portal.kernel.service.persistence.impl.CollectionPersistenceF
 import com.liferay.portal.kernel.service.persistence.impl.FilterCollectionPersistenceFinder;
 import com.liferay.portal.kernel.service.persistence.impl.FinderColumn;
 import com.liferay.portal.kernel.service.persistence.impl.UniquePersistenceFinder;
+import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.SetUtil;
@@ -41,6 +49,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -712,6 +721,75 @@ public class CommerceNotificationTemplatePersistenceImpl
 			finderCache, new Object[] {groupId, type, enabled}, groupId);
 	}
 
+	private UniquePersistenceFinder
+		<CommerceNotificationTemplate, NoSuchNotificationTemplateException>
+			_uniquePersistenceFinderByERC_C;
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchNotificationTemplateException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification template
+	 * @throws NoSuchNotificationTemplateException if a matching commerce notification template could not be found
+	 */
+	@Override
+	public CommerceNotificationTemplate findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationTemplateException {
+
+		return _uniquePersistenceFinderByERC_C.find(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce notification template, or <code>null</code> if a matching commerce notification template could not be found
+	 */
+	@Override
+	public CommerceNotificationTemplate fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return _uniquePersistenceFinderByERC_C.fetch(
+			finderCache, new Object[] {externalReferenceCode, companyId},
+			useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce notification template that was removed
+	 */
+	@Override
+	public CommerceNotificationTemplate removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationTemplateException {
+
+		CommerceNotificationTemplate commerceNotificationTemplate = findByERC_C(
+			externalReferenceCode, companyId);
+
+		return remove(commerceNotificationTemplate);
+	}
+
+	/**
+	 * Returns the number of commerce notification templates where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce notification templates
+	 */
+	@Override
+	public int countByERC_C(String externalReferenceCode, long companyId) {
+		return _uniquePersistenceFinderByERC_C.count(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
 	public CommerceNotificationTemplatePersistenceImpl() {
 		Map<String, String> dbColumnNames = new HashMap<String, String>();
 
@@ -842,6 +920,85 @@ public class CommerceNotificationTemplatePersistenceImpl
 			String uuid = PortalUUIDUtil.generate();
 
 			commerceNotificationTemplate.setUuid(uuid);
+		}
+
+		if (Validator.isNull(
+				commerceNotificationTemplate.getExternalReferenceCode())) {
+
+			commerceNotificationTemplate.setExternalReferenceCode(
+				commerceNotificationTemplate.getUuid());
+		}
+		else {
+			if (!Objects.equals(
+					commerceNotificationTemplate.getUuid(),
+					commerceNotificationTemplate.getExternalReferenceCode()) &&
+				!Objects.equals(
+					commerceNotificationTemplateModelImpl.
+						getColumnOriginalValue("externalReferenceCode"),
+					commerceNotificationTemplate.getExternalReferenceCode())) {
+
+				long userId = GetterUtil.getLong(
+					PrincipalThreadLocal.getName());
+
+				if (userId > 0) {
+					long companyId =
+						commerceNotificationTemplate.getCompanyId();
+
+					long groupId = commerceNotificationTemplate.getGroupId();
+
+					long classPK = 0;
+
+					if (!isNew) {
+						classPK = commerceNotificationTemplate.getPrimaryKey();
+					}
+
+					try {
+						commerceNotificationTemplate.setExternalReferenceCode(
+							SanitizerUtil.sanitize(
+								companyId, groupId, userId,
+								CommerceNotificationTemplate.class.getName(),
+								classPK, ContentTypes.TEXT_HTML,
+								Sanitizer.MODE_ALL,
+								commerceNotificationTemplate.
+									getExternalReferenceCode(),
+								null));
+					}
+					catch (SanitizerException sanitizerException) {
+						throw new SystemException(sanitizerException);
+					}
+				}
+			}
+
+			CommerceNotificationTemplate ercCommerceNotificationTemplate =
+				fetchByERC_C(
+					commerceNotificationTemplate.getExternalReferenceCode(),
+					commerceNotificationTemplate.getCompanyId());
+
+			if (isNew) {
+				if (ercCommerceNotificationTemplate != null) {
+					throw new DuplicateCommerceNotificationTemplateExternalReferenceCodeException(
+						"Duplicate commerce notification template with external reference code " +
+							commerceNotificationTemplate.
+								getExternalReferenceCode() + " and company " +
+									commerceNotificationTemplate.
+										getCompanyId());
+				}
+			}
+			else {
+				if ((ercCommerceNotificationTemplate != null) &&
+					(commerceNotificationTemplate.
+						getCommerceNotificationTemplateId() !=
+							ercCommerceNotificationTemplate.
+								getCommerceNotificationTemplateId())) {
+
+					throw new DuplicateCommerceNotificationTemplateExternalReferenceCodeException(
+						"Duplicate commerce notification template with external reference code " +
+							commerceNotificationTemplate.
+								getExternalReferenceCode() + " and company " +
+									commerceNotificationTemplate.
+										getCompanyId());
+				}
+			}
 		}
 
 		ServiceContext serviceContext =
@@ -1150,6 +1307,26 @@ public class CommerceNotificationTemplatePersistenceImpl
 					FinderColumn.Type.BOOLEAN, "=", true, true,
 					CommerceNotificationTemplate::isEnabled));
 
+		_uniquePersistenceFinderByERC_C = new UniquePersistenceFinder<>(
+			this,
+			createUniqueFinderPath(
+				FINDER_CLASS_NAME_ENTITY, "fetchByERC_C",
+				new String[] {String.class.getName(), Long.class.getName()},
+				new String[] {"externalReferenceCode", "companyId"}, 0, 1,
+				false,
+				convertNullFunction(
+					CommerceNotificationTemplate::getExternalReferenceCode),
+				CommerceNotificationTemplate::getCompanyId),
+			_SQL_SELECT_COMMERCENOTIFICATIONTEMPLATE_WHERE, "",
+			new FinderColumn<>(
+				"commerceNotificationTemplate.", "externalReferenceCode",
+				FinderColumn.Type.STRING, "=", true, true,
+				CommerceNotificationTemplate::getExternalReferenceCode),
+			new FinderColumn<>(
+				"commerceNotificationTemplate.", "companyId",
+				FinderColumn.Type.LONG, "=", true, true,
+				CommerceNotificationTemplate::getCompanyId));
+
 		CommerceNotificationTemplateUtil.setPersistence(this);
 	}
 
@@ -1214,4 +1391,4 @@ public class CommerceNotificationTemplatePersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1785158194
+// LIFERAY-SERVICE-BUILDER-HASH:887068896

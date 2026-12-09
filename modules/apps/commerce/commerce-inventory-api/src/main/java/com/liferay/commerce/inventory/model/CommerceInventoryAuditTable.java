@@ -31,6 +31,10 @@ public class CommerceInventoryAuditTable
 	public final Column<CommerceInventoryAuditTable, Long> mvccVersion =
 		createColumn(
 			"mvccVersion", Long.class, Types.BIGINT, Column.FLAG_NULLITY);
+	public final Column<CommerceInventoryAuditTable, String>
+		externalReferenceCode = createColumn(
+			"externalReferenceCode", String.class, Types.VARCHAR,
+			Column.FLAG_DEFAULT);
 	public final Column<CommerceInventoryAuditTable, Long>
 		commerceInventoryAuditId = createColumn(
 			"CIAuditId", Long.class, Types.BIGINT, Column.FLAG_PRIMARY);
@@ -69,4 +73,4 @@ public class CommerceInventoryAuditTable
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1000030200
+// LIFERAY-SERVICE-BUILDER-HASH:1591545798

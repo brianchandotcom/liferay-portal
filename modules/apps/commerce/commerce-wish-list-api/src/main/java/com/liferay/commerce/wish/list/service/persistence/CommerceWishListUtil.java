@@ -778,6 +778,65 @@ public class CommerceWishListUtil {
 	}
 
 	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchWishListException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce wish list
+	 * @throws NoSuchWishListException if a matching commerce wish list could not be found
+	 */
+	public static CommerceWishList findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.wish.list.exception.
+			NoSuchWishListException {
+
+		return getPersistence().findByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce wish list, or <code>null</code> if a matching commerce wish list could not be found
+	 */
+	public static CommerceWishList fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return getPersistence().fetchByERC_C(
+			externalReferenceCode, companyId, useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce wish list that was removed
+	 */
+	public static CommerceWishList removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.wish.list.exception.
+			NoSuchWishListException {
+
+		return getPersistence().removeByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the number of commerce wish lists where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce wish lists
+	 */
+	public static int countByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().countByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
 	 * Creates a new commerce wish list with the primary key. Does not add the commerce wish list to the database.
 	 *
 	 * @param commerceWishListId the primary key for the new commerce wish list
@@ -840,6 +899,19 @@ public class CommerceWishListUtil {
 	 */
 	public static CommerceWishList fetchByUUID_G(String uuid, long groupId) {
 		return getPersistence().fetchByUUID_G(uuid, groupId);
+	}
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce wish list, or <code>null</code> if a matching commerce wish list could not be found
+	 */
+	public static CommerceWishList fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().fetchByERC_C(externalReferenceCode, companyId);
 	}
 
 	/**
@@ -1164,4 +1236,4 @@ public class CommerceWishListUtil {
 	private static volatile CommerceWishListPersistence _persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1256706344
+// LIFERAY-SERVICE-BUILDER-HASH:1186935815

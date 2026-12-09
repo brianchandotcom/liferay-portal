@@ -219,6 +219,11 @@ public interface CommerceNotificationTemplateLocalService
 	public CommerceNotificationTemplate fetchCommerceNotificationTemplate(
 		long commerceNotificationTemplateId);
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationTemplate
+		fetchCommerceNotificationTemplateByExternalReferenceCode(
+			String externalReferenceCode, long companyId);
+
 	/**
 	 * Returns the commerce notification template matching the UUID and group.
 	 *
@@ -244,6 +249,12 @@ public interface CommerceNotificationTemplateLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public CommerceNotificationTemplate getCommerceNotificationTemplate(
 			long commerceNotificationTemplateId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationTemplate
+			getCommerceNotificationTemplateByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
 		throws PortalException;
 
 	/**
@@ -360,4 +371,4 @@ public interface CommerceNotificationTemplateLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1160670129
+// LIFERAY-SERVICE-BUILDER-HASH:-606498500

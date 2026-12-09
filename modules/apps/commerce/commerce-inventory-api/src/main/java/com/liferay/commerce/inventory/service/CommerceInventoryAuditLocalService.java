@@ -207,6 +207,11 @@ public interface CommerceInventoryAuditLocalService
 		long commerceInventoryAuditId);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceInventoryAudit
+		fetchCommerceInventoryAuditByExternalReferenceCode(
+			String externalReferenceCode, long companyId);
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public ActionableDynamicQuery getActionableDynamicQuery();
 
 	/**
@@ -219,6 +224,12 @@ public interface CommerceInventoryAuditLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public CommerceInventoryAudit getCommerceInventoryAudit(
 			long commerceInventoryAuditId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceInventoryAudit
+			getCommerceInventoryAuditByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
 		throws PortalException;
 
 	/**
@@ -277,4 +288,4 @@ public interface CommerceInventoryAuditLocalService
 		CommerceInventoryAudit commerceInventoryAudit);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1542913389
+// LIFERAY-SERVICE-BUILDER-HASH:-896826250

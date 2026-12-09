@@ -574,6 +574,49 @@ public interface CommerceWishListPersistence
 	public int countByG_U_D(long groupId, long userId, boolean defaultWishList);
 
 	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchWishListException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce wish list
+	 * @throws NoSuchWishListException if a matching commerce wish list could not be found
+	 */
+	public CommerceWishList findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchWishListException;
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce wish list, or <code>null</code> if a matching commerce wish list could not be found
+	 */
+	public CommerceWishList fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache);
+
+	/**
+	 * Removes the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce wish list that was removed
+	 */
+	public CommerceWishList removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchWishListException;
+
+	/**
+	 * Returns the number of commerce wish lists where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce wish lists
+	 */
+	public int countByERC_C(String externalReferenceCode, long companyId);
+
+	/**
 	 * Creates a new commerce wish list with the primary key. Does not add the commerce wish list to the database.
 	 *
 	 * @param commerceWishListId the primary key for the new commerce wish list
@@ -620,6 +663,19 @@ public interface CommerceWishListPersistence
 	 */
 	public default CommerceWishList fetchByUUID_G(String uuid, long groupId) {
 		return fetchByUUID_G(uuid, groupId, true);
+	}
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce wish list, or <code>null</code> if a matching commerce wish list could not be found
+	 */
+	public default CommerceWishList fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return fetchByERC_C(externalReferenceCode, companyId, true);
 	}
 
 	/**
@@ -957,4 +1013,4 @@ public interface CommerceWishListPersistence
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1862803999
+// LIFERAY-SERVICE-BUILDER-HASH:-261934242

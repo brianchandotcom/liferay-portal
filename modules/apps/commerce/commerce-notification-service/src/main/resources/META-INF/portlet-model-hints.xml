@@ -17,6 +17,7 @@
 	</model>
 	<model name="com.liferay.commerce.notification.model.CommerceNotificationQueueEntry">
 		<field name="mvccVersion" type="long" />
+		<field name="externalReferenceCode" type="String" />
 		<field name="commerceNotificationQueueEntryId" type="long" />
 		<field name="groupId" type="long" />
 		<field name="companyId" type="long" />
@@ -50,6 +51,7 @@
 	<model name="com.liferay.commerce.notification.model.CommerceNotificationTemplate">
 		<field name="mvccVersion" type="long" />
 		<field name="uuid" type="String" />
+		<field name="externalReferenceCode" type="String" />
 		<field name="commerceNotificationTemplateId" type="long" />
 		<field name="groupId" type="long" />
 		<field name="companyId" type="long" />
@@ -89,6 +91,7 @@
 		<field localized="true" name="body" type="String">
 			<hint-collection name="CLOB" />
 		</field>
+		<field name="status" type="int" />
 	</model>
 	<model name="com.liferay.commerce.notification.model.CommerceNotificationTemplateCommerceAccountGroupRel">
 		<field name="mvccVersion" type="long" />

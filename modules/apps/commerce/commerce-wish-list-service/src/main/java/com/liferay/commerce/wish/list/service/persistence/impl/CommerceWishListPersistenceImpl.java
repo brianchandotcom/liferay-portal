@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.wish.list.service.persistence.impl;
 
+import com.liferay.commerce.wish.list.exception.DuplicateCommerceWishListExternalReferenceCodeException;
 import com.liferay.commerce.wish.list.exception.NoSuchWishListException;
 import com.liferay.commerce.wish.list.model.CommerceWishList;
 import com.liferay.commerce.wish.list.model.CommerceWishListTable;
@@ -20,13 +21,20 @@ import com.liferay.portal.kernel.dao.orm.FinderPath;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.dao.orm.Session;
 import com.liferay.portal.kernel.dao.orm.SessionFactory;
+import com.liferay.portal.kernel.exception.SystemException;
+import com.liferay.portal.kernel.sanitizer.Sanitizer;
+import com.liferay.portal.kernel.sanitizer.SanitizerException;
+import com.liferay.portal.kernel.sanitizer.SanitizerUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
+import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.persistence.impl.BasePersistenceImpl;
 import com.liferay.portal.kernel.service.persistence.impl.CollectionPersistenceFinder;
 import com.liferay.portal.kernel.service.persistence.impl.FinderColumn;
 import com.liferay.portal.kernel.service.persistence.impl.UniquePersistenceFinder;
+import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.SetUtil;
@@ -41,6 +49,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -826,6 +835,74 @@ public class CommerceWishListPersistenceImpl
 			finderCache, new Object[] {groupId, userId, defaultWishList});
 	}
 
+	private UniquePersistenceFinder<CommerceWishList, NoSuchWishListException>
+		_uniquePersistenceFinderByERC_C;
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchWishListException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce wish list
+	 * @throws NoSuchWishListException if a matching commerce wish list could not be found
+	 */
+	@Override
+	public CommerceWishList findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchWishListException {
+
+		return _uniquePersistenceFinderByERC_C.find(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
+	/**
+	 * Returns the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce wish list, or <code>null</code> if a matching commerce wish list could not be found
+	 */
+	@Override
+	public CommerceWishList fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return _uniquePersistenceFinderByERC_C.fetch(
+			finderCache, new Object[] {externalReferenceCode, companyId},
+			useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce wish list where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce wish list that was removed
+	 */
+	@Override
+	public CommerceWishList removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchWishListException {
+
+		CommerceWishList commerceWishList = findByERC_C(
+			externalReferenceCode, companyId);
+
+		return remove(commerceWishList);
+	}
+
+	/**
+	 * Returns the number of commerce wish lists where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce wish lists
+	 */
+	@Override
+	public int countByERC_C(String externalReferenceCode, long companyId) {
+		return _uniquePersistenceFinderByERC_C.count(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
 	public CommerceWishListPersistenceImpl() {
 		Map<String, String> dbColumnNames = new HashMap<String, String>();
 
@@ -936,6 +1013,75 @@ public class CommerceWishListPersistenceImpl
 			String uuid = PortalUUIDUtil.generate();
 
 			commerceWishList.setUuid(uuid);
+		}
+
+		if (Validator.isNull(commerceWishList.getExternalReferenceCode())) {
+			commerceWishList.setExternalReferenceCode(
+				commerceWishList.getUuid());
+		}
+		else {
+			if (!Objects.equals(
+					commerceWishList.getUuid(),
+					commerceWishList.getExternalReferenceCode()) &&
+				!Objects.equals(
+					commerceWishListModelImpl.getColumnOriginalValue(
+						"externalReferenceCode"),
+					commerceWishList.getExternalReferenceCode())) {
+
+				long userId = GetterUtil.getLong(
+					PrincipalThreadLocal.getName());
+
+				if (userId > 0) {
+					long companyId = commerceWishList.getCompanyId();
+
+					long groupId = commerceWishList.getGroupId();
+
+					long classPK = 0;
+
+					if (!isNew) {
+						classPK = commerceWishList.getPrimaryKey();
+					}
+
+					try {
+						commerceWishList.setExternalReferenceCode(
+							SanitizerUtil.sanitize(
+								companyId, groupId, userId,
+								CommerceWishList.class.getName(), classPK,
+								ContentTypes.TEXT_HTML, Sanitizer.MODE_ALL,
+								commerceWishList.getExternalReferenceCode(),
+								null));
+					}
+					catch (SanitizerException sanitizerException) {
+						throw new SystemException(sanitizerException);
+					}
+				}
+			}
+
+			CommerceWishList ercCommerceWishList = fetchByERC_C(
+				commerceWishList.getExternalReferenceCode(),
+				commerceWishList.getCompanyId());
+
+			if (isNew) {
+				if (ercCommerceWishList != null) {
+					throw new DuplicateCommerceWishListExternalReferenceCodeException(
+						"Duplicate commerce wish list with external reference code " +
+							commerceWishList.getExternalReferenceCode() +
+								" and company " +
+									commerceWishList.getCompanyId());
+				}
+			}
+			else {
+				if ((ercCommerceWishList != null) &&
+					(commerceWishList.getCommerceWishListId() !=
+						ercCommerceWishList.getCommerceWishListId())) {
+
+					throw new DuplicateCommerceWishListExternalReferenceCodeException(
+						"Duplicate commerce wish list with external reference code " +
+							commerceWishList.getExternalReferenceCode() +
+								" and company " +
+									commerceWishList.getCompanyId());
+				}
+			}
 		}
 
 		ServiceContext serviceContext =
@@ -1269,6 +1415,24 @@ public class CommerceWishListPersistenceImpl
 				FinderColumn.Type.BOOLEAN, "=", true, true,
 				CommerceWishList::isDefaultWishList));
 
+		_uniquePersistenceFinderByERC_C = new UniquePersistenceFinder<>(
+			this,
+			createUniqueFinderPath(
+				FINDER_CLASS_NAME_ENTITY, "fetchByERC_C",
+				new String[] {String.class.getName(), Long.class.getName()},
+				new String[] {"externalReferenceCode", "companyId"}, 0, 1,
+				false,
+				convertNullFunction(CommerceWishList::getExternalReferenceCode),
+				CommerceWishList::getCompanyId),
+			_SQL_SELECT_COMMERCEWISHLIST_WHERE, "",
+			new FinderColumn<>(
+				"commerceWishList.", "externalReferenceCode",
+				FinderColumn.Type.STRING, "=", true, true,
+				CommerceWishList::getExternalReferenceCode),
+			new FinderColumn<>(
+				"commerceWishList.", "companyId", FinderColumn.Type.LONG, "=",
+				true, true, CommerceWishList::getCompanyId));
+
 		CommerceWishListUtil.setPersistence(this);
 	}
 
@@ -1332,4 +1496,4 @@ public class CommerceWishListPersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-372003790
+// LIFERAY-SERVICE-BUILDER-HASH:-306176408

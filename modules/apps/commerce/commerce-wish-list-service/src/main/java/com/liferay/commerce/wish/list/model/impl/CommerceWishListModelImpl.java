@@ -65,6 +65,7 @@ public class CommerceWishListModelImpl
 
 	public static final Object[][] TABLE_COLUMNS = {
 		{"mvccVersion", Types.BIGINT}, {"uuid_", Types.VARCHAR},
+		{"externalReferenceCode", Types.VARCHAR},
 		{"commerceWishListId", Types.BIGINT}, {"groupId", Types.BIGINT},
 		{"companyId", Types.BIGINT}, {"userId", Types.BIGINT},
 		{"userName", Types.VARCHAR}, {"createDate", Types.TIMESTAMP},
@@ -78,6 +79,7 @@ public class CommerceWishListModelImpl
 	static {
 		TABLE_COLUMNS_MAP.put("mvccVersion", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("uuid_", Types.VARCHAR);
+		TABLE_COLUMNS_MAP.put("externalReferenceCode", Types.VARCHAR);
 		TABLE_COLUMNS_MAP.put("commerceWishListId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("groupId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("companyId", Types.BIGINT);
@@ -90,7 +92,7 @@ public class CommerceWishListModelImpl
 	}
 
 	public static final String TABLE_SQL_CREATE =
-		"create table CommerceWishList (mvccVersion LONG default 0 not null,uuid_ VARCHAR(75) null,commerceWishListId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,name VARCHAR(75) null,defaultWishList BOOLEAN)";
+		"create table CommerceWishList (mvccVersion LONG default 0 not null,uuid_ VARCHAR(75) null,externalReferenceCode VARCHAR(75) null,commerceWishListId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,name VARCHAR(75) null,defaultWishList BOOLEAN)";
 
 	public static final String TABLE_SQL_DROP = "drop table CommerceWishList";
 
@@ -130,26 +132,32 @@ public class CommerceWishListModelImpl
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long GROUPID_COLUMN_BITMASK = 8L;
+	public static final long EXTERNALREFERENCECODE_COLUMN_BITMASK = 8L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long USERID_COLUMN_BITMASK = 16L;
+	public static final long GROUPID_COLUMN_BITMASK = 16L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long UUID_COLUMN_BITMASK = 32L;
+	public static final long USERID_COLUMN_BITMASK = 32L;
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long UUID_COLUMN_BITMASK = 64L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
 	 *		#getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long NAME_COLUMN_BITMASK = 64L;
+	public static final long NAME_COLUMN_BITMASK = 128L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), with no direct replacement
@@ -265,6 +273,9 @@ public class CommerceWishListModelImpl
 				"mvccVersion", CommerceWishList::getMvccVersion);
 			attributeGetterFunctions.put("uuid", CommerceWishList::getUuid);
 			attributeGetterFunctions.put(
+				"externalReferenceCode",
+				CommerceWishList::getExternalReferenceCode);
+			attributeGetterFunctions.put(
 				"commerceWishListId", CommerceWishList::getCommerceWishListId);
 			attributeGetterFunctions.put(
 				"groupId", CommerceWishList::getGroupId);
@@ -306,6 +317,10 @@ public class CommerceWishListModelImpl
 				"uuid",
 				(BiConsumer<CommerceWishList, String>)
 					CommerceWishList::setUuid);
+			attributeSetterBiConsumers.put(
+				"externalReferenceCode",
+				(BiConsumer<CommerceWishList, String>)
+					CommerceWishList::setExternalReferenceCode);
 			attributeSetterBiConsumers.put(
 				"commerceWishListId",
 				(BiConsumer<CommerceWishList, Long>)
@@ -391,6 +406,35 @@ public class CommerceWishListModelImpl
 	@Deprecated
 	public String getOriginalUuid() {
 		return getColumnOriginalValue("uuid_");
+	}
+
+	@JSON
+	@Override
+	public String getExternalReferenceCode() {
+		if (_externalReferenceCode == null) {
+			return "";
+		}
+		else {
+			return _externalReferenceCode;
+		}
+	}
+
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		if (_columnOriginalValues == Collections.EMPTY_MAP) {
+			_setColumnOriginalValues();
+		}
+
+		_externalReferenceCode = externalReferenceCode;
+	}
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public String getOriginalExternalReferenceCode() {
+		return getColumnOriginalValue("externalReferenceCode");
 	}
 
 	@JSON
@@ -677,6 +721,8 @@ public class CommerceWishListModelImpl
 
 		commerceWishListImpl.setMvccVersion(getMvccVersion());
 		commerceWishListImpl.setUuid(getUuid());
+		commerceWishListImpl.setExternalReferenceCode(
+			getExternalReferenceCode());
 		commerceWishListImpl.setCommerceWishListId(getCommerceWishListId());
 		commerceWishListImpl.setGroupId(getGroupId());
 		commerceWishListImpl.setCompanyId(getCompanyId());
@@ -700,6 +746,8 @@ public class CommerceWishListModelImpl
 			this.<Long>getColumnOriginalValue("mvccVersion"));
 		commerceWishListImpl.setUuid(
 			this.<String>getColumnOriginalValue("uuid_"));
+		commerceWishListImpl.setExternalReferenceCode(
+			this.<String>getColumnOriginalValue("externalReferenceCode"));
 		commerceWishListImpl.setCommerceWishListId(
 			this.<Long>getColumnOriginalValue("commerceWishListId"));
 		commerceWishListImpl.setGroupId(
@@ -802,6 +850,18 @@ public class CommerceWishListModelImpl
 
 		if ((uuid != null) && (uuid.length() == 0)) {
 			commerceWishListCacheModel.uuid = null;
+		}
+
+		commerceWishListCacheModel.externalReferenceCode =
+			getExternalReferenceCode();
+
+		String externalReferenceCode =
+			commerceWishListCacheModel.externalReferenceCode;
+
+		if ((externalReferenceCode != null) &&
+			(externalReferenceCode.length() == 0)) {
+
+			commerceWishListCacheModel.externalReferenceCode = null;
 		}
 
 		commerceWishListCacheModel.commerceWishListId = getCommerceWishListId();
@@ -912,6 +972,7 @@ public class CommerceWishListModelImpl
 
 	private long _mvccVersion;
 	private String _uuid;
+	private String _externalReferenceCode;
 	private long _commerceWishListId;
 	private long _groupId;
 	private long _companyId;
@@ -955,6 +1016,8 @@ public class CommerceWishListModelImpl
 
 		_columnOriginalValues.put("mvccVersion", _mvccVersion);
 		_columnOriginalValues.put("uuid_", _uuid);
+		_columnOriginalValues.put(
+			"externalReferenceCode", _externalReferenceCode);
 		_columnOriginalValues.put("commerceWishListId", _commerceWishListId);
 		_columnOriginalValues.put("groupId", _groupId);
 		_columnOriginalValues.put("companyId", _companyId);
@@ -991,23 +1054,25 @@ public class CommerceWishListModelImpl
 
 		columnBitmasks.put("uuid_", 2L);
 
-		columnBitmasks.put("commerceWishListId", 4L);
+		columnBitmasks.put("externalReferenceCode", 4L);
 
-		columnBitmasks.put("groupId", 8L);
+		columnBitmasks.put("commerceWishListId", 8L);
 
-		columnBitmasks.put("companyId", 16L);
+		columnBitmasks.put("groupId", 16L);
 
-		columnBitmasks.put("userId", 32L);
+		columnBitmasks.put("companyId", 32L);
 
-		columnBitmasks.put("userName", 64L);
+		columnBitmasks.put("userId", 64L);
 
-		columnBitmasks.put("createDate", 128L);
+		columnBitmasks.put("userName", 128L);
 
-		columnBitmasks.put("modifiedDate", 256L);
+		columnBitmasks.put("createDate", 256L);
 
-		columnBitmasks.put("name", 512L);
+		columnBitmasks.put("modifiedDate", 512L);
 
-		columnBitmasks.put("defaultWishList", 1024L);
+		columnBitmasks.put("name", 1024L);
+
+		columnBitmasks.put("defaultWishList", 2048L);
 
 		_columnBitmasks = Collections.unmodifiableMap(columnBitmasks);
 	}
@@ -1016,4 +1081,4 @@ public class CommerceWishListModelImpl
 	private CommerceWishList _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-973331204
+// LIFERAY-SERVICE-BUILDER-HASH:394429348

@@ -8,6 +8,7 @@ package com.liferay.commerce.notification.model;
 import com.liferay.portal.kernel.bean.AutoEscape;
 import com.liferay.portal.kernel.model.AttachedModel;
 import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.ExternalReferenceCodeModel;
 import com.liferay.portal.kernel.model.GroupedModel;
 import com.liferay.portal.kernel.model.MVCCModel;
 import com.liferay.portal.kernel.model.ShardedModel;
@@ -32,7 +33,7 @@ import org.osgi.annotation.versioning.ProviderType;
 @ProviderType
 public interface CommerceNotificationQueueEntryModel
 	extends AttachedModel, BaseModel<CommerceNotificationQueueEntry>,
-			GroupedModel, MVCCModel, ShardedModel {
+			ExternalReferenceCodeModel, GroupedModel, MVCCModel, ShardedModel {
 
 	/*
 	 * NOTE FOR DEVELOPERS:
@@ -69,6 +70,23 @@ public interface CommerceNotificationQueueEntryModel
 	 */
 	@Override
 	public void setMvccVersion(long mvccVersion);
+
+	/**
+	 * Returns the external reference code of this commerce notification queue entry.
+	 *
+	 * @return the external reference code of this commerce notification queue entry
+	 */
+	@AutoEscape
+	@Override
+	public String getExternalReferenceCode();
+
+	/**
+	 * Sets the external reference code of this commerce notification queue entry.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce notification queue entry
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode);
 
 	/**
 	 * Returns the commerce notification queue entry ID of this commerce notification queue entry.
@@ -432,4 +450,4 @@ public interface CommerceNotificationQueueEntryModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:965843723
+// LIFERAY-SERVICE-BUILDER-HASH:-767359121

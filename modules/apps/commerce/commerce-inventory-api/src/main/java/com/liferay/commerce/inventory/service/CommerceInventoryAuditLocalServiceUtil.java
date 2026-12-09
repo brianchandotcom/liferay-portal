@@ -227,6 +227,14 @@ public class CommerceInventoryAuditLocalServiceUtil {
 			commerceInventoryAuditId);
 	}
 
+	public static CommerceInventoryAudit
+		fetchCommerceInventoryAuditByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return getService().fetchCommerceInventoryAuditByExternalReferenceCode(
+			externalReferenceCode, companyId);
+	}
+
 	public static com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -245,6 +253,15 @@ public class CommerceInventoryAuditLocalServiceUtil {
 		throws PortalException {
 
 		return getService().getCommerceInventoryAudit(commerceInventoryAuditId);
+	}
+
+	public static CommerceInventoryAudit
+			getCommerceInventoryAuditByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return getService().getCommerceInventoryAuditByExternalReferenceCode(
+			externalReferenceCode, companyId);
 	}
 
 	/**
@@ -325,4 +342,4 @@ public class CommerceInventoryAuditLocalServiceUtil {
 			CommerceInventoryAuditLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1126155668
+// LIFERAY-SERVICE-BUILDER-HASH:-723159526

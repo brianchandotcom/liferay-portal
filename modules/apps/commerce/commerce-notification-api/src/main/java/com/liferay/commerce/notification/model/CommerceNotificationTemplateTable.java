@@ -33,6 +33,10 @@ public class CommerceNotificationTemplateTable
 			"mvccVersion", Long.class, Types.BIGINT, Column.FLAG_NULLITY);
 	public final Column<CommerceNotificationTemplateTable, String> uuid =
 		createColumn("uuid_", String.class, Types.VARCHAR, Column.FLAG_DEFAULT);
+	public final Column<CommerceNotificationTemplateTable, String>
+		externalReferenceCode = createColumn(
+			"externalReferenceCode", String.class, Types.VARCHAR,
+			Column.FLAG_DEFAULT);
 	public final Column<CommerceNotificationTemplateTable, Long>
 		commerceNotificationTemplateId = createColumn(
 			"commerceNotificationTemplateId", Long.class, Types.BIGINT,
@@ -79,6 +83,9 @@ public class CommerceNotificationTemplateTable
 			"subject", String.class, Types.VARCHAR, Column.FLAG_DEFAULT);
 	public final Column<CommerceNotificationTemplateTable, Clob> body =
 		createColumn("body", Clob.class, Types.CLOB, Column.FLAG_DEFAULT);
+	public final Column<CommerceNotificationTemplateTable, Integer> status =
+		createColumn(
+			"status", Integer.class, Types.INTEGER, Column.FLAG_DEFAULT);
 
 	private CommerceNotificationTemplateTable() {
 		super(
@@ -87,4 +94,4 @@ public class CommerceNotificationTemplateTable
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-813280641
+// LIFERAY-SERVICE-BUILDER-HASH:-1385136000

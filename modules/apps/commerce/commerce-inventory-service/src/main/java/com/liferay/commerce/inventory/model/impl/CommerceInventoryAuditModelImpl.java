@@ -66,12 +66,13 @@ public class CommerceInventoryAuditModelImpl
 	public static final String TABLE_NAME = "CIAudit";
 
 	public static final Object[][] TABLE_COLUMNS = {
-		{"mvccVersion", Types.BIGINT}, {"CIAuditId", Types.BIGINT},
-		{"companyId", Types.BIGINT}, {"userId", Types.BIGINT},
-		{"userName", Types.VARCHAR}, {"createDate", Types.TIMESTAMP},
-		{"modifiedDate", Types.TIMESTAMP}, {"logType", Types.VARCHAR},
-		{"logTypeSettings", Types.CLOB}, {"quantity", Types.DECIMAL},
-		{"sku", Types.VARCHAR}, {"unitOfMeasureKey", Types.VARCHAR}
+		{"mvccVersion", Types.BIGINT}, {"externalReferenceCode", Types.VARCHAR},
+		{"CIAuditId", Types.BIGINT}, {"companyId", Types.BIGINT},
+		{"userId", Types.BIGINT}, {"userName", Types.VARCHAR},
+		{"createDate", Types.TIMESTAMP}, {"modifiedDate", Types.TIMESTAMP},
+		{"logType", Types.VARCHAR}, {"logTypeSettings", Types.CLOB},
+		{"quantity", Types.DECIMAL}, {"sku", Types.VARCHAR},
+		{"unitOfMeasureKey", Types.VARCHAR}
 	};
 
 	public static final Map<String, Integer> TABLE_COLUMNS_MAP =
@@ -79,6 +80,7 @@ public class CommerceInventoryAuditModelImpl
 
 	static {
 		TABLE_COLUMNS_MAP.put("mvccVersion", Types.BIGINT);
+		TABLE_COLUMNS_MAP.put("externalReferenceCode", Types.VARCHAR);
 		TABLE_COLUMNS_MAP.put("CIAuditId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("companyId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("userId", Types.BIGINT);
@@ -93,7 +95,7 @@ public class CommerceInventoryAuditModelImpl
 	}
 
 	public static final String TABLE_SQL_CREATE =
-		"create table CIAudit (mvccVersion LONG default 0 not null,CIAuditId LONG not null primary key,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,logType VARCHAR(75) null,logTypeSettings TEXT null,quantity BIGDECIMAL null,sku VARCHAR(75) null,unitOfMeasureKey VARCHAR(75) null)";
+		"create table CIAudit (mvccVersion LONG default 0 not null,externalReferenceCode VARCHAR(75) null,CIAuditId LONG not null primary key,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,logType VARCHAR(75) null,logTypeSettings TEXT null,quantity BIGDECIMAL null,sku VARCHAR(75) null,unitOfMeasureKey VARCHAR(75) null)";
 
 	public static final String TABLE_SQL_DROP = "drop table CIAudit";
 
@@ -127,13 +129,19 @@ public class CommerceInventoryAuditModelImpl
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long SKU_COLUMN_BITMASK = 4L;
+	public static final long EXTERNALREFERENCECODE_COLUMN_BITMASK = 4L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long UNITOFMEASUREKEY_COLUMN_BITMASK = 8L;
+	public static final long SKU_COLUMN_BITMASK = 8L;
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long UNITOFMEASUREKEY_COLUMN_BITMASK = 16L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), with no direct replacement
@@ -250,6 +258,9 @@ public class CommerceInventoryAuditModelImpl
 			attributeGetterFunctions.put(
 				"mvccVersion", CommerceInventoryAudit::getMvccVersion);
 			attributeGetterFunctions.put(
+				"externalReferenceCode",
+				CommerceInventoryAudit::getExternalReferenceCode);
+			attributeGetterFunctions.put(
 				"commerceInventoryAuditId",
 				CommerceInventoryAudit::getCommerceInventoryAuditId);
 			attributeGetterFunctions.put(
@@ -295,6 +306,10 @@ public class CommerceInventoryAuditModelImpl
 				"mvccVersion",
 				(BiConsumer<CommerceInventoryAudit, Long>)
 					CommerceInventoryAudit::setMvccVersion);
+			attributeSetterBiConsumers.put(
+				"externalReferenceCode",
+				(BiConsumer<CommerceInventoryAudit, String>)
+					CommerceInventoryAudit::setExternalReferenceCode);
 			attributeSetterBiConsumers.put(
 				"commerceInventoryAuditId",
 				(BiConsumer<CommerceInventoryAudit, Long>)
@@ -359,6 +374,35 @@ public class CommerceInventoryAuditModelImpl
 		}
 
 		_mvccVersion = mvccVersion;
+	}
+
+	@JSON
+	@Override
+	public String getExternalReferenceCode() {
+		if (_externalReferenceCode == null) {
+			return "";
+		}
+		else {
+			return _externalReferenceCode;
+		}
+	}
+
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		if (_columnOriginalValues == Collections.EMPTY_MAP) {
+			_setColumnOriginalValues();
+		}
+
+		_externalReferenceCode = externalReferenceCode;
+	}
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public String getOriginalExternalReferenceCode() {
+		return getColumnOriginalValue("externalReferenceCode");
 	}
 
 	@JSON
@@ -669,6 +713,8 @@ public class CommerceInventoryAuditModelImpl
 			new CommerceInventoryAuditImpl();
 
 		commerceInventoryAuditImpl.setMvccVersion(getMvccVersion());
+		commerceInventoryAuditImpl.setExternalReferenceCode(
+			getExternalReferenceCode());
 		commerceInventoryAuditImpl.setCommerceInventoryAuditId(
 			getCommerceInventoryAuditId());
 		commerceInventoryAuditImpl.setCompanyId(getCompanyId());
@@ -694,6 +740,8 @@ public class CommerceInventoryAuditModelImpl
 
 		commerceInventoryAuditImpl.setMvccVersion(
 			this.<Long>getColumnOriginalValue("mvccVersion"));
+		commerceInventoryAuditImpl.setExternalReferenceCode(
+			this.<String>getColumnOriginalValue("externalReferenceCode"));
 		commerceInventoryAuditImpl.setCommerceInventoryAuditId(
 			this.<Long>getColumnOriginalValue("CIAuditId"));
 		commerceInventoryAuditImpl.setCompanyId(
@@ -797,6 +845,18 @@ public class CommerceInventoryAuditModelImpl
 			new CommerceInventoryAuditCacheModel();
 
 		commerceInventoryAuditCacheModel.mvccVersion = getMvccVersion();
+
+		commerceInventoryAuditCacheModel.externalReferenceCode =
+			getExternalReferenceCode();
+
+		String externalReferenceCode =
+			commerceInventoryAuditCacheModel.externalReferenceCode;
+
+		if ((externalReferenceCode != null) &&
+			(externalReferenceCode.length() == 0)) {
+
+			commerceInventoryAuditCacheModel.externalReferenceCode = null;
+		}
 
 		commerceInventoryAuditCacheModel.commerceInventoryAuditId =
 			getCommerceInventoryAuditId();
@@ -932,6 +992,7 @@ public class CommerceInventoryAuditModelImpl
 	}
 
 	private long _mvccVersion;
+	private String _externalReferenceCode;
 	private long _commerceInventoryAuditId;
 	private long _companyId;
 	private long _userId;
@@ -976,6 +1037,8 @@ public class CommerceInventoryAuditModelImpl
 		_columnOriginalValues = new HashMap<String, Object>();
 
 		_columnOriginalValues.put("mvccVersion", _mvccVersion);
+		_columnOriginalValues.put(
+			"externalReferenceCode", _externalReferenceCode);
 		_columnOriginalValues.put("CIAuditId", _commerceInventoryAuditId);
 		_columnOriginalValues.put("companyId", _companyId);
 		_columnOriginalValues.put("userId", _userId);
@@ -1012,27 +1075,29 @@ public class CommerceInventoryAuditModelImpl
 
 		columnBitmasks.put("mvccVersion", 1L);
 
-		columnBitmasks.put("CIAuditId", 2L);
+		columnBitmasks.put("externalReferenceCode", 2L);
 
-		columnBitmasks.put("companyId", 4L);
+		columnBitmasks.put("CIAuditId", 4L);
 
-		columnBitmasks.put("userId", 8L);
+		columnBitmasks.put("companyId", 8L);
 
-		columnBitmasks.put("userName", 16L);
+		columnBitmasks.put("userId", 16L);
 
-		columnBitmasks.put("createDate", 32L);
+		columnBitmasks.put("userName", 32L);
 
-		columnBitmasks.put("modifiedDate", 64L);
+		columnBitmasks.put("createDate", 64L);
 
-		columnBitmasks.put("logType", 128L);
+		columnBitmasks.put("modifiedDate", 128L);
 
-		columnBitmasks.put("logTypeSettings", 256L);
+		columnBitmasks.put("logType", 256L);
 
-		columnBitmasks.put("quantity", 512L);
+		columnBitmasks.put("logTypeSettings", 512L);
 
-		columnBitmasks.put("sku", 1024L);
+		columnBitmasks.put("quantity", 1024L);
 
-		columnBitmasks.put("unitOfMeasureKey", 2048L);
+		columnBitmasks.put("sku", 2048L);
+
+		columnBitmasks.put("unitOfMeasureKey", 4096L);
 
 		_columnBitmasks = Collections.unmodifiableMap(columnBitmasks);
 	}
@@ -1041,4 +1106,4 @@ public class CommerceInventoryAuditModelImpl
 	private CommerceInventoryAudit _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:211209032
+// LIFERAY-SERVICE-BUILDER-HASH:250931227

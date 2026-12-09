@@ -242,6 +242,13 @@ public class CommerceWishListLocalServiceUtil {
 			userId, groupId, defaultWishList, orderByComparator);
 	}
 
+	public static CommerceWishList fetchCommerceWishListByExternalReferenceCode(
+		String externalReferenceCode, long companyId) {
+
+		return getService().fetchCommerceWishListByExternalReferenceCode(
+			externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce wish list matching the UUID and group.
 	 *
@@ -287,6 +294,14 @@ public class CommerceWishListLocalServiceUtil {
 		throws PortalException {
 
 		return getService().getCommerceWishList(commerceWishListId);
+	}
+
+	public static CommerceWishList getCommerceWishListByExternalReferenceCode(
+			String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return getService().getCommerceWishListByExternalReferenceCode(
+			externalReferenceCode, companyId);
 	}
 
 	/**
@@ -461,4 +476,4 @@ public class CommerceWishListLocalServiceUtil {
 			CommerceWishListLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1579568768
+// LIFERAY-SERVICE-BUILDER-HASH:1516687624

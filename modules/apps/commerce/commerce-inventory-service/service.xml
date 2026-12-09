@@ -4,7 +4,7 @@
 <service-builder auto-import-default-references="false" auto-namespace-tables="false" dependency-injector="ds" mvcc-enabled="true" package-path="com.liferay.commerce.inventory">
 	<author>Luca Pellizzon</author>
 	<namespace>Commerce</namespace>
-	<entity local-service="true" name="CommerceInventoryAudit" remote-service="true" table="CIAudit">
+	<entity external-reference-code="company" local-service="true" name="CommerceInventoryAudit" remote-service="true" table="CIAudit">
 
 		<!-- PK fields -->
 

@@ -40,7 +40,7 @@
 			<finder-column name="commerceNotificationQueueEntryId" />
 		</finder>
 	</entity>
-	<entity deprecated="true" local-service="true" name="CommerceNotificationQueueEntry" remote-service="true" uuid="false">
+	<entity deprecated="true" external-reference-code="company" local-service="true" name="CommerceNotificationQueueEntry" remote-service="true" uuid="false">
 
 		<!-- PK fields -->
 
@@ -102,7 +102,7 @@
 			<finder-column name="sent" />
 		</finder>
 	</entity>
-	<entity deprecated="true" local-service="true" name="CommerceNotificationTemplate" remote-service="true" uuid="true">
+	<entity deprecated="true" external-reference-code="company" local-service="true" name="CommerceNotificationTemplate" remote-service="true" uuid="true">
 
 		<!-- PK fields -->
 
@@ -133,6 +133,7 @@
 		<column name="enabled" type="boolean" />
 		<column localized="true" name="subject" type="String" />
 		<column localized="true" name="body" type="String" />
+		<column name="status" type="int" />
 
 		<!-- Order -->
 

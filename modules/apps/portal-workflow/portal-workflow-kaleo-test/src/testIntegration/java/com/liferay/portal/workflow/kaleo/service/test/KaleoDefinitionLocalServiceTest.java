@@ -25,6 +25,7 @@ import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.kernel.workflow.WorkflowException;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.workflow.constants.WorkflowDefinitionConstants;
+import com.liferay.portal.workflow.kaleo.exception.DuplicateKaleoDefinitionNameException;
 import com.liferay.portal.workflow.kaleo.exception.KaleoDefinitionGroupIdException;
 import com.liferay.portal.workflow.kaleo.exception.NoSuchDefinitionException;
 import com.liferay.portal.workflow.kaleo.model.KaleoDefinition;
@@ -45,6 +46,7 @@ public class KaleoDefinitionLocalServiceTest
 	@Test
 	public void testAddKaleoDefinition() throws Exception {
 		_testAddKaleoDefinition();
+		_testAddKaleoDefinitionWithDuplicateName();
 		_testAddKaleoDefinitionWithScope();
 		_testAddKaleoDefinitionWithSystem();
 	}
@@ -169,6 +171,30 @@ public class KaleoDefinitionLocalServiceTest
 
 		Assert.assertEquals(
 			title, kaleoDefinition.getTitle(LocaleUtil.getDefault()));
+	}
+
+	private void _testAddKaleoDefinitionWithDuplicateName() throws Exception {
+		KaleoDefinition kaleoDefinition = addKaleoDefinition(null);
+
+		AssertUtils.assertFailure(
+			DuplicateKaleoDefinitionNameException.class,
+			"Duplicate kaleo definition name " + kaleoDefinition.getName(),
+			() -> addKaleoDefinition(
+				RandomTestUtil.randomString(), kaleoDefinition.getName(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				null));
+
+		AccountEntry accountEntry = _addAccountEntry();
+
+		serviceContext.setScopeGroupId(accountEntry.getAccountEntryGroupId());
+
+		AssertUtils.assertFailure(
+			DuplicateKaleoDefinitionNameException.class,
+			"Duplicate kaleo definition name " + kaleoDefinition.getName(),
+			() -> addKaleoDefinition(
+				RandomTestUtil.randomString(), kaleoDefinition.getName(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				WorkflowDefinitionConstants.SCOPE_AI));
 	}
 
 	private void _testAddKaleoDefinitionWithScope() throws Exception {

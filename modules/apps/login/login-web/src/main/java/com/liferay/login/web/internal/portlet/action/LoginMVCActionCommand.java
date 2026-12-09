@@ -140,7 +140,7 @@ public class LoginMVCActionCommand extends BaseMVCActionCommand {
 						FIPSModeValidator.isNotAllowedPassword(password)) {
 
 						SessionErrors.add(
-							actionRequest, "fipsPasswordTooShort");
+							actionRequest, "passwordMustBeLonger");
 					}
 				}
 

@@ -351,7 +351,7 @@ public class LoginMVCActionCommandTest {
 
 			Assert.assertTrue(
 				SessionErrors.contains(
-					mockLiferayPortletActionRequest, "fipsPasswordTooShort"));
+					mockLiferayPortletActionRequest, "passwordMustBeLonger"));
 		}
 	}
 

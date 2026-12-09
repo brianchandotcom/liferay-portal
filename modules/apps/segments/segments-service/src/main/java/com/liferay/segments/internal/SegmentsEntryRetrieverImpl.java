@@ -6,8 +6,10 @@
 package com.liferay.segments.internal;
 
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.module.configuration.ConfigurationException;
@@ -28,6 +30,7 @@ import com.liferay.segments.constants.SegmentsActionKeys;
 import com.liferay.segments.constants.SegmentsConstants;
 import com.liferay.segments.constants.SegmentsEntryConstants;
 import com.liferay.segments.context.Context;
+import com.liferay.segments.provider.SegmentsEntryProvider;
 import com.liferay.segments.provider.SegmentsEntryProviderRegistry;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,7 +52,15 @@ public class SegmentsEntryRetrieverImpl implements SegmentsEntryRetriever {
 			if (!_segmentsConfigurationProvider.isSegmentationEnabled(
 					_getCompanyId(groupId))) {
 
-				return new long[] {SegmentsEntryConstants.ID_DEFAULT};
+				if (FeatureFlagManagerUtil.isEnabled(
+						CompanyConstants.SYSTEM, "LPD-78863")) {
+
+					return new long[] {SegmentsEntryConstants.ID_DEFAULT};
+				}
+
+				return ArrayUtil.append(
+					_getAudienceSegmentsEntryIds(groupId, userId, context),
+					SegmentsEntryConstants.ID_DEFAULT);
 			}
 		}
 		catch (ConfigurationException configurationException) {
@@ -61,6 +72,30 @@ public class SegmentsEntryRetrieverImpl implements SegmentsEntryRetriever {
 				ArrayUtil.append(
 					_getSegmentsEntryIds(groupId, userId, context),
 					SegmentsEntryConstants.ID_DEFAULT)));
+	}
+
+	private long[] _getAudienceSegmentsEntryIds(
+		long groupId, long userId, Context context) {
+
+		SegmentsEntryProvider segmentsEntryProvider =
+			_segmentsEntryProviderRegistry.getSegmentsEntryProvider(
+				SegmentsEntryConstants.SOURCE_AUDIENCE);
+
+		if (segmentsEntryProvider == null) {
+			return new long[0];
+		}
+
+		try {
+			return segmentsEntryProvider.getSegmentsEntryIds(
+				groupId, User.class.getName(), userId, context);
+		}
+		catch (PortalException portalException) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(portalException);
+			}
+
+			return new long[0];
+		}
 	}
 
 	private long _getCompanyId(long groupId) {

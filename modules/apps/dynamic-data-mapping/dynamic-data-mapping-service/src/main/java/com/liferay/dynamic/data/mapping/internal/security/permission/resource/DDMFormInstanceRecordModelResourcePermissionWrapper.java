@@ -83,7 +83,8 @@ public class DDMFormInstanceRecordModelResourcePermissionWrapper
 				return null;
 			}
 
-			if ((formInstanceRecord.getStatus() ==
+			if (permissionChecker.isSignedIn() &&
+				(formInstanceRecord.getStatus() ==
 					WorkflowConstants.STATUS_DRAFT) &&
 				(formInstanceRecord.getUserId() ==
 					permissionChecker.getUserId())) {

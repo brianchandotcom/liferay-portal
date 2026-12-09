@@ -21,6 +21,7 @@ import addExpiredStructuredContent from '../../../utils/structured-content/addEx
 import addInTrashStructuredContent from '../../../utils/structured-content/addInTrashStructuredContent';
 import addScheduledStructuredContent from '../../../utils/structured-content/addScheduledStructuredContent';
 import getBasicWebContentStructureId from '../../../utils/structured-content/getBasicWebContentStructureId';
+import {waitForAlert} from '../../../utils/waitForAlert';
 import {pagesPagesTest} from './fixtures/pagesPagesTest';
 
 const test = mergeTests(
@@ -739,3 +740,45 @@ test.describe('XSS', () => {
 		}
 	);
 });
+
+test(
+	'Deletes an orphan widget that has an instance ID',
+	{tag: ['@LPD-117988']},
+	async ({apiHelpers, page, pagesAdminPage, site}) => {
+
+		// Create a widget page and view it so the theme embeds the Search Bar
+
+		const title = getRandomString();
+
+		const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+			groupId: site.id,
+			options: {
+				type: 'portlet',
+			},
+			title,
+		});
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+
+		// Delete the Search Bar from the orphan widgets of the page
+
+		await pagesAdminPage.goto(site.friendlyUrlPath);
+
+		await pagesAdminPage.clickOnAction('Orphan Widgets', title);
+
+		const searchBarRow = page.getByRole('row', {name: 'Search Bar'});
+
+		await expect(searchBarRow).toContainText('_INSTANCE_');
+
+		await searchBarRow.getByRole('link', {name: 'Delete'}).click();
+
+		await waitForAlert(
+			page,
+			'Success:Your request completed successfully.'
+		);
+
+		// Check the Search Bar is not listed any more
+
+		await expect(searchBarRow).toHaveCount(0);
+	}
+);

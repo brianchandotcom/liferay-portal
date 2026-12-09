@@ -913,6 +913,9 @@ public class TemplateContextHelper {
 		}
 
 		variables.put(
+			"escapeRedirect",
+			(Function<String, String>)PortalUtil::escapeRedirect);
+		variables.put(
 			"getCanonicalURL",
 			(UnsafeTriFunction
 				<String, ThemeDisplay, Layout, String, PortalException>)

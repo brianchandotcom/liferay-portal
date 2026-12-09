@@ -38,6 +38,8 @@ import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.PropsUtil;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -134,10 +136,17 @@ public class EditInGoogleDocsMVCActionCommandTest {
 				_dlAppService.checkOutFileEntry(
 					fileEntry.getFileEntryId(), serviceContext);
 
-				ReflectionTestUtil.invoke(
-					_mvcActionCommand, "_checkOutGoogleDriveFileEntry",
-					new Class<?>[] {long.class, ServiceContext.class},
-					fileEntry.getFileEntryId(), serviceContext);
+				try (LogCapture logCapture =
+						LoggerTestUtil.configureLog4JLogger(
+							"com.liferay.portal.background.task.internal." +
+								"messaging.BackgroundTaskMessageListener",
+							LoggerTestUtil.ERROR)) {
+
+					ReflectionTestUtil.invoke(
+						_mvcActionCommand, "_checkOutGoogleDriveFileEntry",
+						new Class<?>[] {long.class, ServiceContext.class},
+						fileEntry.getFileEntryId(), serviceContext);
+				}
 
 				FileVersion fileVersion = fileEntry.getLatestFileVersion();
 

@@ -46,7 +46,6 @@ renderResponse.setTitle(selLayout.getName(locale) + StringPool.SPACE + LanguageU
 	>
 		<liferay-ui:search-container-row
 			className="com.liferay.portal.kernel.model.Portlet"
-			escapedModel="<%= true %>"
 			keyPropertyName="portletId"
 			modelVar="portlet"
 		>
@@ -61,11 +60,11 @@ renderResponse.setTitle(selLayout.getName(locale) + StringPool.SPACE + LanguageU
 						colspan="<%= 2 %>"
 					>
 						<div class="h5">
-							<%= PortalUtil.getPortletTitle(portlet, application, locale) %>
+							<%= HtmlUtil.escape(PortalUtil.getPortletTitle(portlet, application, locale)) %>
 						</div>
 
 						<div class="h6 text-default">
-							<span><%= portlet.getPortletId() %></span>
+							<span><%= HtmlUtil.escape(portlet.getPortletId()) %></span>
 						</div>
 
 						<div class="h6 text-default">
@@ -81,13 +80,13 @@ renderResponse.setTitle(selLayout.getName(locale) + StringPool.SPACE + LanguageU
 					<liferay-ui:search-container-column-text
 						name="title"
 						truncate="<%= true %>"
-						value="<%= PortalUtil.getPortletTitle(portlet, application, locale) %>"
+						value="<%= HtmlUtil.escape(PortalUtil.getPortletTitle(portlet, application, locale)) %>"
 					/>
 
 					<liferay-ui:search-container-column-text
 						name="portlet-id"
-						property="portletId"
 						truncate="<%= true %>"
+						value="<%= HtmlUtil.escape(portlet.getPortletId()) %>"
 					/>
 
 					<liferay-ui:search-container-column-text

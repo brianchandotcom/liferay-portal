@@ -64,10 +64,10 @@ public class PwdAuthenticator {
 			return true;
 		}
 
-		return authenticateByMac(login, clearTextPassword);
+		return authenticateByMAC(login, clearTextPassword);
 	}
 
-	public static boolean authenticateByMac(
+	public static boolean authenticateByMAC(
 		String login, String clearTextPassword) {
 
 		if (!GetterUtil.getBoolean(PropsUtil.get(PropsKeys.AUTH_MAC_ALLOW))) {
@@ -75,14 +75,14 @@ public class PwdAuthenticator {
 		}
 
 		try {
-			MessageDigest digester = MessageDigest.getInstance(
+			MessageDigest messageDigest = MessageDigest.getInstance(
 				PropsUtil.get(PropsKeys.AUTH_MAC_ALGORITHM));
 
-			digester.update(login.getBytes(StandardCharsets.UTF_8));
+			messageDigest.update(login.getBytes(StandardCharsets.UTF_8));
 
-			String shardKey = PropsUtil.get(PropsKeys.AUTH_MAC_SHARED_KEY);
+			String sharedKey = PropsUtil.get(PropsKeys.AUTH_MAC_SHARED_KEY);
 
-			if (Validator.isNull(shardKey)) {
+			if (Validator.isNull(sharedKey)) {
 				if (_log.isWarnEnabled()) {
 					_log.warn(
 						"Please set the property " +
@@ -93,7 +93,8 @@ public class PwdAuthenticator {
 			}
 
 			String encryptedPassword = Base64.encode(
-				digester.digest(shardKey.getBytes(StandardCharsets.UTF_8)));
+				messageDigest.digest(
+					sharedKey.getBytes(StandardCharsets.UTF_8)));
 
 			return MessageDigest.isEqual(
 				clearTextPassword.getBytes(StandardCharsets.UTF_8),

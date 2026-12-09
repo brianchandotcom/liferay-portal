@@ -586,7 +586,7 @@ public class UserLocalServiceTest {
 			_testAuthenticateByEmailAddressWithLegacyHashInFIPSMode(0, "MD5");
 		}
 
-		_testAuthenticateByEmailAddressWithMacInFIPSMode();
+		_testAuthenticateByEmailAddressWithMACInFIPSMode();
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithm(
 			"BCRYPT/15", "BCRYPT/10");
 		_testAuthenticateByEmailAddressWithOutdatedPasswordsEncryptionAlgorithm(
@@ -2989,10 +2989,9 @@ public class UserLocalServiceTest {
 		}
 	}
 
-	private void _testAuthenticateByEmailAddressWithMacInFIPSMode()
+	private void _testAuthenticateByEmailAddressWithMACInFIPSMode()
 		throws Exception {
 
-		String password = RandomTestUtil.randomString(14);
 		User user = UserTestUtil.addUser();
 
 		try (AutoCloseable autoCloseable =
@@ -3000,20 +2999,11 @@ public class UserLocalServiceTest {
 					PasswordEncryptorUtil.class,
 					"_PASSWORDS_ENCRYPTION_ALGORITHM", "MD5")) {
 
+			String password = RandomTestUtil.randomString(14);
+
 			user = _userLocalService.updatePassword(
 				user.getUserId(), password, password, false, true);
 		}
-
-		MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
-
-		String emailAddress = user.getEmailAddress();
-
-		messageDigest.update(emailAddress.getBytes(StandardCharsets.UTF_8));
-
-		String sharedKey = RandomTestUtil.randomString();
-
-		String mac = Base64.encode(
-			messageDigest.digest(sharedKey.getBytes(StandardCharsets.UTF_8)));
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext();
@@ -3022,6 +3012,8 @@ public class UserLocalServiceTest {
 		serviceContext.setPortalURL(RandomTestUtil.randomString());
 
 		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		String sharedKey = RandomTestUtil.randomString();
 
 		try (SafeCloseable safeCloseable1 =
 				PropsValuesTestUtil.swapWithSafeCloseable(
@@ -3038,10 +3030,21 @@ public class UserLocalServiceTest {
 
 			int initialInboxSize = MailServiceTestUtil.getInboxSize();
 
+			MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
+
+			String emailAddress = user.getEmailAddress();
+
+			messageDigest.update(emailAddress.getBytes(StandardCharsets.UTF_8));
+
 			Assert.assertEquals(
 				Authenticator.SUCCESS,
 				_userLocalService.authenticateByEmailAddress(
-					user.getCompanyId(), emailAddress, mac, null, null, null));
+					user.getCompanyId(), emailAddress,
+					Base64.encode(
+						messageDigest.digest(
+							sharedKey.getBytes(StandardCharsets.UTF_8))),
+					null, null, null));
+
 			Assert.assertEquals(
 				initialInboxSize, MailServiceTestUtil.getInboxSize());
 

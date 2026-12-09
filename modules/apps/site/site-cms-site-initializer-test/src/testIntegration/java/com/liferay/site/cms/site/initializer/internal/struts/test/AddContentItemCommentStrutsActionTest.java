@@ -23,6 +23,8 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.object.test.util.ObjectEntryTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.comment.Comment;
+import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Group;
@@ -76,6 +78,8 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.test.rule.SynchronousMailTestRule;
+import com.liferay.subscription.model.Subscription;
+import com.liferay.subscription.service.SubscriptionLocalService;
 
 import java.io.Serializable;
 
@@ -107,6 +111,12 @@ public class AddContentItemCommentStrutsActionTest {
 
 	@Test
 	public void testExecute() throws Exception {
+		_testExecuteDoesNotCreateAssetSubscription();
+		_testExecuteDoesNotDuplicateSubscription();
+		_testExecuteDoesNotSubscribeFolderSubscriberToCommentThread();
+		_testExecuteKeepsAssetAndCommentSubscriptionsIndependent();
+		_testExecuteSubscribesCommenterToCommentThread();
+		_testExecuteSubscribesReplierToCommentThread();
 		_testExecuteWithJSONContentType();
 		_testExecuteWithMentionedAuthor();
 		_testExecuteWithMentionedUser();
@@ -197,8 +207,16 @@ public class AddContentItemCommentStrutsActionTest {
 			String body, Layout layout, ObjectEntry objectEntry, User user)
 		throws Exception {
 
+		return _execute(body, layout, objectEntry, user, 0);
+	}
+
+	private JSONObject _execute(
+			String body, Layout layout, ObjectEntry objectEntry, User user,
+			long parentCommentId)
+		throws Exception {
+
 		MockHttpServletResponse mockHttpServletResponse = _executeAction(
-			body, layout, objectEntry, user);
+			body, layout, objectEntry, user, parentCommentId);
 
 		return _jsonFactory.createJSONObject(
 			mockHttpServletResponse.getContentAsString());
@@ -206,6 +224,14 @@ public class AddContentItemCommentStrutsActionTest {
 
 	private MockHttpServletResponse _executeAction(
 			String body, Layout layout, ObjectEntry objectEntry, User user)
+		throws Exception {
+
+		return _executeAction(body, layout, objectEntry, user, 0);
+	}
+
+	private MockHttpServletResponse _executeAction(
+			String body, Layout layout, ObjectEntry objectEntry, User user,
+			long parentCommentId)
 		throws Exception {
 
 		MockHttpServletRequest mockHttpServletRequest =
@@ -228,6 +254,8 @@ public class AddContentItemCommentStrutsActionTest {
 
 		mockHttpServletRequest.setParameter(
 			"classPK", String.valueOf(objectEntry.getObjectEntryId()));
+		mockHttpServletRequest.setParameter(
+			"parentCommentId", String.valueOf(parentCommentId));
 		mockHttpServletRequest.setRequestURI(layout.getFriendlyURL());
 
 		PermissionChecker permissionChecker =
@@ -271,6 +299,17 @@ public class AddContentItemCommentStrutsActionTest {
 				UserNotificationDeliveryConstants.TYPE_WEBSITE, true, false);
 	}
 
+	private long _getRootCommentId(long commentId) {
+		Comment comment = _commentManager.fetchComment(commentId);
+
+		while (!comment.isRoot()) {
+			comment = _commentManager.fetchComment(
+				comment.getParentCommentId());
+		}
+
+		return comment.getCommentId();
+	}
+
 	private void _removeResourcePermissions(
 			ObjectDefinition objectDefinition, ObjectEntry objectEntry,
 			String roleName)
@@ -284,6 +323,238 @@ public class AddContentItemCommentStrutsActionTest {
 			ResourceConstants.SCOPE_INDIVIDUAL,
 			String.valueOf(objectEntry.getObjectEntryId()), role.getRoleId(),
 			new String[0]);
+	}
+
+	private void _testExecuteDoesNotCreateAssetSubscription() throws Exception {
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		_execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		Assert.assertNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				objectDefinition.getClassName(),
+				objectEntry.getObjectEntryId()));
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteDoesNotDuplicateSubscription() throws Exception {
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		JSONObject jsonObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long commentId = jsonObject.getLong("commentId");
+
+		_execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser(), commentId);
+
+		List<Subscription> subscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				_getRootCommentId(commentId));
+
+		Assert.assertEquals(subscriptions.toString(), 1, subscriptions.size());
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteDoesNotSubscribeFolderSubscriberToCommentThread()
+		throws Exception {
+
+		DepotEntry depotEntry = _addDepotEntry();
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			depotEntry, RandomTestUtil.randomString());
+
+		User user = UserTestUtil.addUser();
+
+		_subscriptionLocalService.addSubscription(
+			user.getUserId(), depotEntry.getGroupId(),
+			ObjectEntryFolder.class.getName(),
+			objectEntry.getObjectEntryFolderId());
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		JSONObject jsonObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long commentId = jsonObject.getLong("commentId");
+
+		List<Subscription> subscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				_getRootCommentId(commentId));
+
+		Subscription subscription = subscriptions.get(0);
+
+		Assert.assertEquals(
+			subscriptions.toString(), TestPropsValues.getUserId(),
+			subscription.getUserId());
+
+		Assert.assertEquals(subscriptions.toString(), 1, subscriptions.size());
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry);
+		_layoutLocalService.deleteLayout(layout);
+		_objectEntryLocalService.deleteObjectEntry(objectEntry);
+		_userLocalService.deleteUser(user);
+	}
+
+	private void _testExecuteKeepsAssetAndCommentSubscriptionsIndependent()
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		_subscriptionLocalService.addSubscription(
+			TestPropsValues.getUserId(), layout.getGroupId(),
+			objectDefinition.getClassName(), objectEntry.getObjectEntryId());
+
+		JSONObject jsonObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long rootCommentId = _getRootCommentId(jsonObject.getLong("commentId"));
+
+		_subscriptionLocalService.deleteSubscription(
+			TestPropsValues.getUserId(), objectDefinition.getClassName(),
+			objectEntry.getObjectEntryId());
+
+		Assert.assertNotNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), rootCommentId));
+
+		_subscriptionLocalService.addSubscription(
+			TestPropsValues.getUserId(), layout.getGroupId(),
+			objectDefinition.getClassName(), objectEntry.getObjectEntryId());
+
+		_subscriptionLocalService.deleteSubscription(
+			TestPropsValues.getUserId(), Comment.class.getName(),
+			rootCommentId);
+
+		Assert.assertNotNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				objectDefinition.getClassName(),
+				objectEntry.getObjectEntryId()));
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteSubscribesCommenterToCommentThread()
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		JSONObject jsonObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long commentId = jsonObject.getLong("commentId");
+
+		List<Subscription> subscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				_getRootCommentId(commentId));
+
+		Subscription subscription = subscriptions.get(0);
+
+		Assert.assertEquals(
+			subscriptions.toString(), TestPropsValues.getUserId(),
+			subscription.getUserId());
+
+		Assert.assertEquals(subscriptions.toString(), 1, subscriptions.size());
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteSubscribesReplierToCommentThread()
+		throws Exception {
+
+		DepotEntry depotEntry = _addDepotEntry();
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			depotEntry, RandomTestUtil.randomString());
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		User user = UserTestUtil.addUser();
+
+		Role role = _addViewRole(objectEntry, user);
+
+		RoleTestUtil.addResourcePermission(
+			role, objectEntry.getModelClassName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(depotEntry.getGroupId()), ActionKeys.ADD_DISCUSSION);
+
+		JSONObject jsonObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long commentId = jsonObject.getLong("commentId");
+
+		_execute(
+			RandomTestUtil.randomString(), layout, objectEntry, user,
+			commentId);
+
+		List<Subscription> subscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				_getRootCommentId(commentId));
+
+		Assert.assertEquals(subscriptions.toString(), 2, subscriptions.size());
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry);
+		_layoutLocalService.deleteLayout(layout);
+		_objectEntryLocalService.deleteObjectEntry(objectEntry);
+		_roleLocalService.deleteRole(role);
+		_userLocalService.deleteUser(user);
 	}
 
 	private void _testExecuteWithJSONContentType() throws Exception {
@@ -929,6 +1200,9 @@ public class AddContentItemCommentStrutsActionTest {
 	private StrutsAction _addContentItemCommentStrutsAction;
 
 	@Inject
+	private CommentManager _commentManager;
+
+	@Inject
 	private CompanyLocalService _companyLocalService;
 
 	@Inject
@@ -957,6 +1231,9 @@ public class AddContentItemCommentStrutsActionTest {
 
 	@Inject
 	private RoleLocalService _roleLocalService;
+
+	@Inject
+	private SubscriptionLocalService _subscriptionLocalService;
 
 	@Inject
 	private UserGroupLocalService _userGroupLocalService;

@@ -28,6 +28,10 @@ public class CommerceWishListTable extends BaseTable<CommerceWishListTable> {
 		"mvccVersion", Long.class, Types.BIGINT, Column.FLAG_NULLITY);
 	public final Column<CommerceWishListTable, String> uuid = createColumn(
 		"uuid_", String.class, Types.VARCHAR, Column.FLAG_DEFAULT);
+	public final Column<CommerceWishListTable, String> externalReferenceCode =
+		createColumn(
+			"externalReferenceCode", String.class, Types.VARCHAR,
+			Column.FLAG_DEFAULT);
 	public final Column<CommerceWishListTable, Long> commerceWishListId =
 		createColumn(
 			"commerceWishListId", Long.class, Types.BIGINT,
@@ -57,4 +61,4 @@ public class CommerceWishListTable extends BaseTable<CommerceWishListTable> {
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:16811736
+// LIFERAY-SERVICE-BUILDER-HASH:913600540

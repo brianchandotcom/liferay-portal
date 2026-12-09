@@ -486,6 +486,49 @@ public interface CommerceNotificationTemplatePersistence
 	public int filterCountByG_T_E(long groupId, String type, boolean enabled);
 
 	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchNotificationTemplateException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification template
+	 * @throws NoSuchNotificationTemplateException if a matching commerce notification template could not be found
+	 */
+	public CommerceNotificationTemplate findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationTemplateException;
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce notification template, or <code>null</code> if a matching commerce notification template could not be found
+	 */
+	public CommerceNotificationTemplate fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache);
+
+	/**
+	 * Removes the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce notification template that was removed
+	 */
+	public CommerceNotificationTemplate removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationTemplateException;
+
+	/**
+	 * Returns the number of commerce notification templates where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce notification templates
+	 */
+	public int countByERC_C(String externalReferenceCode, long companyId);
+
+	/**
 	 * Creates a new commerce notification template with the primary key. Does not add the commerce notification template to the database.
 	 *
 	 * @param commerceNotificationTemplateId the primary key for the new commerce notification template
@@ -539,6 +582,19 @@ public interface CommerceNotificationTemplatePersistence
 		String uuid, long groupId) {
 
 		return fetchByUUID_G(uuid, groupId, true);
+	}
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification template, or <code>null</code> if a matching commerce notification template could not be found
+	 */
+	public default CommerceNotificationTemplate fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return fetchByERC_C(externalReferenceCode, companyId, true);
 	}
 
 	/**
@@ -929,4 +985,4 @@ public interface CommerceNotificationTemplatePersistence
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1986942043
+// LIFERAY-SERVICE-BUILDER-HASH:-34485782

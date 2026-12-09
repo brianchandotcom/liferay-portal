@@ -41,6 +41,7 @@ public class CommerceNotificationTemplateWrapper
 
 		attributes.put("mvccVersion", getMvccVersion());
 		attributes.put("uuid", getUuid());
+		attributes.put("externalReferenceCode", getExternalReferenceCode());
 		attributes.put(
 			"commerceNotificationTemplateId",
 			getCommerceNotificationTemplateId());
@@ -61,6 +62,7 @@ public class CommerceNotificationTemplateWrapper
 		attributes.put("enabled", isEnabled());
 		attributes.put("subject", getSubject());
 		attributes.put("body", getBody());
+		attributes.put("status", getStatus());
 
 		return attributes;
 	}
@@ -77,6 +79,13 @@ public class CommerceNotificationTemplateWrapper
 
 		if (uuid != null) {
 			setUuid(uuid);
+		}
+
+		String externalReferenceCode = (String)attributes.get(
+			"externalReferenceCode");
+
+		if (externalReferenceCode != null) {
+			setExternalReferenceCode(externalReferenceCode);
 		}
 
 		Long commerceNotificationTemplateId = (Long)attributes.get(
@@ -186,6 +195,12 @@ public class CommerceNotificationTemplateWrapper
 
 		if (body != null) {
 			setBody(body);
+		}
+
+		Integer status = (Integer)attributes.get("status");
+
+		if (status != null) {
+			setStatus(status);
 		}
 	}
 
@@ -351,6 +366,16 @@ public class CommerceNotificationTemplateWrapper
 	}
 
 	/**
+	 * Returns the external reference code of this commerce notification template.
+	 *
+	 * @return the external reference code of this commerce notification template
+	 */
+	@Override
+	public String getExternalReferenceCode() {
+		return model.getExternalReferenceCode();
+	}
+
+	/**
 	 * Returns the from of this commerce notification template.
 	 *
 	 * @return the from of this commerce notification template
@@ -484,6 +509,16 @@ public class CommerceNotificationTemplateWrapper
 	@Override
 	public long getPrimaryKey() {
 		return model.getPrimaryKey();
+	}
+
+	/**
+	 * Returns the status of this commerce notification template.
+	 *
+	 * @return the status of this commerce notification template
+	 */
+	@Override
+	public int getStatus() {
+		return model.getStatus();
 	}
 
 	/**
@@ -788,6 +823,16 @@ public class CommerceNotificationTemplateWrapper
 	}
 
 	/**
+	 * Sets the external reference code of this commerce notification template.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce notification template
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		model.setExternalReferenceCode(externalReferenceCode);
+	}
+
+	/**
 	 * Sets the from of this commerce notification template.
 	 *
 	 * @param from the from of this commerce notification template
@@ -910,6 +955,16 @@ public class CommerceNotificationTemplateWrapper
 	@Override
 	public void setPrimaryKey(long primaryKey) {
 		model.setPrimaryKey(primaryKey);
+	}
+
+	/**
+	 * Sets the status of this commerce notification template.
+	 *
+	 * @param status the status of this commerce notification template
+	 */
+	@Override
+	public void setStatus(int status) {
+		model.setStatus(status);
 	}
 
 	/**
@@ -1056,4 +1111,4 @@ public class CommerceNotificationTemplateWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:447874754
+// LIFERAY-SERVICE-BUILDER-HASH:1791644304

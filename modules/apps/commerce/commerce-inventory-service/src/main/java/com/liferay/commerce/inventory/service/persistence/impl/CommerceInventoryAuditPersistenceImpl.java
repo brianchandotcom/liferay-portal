@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.inventory.service.persistence.impl;
 
+import com.liferay.commerce.inventory.exception.DuplicateCommerceInventoryAuditExternalReferenceCodeException;
 import com.liferay.commerce.inventory.exception.NoSuchInventoryAuditException;
 import com.liferay.commerce.inventory.model.CommerceInventoryAudit;
 import com.liferay.commerce.inventory.model.CommerceInventoryAuditTable;
@@ -20,15 +21,24 @@ import com.liferay.portal.kernel.dao.orm.FinderPath;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.dao.orm.Session;
 import com.liferay.portal.kernel.dao.orm.SessionFactory;
+import com.liferay.portal.kernel.exception.SystemException;
+import com.liferay.portal.kernel.sanitizer.Sanitizer;
+import com.liferay.portal.kernel.sanitizer.SanitizerException;
+import com.liferay.portal.kernel.sanitizer.SanitizerUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
+import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.persistence.impl.BasePersistenceImpl;
 import com.liferay.portal.kernel.service.persistence.impl.CollectionPersistenceFinder;
 import com.liferay.portal.kernel.service.persistence.impl.FinderColumn;
+import com.liferay.portal.kernel.service.persistence.impl.UniquePersistenceFinder;
+import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.SetUtil;
+import com.liferay.portal.kernel.util.Validator;
 
 import java.io.Serializable;
 
@@ -38,6 +48,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -318,6 +329,75 @@ public class CommerceInventoryAuditPersistenceImpl
 			finderCache, new Object[] {companyId, sku, unitOfMeasureKey});
 	}
 
+	private UniquePersistenceFinder
+		<CommerceInventoryAudit, NoSuchInventoryAuditException>
+			_uniquePersistenceFinderByERC_C;
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchInventoryAuditException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce inventory audit
+	 * @throws NoSuchInventoryAuditException if a matching commerce inventory audit could not be found
+	 */
+	@Override
+	public CommerceInventoryAudit findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchInventoryAuditException {
+
+		return _uniquePersistenceFinderByERC_C.find(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce inventory audit, or <code>null</code> if a matching commerce inventory audit could not be found
+	 */
+	@Override
+	public CommerceInventoryAudit fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return _uniquePersistenceFinderByERC_C.fetch(
+			finderCache, new Object[] {externalReferenceCode, companyId},
+			useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce inventory audit that was removed
+	 */
+	@Override
+	public CommerceInventoryAudit removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchInventoryAuditException {
+
+		CommerceInventoryAudit commerceInventoryAudit = findByERC_C(
+			externalReferenceCode, companyId);
+
+		return remove(commerceInventoryAudit);
+	}
+
+	/**
+	 * Returns the number of commerce inventory audits where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce inventory audits
+	 */
+	@Override
+	public int countByERC_C(String externalReferenceCode, long companyId) {
+		return _uniquePersistenceFinderByERC_C.count(
+			finderCache, new Object[] {externalReferenceCode, companyId});
+	}
+
 	public CommerceInventoryAuditPersistenceImpl() {
 		Map<String, String> dbColumnNames = new HashMap<String, String>();
 
@@ -426,6 +506,76 @@ public class CommerceInventoryAuditPersistenceImpl
 
 		CommerceInventoryAuditModelImpl commerceInventoryAuditModelImpl =
 			(CommerceInventoryAuditModelImpl)commerceInventoryAudit;
+
+		if (Validator.isNull(
+				commerceInventoryAudit.getExternalReferenceCode())) {
+
+			commerceInventoryAudit.setExternalReferenceCode(
+				String.valueOf(commerceInventoryAudit.getPrimaryKey()));
+		}
+		else {
+			if (!Objects.equals(
+					commerceInventoryAuditModelImpl.getColumnOriginalValue(
+						"externalReferenceCode"),
+					commerceInventoryAudit.getExternalReferenceCode())) {
+
+				long userId = GetterUtil.getLong(
+					PrincipalThreadLocal.getName());
+
+				if (userId > 0) {
+					long companyId = commerceInventoryAudit.getCompanyId();
+
+					long groupId = 0;
+
+					long classPK = 0;
+
+					if (!isNew) {
+						classPK = commerceInventoryAudit.getPrimaryKey();
+					}
+
+					try {
+						commerceInventoryAudit.setExternalReferenceCode(
+							SanitizerUtil.sanitize(
+								companyId, groupId, userId,
+								CommerceInventoryAudit.class.getName(), classPK,
+								ContentTypes.TEXT_HTML, Sanitizer.MODE_ALL,
+								commerceInventoryAudit.
+									getExternalReferenceCode(),
+								null));
+					}
+					catch (SanitizerException sanitizerException) {
+						throw new SystemException(sanitizerException);
+					}
+				}
+			}
+
+			CommerceInventoryAudit ercCommerceInventoryAudit = fetchByERC_C(
+				commerceInventoryAudit.getExternalReferenceCode(),
+				commerceInventoryAudit.getCompanyId());
+
+			if (isNew) {
+				if (ercCommerceInventoryAudit != null) {
+					throw new DuplicateCommerceInventoryAuditExternalReferenceCodeException(
+						"Duplicate commerce inventory audit with external reference code " +
+							commerceInventoryAudit.getExternalReferenceCode() +
+								" and company " +
+									commerceInventoryAudit.getCompanyId());
+				}
+			}
+			else {
+				if ((ercCommerceInventoryAudit != null) &&
+					(commerceInventoryAudit.getCommerceInventoryAuditId() !=
+						ercCommerceInventoryAudit.
+							getCommerceInventoryAuditId())) {
+
+					throw new DuplicateCommerceInventoryAuditExternalReferenceCodeException(
+						"Duplicate commerce inventory audit with external reference code " +
+							commerceInventoryAudit.getExternalReferenceCode() +
+								" and company " +
+									commerceInventoryAudit.getCompanyId());
+				}
+			}
+		}
 
 		ServiceContext serviceContext =
 			ServiceContextThreadLocal.getServiceContext();
@@ -613,6 +763,25 @@ public class CommerceInventoryAuditPersistenceImpl
 				FinderColumn.Type.STRING, "=", true, true,
 				CommerceInventoryAudit::getUnitOfMeasureKey));
 
+		_uniquePersistenceFinderByERC_C = new UniquePersistenceFinder<>(
+			this,
+			createUniqueFinderPath(
+				FINDER_CLASS_NAME_ENTITY, "fetchByERC_C",
+				new String[] {String.class.getName(), Long.class.getName()},
+				new String[] {"externalReferenceCode", "companyId"}, 0, 1,
+				false,
+				convertNullFunction(
+					CommerceInventoryAudit::getExternalReferenceCode),
+				CommerceInventoryAudit::getCompanyId),
+			_SQL_SELECT_COMMERCEINVENTORYAUDIT_WHERE, "",
+			new FinderColumn<>(
+				"commerceInventoryAudit.", "externalReferenceCode",
+				FinderColumn.Type.STRING, "=", true, true,
+				CommerceInventoryAudit::getExternalReferenceCode),
+			new FinderColumn<>(
+				"commerceInventoryAudit.", "companyId", FinderColumn.Type.LONG,
+				"=", true, true, CommerceInventoryAudit::getCompanyId));
+
 		CommerceInventoryAuditUtil.setPersistence(this);
 	}
 
@@ -676,4 +845,4 @@ public class CommerceInventoryAuditPersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1735538843
+// LIFERAY-SERVICE-BUILDER-HASH:607448314

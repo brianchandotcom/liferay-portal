@@ -232,6 +232,11 @@ public interface CommerceNotificationQueueEntryLocalService
 		long commerceNotificationQueueEntryId);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationQueueEntry
+		fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+			String externalReferenceCode, long companyId);
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public ActionableDynamicQuery getActionableDynamicQuery();
 
 	/**
@@ -282,6 +287,12 @@ public interface CommerceNotificationQueueEntryLocalService
 		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationQueueEntry
+			getCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public IndexableActionableDynamicQuery getIndexableActionableDynamicQuery();
 
 	/**
@@ -328,4 +339,4 @@ public interface CommerceNotificationQueueEntryLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1698558106
+// LIFERAY-SERVICE-BUILDER-HASH:1725648761

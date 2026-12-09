@@ -253,6 +253,25 @@ public abstract class CommerceNotificationQueueEntryLocalServiceBaseImpl
 			commerceNotificationQueueEntryId);
 	}
 
+	@Override
+	public CommerceNotificationQueueEntry
+		fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return commerceNotificationQueueEntryPersistence.fetchByERC_C(
+			externalReferenceCode, companyId);
+	}
+
+	@Override
+	public CommerceNotificationQueueEntry
+			getCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return commerceNotificationQueueEntryPersistence.findByERC_C(
+			externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce notification queue entry with the primary key.
 	 *
@@ -492,4 +511,4 @@ public abstract class CommerceNotificationQueueEntryLocalServiceBaseImpl
 		CommerceNotificationQueueEntryLocalServiceBaseImpl.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1616380628
+// LIFERAY-SERVICE-BUILDER-HASH:-189883175

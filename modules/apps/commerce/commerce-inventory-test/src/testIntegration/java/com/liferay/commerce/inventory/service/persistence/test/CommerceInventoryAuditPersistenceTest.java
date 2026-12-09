@@ -6,6 +6,7 @@
 package com.liferay.commerce.inventory.service.persistence.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.inventory.exception.DuplicateCommerceInventoryAuditExternalReferenceCodeException;
 import com.liferay.commerce.inventory.exception.NoSuchInventoryAuditException;
 import com.liferay.commerce.inventory.model.CommerceInventoryAudit;
 import com.liferay.commerce.inventory.service.CommerceInventoryAuditLocalServiceUtil;
@@ -17,6 +18,8 @@ import com.liferay.portal.kernel.dao.orm.DynamicQueryFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.ProjectionFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
+import com.liferay.portal.kernel.dao.orm.Session;
+import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.transaction.Propagation;
@@ -118,6 +121,9 @@ public class CommerceInventoryAuditPersistenceTest {
 		CommerceInventoryAudit newCommerceInventoryAudit =
 			addCommerceInventoryAudit();
 
+		newCommerceInventoryAudit.setExternalReferenceCode(
+			RandomTestUtil.randomString());
+
 		newCommerceInventoryAudit.setCompanyId(RandomTestUtil.nextLong());
 
 		newCommerceInventoryAudit.setUserId(RandomTestUtil.nextLong());
@@ -153,6 +159,9 @@ public class CommerceInventoryAuditPersistenceTest {
 		Assert.assertEquals(
 			existingCommerceInventoryAudit.getMvccVersion(),
 			newCommerceInventoryAudit.getMvccVersion());
+		Assert.assertEquals(
+			existingCommerceInventoryAudit.getExternalReferenceCode(),
+			newCommerceInventoryAudit.getExternalReferenceCode());
 		Assert.assertEquals(
 			existingCommerceInventoryAudit.getCommerceInventoryAuditId(),
 			newCommerceInventoryAudit.getCommerceInventoryAuditId());
@@ -191,6 +200,32 @@ public class CommerceInventoryAuditPersistenceTest {
 			newCommerceInventoryAudit.getUnitOfMeasureKey());
 	}
 
+	@Test(
+		expected = DuplicateCommerceInventoryAuditExternalReferenceCodeException.class
+	)
+	public void testUpdateWithExistingExternalReferenceCode() throws Exception {
+		CommerceInventoryAudit commerceInventoryAudit =
+			addCommerceInventoryAudit();
+
+		CommerceInventoryAudit newCommerceInventoryAudit =
+			addCommerceInventoryAudit();
+
+		newCommerceInventoryAudit.setCompanyId(
+			commerceInventoryAudit.getCompanyId());
+
+		newCommerceInventoryAudit = _persistence.update(
+			newCommerceInventoryAudit);
+
+		Session session = _persistence.getCurrentSession();
+
+		session.evict(newCommerceInventoryAudit);
+
+		newCommerceInventoryAudit.setExternalReferenceCode(
+			commerceInventoryAudit.getExternalReferenceCode());
+
+		_persistence.update(newCommerceInventoryAudit);
+	}
+
 	@Test
 	public void testCountByLtCreateDate() throws Exception {
 		_persistence.countByLtCreateDate(RandomTestUtil.nextDate());
@@ -205,6 +240,15 @@ public class CommerceInventoryAuditPersistenceTest {
 		_persistence.countByC_S_U(0L, "null", "null");
 
 		_persistence.countByC_S_U(0L, (String)null, (String)null);
+	}
+
+	@Test
+	public void testCountByERC_C() throws Exception {
+		_persistence.countByERC_C("", RandomTestUtil.nextLong());
+
+		_persistence.countByERC_C("null", 0L);
+
+		_persistence.countByERC_C((String)null, 0L);
 	}
 
 	@Test
@@ -235,10 +279,11 @@ public class CommerceInventoryAuditPersistenceTest {
 
 	protected OrderByComparator<CommerceInventoryAudit> getOrderByComparator() {
 		return OrderByComparatorFactoryUtil.create(
-			"CIAudit", "mvccVersion", true, "commerceInventoryAuditId", true,
-			"companyId", true, "userId", true, "userName", true, "createDate",
-			true, "modifiedDate", true, "logType", true, "quantity", true,
-			"sku", true, "unitOfMeasureKey", true);
+			"CIAudit", "mvccVersion", true, "externalReferenceCode", true,
+			"commerceInventoryAuditId", true, "companyId", true, "userId", true,
+			"userName", true, "createDate", true, "modifiedDate", true,
+			"logType", true, "quantity", true, "sku", true, "unitOfMeasureKey",
+			true);
 	}
 
 	@Test
@@ -477,12 +522,84 @@ public class CommerceInventoryAuditPersistenceTest {
 		Assert.assertEquals(0, result.size());
 	}
 
+	@Test
+	public void testResetOriginalValues() throws Exception {
+		CommerceInventoryAudit newCommerceInventoryAudit =
+			addCommerceInventoryAudit();
+
+		_persistence.clearCache();
+
+		_assertOriginalValues(
+			_persistence.findByPrimaryKey(
+				newCommerceInventoryAudit.getPrimaryKey()));
+	}
+
+	@Test
+	public void testResetOriginalValuesWithDynamicQueryLoadFromDatabase()
+		throws Exception {
+
+		_testResetOriginalValuesWithDynamicQuery(true);
+	}
+
+	@Test
+	public void testResetOriginalValuesWithDynamicQueryLoadFromSession()
+		throws Exception {
+
+		_testResetOriginalValuesWithDynamicQuery(false);
+	}
+
+	private void _testResetOriginalValuesWithDynamicQuery(boolean clearSession)
+		throws Exception {
+
+		CommerceInventoryAudit newCommerceInventoryAudit =
+			addCommerceInventoryAudit();
+
+		if (clearSession) {
+			Session session = _persistence.openSession();
+
+			session.flush();
+
+			session.clear();
+		}
+
+		DynamicQuery dynamicQuery = DynamicQueryFactoryUtil.forClass(
+			CommerceInventoryAudit.class, _dynamicQueryClassLoader);
+
+		dynamicQuery.add(
+			RestrictionsFactoryUtil.eq(
+				"commerceInventoryAuditId",
+				newCommerceInventoryAudit.getCommerceInventoryAuditId()));
+
+		List<CommerceInventoryAudit> result = _persistence.findWithDynamicQuery(
+			dynamicQuery);
+
+		_assertOriginalValues(result.get(0));
+	}
+
+	private void _assertOriginalValues(
+		CommerceInventoryAudit commerceInventoryAudit) {
+
+		Assert.assertEquals(
+			commerceInventoryAudit.getExternalReferenceCode(),
+			ReflectionTestUtil.invoke(
+				commerceInventoryAudit, "getColumnOriginalValue",
+				new Class<?>[] {String.class}, "externalReferenceCode"));
+		Assert.assertEquals(
+			Long.valueOf(commerceInventoryAudit.getCompanyId()),
+			ReflectionTestUtil.<Long>invoke(
+				commerceInventoryAudit, "getColumnOriginalValue",
+				new Class<?>[] {String.class}, "companyId"));
+	}
+
 	protected CommerceInventoryAudit addCommerceInventoryAudit()
 		throws Exception {
 
 		long pk = RandomTestUtil.nextLong();
 
 		CommerceInventoryAudit commerceInventoryAudit = _persistence.create(pk);
+
+		commerceInventoryAudit.setExternalReferenceCode(
+			RandomTestUtil.randomString());
 
 		commerceInventoryAudit.setCompanyId(RandomTestUtil.nextLong());
 
@@ -519,4 +636,4 @@ public class CommerceInventoryAuditPersistenceTest {
 	private ClassLoader _dynamicQueryClassLoader;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-390962234
+// LIFERAY-SERVICE-BUILDER-HASH:1363601683

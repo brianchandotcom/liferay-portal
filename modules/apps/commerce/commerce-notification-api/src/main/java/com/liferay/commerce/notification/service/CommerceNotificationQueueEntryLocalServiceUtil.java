@@ -274,6 +274,15 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 			commerceNotificationQueueEntryId);
 	}
 
+	public static CommerceNotificationQueueEntry
+		fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return getService().
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
+	}
+
 	public static com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -338,6 +347,16 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 
 		return getService().getCommerceNotificationQueueEntry(
 			commerceNotificationQueueEntryId);
+	}
+
+	public static CommerceNotificationQueueEntry
+			getCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return getService().
+			getCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	public static
@@ -420,4 +439,4 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 			CommerceNotificationQueueEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:2069410474
+// LIFERAY-SERVICE-BUILDER-HASH:1073511902

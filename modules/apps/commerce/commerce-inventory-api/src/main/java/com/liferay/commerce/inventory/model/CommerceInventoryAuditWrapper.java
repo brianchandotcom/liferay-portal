@@ -38,6 +38,7 @@ public class CommerceInventoryAuditWrapper
 		Map<String, Object> attributes = new HashMap<String, Object>();
 
 		attributes.put("mvccVersion", getMvccVersion());
+		attributes.put("externalReferenceCode", getExternalReferenceCode());
 		attributes.put(
 			"commerceInventoryAuditId", getCommerceInventoryAuditId());
 		attributes.put("companyId", getCompanyId());
@@ -60,6 +61,13 @@ public class CommerceInventoryAuditWrapper
 
 		if (mvccVersion != null) {
 			setMvccVersion(mvccVersion);
+		}
+
+		String externalReferenceCode = (String)attributes.get(
+			"externalReferenceCode");
+
+		if (externalReferenceCode != null) {
+			setExternalReferenceCode(externalReferenceCode);
 		}
 
 		Long commerceInventoryAuditId = (Long)attributes.get(
@@ -163,6 +171,16 @@ public class CommerceInventoryAuditWrapper
 	@Override
 	public Date getCreateDate() {
 		return model.getCreateDate();
+	}
+
+	/**
+	 * Returns the external reference code of this commerce inventory audit.
+	 *
+	 * @return the external reference code of this commerce inventory audit
+	 */
+	@Override
+	public String getExternalReferenceCode() {
+		return model.getExternalReferenceCode();
 	}
 
 	/**
@@ -311,6 +329,16 @@ public class CommerceInventoryAuditWrapper
 	}
 
 	/**
+	 * Sets the external reference code of this commerce inventory audit.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce inventory audit
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		model.setExternalReferenceCode(externalReferenceCode);
+	}
+
+	/**
 	 * Sets the log type of this commerce inventory audit.
 	 *
 	 * @param logType the log type of this commerce inventory audit
@@ -433,4 +461,4 @@ public class CommerceInventoryAuditWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1081729900
+// LIFERAY-SERVICE-BUILDER-HASH:1867639192

@@ -407,6 +407,49 @@ public interface CommerceNotificationQueueEntryPersistence
 		long groupId, long classNameId, long classPK, boolean sent);
 
 	/**
+	 * Returns the commerce notification queue entry where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchNotificationQueueEntryException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification queue entry
+	 * @throws NoSuchNotificationQueueEntryException if a matching commerce notification queue entry could not be found
+	 */
+	public CommerceNotificationQueueEntry findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationQueueEntryException;
+
+	/**
+	 * Returns the commerce notification queue entry where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce notification queue entry, or <code>null</code> if a matching commerce notification queue entry could not be found
+	 */
+	public CommerceNotificationQueueEntry fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache);
+
+	/**
+	 * Removes the commerce notification queue entry where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce notification queue entry that was removed
+	 */
+	public CommerceNotificationQueueEntry removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchNotificationQueueEntryException;
+
+	/**
+	 * Returns the number of commerce notification queue entries where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce notification queue entries
+	 */
+	public int countByERC_C(String externalReferenceCode, long companyId);
+
+	/**
 	 * Creates a new commerce notification queue entry with the primary key. Does not add the commerce notification queue entry to the database.
 	 *
 	 * @param commerceNotificationQueueEntryId the primary key for the new commerce notification queue entry
@@ -448,6 +491,19 @@ public interface CommerceNotificationQueueEntryPersistence
 	 */
 	public CommerceNotificationQueueEntry fetchByPrimaryKey(
 		long commerceNotificationQueueEntryId);
+
+	/**
+	 * Returns the commerce notification queue entry where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification queue entry, or <code>null</code> if a matching commerce notification queue entry could not be found
+	 */
+	public default CommerceNotificationQueueEntry fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return fetchByERC_C(externalReferenceCode, companyId, true);
+	}
 
 	/**
 	 * Returns all the commerce notification queue entries where groupId = &#63;.
@@ -684,4 +740,4 @@ public interface CommerceNotificationQueueEntryPersistence
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-594290033
+// LIFERAY-SERVICE-BUILDER-HASH:-1035425795

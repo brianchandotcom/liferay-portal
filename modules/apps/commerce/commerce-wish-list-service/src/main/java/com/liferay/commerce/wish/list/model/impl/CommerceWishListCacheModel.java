@@ -69,12 +69,14 @@ public class CommerceWishListCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(23);
+		StringBundler sb = new StringBundler(25);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
 		sb.append(", uuid=");
 		sb.append(uuid);
+		sb.append(", externalReferenceCode=");
+		sb.append(externalReferenceCode);
 		sb.append(", commerceWishListId=");
 		sb.append(commerceWishListId);
 		sb.append(", groupId=");
@@ -109,6 +111,14 @@ public class CommerceWishListCacheModel
 		}
 		else {
 			commerceWishListImpl.setUuid(uuid);
+		}
+
+		if (externalReferenceCode == null) {
+			commerceWishListImpl.setExternalReferenceCode("");
+		}
+		else {
+			commerceWishListImpl.setExternalReferenceCode(
+				externalReferenceCode);
 		}
 
 		commerceWishListImpl.setCommerceWishListId(commerceWishListId);
@@ -155,6 +165,7 @@ public class CommerceWishListCacheModel
 	public void readExternal(ObjectInput objectInput) throws IOException {
 		mvccVersion = objectInput.readLong();
 		uuid = objectInput.readUTF();
+		externalReferenceCode = objectInput.readUTF();
 
 		commerceWishListId = objectInput.readLong();
 
@@ -180,6 +191,13 @@ public class CommerceWishListCacheModel
 		}
 		else {
 			objectOutput.writeUTF(uuid);
+		}
+
+		if (externalReferenceCode == null) {
+			objectOutput.writeUTF("");
+		}
+		else {
+			objectOutput.writeUTF(externalReferenceCode);
 		}
 
 		objectOutput.writeLong(commerceWishListId);
@@ -212,6 +230,7 @@ public class CommerceWishListCacheModel
 
 	public long mvccVersion;
 	public String uuid;
+	public String externalReferenceCode;
 	public long commerceWishListId;
 	public long groupId;
 	public long companyId;
@@ -223,4 +242,4 @@ public class CommerceWishListCacheModel
 	public boolean defaultWishList;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-221289357
+// LIFERAY-SERVICE-BUILDER-HASH:1110725019

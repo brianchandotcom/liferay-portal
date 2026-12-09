@@ -351,6 +351,65 @@ public class CommerceInventoryAuditUtil {
 	}
 
 	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchInventoryAuditException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce inventory audit
+	 * @throws NoSuchInventoryAuditException if a matching commerce inventory audit could not be found
+	 */
+	public static CommerceInventoryAudit findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.inventory.exception.
+			NoSuchInventoryAuditException {
+
+		return getPersistence().findByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce inventory audit, or <code>null</code> if a matching commerce inventory audit could not be found
+	 */
+	public static CommerceInventoryAudit fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return getPersistence().fetchByERC_C(
+			externalReferenceCode, companyId, useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce inventory audit that was removed
+	 */
+	public static CommerceInventoryAudit removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.inventory.exception.
+			NoSuchInventoryAuditException {
+
+		return getPersistence().removeByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the number of commerce inventory audits where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce inventory audits
+	 */
+	public static int countByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().countByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
 	 * Creates a new commerce inventory audit with the primary key. Does not add the commerce inventory audit to the database.
 	 *
 	 * @param commerceInventoryAuditId the primary key for the new commerce inventory audit
@@ -405,6 +464,19 @@ public class CommerceInventoryAuditUtil {
 		long commerceInventoryAuditId) {
 
 		return getPersistence().fetchByPrimaryKey(commerceInventoryAuditId);
+	}
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce inventory audit, or <code>null</code> if a matching commerce inventory audit could not be found
+	 */
+	public static CommerceInventoryAudit fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().fetchByERC_C(externalReferenceCode, companyId);
 	}
 
 	/**
@@ -479,4 +551,4 @@ public class CommerceInventoryAuditUtil {
 	private static volatile CommerceInventoryAuditPersistence _persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-725282309
+// LIFERAY-SERVICE-BUILDER-HASH:81954962

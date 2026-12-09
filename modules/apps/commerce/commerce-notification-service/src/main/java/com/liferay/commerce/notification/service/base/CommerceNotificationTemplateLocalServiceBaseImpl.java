@@ -278,6 +278,25 @@ public abstract class CommerceNotificationTemplateLocalServiceBaseImpl
 			uuid, groupId);
 	}
 
+	@Override
+	public CommerceNotificationTemplate
+		fetchCommerceNotificationTemplateByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return commerceNotificationTemplatePersistence.fetchByERC_C(
+			externalReferenceCode, companyId);
+	}
+
+	@Override
+	public CommerceNotificationTemplate
+			getCommerceNotificationTemplateByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return commerceNotificationTemplatePersistence.findByERC_C(
+			externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce notification template with the primary key.
 	 *
@@ -639,4 +658,4 @@ public abstract class CommerceNotificationTemplateLocalServiceBaseImpl
 		CommerceNotificationTemplateLocalServiceBaseImpl.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-420909284
+// LIFERAY-SERVICE-BUILDER-HASH:1877611995

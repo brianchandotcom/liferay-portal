@@ -31,6 +31,10 @@ public class CommerceNotificationQueueEntryTable
 	public final Column<CommerceNotificationQueueEntryTable, Long> mvccVersion =
 		createColumn(
 			"mvccVersion", Long.class, Types.BIGINT, Column.FLAG_NULLITY);
+	public final Column<CommerceNotificationQueueEntryTable, String>
+		externalReferenceCode = createColumn(
+			"externalReferenceCode", String.class, Types.VARCHAR,
+			Column.FLAG_DEFAULT);
 	public final Column<CommerceNotificationQueueEntryTable, Long>
 		commerceNotificationQueueEntryId = createColumn(
 			"CNotificationQueueEntryId", Long.class, Types.BIGINT,
@@ -95,4 +99,4 @@ public class CommerceNotificationQueueEntryTable
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1672540939
+// LIFERAY-SERVICE-BUILDER-HASH:-1247676842

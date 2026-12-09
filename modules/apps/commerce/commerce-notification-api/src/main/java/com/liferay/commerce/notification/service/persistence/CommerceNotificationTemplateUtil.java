@@ -689,6 +689,65 @@ public class CommerceNotificationTemplateUtil {
 	}
 
 	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchNotificationTemplateException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification template
+	 * @throws NoSuchNotificationTemplateException if a matching commerce notification template could not be found
+	 */
+	public static CommerceNotificationTemplate findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.notification.exception.
+			NoSuchNotificationTemplateException {
+
+		return getPersistence().findByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce notification template, or <code>null</code> if a matching commerce notification template could not be found
+	 */
+	public static CommerceNotificationTemplate fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache) {
+
+		return getPersistence().fetchByERC_C(
+			externalReferenceCode, companyId, useFinderCache);
+	}
+
+	/**
+	 * Removes the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce notification template that was removed
+	 */
+	public static CommerceNotificationTemplate removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws com.liferay.commerce.notification.exception.
+			NoSuchNotificationTemplateException {
+
+		return getPersistence().removeByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
+	 * Returns the number of commerce notification templates where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce notification templates
+	 */
+	public static int countByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().countByERC_C(externalReferenceCode, companyId);
+	}
+
+	/**
 	 * Creates a new commerce notification template with the primary key. Does not add the commerce notification template to the database.
 	 *
 	 * @param commerceNotificationTemplateId the primary key for the new commerce notification template
@@ -761,6 +820,19 @@ public class CommerceNotificationTemplateUtil {
 		String uuid, long groupId) {
 
 		return getPersistence().fetchByUUID_G(uuid, groupId);
+	}
+
+	/**
+	 * Returns the commerce notification template where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce notification template, or <code>null</code> if a matching commerce notification template could not be found
+	 */
+	public static CommerceNotificationTemplate fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return getPersistence().fetchByERC_C(externalReferenceCode, companyId);
 	}
 
 	/**
@@ -1138,4 +1210,4 @@ public class CommerceNotificationTemplateUtil {
 		_persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1407176132
+// LIFERAY-SERVICE-BUILDER-HASH:-1939634703

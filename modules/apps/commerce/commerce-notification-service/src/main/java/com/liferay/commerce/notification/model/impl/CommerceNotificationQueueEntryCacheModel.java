@@ -75,10 +75,12 @@ public class CommerceNotificationQueueEntryCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(45);
+		StringBundler sb = new StringBundler(47);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
+		sb.append(", externalReferenceCode=");
+		sb.append(externalReferenceCode);
 		sb.append(", commerceNotificationQueueEntryId=");
 		sb.append(commerceNotificationQueueEntryId);
 		sb.append(", groupId=");
@@ -132,6 +134,15 @@ public class CommerceNotificationQueueEntryCacheModel
 			new CommerceNotificationQueueEntryImpl();
 
 		commerceNotificationQueueEntryImpl.setMvccVersion(mvccVersion);
+
+		if (externalReferenceCode == null) {
+			commerceNotificationQueueEntryImpl.setExternalReferenceCode("");
+		}
+		else {
+			commerceNotificationQueueEntryImpl.setExternalReferenceCode(
+				externalReferenceCode);
+		}
+
 		commerceNotificationQueueEntryImpl.setCommerceNotificationQueueEntryId(
 			commerceNotificationQueueEntryId);
 		commerceNotificationQueueEntryImpl.setGroupId(groupId);
@@ -242,6 +253,7 @@ public class CommerceNotificationQueueEntryCacheModel
 		throws ClassNotFoundException, IOException {
 
 		mvccVersion = objectInput.readLong();
+		externalReferenceCode = objectInput.readUTF();
 
 		commerceNotificationQueueEntryId = objectInput.readLong();
 
@@ -277,6 +289,13 @@ public class CommerceNotificationQueueEntryCacheModel
 	@Override
 	public void writeExternal(ObjectOutput objectOutput) throws IOException {
 		objectOutput.writeLong(mvccVersion);
+
+		if (externalReferenceCode == null) {
+			objectOutput.writeUTF("");
+		}
+		else {
+			objectOutput.writeUTF(externalReferenceCode);
+		}
 
 		objectOutput.writeLong(commerceNotificationQueueEntryId);
 
@@ -365,6 +384,7 @@ public class CommerceNotificationQueueEntryCacheModel
 	}
 
 	public long mvccVersion;
+	public String externalReferenceCode;
 	public long commerceNotificationQueueEntryId;
 	public long groupId;
 	public long companyId;
@@ -388,4 +408,4 @@ public class CommerceNotificationQueueEntryCacheModel
 	public long sentDate;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-271121477
+// LIFERAY-SERVICE-BUILDER-HASH:-1697691081

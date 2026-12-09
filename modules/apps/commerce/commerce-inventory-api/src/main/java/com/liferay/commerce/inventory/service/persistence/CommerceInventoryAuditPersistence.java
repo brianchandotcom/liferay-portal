@@ -211,6 +211,49 @@ public interface CommerceInventoryAuditPersistence
 		long companyId, String sku, String unitOfMeasureKey);
 
 	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or throws a <code>NoSuchInventoryAuditException</code> if it could not be found.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce inventory audit
+	 * @throws NoSuchInventoryAuditException if a matching commerce inventory audit could not be found
+	 */
+	public CommerceInventoryAudit findByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchInventoryAuditException;
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching commerce inventory audit, or <code>null</code> if a matching commerce inventory audit could not be found
+	 */
+	public CommerceInventoryAudit fetchByERC_C(
+		String externalReferenceCode, long companyId, boolean useFinderCache);
+
+	/**
+	 * Removes the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; from the database.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the commerce inventory audit that was removed
+	 */
+	public CommerceInventoryAudit removeByERC_C(
+			String externalReferenceCode, long companyId)
+		throws NoSuchInventoryAuditException;
+
+	/**
+	 * Returns the number of commerce inventory audits where externalReferenceCode = &#63; and companyId = &#63;.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the number of matching commerce inventory audits
+	 */
+	public int countByERC_C(String externalReferenceCode, long companyId);
+
+	/**
 	 * Creates a new commerce inventory audit with the primary key. Does not add the commerce inventory audit to the database.
 	 *
 	 * @param commerceInventoryAuditId the primary key for the new commerce inventory audit
@@ -250,6 +293,19 @@ public interface CommerceInventoryAuditPersistence
 	 */
 	public CommerceInventoryAudit fetchByPrimaryKey(
 		long commerceInventoryAuditId);
+
+	/**
+	 * Returns the commerce inventory audit where externalReferenceCode = &#63; and companyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param externalReferenceCode the external reference code
+	 * @param companyId the company ID
+	 * @return the matching commerce inventory audit, or <code>null</code> if a matching commerce inventory audit could not be found
+	 */
+	public default CommerceInventoryAudit fetchByERC_C(
+		String externalReferenceCode, long companyId) {
+
+		return fetchByERC_C(externalReferenceCode, companyId, true);
+	}
 
 	/**
 	 * Returns all the commerce inventory audits where companyId = &#63; and sku = &#63; and unitOfMeasureKey = &#63;.
@@ -316,4 +372,4 @@ public interface CommerceInventoryAuditPersistence
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:2065478082
+// LIFERAY-SERVICE-BUILDER-HASH:1833116542

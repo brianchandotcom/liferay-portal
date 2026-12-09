@@ -28,6 +28,7 @@ create table CNotificationAttachment (
 
 create table CommerceNotificationQueueEntry (
 	mvccVersion LONG default 0 not null,
+	externalReferenceCode VARCHAR(75) null,
 	CNotificationQueueEntryId LONG not null primary key,
 	groupId LONG,
 	companyId LONG,
@@ -54,6 +55,7 @@ create table CommerceNotificationQueueEntry (
 create table CommerceNotificationTemplate (
 	mvccVersion LONG default 0 not null,
 	uuid_ VARCHAR(75) null,
+	externalReferenceCode VARCHAR(75) null,
 	commerceNotificationTemplateId LONG not null primary key,
 	groupId LONG,
 	companyId LONG,
@@ -71,5 +73,6 @@ create table CommerceNotificationTemplate (
 	type_ VARCHAR(75) null,
 	enabled BOOLEAN,
 	subject STRING null,
-	body TEXT null
+	body TEXT null,
+	status INTEGER
 );

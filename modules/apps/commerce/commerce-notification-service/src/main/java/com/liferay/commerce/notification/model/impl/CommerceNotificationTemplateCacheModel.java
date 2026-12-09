@@ -75,12 +75,14 @@ public class CommerceNotificationTemplateCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(41);
+		StringBundler sb = new StringBundler(45);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
 		sb.append(", uuid=");
 		sb.append(uuid);
+		sb.append(", externalReferenceCode=");
+		sb.append(externalReferenceCode);
 		sb.append(", commerceNotificationTemplateId=");
 		sb.append(commerceNotificationTemplateId);
 		sb.append(", groupId=");
@@ -117,6 +119,8 @@ public class CommerceNotificationTemplateCacheModel
 		sb.append(subject);
 		sb.append(", body=");
 		sb.append(body);
+		sb.append(", status=");
+		sb.append(status);
 		sb.append("}");
 
 		return sb.toString();
@@ -134,6 +138,14 @@ public class CommerceNotificationTemplateCacheModel
 		}
 		else {
 			commerceNotificationTemplateImpl.setUuid(uuid);
+		}
+
+		if (externalReferenceCode == null) {
+			commerceNotificationTemplateImpl.setExternalReferenceCode("");
+		}
+		else {
+			commerceNotificationTemplateImpl.setExternalReferenceCode(
+				externalReferenceCode);
 		}
 
 		commerceNotificationTemplateImpl.setCommerceNotificationTemplateId(
@@ -237,6 +249,8 @@ public class CommerceNotificationTemplateCacheModel
 			commerceNotificationTemplateImpl.setBody(body);
 		}
 
+		commerceNotificationTemplateImpl.setStatus(status);
+
 		commerceNotificationTemplateImpl.resetOriginalValues();
 
 		return commerceNotificationTemplateImpl;
@@ -248,6 +262,7 @@ public class CommerceNotificationTemplateCacheModel
 
 		mvccVersion = objectInput.readLong();
 		uuid = objectInput.readUTF();
+		externalReferenceCode = objectInput.readUTF();
 
 		commerceNotificationTemplateId = objectInput.readLong();
 
@@ -271,6 +286,8 @@ public class CommerceNotificationTemplateCacheModel
 		enabled = objectInput.readBoolean();
 		subject = objectInput.readUTF();
 		body = (String)objectInput.readObject();
+
+		status = objectInput.readInt();
 	}
 
 	@Override
@@ -282,6 +299,13 @@ public class CommerceNotificationTemplateCacheModel
 		}
 		else {
 			objectOutput.writeUTF(uuid);
+		}
+
+		if (externalReferenceCode == null) {
+			objectOutput.writeUTF("");
+		}
+		else {
+			objectOutput.writeUTF(externalReferenceCode);
 		}
 
 		objectOutput.writeLong(commerceNotificationTemplateId);
@@ -373,10 +397,13 @@ public class CommerceNotificationTemplateCacheModel
 		else {
 			objectOutput.writeObject(body);
 		}
+
+		objectOutput.writeInt(status);
 	}
 
 	public long mvccVersion;
 	public String uuid;
+	public String externalReferenceCode;
 	public long commerceNotificationTemplateId;
 	public long groupId;
 	public long companyId;
@@ -395,6 +422,7 @@ public class CommerceNotificationTemplateCacheModel
 	public boolean enabled;
 	public String subject;
 	public String body;
+	public int status;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-914538634
+// LIFERAY-SERVICE-BUILDER-HASH:-371355943

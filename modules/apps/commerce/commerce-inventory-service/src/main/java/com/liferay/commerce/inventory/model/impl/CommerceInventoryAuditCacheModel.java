@@ -71,10 +71,12 @@ public class CommerceInventoryAuditCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(25);
+		StringBundler sb = new StringBundler(27);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
+		sb.append(", externalReferenceCode=");
+		sb.append(externalReferenceCode);
 		sb.append(", commerceInventoryAuditId=");
 		sb.append(commerceInventoryAuditId);
 		sb.append(", companyId=");
@@ -108,6 +110,15 @@ public class CommerceInventoryAuditCacheModel
 			new CommerceInventoryAuditImpl();
 
 		commerceInventoryAuditImpl.setMvccVersion(mvccVersion);
+
+		if (externalReferenceCode == null) {
+			commerceInventoryAuditImpl.setExternalReferenceCode("");
+		}
+		else {
+			commerceInventoryAuditImpl.setExternalReferenceCode(
+				externalReferenceCode);
+		}
+
 		commerceInventoryAuditImpl.setCommerceInventoryAuditId(
 			commerceInventoryAuditId);
 		commerceInventoryAuditImpl.setCompanyId(companyId);
@@ -174,6 +185,7 @@ public class CommerceInventoryAuditCacheModel
 		throws ClassNotFoundException, IOException {
 
 		mvccVersion = objectInput.readLong();
+		externalReferenceCode = objectInput.readUTF();
 
 		commerceInventoryAuditId = objectInput.readLong();
 
@@ -193,6 +205,13 @@ public class CommerceInventoryAuditCacheModel
 	@Override
 	public void writeExternal(ObjectOutput objectOutput) throws IOException {
 		objectOutput.writeLong(mvccVersion);
+
+		if (externalReferenceCode == null) {
+			objectOutput.writeUTF("");
+		}
+		else {
+			objectOutput.writeUTF(externalReferenceCode);
+		}
 
 		objectOutput.writeLong(commerceInventoryAuditId);
 
@@ -242,6 +261,7 @@ public class CommerceInventoryAuditCacheModel
 	}
 
 	public long mvccVersion;
+	public String externalReferenceCode;
 	public long commerceInventoryAuditId;
 	public long companyId;
 	public long userId;
@@ -255,4 +275,4 @@ public class CommerceInventoryAuditCacheModel
 	public String unitOfMeasureKey;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-337333987
+// LIFERAY-SERVICE-BUILDER-HASH:81881289

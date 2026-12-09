@@ -263,6 +263,23 @@ public abstract class CommerceWishListLocalServiceBaseImpl
 		return commerceWishListPersistence.fetchByUUID_G(uuid, groupId);
 	}
 
+	@Override
+	public CommerceWishList fetchCommerceWishListByExternalReferenceCode(
+		String externalReferenceCode, long companyId) {
+
+		return commerceWishListPersistence.fetchByERC_C(
+			externalReferenceCode, companyId);
+	}
+
+	@Override
+	public CommerceWishList getCommerceWishListByExternalReferenceCode(
+			String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return commerceWishListPersistence.findByERC_C(
+			externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce wish list with the primary key.
 	 *
@@ -599,4 +616,4 @@ public abstract class CommerceWishListLocalServiceBaseImpl
 		CommerceWishListLocalServiceBaseImpl.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-204485916
+// LIFERAY-SERVICE-BUILDER-HASH:2133897887

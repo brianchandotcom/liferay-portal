@@ -39,6 +39,7 @@ public class CommerceNotificationQueueEntryWrapper
 		Map<String, Object> attributes = new HashMap<String, Object>();
 
 		attributes.put("mvccVersion", getMvccVersion());
+		attributes.put("externalReferenceCode", getExternalReferenceCode());
 		attributes.put(
 			"commerceNotificationQueueEntryId",
 			getCommerceNotificationQueueEntryId());
@@ -74,6 +75,13 @@ public class CommerceNotificationQueueEntryWrapper
 
 		if (mvccVersion != null) {
 			setMvccVersion(mvccVersion);
+		}
+
+		String externalReferenceCode = (String)attributes.get(
+			"externalReferenceCode");
+
+		if (externalReferenceCode != null) {
+			setExternalReferenceCode(externalReferenceCode);
 		}
 
 		Long commerceNotificationQueueEntryId = (Long)attributes.get(
@@ -309,6 +317,16 @@ public class CommerceNotificationQueueEntryWrapper
 	@Override
 	public Date getCreateDate() {
 		return model.getCreateDate();
+	}
+
+	/**
+	 * Returns the external reference code of this commerce notification queue entry.
+	 *
+	 * @return the external reference code of this commerce notification queue entry
+	 */
+	@Override
+	public String getExternalReferenceCode() {
+		return model.getExternalReferenceCode();
 	}
 
 	/**
@@ -577,6 +595,16 @@ public class CommerceNotificationQueueEntryWrapper
 	}
 
 	/**
+	 * Sets the external reference code of this commerce notification queue entry.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce notification queue entry
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		model.setExternalReferenceCode(externalReferenceCode);
+	}
+
+	/**
 	 * Sets the from of this commerce notification queue entry.
 	 *
 	 * @param from the from of this commerce notification queue entry
@@ -740,4 +768,4 @@ public class CommerceNotificationQueueEntryWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1065783162
+// LIFERAY-SERVICE-BUILDER-HASH:-1904160184

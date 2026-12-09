@@ -7,6 +7,7 @@ package com.liferay.commerce.wish.list.model;
 
 import com.liferay.portal.kernel.bean.AutoEscape;
 import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.ExternalReferenceCodeModel;
 import com.liferay.portal.kernel.model.GroupedModel;
 import com.liferay.portal.kernel.model.MVCCModel;
 import com.liferay.portal.kernel.model.ShardedModel;
@@ -29,8 +30,8 @@ import org.osgi.annotation.versioning.ProviderType;
  */
 @ProviderType
 public interface CommerceWishListModel
-	extends BaseModel<CommerceWishList>, GroupedModel, MVCCModel, ShardedModel,
-			StagedAuditedModel {
+	extends BaseModel<CommerceWishList>, ExternalReferenceCodeModel,
+			GroupedModel, MVCCModel, ShardedModel, StagedAuditedModel {
 
 	/*
 	 * NOTE FOR DEVELOPERS:
@@ -84,6 +85,23 @@ public interface CommerceWishListModel
 	 */
 	@Override
 	public void setUuid(String uuid);
+
+	/**
+	 * Returns the external reference code of this commerce wish list.
+	 *
+	 * @return the external reference code of this commerce wish list
+	 */
+	@AutoEscape
+	@Override
+	public String getExternalReferenceCode();
+
+	/**
+	 * Sets the external reference code of this commerce wish list.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce wish list
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode);
 
 	/**
 	 * Returns the commerce wish list ID of this commerce wish list.
@@ -256,4 +274,4 @@ public interface CommerceWishListModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1029621390
+// LIFERAY-SERVICE-BUILDER-HASH:-95474584

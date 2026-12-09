@@ -249,6 +249,25 @@ public abstract class CommerceInventoryAuditLocalServiceBaseImpl
 			commerceInventoryAuditId);
 	}
 
+	@Override
+	public CommerceInventoryAudit
+		fetchCommerceInventoryAuditByExternalReferenceCode(
+			String externalReferenceCode, long companyId) {
+
+		return commerceInventoryAuditPersistence.fetchByERC_C(
+			externalReferenceCode, companyId);
+	}
+
+	@Override
+	public CommerceInventoryAudit
+			getCommerceInventoryAuditByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return commerceInventoryAuditPersistence.findByERC_C(
+			externalReferenceCode, companyId);
+	}
+
 	/**
 	 * Returns the commerce inventory audit with the primary key.
 	 *
@@ -482,4 +501,4 @@ public abstract class CommerceInventoryAuditLocalServiceBaseImpl
 		CommerceInventoryAuditLocalServiceBaseImpl.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1971980659
+// LIFERAY-SERVICE-BUILDER-HASH:-1323141544

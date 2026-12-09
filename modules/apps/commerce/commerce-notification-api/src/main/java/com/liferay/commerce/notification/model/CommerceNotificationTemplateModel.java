@@ -8,6 +8,7 @@ package com.liferay.commerce.notification.model;
 import com.liferay.portal.kernel.bean.AutoEscape;
 import com.liferay.portal.kernel.exception.LocaleException;
 import com.liferay.portal.kernel.model.BaseModel;
+import com.liferay.portal.kernel.model.ExternalReferenceCodeModel;
 import com.liferay.portal.kernel.model.GroupedModel;
 import com.liferay.portal.kernel.model.LocalizedModel;
 import com.liferay.portal.kernel.model.MVCCModel;
@@ -35,8 +36,9 @@ import org.osgi.annotation.versioning.ProviderType;
 @Deprecated
 @ProviderType
 public interface CommerceNotificationTemplateModel
-	extends BaseModel<CommerceNotificationTemplate>, GroupedModel,
-			LocalizedModel, MVCCModel, ShardedModel, StagedAuditedModel {
+	extends BaseModel<CommerceNotificationTemplate>, ExternalReferenceCodeModel,
+			GroupedModel, LocalizedModel, MVCCModel, ShardedModel,
+			StagedAuditedModel {
 
 	/*
 	 * NOTE FOR DEVELOPERS:
@@ -90,6 +92,23 @@ public interface CommerceNotificationTemplateModel
 	 */
 	@Override
 	public void setUuid(String uuid);
+
+	/**
+	 * Returns the external reference code of this commerce notification template.
+	 *
+	 * @return the external reference code of this commerce notification template
+	 */
+	@AutoEscape
+	@Override
+	public String getExternalReferenceCode();
+
+	/**
+	 * Sets the external reference code of this commerce notification template.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce notification template
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode);
 
 	/**
 	 * Returns the commerce notification template ID of this commerce notification template.
@@ -645,6 +664,20 @@ public interface CommerceNotificationTemplateModel
 	 */
 	public void setBodyMap(Map<Locale, String> bodyMap, Locale defaultLocale);
 
+	/**
+	 * Returns the status of this commerce notification template.
+	 *
+	 * @return the status of this commerce notification template
+	 */
+	public int getStatus();
+
+	/**
+	 * Sets the status of this commerce notification template.
+	 *
+	 * @param status the status of this commerce notification template
+	 */
+	public void setStatus(int status);
+
 	@Override
 	public String[] getAvailableLanguageIds();
 
@@ -666,4 +699,4 @@ public interface CommerceNotificationTemplateModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1334502614
+// LIFERAY-SERVICE-BUILDER-HASH:-128644381

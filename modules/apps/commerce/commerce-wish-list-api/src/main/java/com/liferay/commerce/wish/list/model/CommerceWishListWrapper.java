@@ -36,6 +36,7 @@ public class CommerceWishListWrapper
 
 		attributes.put("mvccVersion", getMvccVersion());
 		attributes.put("uuid", getUuid());
+		attributes.put("externalReferenceCode", getExternalReferenceCode());
 		attributes.put("commerceWishListId", getCommerceWishListId());
 		attributes.put("groupId", getGroupId());
 		attributes.put("companyId", getCompanyId());
@@ -61,6 +62,13 @@ public class CommerceWishListWrapper
 
 		if (uuid != null) {
 			setUuid(uuid);
+		}
+
+		String externalReferenceCode = (String)attributes.get(
+			"externalReferenceCode");
+
+		if (externalReferenceCode != null) {
+			setExternalReferenceCode(externalReferenceCode);
 		}
 
 		Long commerceWishListId = (Long)attributes.get("commerceWishListId");
@@ -161,6 +169,16 @@ public class CommerceWishListWrapper
 	@Override
 	public boolean getDefaultWishList() {
 		return model.getDefaultWishList();
+	}
+
+	/**
+	 * Returns the external reference code of this commerce wish list.
+	 *
+	 * @return the external reference code of this commerce wish list
+	 */
+	@Override
+	public String getExternalReferenceCode() {
+		return model.getExternalReferenceCode();
 	}
 
 	/**
@@ -316,6 +334,16 @@ public class CommerceWishListWrapper
 	}
 
 	/**
+	 * Sets the external reference code of this commerce wish list.
+	 *
+	 * @param externalReferenceCode the external reference code of this commerce wish list
+	 */
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		model.setExternalReferenceCode(externalReferenceCode);
+	}
+
+	/**
 	 * Sets the group ID of this commerce wish list.
 	 *
 	 * @param groupId the group ID of this commerce wish list
@@ -421,4 +449,4 @@ public class CommerceWishListWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:553418783
+// LIFERAY-SERVICE-BUILDER-HASH:800012045

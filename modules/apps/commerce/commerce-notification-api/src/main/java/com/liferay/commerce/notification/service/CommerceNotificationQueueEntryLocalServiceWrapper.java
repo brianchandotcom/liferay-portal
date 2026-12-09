@@ -326,6 +326,17 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 	}
 
 	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId) {
+
+		return _commerceNotificationQueueEntryLocalService.
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
+	}
+
+	@Override
 	public com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -405,6 +416,18 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 
 		return _commerceNotificationQueueEntryLocalService.
 			getCommerceNotificationQueueEntry(commerceNotificationQueueEntryId);
+	}
+
+	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				getCommerceNotificationQueueEntryByExternalReferenceCode(
+					String externalReferenceCode, long companyId)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryLocalService.
+			getCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	@Override
@@ -521,4 +544,4 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 		_commerceNotificationQueueEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1556976238
+// LIFERAY-SERVICE-BUILDER-HASH:-197105920

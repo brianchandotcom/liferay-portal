@@ -67,7 +67,7 @@ public class CommerceNotificationQueueEntryModelImpl
 	public static final String TABLE_NAME = "CommerceNotificationQueueEntry";
 
 	public static final Object[][] TABLE_COLUMNS = {
-		{"mvccVersion", Types.BIGINT},
+		{"mvccVersion", Types.BIGINT}, {"externalReferenceCode", Types.VARCHAR},
 		{"CNotificationQueueEntryId", Types.BIGINT}, {"groupId", Types.BIGINT},
 		{"companyId", Types.BIGINT}, {"userId", Types.BIGINT},
 		{"userName", Types.VARCHAR}, {"createDate", Types.TIMESTAMP},
@@ -87,6 +87,7 @@ public class CommerceNotificationQueueEntryModelImpl
 
 	static {
 		TABLE_COLUMNS_MAP.put("mvccVersion", Types.BIGINT);
+		TABLE_COLUMNS_MAP.put("externalReferenceCode", Types.VARCHAR);
 		TABLE_COLUMNS_MAP.put("CNotificationQueueEntryId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("groupId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("companyId", Types.BIGINT);
@@ -111,7 +112,7 @@ public class CommerceNotificationQueueEntryModelImpl
 	}
 
 	public static final String TABLE_SQL_CREATE =
-		"create table CommerceNotificationQueueEntry (mvccVersion LONG default 0 not null,CNotificationQueueEntryId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,commerceNotificationTemplateId LONG,from_ VARCHAR(75) null,fromName VARCHAR(75) null,to_ VARCHAR(75) null,toName VARCHAR(75) null,cc VARCHAR(255) null,bcc VARCHAR(255) null,subject VARCHAR(255) null,body TEXT null,priority DOUBLE,sent BOOLEAN,sentDate DATE null)";
+		"create table CommerceNotificationQueueEntry (mvccVersion LONG default 0 not null,externalReferenceCode VARCHAR(75) null,CNotificationQueueEntryId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,commerceNotificationTemplateId LONG,from_ VARCHAR(75) null,fromName VARCHAR(75) null,to_ VARCHAR(75) null,toName VARCHAR(75) null,cc VARCHAR(255) null,bcc VARCHAR(255) null,subject VARCHAR(255) null,body TEXT null,priority DOUBLE,sent BOOLEAN,sentDate DATE null)";
 
 	public static final String TABLE_SQL_DROP =
 		"drop table CommerceNotificationQueueEntry";
@@ -152,26 +153,38 @@ public class CommerceNotificationQueueEntryModelImpl
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long GROUPID_COLUMN_BITMASK = 8L;
+	public static final long COMPANYID_COLUMN_BITMASK = 8L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long SENT_COLUMN_BITMASK = 16L;
+	public static final long EXTERNALREFERENCECODE_COLUMN_BITMASK = 16L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long SENTDATE_COLUMN_BITMASK = 32L;
+	public static final long GROUPID_COLUMN_BITMASK = 32L;
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long SENT_COLUMN_BITMASK = 64L;
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long SENTDATE_COLUMN_BITMASK = 128L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
 	 *		#getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long PRIORITY_COLUMN_BITMASK = 64L;
+	public static final long PRIORITY_COLUMN_BITMASK = 256L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), with no direct replacement
@@ -290,6 +303,9 @@ public class CommerceNotificationQueueEntryModelImpl
 			attributeGetterFunctions.put(
 				"mvccVersion", CommerceNotificationQueueEntry::getMvccVersion);
 			attributeGetterFunctions.put(
+				"externalReferenceCode",
+				CommerceNotificationQueueEntry::getExternalReferenceCode);
+			attributeGetterFunctions.put(
 				"commerceNotificationQueueEntryId",
 				CommerceNotificationQueueEntry::
 					getCommerceNotificationQueueEntryId);
@@ -360,6 +376,10 @@ public class CommerceNotificationQueueEntryModelImpl
 				"mvccVersion",
 				(BiConsumer<CommerceNotificationQueueEntry, Long>)
 					CommerceNotificationQueueEntry::setMvccVersion);
+			attributeSetterBiConsumers.put(
+				"externalReferenceCode",
+				(BiConsumer<CommerceNotificationQueueEntry, String>)
+					CommerceNotificationQueueEntry::setExternalReferenceCode);
 			attributeSetterBiConsumers.put(
 				"commerceNotificationQueueEntryId",
 				(BiConsumer<CommerceNotificationQueueEntry, Long>)
@@ -470,6 +490,35 @@ public class CommerceNotificationQueueEntryModelImpl
 
 	@JSON
 	@Override
+	public String getExternalReferenceCode() {
+		if (_externalReferenceCode == null) {
+			return "";
+		}
+		else {
+			return _externalReferenceCode;
+		}
+	}
+
+	@Override
+	public void setExternalReferenceCode(String externalReferenceCode) {
+		if (_columnOriginalValues == Collections.EMPTY_MAP) {
+			_setColumnOriginalValues();
+		}
+
+		_externalReferenceCode = externalReferenceCode;
+	}
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public String getOriginalExternalReferenceCode() {
+		return getColumnOriginalValue("externalReferenceCode");
+	}
+
+	@JSON
+	@Override
 	public long getCommerceNotificationQueueEntryId() {
 		return _commerceNotificationQueueEntryId;
 	}
@@ -522,6 +571,16 @@ public class CommerceNotificationQueueEntryModelImpl
 		}
 
 		_companyId = companyId;
+	}
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public long getOriginalCompanyId() {
+		return GetterUtil.getLong(
+			this.<Long>getColumnOriginalValue("companyId"));
 	}
 
 	@JSON
@@ -997,6 +1056,8 @@ public class CommerceNotificationQueueEntryModelImpl
 			new CommerceNotificationQueueEntryImpl();
 
 		commerceNotificationQueueEntryImpl.setMvccVersion(getMvccVersion());
+		commerceNotificationQueueEntryImpl.setExternalReferenceCode(
+			getExternalReferenceCode());
 		commerceNotificationQueueEntryImpl.setCommerceNotificationQueueEntryId(
 			getCommerceNotificationQueueEntryId());
 		commerceNotificationQueueEntryImpl.setGroupId(getGroupId());
@@ -1033,6 +1094,8 @@ public class CommerceNotificationQueueEntryModelImpl
 
 		commerceNotificationQueueEntryImpl.setMvccVersion(
 			this.<Long>getColumnOriginalValue("mvccVersion"));
+		commerceNotificationQueueEntryImpl.setExternalReferenceCode(
+			this.<String>getColumnOriginalValue("externalReferenceCode"));
 		commerceNotificationQueueEntryImpl.setCommerceNotificationQueueEntryId(
 			this.<Long>getColumnOriginalValue("CNotificationQueueEntryId"));
 		commerceNotificationQueueEntryImpl.setGroupId(
@@ -1167,6 +1230,19 @@ public class CommerceNotificationQueueEntryModelImpl
 				new CommerceNotificationQueueEntryCacheModel();
 
 		commerceNotificationQueueEntryCacheModel.mvccVersion = getMvccVersion();
+
+		commerceNotificationQueueEntryCacheModel.externalReferenceCode =
+			getExternalReferenceCode();
+
+		String externalReferenceCode =
+			commerceNotificationQueueEntryCacheModel.externalReferenceCode;
+
+		if ((externalReferenceCode != null) &&
+			(externalReferenceCode.length() == 0)) {
+
+			commerceNotificationQueueEntryCacheModel.externalReferenceCode =
+				null;
+		}
 
 		commerceNotificationQueueEntryCacheModel.
 			commerceNotificationQueueEntryId =
@@ -1359,6 +1435,7 @@ public class CommerceNotificationQueueEntryModelImpl
 	}
 
 	private long _mvccVersion;
+	private String _externalReferenceCode;
 	private long _commerceNotificationQueueEntryId;
 	private long _groupId;
 	private long _companyId;
@@ -1414,6 +1491,8 @@ public class CommerceNotificationQueueEntryModelImpl
 
 		_columnOriginalValues.put("mvccVersion", _mvccVersion);
 		_columnOriginalValues.put(
+			"externalReferenceCode", _externalReferenceCode);
+		_columnOriginalValues.put(
 			"CNotificationQueueEntryId", _commerceNotificationQueueEntryId);
 		_columnOriginalValues.put("groupId", _groupId);
 		_columnOriginalValues.put("companyId", _companyId);
@@ -1464,47 +1543,49 @@ public class CommerceNotificationQueueEntryModelImpl
 
 		columnBitmasks.put("mvccVersion", 1L);
 
-		columnBitmasks.put("CNotificationQueueEntryId", 2L);
+		columnBitmasks.put("externalReferenceCode", 2L);
 
-		columnBitmasks.put("groupId", 4L);
+		columnBitmasks.put("CNotificationQueueEntryId", 4L);
 
-		columnBitmasks.put("companyId", 8L);
+		columnBitmasks.put("groupId", 8L);
 
-		columnBitmasks.put("userId", 16L);
+		columnBitmasks.put("companyId", 16L);
 
-		columnBitmasks.put("userName", 32L);
+		columnBitmasks.put("userId", 32L);
 
-		columnBitmasks.put("createDate", 64L);
+		columnBitmasks.put("userName", 64L);
 
-		columnBitmasks.put("modifiedDate", 128L);
+		columnBitmasks.put("createDate", 128L);
 
-		columnBitmasks.put("classNameId", 256L);
+		columnBitmasks.put("modifiedDate", 256L);
 
-		columnBitmasks.put("classPK", 512L);
+		columnBitmasks.put("classNameId", 512L);
 
-		columnBitmasks.put("commerceNotificationTemplateId", 1024L);
+		columnBitmasks.put("classPK", 1024L);
 
-		columnBitmasks.put("from_", 2048L);
+		columnBitmasks.put("commerceNotificationTemplateId", 2048L);
 
-		columnBitmasks.put("fromName", 4096L);
+		columnBitmasks.put("from_", 4096L);
 
-		columnBitmasks.put("to_", 8192L);
+		columnBitmasks.put("fromName", 8192L);
 
-		columnBitmasks.put("toName", 16384L);
+		columnBitmasks.put("to_", 16384L);
 
-		columnBitmasks.put("cc", 32768L);
+		columnBitmasks.put("toName", 32768L);
 
-		columnBitmasks.put("bcc", 65536L);
+		columnBitmasks.put("cc", 65536L);
 
-		columnBitmasks.put("subject", 131072L);
+		columnBitmasks.put("bcc", 131072L);
 
-		columnBitmasks.put("body", 262144L);
+		columnBitmasks.put("subject", 262144L);
 
-		columnBitmasks.put("priority", 524288L);
+		columnBitmasks.put("body", 524288L);
 
-		columnBitmasks.put("sent", 1048576L);
+		columnBitmasks.put("priority", 1048576L);
 
-		columnBitmasks.put("sentDate", 2097152L);
+		columnBitmasks.put("sent", 2097152L);
+
+		columnBitmasks.put("sentDate", 4194304L);
 
 		_columnBitmasks = Collections.unmodifiableMap(columnBitmasks);
 	}
@@ -1513,4 +1594,4 @@ public class CommerceNotificationQueueEntryModelImpl
 	private CommerceNotificationQueueEntry _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-647199620
+// LIFERAY-SERVICE-BUILDER-HASH:409925857

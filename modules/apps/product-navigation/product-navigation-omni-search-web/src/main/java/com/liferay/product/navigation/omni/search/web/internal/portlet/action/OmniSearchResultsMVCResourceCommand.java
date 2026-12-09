@@ -8,7 +8,6 @@ package com.liferay.product.navigation.omni.search.web.internal.portlet.action;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFactory;
 import com.liferay.osgi.service.tracker.collections.map.PropertyServiceReferenceComparator;
-import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -84,10 +83,7 @@ public class OmniSearchResultsMVCResourceCommand
 				_portal.getHttpServletRequest(liferayPortletRequest)),
 			"keywords");
 
-		if (!themeDisplay.isSignedIn() || Validator.isBlank(keywords) ||
-			!FeatureFlagManagerUtil.isEnabled(
-				themeDisplay.getCompanyId(), "LPD-78171")) {
-
+		if (!themeDisplay.isSignedIn() || Validator.isBlank(keywords)) {
 			JSONPortletResponseUtil.writeJSON(
 				resourceRequest, resourceResponse,
 				_toJSONArray(Collections.emptyList()));

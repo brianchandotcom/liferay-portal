@@ -5,7 +5,6 @@
 
 package com.liferay.product.navigation.omni.search.web.internal.servlet.taglib;
 
-import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.servlet.taglib.BaseDynamicInclude;
 import com.liferay.portal.kernel.servlet.taglib.DynamicInclude;
@@ -50,8 +49,6 @@ public class CMSToolbarOmniSearchDynamicInclude extends BaseDynamicInclude {
 		Group scopeGroup = themeDisplay.getScopeGroup();
 
 		if (!themeDisplay.isSignedIn() || !scopeGroup.isCMS() ||
-			!FeatureFlagManagerUtil.isEnabled(
-				themeDisplay.getCompanyId(), "LPD-78171") ||
 			_productNavigationControlMenuManager.isShowControlMenu(
 				httpServletRequest)) {
 

@@ -58,9 +58,7 @@ import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.HashMap;
 
-import org.junit.After;
 import org.junit.Assert;
-import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -83,8 +81,8 @@ public class LocationMapFragmentRendererTest {
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
 
-	@Before
-	public void setUp() throws Exception {
+	@Test
+	public void testRender() throws Exception {
 		_company = _companyLocalService.getCompany(
 			TestPropsValues.getCompanyId());
 
@@ -96,64 +94,63 @@ public class LocationMapFragmentRendererTest {
 			TestPropsValues.getGroupId());
 
 		ServiceContextThreadLocal.pushServiceContext(_serviceContext);
-	}
 
-	@After
-	public void tearDown() {
-		ServiceContextThreadLocal.popServiceContext();
-	}
+		try {
+			_objectDefinition =
+				ObjectDefinitionTestUtil.publishObjectDefinition(
+					Arrays.asList(
+						new LocationObjectFieldBuilder(
+						).labelMap(
+							RandomTestUtil.randomLocaleStringMap()
+						).name(
+							"location"
+						).build(),
+						new LocationObjectFieldBuilder(
+						).labelMap(
+							RandomTestUtil.randomLocaleStringMap()
+						).name(
+							"otherLocation"
+						).build()));
 
-	@Test
-	public void testRender() throws Exception {
-		_objectDefinition = ObjectDefinitionTestUtil.publishObjectDefinition(
-			Arrays.asList(
-				new LocationObjectFieldBuilder(
-				).labelMap(
-					RandomTestUtil.randomLocaleStringMap()
-				).name(
-					"location"
+			String address = RandomTestUtil.randomString();
+			double latitude = RandomTestUtil.randomDouble();
+			double longitude = RandomTestUtil.randomDouble();
+			String otherAddress = RandomTestUtil.randomString();
+
+			ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
+				0, TestPropsValues.getUserId(),
+				_objectDefinition.getObjectDefinitionId(),
+				ObjectEntryFolderConstants.
+					PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
+				null,
+				HashMapBuilder.<String, Serializable>put(
+					"able", RandomTestUtil.randomString()
+				).put(
+					"location",
+					HashMapBuilder.<String, Serializable>put(
+						"address", address
+					).put(
+						"latitude", latitude
+					).put(
+						"longitude", longitude
+					).build()
+				).put(
+					"otherLocation",
+					HashMapBuilder.<String, Serializable>put(
+						"address", otherAddress
+					).build()
 				).build(),
-				new LocationObjectFieldBuilder(
-				).labelMap(
-					RandomTestUtil.randomLocaleStringMap()
-				).name(
-					"otherLocation"
-				).build()));
+				_serviceContext);
 
-		String address = RandomTestUtil.randomString();
-		double latitude = RandomTestUtil.randomDouble();
-		double longitude = RandomTestUtil.randomDouble();
-		String otherAddress = RandomTestUtil.randomString();
+			_testRenderInEditMode(address, latitude, longitude, objectEntry);
+			_testRenderInViewMode(objectEntry);
+			_testRenderWithFieldName(objectEntry, otherAddress);
 
-		ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
-			0, TestPropsValues.getUserId(),
-			_objectDefinition.getObjectDefinitionId(),
-			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
-			null,
-			HashMapBuilder.<String, Serializable>put(
-				"able", RandomTestUtil.randomString()
-			).put(
-				"location",
-				HashMapBuilder.<String, Serializable>put(
-					"address", address
-				).put(
-					"latitude", latitude
-				).put(
-					"longitude", longitude
-				).build()
-			).put(
-				"otherLocation",
-				HashMapBuilder.<String, Serializable>put(
-					"address", otherAddress
-				).build()
-			).build(),
-			_serviceContext);
-
-		_testRenderInEditMode(address, latitude, longitude, objectEntry);
-		_testRenderInViewMode(objectEntry);
-		_testRenderWithFieldName(objectEntry, otherAddress);
-
-		_testRenderWithoutLocation();
+			_testRenderWithoutLocation();
+		}
+		finally {
+			ServiceContextThreadLocal.popServiceContext();
+		}
 	}
 
 	private FragmentEntryLink _addFragmentEntryLink(String editableValues)

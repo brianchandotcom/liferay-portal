@@ -10,12 +10,11 @@ import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
 import com.liferay.portal.security.audit.context.AuditMessageContext;
 import com.liferay.portal.security.audit.context.AuditMessageContextRegistry;
-
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.service.component.annotations.Activate;
@@ -50,18 +49,37 @@ public class AuditMessageContextRegistryImpl
 				String name = GetterUtil.getString(
 					serviceReference.getProperty("audit.message.context.name"));
 
-				try {
-					_validate(name);
+				if (Validator.isBlank(name)) {
+					if (_log.isWarnEnabled()) {
+						_log.warn("Audit message context name is blank");
+					}
 
-					emitter.emit(name);
+					return;
 				}
-				catch (IllegalArgumentException illegalArgumentException) {
+
+				if (name.length() > 75) {
 					if (_log.isWarnEnabled()) {
 						_log.warn(
-							"Ignoring audit message context " + name,
-							illegalArgumentException);
+							"Audit message context name " + name +
+								" is longer than 75 characters");
 					}
+
+					return;
 				}
+
+				if (StringUtil.equalsIgnoreCase(
+						name, AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
+
+					if (_log.isWarnEnabled()) {
+						_log.warn(
+							"Audit message context name " + name +
+								" is reserved");
+					}
+
+					return;
+				}
+
+				emitter.emit(name);
 			});
 	}
 
@@ -70,26 +88,12 @@ public class AuditMessageContextRegistryImpl
 		_serviceTrackerMap.close();
 	}
 
-	private void _validate(String name) {
-		if (name.equals(AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
-			throw new IllegalArgumentException("Name is reserved");
-		}
-
-		Matcher matcher = _namePattern.matcher(name);
-
-		if (!matcher.matches()) {
-			throw new IllegalArgumentException(
-				"Name does not match pattern " + _namePattern.pattern());
-		}
-	}
-
 	private static final Log _log = LogFactoryUtil.getLog(
 		AuditMessageContextRegistryImpl.class);
 
-	private static final Pattern _namePattern = Pattern.compile("[A-Z0-9_]+");
-
 	private final AuditMessageContext _instanceAuditMessageContext =
-		new InstanceAuditMessageContext();
+		new AuditMessageContext() {
+		};
 	private ServiceTrackerMap<String, AuditMessageContext> _serviceTrackerMap;
 
 }

@@ -13,7 +13,6 @@ import com.liferay.portal.kernel.service.PortletLocalServiceUtil;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.servlet.SessionMessages;
-import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
 import com.liferay.portal.kernel.settings.FallbackKeysSettingsUtil;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
 import com.liferay.portal.kernel.settings.ModifiableSettings;
@@ -241,17 +240,13 @@ public abstract class SettingsConfigurationAction
 		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
 
-		String serviceName = ParamUtil.getString(actionRequest, "serviceName");
-
 		String settingsScope = ParamUtil.getString(
 			actionRequest, "settingsScope");
 
-		if (settingsScope.equals("company")) {
-			return FallbackKeysSettingsUtil.getSettings(
-				new CompanyServiceSettingsLocator(
-					themeDisplay.getCompanyId(), serviceName));
-		}
-		else if (settingsScope.equals("group")) {
+		if (settingsScope.equals("group")) {
+			String serviceName = ParamUtil.getString(
+				actionRequest, "serviceName");
+
 			return FallbackKeysSettingsUtil.getSettings(
 				new GroupServiceSettingsLocator(
 					themeDisplay.getScopeGroupId(), serviceName));

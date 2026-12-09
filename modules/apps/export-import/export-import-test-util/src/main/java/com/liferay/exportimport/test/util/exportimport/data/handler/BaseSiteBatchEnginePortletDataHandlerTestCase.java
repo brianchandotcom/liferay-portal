@@ -7,6 +7,7 @@ package com.liferay.exportimport.test.util.exportimport.data.handler;
 
 import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationSettingsMapFactoryUtil;
 import com.liferay.exportimport.kernel.configuration.constants.ExportImportConfigurationConstants;
+import com.liferay.exportimport.kernel.lar.ExportImportDateUtil;
 import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.kernel.model.ExportImportConfiguration;
 import com.liferay.exportimport.kernel.service.ExportImportLocalService;
@@ -57,6 +58,26 @@ public abstract class BaseSiteBatchEnginePortletDataHandlerTestCase
 
 	protected Group addGroup() throws Exception {
 		return GroupTestUtil.addGroup();
+	}
+
+	protected void exportImport() throws Exception {
+		exportImport(
+			null,
+			HashMapBuilder.put(
+				ExportImportDateUtil.RANGE,
+				new String[] {ExportImportDateUtil.RANGE_ALL}
+			).put(
+				PortletDataHandlerKeys.DATA_STRATEGY,
+				new String[] {PortletDataHandlerKeys.DATA_STRATEGY_MIRROR}
+			).put(
+				PortletDataHandlerKeys.PORTLET_DATA,
+				new String[] {Boolean.TRUE.toString()}
+			).put(
+				PortletDataHandlerKeys.PORTLET_DATA + StringPool.UNDERLINE +
+					portletId,
+				new String[] {Boolean.TRUE.toString()}
+			).build(),
+			null);
 	}
 
 	@Override

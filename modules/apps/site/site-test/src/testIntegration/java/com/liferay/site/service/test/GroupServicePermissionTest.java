@@ -6,6 +6,8 @@
 package com.liferay.site.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
@@ -28,10 +30,13 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.rule.Sync;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -127,6 +132,101 @@ public class GroupServicePermissionTest {
 	}
 
 	@Test
+	public void testUpdateDefaultSiteRoleIdsSiteAdmin() throws Exception {
+		_user = UserTestUtil.addUser(null, _group1.getGroupId());
+
+		_giveSiteAdminRole(_group1);
+
+		PermissionThreadLocal.setPermissionChecker(
+			_permissionCheckerFactory.create(_user));
+
+		Role siteAdministratorRole = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(), RoleConstants.SITE_ADMINISTRATOR);
+
+		try {
+			_updateDefaultSiteRoleIds(siteAdministratorRole.getRoleId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(principalException);
+			}
+		}
+
+		Assert.assertNull(_getDefaultSiteRoleIds());
+
+		try {
+			_groupService.updateGroup(
+				_group1.getGroupId(),
+				StringBundler.concat(
+					RandomTestUtil.randomString(), StringPool.EQUAL,
+					RandomTestUtil.randomString(), "\rdefaultSiteRoleIds=",
+					siteAdministratorRole.getRoleId()));
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(principalException);
+			}
+		}
+
+		Assert.assertNull(_getDefaultSiteRoleIds());
+
+		Role siteOwnerRole = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(), RoleConstants.SITE_OWNER);
+
+		try {
+			_updateDefaultSiteRoleIds(siteOwnerRole.getRoleId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(principalException);
+			}
+		}
+
+		Assert.assertNull(_getDefaultSiteRoleIds());
+
+		_role = RoleTestUtil.addRole(RoleConstants.TYPE_SITE);
+
+		_updateDefaultSiteRoleIds(_role.getRoleId());
+
+		Assert.assertEquals(
+			String.valueOf(_role.getRoleId()), _getDefaultSiteRoleIds());
+
+		_groupLocalService.updateGroup(
+			_group1.getGroupId(),
+			"defaultSiteRoleIds=" + siteOwnerRole.getRoleId());
+
+		_updateDefaultSiteRoleIds(siteOwnerRole.getRoleId(), _role.getRoleId());
+
+		Assert.assertEquals(
+			StringUtil.merge(
+				new long[] {siteOwnerRole.getRoleId(), _role.getRoleId()}),
+			_getDefaultSiteRoleIds());
+	}
+
+	@Test
+	public void testUpdateDefaultSiteRoleIdsSiteOwner() throws Exception {
+		_user = UserTestUtil.addGroupOwnerUser(_group1);
+
+		PermissionThreadLocal.setPermissionChecker(
+			_permissionCheckerFactory.create(_user));
+
+		Role siteOwnerRole = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(), RoleConstants.SITE_OWNER);
+
+		_updateDefaultSiteRoleIds(siteOwnerRole.getRoleId());
+
+		Assert.assertEquals(
+			String.valueOf(siteOwnerRole.getRoleId()),
+			_getDefaultSiteRoleIds());
+	}
+
+	@Test
 	public void testUpdatePermissionsCustomRole() throws Exception {
 		_user = UserTestUtil.addUser(null, _group1.getGroupId());
 
@@ -167,6 +267,15 @@ public class GroupServicePermissionTest {
 		_giveSiteAdminRole(_group11);
 
 		_testUpdateGroup(false, true, false, false);
+	}
+
+	private String _getDefaultSiteRoleIds() throws Exception {
+		Group group = _groupLocalService.getGroup(_group1.getGroupId());
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		return typeSettingsUnicodeProperties.getProperty("defaultSiteRoleIds");
 	}
 
 	private void _givePermissionToManageSubsites(Group group) throws Exception {
@@ -351,6 +460,12 @@ public class GroupServicePermissionTest {
 				hasManageSubsitePermisionOnGroup1 ||
 				hasManageSubsitePermisionOnGroup11);
 		}
+	}
+
+	private void _updateDefaultSiteRoleIds(long... roleIds) throws Exception {
+		_groupService.updateGroup(
+			_group1.getGroupId(),
+			"defaultSiteRoleIds=" + StringUtil.merge(roleIds));
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

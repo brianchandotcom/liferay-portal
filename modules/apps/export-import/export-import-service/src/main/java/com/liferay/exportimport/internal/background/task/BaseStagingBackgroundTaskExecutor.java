@@ -12,7 +12,11 @@ import com.liferay.exportimport.kernel.lar.MissingReference;
 import com.liferay.exportimport.kernel.lar.MissingReferences;
 import com.liferay.exportimport.kernel.model.ExportImportConfiguration;
 import com.liferay.exportimport.kernel.staging.StagingUtil;
+import com.liferay.exportimport.report.constants.ExportImportReportEntryConstants;
+import com.liferay.exportimport.report.model.ExportImportReportEntryTable;
 import com.liferay.exportimport.report.service.ExportImportReportEntryLocalServiceUtil;
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
+import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTask;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTaskManagerUtil;
@@ -193,25 +197,44 @@ public abstract class BaseStagingBackgroundTaskExecutor
 
 		int exportImportConfigurationType = exportImportConfiguration.getType();
 
-		if (((exportImportConfigurationType !=
+		if ((exportImportConfigurationType !=
 				ExportImportConfigurationConstants.TYPE_PUBLISH_LAYOUT_LOCAL) &&
-			 (exportImportConfigurationType !=
-				 ExportImportConfigurationConstants.
-					 TYPE_PUBLISH_PORTLET_LOCAL) &&
-			 (exportImportConfigurationType !=
-				 ExportImportConfigurationConstants.
-					 TYPE_SCHEDULED_PUBLISH_LAYOUT_LOCAL)) ||
-			!FeatureFlagManagerUtil.isEnabled(
-				exportImportConfiguration.getCompanyId(), "LPD-96689")) {
+			(exportImportConfigurationType !=
+				ExportImportConfigurationConstants.
+					TYPE_PUBLISH_PORTLET_LOCAL) &&
+			(exportImportConfigurationType !=
+				ExportImportConfigurationConstants.
+					TYPE_SCHEDULED_PUBLISH_LAYOUT_LOCAL)) {
 
 			return BackgroundTaskConstants.STATUS_SUCCESSFUL;
 		}
 
+		Predicate predicate =
+			ExportImportReportEntryTable.INSTANCE.companyId.eq(
+				exportImportConfiguration.getCompanyId()
+			).and(
+				ExportImportReportEntryTable.INSTANCE.
+					exportImportConfigurationId.eq(
+						exportImportConfiguration.
+							getExportImportConfigurationId())
+			);
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				exportImportConfiguration.getCompanyId(), "LPD-96689")) {
+
+			predicate = predicate.and(
+				ExportImportReportEntryTable.INSTANCE.type.eq(
+					ExportImportReportEntryConstants.TYPE_ERROR));
+		}
+
 		int exportImportReportEntriesCount =
-			ExportImportReportEntryLocalServiceUtil.
-				getExportImportReportEntriesCount(
-					exportImportConfiguration.getCompanyId(),
-					exportImportConfiguration.getExportImportConfigurationId());
+			ExportImportReportEntryLocalServiceUtil.dslQueryCount(
+				DSLQueryFactoryUtil.count(
+				).from(
+					ExportImportReportEntryTable.INSTANCE
+				).where(
+					predicate
+				));
 
 		if (exportImportReportEntriesCount > 0) {
 			return BackgroundTaskConstants.STATUS_COMPLETED_WITH_ERRORS;

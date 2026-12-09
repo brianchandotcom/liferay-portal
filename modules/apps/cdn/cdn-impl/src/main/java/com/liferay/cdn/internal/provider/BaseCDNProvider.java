@@ -7,6 +7,7 @@ package com.liferay.cdn.internal.provider;
 
 import com.liferay.cdn.configuration.CDNConfiguration;
 import com.liferay.cdn.provider.CDNProvider;
+import com.liferay.cdn.provider.CDNPurgeResponse;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.util.Http;
 
@@ -24,12 +25,12 @@ public abstract class BaseCDNProvider implements CDNProvider {
 			CDNConfiguration.class, companyId);
 	}
 
-	protected int purge(Http.Options options) throws Exception {
+	protected CDNPurgeResponse purge(Http.Options options) throws Exception {
 		http.URLtoString(options);
 
 		Http.Response response = options.getResponse();
 
-		return response.getResponseCode();
+		return new CDNPurgeResponse(0, response.getResponseCode());
 	}
 
 	@Reference

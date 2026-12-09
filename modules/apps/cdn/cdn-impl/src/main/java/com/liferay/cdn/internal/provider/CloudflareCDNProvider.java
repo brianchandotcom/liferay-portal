@@ -7,6 +7,7 @@ package com.liferay.cdn.internal.provider;
 
 import com.liferay.cdn.configuration.CDNConfiguration;
 import com.liferay.cdn.provider.CDNProvider;
+import com.liferay.cdn.provider.CDNPurgeResponse;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -47,12 +48,12 @@ public class CloudflareCDNProvider extends BaseCDNProvider {
 	}
 
 	@Override
-	public int purgeAll(long companyId) throws Exception {
+	public CDNPurgeResponse purgeAll(long companyId) throws Exception {
 		return _purge(companyId, JSONUtil.put("purge_everything", true));
 	}
 
 	@Override
-	public int purgeByCacheTags(
+	public CDNPurgeResponse purgeByCacheTags(
 			Collection<String> cacheTags, long companyId, boolean softPurge)
 		throws Exception {
 
@@ -61,7 +62,9 @@ public class CloudflareCDNProvider extends BaseCDNProvider {
 			JSONUtil.put("tags", JSONUtil.putAll(cacheTags.toArray())));
 	}
 
-	private int _purge(long companyId, JSONObject jsonObject) throws Exception {
+	private CDNPurgeResponse _purge(long companyId, JSONObject jsonObject)
+		throws Exception {
+
 		Http.Options options = new Http.Options();
 
 		CDNConfiguration cdnConfiguration = getCDNConfiguration(companyId);

@@ -430,22 +430,16 @@ public class DownloadObjectEntryFolderCMSServletTest
 	}
 
 	private void _testDownloadBulkActionWithDuplicateNames() throws Exception {
-		_depotEntry = depotEntryLocalService.addDepotEntry(
-			Collections.singletonMap(
-				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			null, DepotConstants.TYPE_SPACE,
-			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
-
+		String fileName = RandomTestUtil.randomString() + ".txt";
+		ObjectDefinition objectDefinition =
+			_objectDefinitionLocalService.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_CMS_BASIC_DOCUMENT", group.getCompanyId());
 		ObjectEntryFolder parentObjectEntryFolder1 =
 			_objectEntryFolderLocalService.
 				getObjectEntryFolderByExternalReferenceCode(
 					"L_FILES", depotEntry.getGroupId(),
 					depotEntry.getCompanyId());
-		ObjectEntryFolder parentObjectEntryFolder2 =
-			_objectEntryFolderLocalService.
-				getObjectEntryFolderByExternalReferenceCode(
-					"L_FILES", _depotEntry.getGroupId(),
-					_depotEntry.getCompanyId());
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext();
@@ -453,17 +447,23 @@ public class DownloadObjectEntryFolderCMSServletTest
 		serviceContext.setAttribute(
 			"friendlyUrlMap", new HashMap<String, String>());
 
-		String fileName = RandomTestUtil.randomString() + ".txt";
-
-		ObjectDefinition objectDefinition =
-			_objectDefinitionLocalService.
-				getObjectDefinitionByExternalReferenceCode(
-					"L_CMS_BASIC_DOCUMENT", group.getCompanyId());
-
 		ObjectEntry objectEntry1 = _addObjectEntry(
 			fileName, depotEntry.getGroupId(),
 			objectDefinition.getObjectDefinitionId(),
 			parentObjectEntryFolder1.getObjectEntryFolderId(), serviceContext);
+
+		_depotEntry = depotEntryLocalService.addDepotEntry(
+			Collections.singletonMap(
+				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
+			null, DepotConstants.TYPE_SPACE,
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+		ObjectEntryFolder parentObjectEntryFolder2 =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					"L_FILES", _depotEntry.getGroupId(),
+					_depotEntry.getCompanyId());
+
 		ObjectEntry objectEntry2 = _addObjectEntry(
 			fileName, _depotEntry.getGroupId(),
 			objectDefinition.getObjectDefinitionId(),

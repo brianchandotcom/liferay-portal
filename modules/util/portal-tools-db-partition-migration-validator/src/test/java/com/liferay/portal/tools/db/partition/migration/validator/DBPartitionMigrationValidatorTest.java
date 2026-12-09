@@ -280,6 +280,7 @@ public class DBPartitionMigrationValidatorTest extends BaseTestCase {
 			StringBundler.concat(
 				System.getProperty("java.home"), File.separator, "bin",
 				File.separator, "java"));
+		commands.add("--add-opens=java.base/java.lang.invoke=ALL-UNNAMED");
 		commands.addAll(jvmArgs);
 		commands.add("-cp");
 		commands.add(System.getProperty("java.class.path"));

@@ -50,6 +50,7 @@ import com.liferay.exportimport.kernel.lar.UserIdStrategy;
 import com.liferay.exportimport.kernel.model.ExportImportConfiguration;
 import com.liferay.exportimport.kernel.service.StagingLocalServiceUtil;
 import com.liferay.exportimport.kernel.staging.StagingUtil;
+import com.liferay.exportimport.report.constants.ExportImportReportEntryConstants;
 import com.liferay.exportimport.report.model.ExportImportReportEntry;
 import com.liferay.exportimport.report.service.ExportImportReportEntryLocalService;
 import com.liferay.exportimport.test.util.lar.BasePortletExportImportTestCase;
@@ -653,6 +654,9 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 				"') was not found. Defaulting to the current '",
 				importedGroup.getGroupKey(), "' group"),
 			exportImportReportEntry.getErrorMessage());
+		Assert.assertEquals(
+			ExportImportReportEntryConstants.TYPE_WARNING,
+			exportImportReportEntry.getType());
 
 		Assert.assertEquals(
 			exportImportReportEntries.toString(), 1,

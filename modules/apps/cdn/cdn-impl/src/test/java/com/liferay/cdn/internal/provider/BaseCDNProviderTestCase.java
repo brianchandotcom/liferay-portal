@@ -116,8 +116,7 @@ public abstract class BaseCDNProviderTestCase {
 		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(
 			"EEE, dd MMM yyyy HH:mm:ss zzz");
 
-		_testPurgeHonorsRetryAfterHeader(
-			0, dateTimeFormatter.format(pastDate));
+		_testPurgeHonorsRetryAfterHeader(0, dateTimeFormatter.format(pastDate));
 	}
 
 	protected abstract void assertPurgeOptions() throws Exception;

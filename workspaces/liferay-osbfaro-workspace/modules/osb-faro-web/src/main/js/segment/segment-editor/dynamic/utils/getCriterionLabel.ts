@@ -10,6 +10,8 @@ import {
 	getFilterCriterionIMapByPropertyName,
 	getFilterCriterionIMapByPropertyNamePrefix,
 	getFilterValueByPropertyName,
+	getOperator,
+	getPropertyValue,
 } from './custom-inputs';
 import {getApplicationIdLabel} from './activity-keys';
 import {getAttributeConditionLabels} from '../inputs/components/attribute-conjunction-input/utils';
@@ -29,14 +31,33 @@ import {Map} from 'immutable';
 import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 
 /**
- * Types whose value is not a plain readable value (an entity id, or a nested
- * group of criteria), so the label stops at the operator.
+ * Types whose value is not a plain readable value (an entity id, or a lifecycle
+ * stage that has to be fetched), so the label stops at the operator.
  */
 const TYPES_WITHOUT_VALUE_LABEL: string[] = [
 	PropertyTypes.AccountSelectText,
-	PropertyTypes.OrganizationSelectText,
 	PropertyTypes.SelectText,
 ];
+
+/**
+ * Types that keep their operator and value inside a nested value, as their
+ * criteria card reads them. A select text type keeps its operator on the
+ * criterion and only its value inside.
+ */
+const NESTED_COMPARISON_TYPES: string[] = [
+	PropertyTypes.AccountDate,
+	PropertyTypes.AccountNumber,
+	PropertyTypes.AccountSelectText,
+	PropertyTypes.AccountText,
+	PropertyTypes.OrganizationBoolean,
+	PropertyTypes.OrganizationDate,
+	PropertyTypes.OrganizationDateTime,
+	PropertyTypes.OrganizationNumber,
+	PropertyTypes.OrganizationSelectText,
+	PropertyTypes.OrganizationText,
+];
+
+const ORGANIZATION_TYPE_PREFIX = 'organization-';
 
 type Part = number | string | undefined;
 
@@ -49,8 +70,73 @@ interface ICriterionLabelOptions {
 const isPrimitive = (value: unknown): value is number | string =>
 	typeof value === 'string' || typeof value === 'number';
 
+const isNestedValue = (value: unknown): value is CustomValue =>
+	value instanceof CustomValue || Map.isMap(value);
+
 const joinParts = (parts: Part[]): string =>
 	parts.filter((part) => part !== undefined && part !== '').join(' ');
+
+/**
+ * The operator and the value a criterion compares with, read from its nested
+ * value for an account or an organization attribute.
+ */
+function getComparison(
+	{operatorName, value}: Criterion,
+	type: string
+): {operatorName: string; value: unknown} {
+	if (!NESTED_COMPARISON_TYPES.includes(type) || !isNestedValue(value)) {
+		return {operatorName: operatorName ?? '', value};
+	}
+
+	const selectText =
+		type === PropertyTypes.AccountSelectText ||
+		type === PropertyTypes.OrganizationSelectText;
+
+	return {
+		operatorName: selectText
+			? operatorName ?? ''
+			: getOperator(value, 0) ?? '',
+		value: getPropertyValue(value, 'value', 0),
+	};
+}
+
+/**
+ * The value part of a criterion, formatted the way its criteria card shows it.
+ * An organization reads by its name once it is loaded.
+ */
+function getValuePart(
+	value: unknown,
+	type: string,
+	referencedEntities?: ReferencedEntities
+): Part {
+	if (type === PropertyTypes.OrganizationSelectText) {
+		const name =
+			isPrimitive(value) &&
+			referencedEntities &&
+			getReferencedEntityName(
+				String(value),
+				referencedEntities,
+				EntityType.Organizations
+			);
+
+		return name ? `'${name}'` : undefined;
+	}
+
+	if (
+		TYPES_WITHOUT_VALUE_LABEL.includes(type) ||
+		!isPrimitive(value) ||
+		value === ''
+	) {
+		return undefined;
+	}
+
+	return maybeFormatValue(
+		value,
+		type.startsWith(ORGANIZATION_TYPE_PREFIX)
+			? type.replace(ORGANIZATION_TYPE_PREFIX, '')
+			: type
+	);
+}
 
 /**
  * The "on Asset Type Blogs 'Title'" part of a behavior, read the way its
@@ -195,11 +281,11 @@ function getActivityLabelParts(
 		label,
 	];
 
-	if (!(value instanceof CustomValue) && !Map.isMap(value)) {
+	if (!isNestedValue(value)) {
 		return parts;
 	}
 
-	const valueIMap = value as CustomValue;
+	const valueIMap = value;
 
 	const isBehavior = type === PropertyTypes.Behavior;
 
@@ -250,24 +336,25 @@ export function getCriterionLabel(
 		return joinParts(getActivityLabelParts(criterion, property, options));
 	}
 
-	const {operatorName, value} = criterion;
-	const {entityName, label} = property;
+	const {entityName, label, name} = property;
 
-	const operatorKey = maybeFormatToKnownType(operatorName ?? '', value);
+	const {operatorName, value} = getComparison(criterion, type);
+
+	const operatorKey = maybeFormatToKnownType(operatorName, value);
 
 	const parts: Part[] = [
 		entityName,
-		label,
+
+		// The organization itself reads only as its entity, as in its card.
+
+		type === PropertyTypes.OrganizationSelectText && name === 'id'
+			? undefined
+			: label,
 		getOperatorLabel(operatorKey, type),
 	];
 
-	if (
-		!isOfKnownType(operatorKey) &&
-		!TYPES_WITHOUT_VALUE_LABEL.includes(type) &&
-		isPrimitive(value) &&
-		value !== ''
-	) {
-		parts.push(maybeFormatValue(value, type));
+	if (!isOfKnownType(operatorKey)) {
+		parts.push(getValuePart(value, type, options.referencedEntities));
 	}
 
 	return joinParts(parts);

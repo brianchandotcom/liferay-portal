@@ -232,7 +232,9 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 					"value", locationMap
 				).build());
 			componentTag.setServletContext(_servletContext);
+
 			componentTag.doStartTag();
+
 			componentTag.doEndTag();
 
 			printWriter.write("</div>");

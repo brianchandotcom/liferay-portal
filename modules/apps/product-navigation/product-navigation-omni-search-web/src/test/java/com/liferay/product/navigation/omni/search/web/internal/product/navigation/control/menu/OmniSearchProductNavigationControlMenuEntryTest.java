@@ -5,19 +5,16 @@
 
 package com.liferay.product.navigation.omni.search.web.internal.product.navigation.control.menu;
 
-import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
-import org.junit.After;
 import org.junit.Assert;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 
-import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -32,20 +29,8 @@ public class OmniSearchProductNavigationControlMenuEntryTest {
 	public static final LiferayUnitTestRule liferayUnitTestRule =
 		LiferayUnitTestRule.INSTANCE;
 
-	@After
-	public void tearDown() {
-		_featureFlagManagerUtilMockedStatic.close();
-	}
-
 	@Test
 	public void testIsShow() throws Exception {
-		_featureFlagManagerUtilMockedStatic.when(
-			() -> FeatureFlagManagerUtil.isEnabled(
-				Mockito.anyLong(), Mockito.eq("LPD-78171"))
-		).thenReturn(
-			true
-		);
-
 		Assert.assertFalse(
 			_omniSearchProductNavigationControlMenuEntry.isShow(
 				_getMockHttpServletRequest(Constants.EDIT, true)));
@@ -56,17 +41,6 @@ public class OmniSearchProductNavigationControlMenuEntryTest {
 			_omniSearchProductNavigationControlMenuEntry.isShow(
 				_getMockHttpServletRequest(Constants.VIEW, false)));
 		Assert.assertTrue(
-			_omniSearchProductNavigationControlMenuEntry.isShow(
-				_getMockHttpServletRequest(Constants.VIEW, true)));
-
-		_featureFlagManagerUtilMockedStatic.when(
-			() -> FeatureFlagManagerUtil.isEnabled(
-				Mockito.anyLong(), Mockito.eq("LPD-78171"))
-		).thenReturn(
-			false
-		);
-
-		Assert.assertFalse(
 			_omniSearchProductNavigationControlMenuEntry.isShow(
 				_getMockHttpServletRequest(Constants.VIEW, true)));
 	}
@@ -93,9 +67,6 @@ public class OmniSearchProductNavigationControlMenuEntryTest {
 		return mockHttpServletRequest;
 	}
 
-	private final MockedStatic<FeatureFlagManagerUtil>
-		_featureFlagManagerUtilMockedStatic = Mockito.mockStatic(
-			FeatureFlagManagerUtil.class);
 	private final OmniSearchProductNavigationControlMenuEntry
 		_omniSearchProductNavigationControlMenuEntry =
 			new OmniSearchProductNavigationControlMenuEntry();

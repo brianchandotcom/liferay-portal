@@ -8,6 +8,7 @@ package com.liferay.portal.tools.db.partition.migration.validator;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -280,6 +281,21 @@ public class DBPartitionMigrationValidatorTest extends BaseTestCase {
 			StringBundler.concat(
 				System.getProperty("java.home"), File.separator, "bin",
 				File.separator, "java"));
+
+		for (String line :
+				Files.readAllLines(
+					Paths.get("scripts", "db_partition_migration_validator.sh"),
+					StandardCharsets.UTF_8)) {
+
+			line = line.trim();
+
+			if (!line.startsWith("--add-opens=")) {
+				continue;
+			}
+
+			commands.add(line.substring(0, line.indexOf(CharPool.SPACE)));
+		}
+
 		commands.addAll(jvmArgs);
 		commands.add("-cp");
 		commands.add(System.getProperty("java.class.path"));

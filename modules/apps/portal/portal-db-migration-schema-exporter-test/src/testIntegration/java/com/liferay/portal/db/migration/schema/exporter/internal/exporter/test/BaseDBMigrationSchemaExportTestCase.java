@@ -16,8 +16,10 @@ import com.liferay.object.test.util.ObjectRelationshipTestUtil;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExporter;
 import com.liferay.portal.db.migration.schema.exporter.internal.test.util.DatabaseTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
@@ -25,6 +27,7 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 
 import java.io.File;
+import java.io.IOException;
 
 import java.util.List;
 
@@ -107,6 +110,21 @@ public abstract class BaseDBMigrationSchemaExportTestCase {
 				"com.liferay.portal.db.migration.schema.exporter.internal." +
 					"exporter.DBMigrationSchemaExporterImpl",
 				LoggerTestUtil.INFO)) {
+
+			File directory = new File(
+				PropsValues.LIFERAY_HOME,
+				"../" + RandomTestUtil.randomString());
+
+			try {
+				dbMigrationSchemaExporter.export(directory.getPath());
+
+				Assert.fail();
+			}
+			catch (IOException ioException) {
+				Assert.assertEquals(
+					"Invalid path " + directory.getCanonicalPath(),
+					ioException.getMessage());
+			}
 
 			dbMigrationSchemaExporter.export(folder.getAbsolutePath());
 

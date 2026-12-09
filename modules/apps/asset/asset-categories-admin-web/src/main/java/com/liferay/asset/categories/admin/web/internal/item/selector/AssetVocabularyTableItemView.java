@@ -82,7 +82,8 @@ public class AssetVocabularyTableItemView implements TableItemView {
 		assetTypeTextSearchEntry.setCssClass(
 			"table-cell-expand-smallest table-cell-minw-150");
 		assetTypeTextSearchEntry.setName(
-			_assetCategoriesDisplayContext.getAssetType(_assetVocabulary));
+			HtmlUtil.escape(
+				_assetCategoriesDisplayContext.getAssetType(_assetVocabulary)));
 
 		searchEntries.add(assetTypeTextSearchEntry);
 

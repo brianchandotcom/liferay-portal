@@ -25,6 +25,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.List;
 import java.util.Locale;
@@ -81,6 +82,8 @@ public class CommerceNotificationTemplateLocalServiceImpl
 		commerceNotificationTemplate.setEnabled(enabled);
 		commerceNotificationTemplate.setSubjectMap(subjectMap);
 		commerceNotificationTemplate.setBodyMap(bodyMap);
+		commerceNotificationTemplate.setStatus(
+			WorkflowConstants.STATUS_APPROVED);
 		commerceNotificationTemplate.setExpandoBridgeAttributes(serviceContext);
 
 		commerceNotificationTemplate =

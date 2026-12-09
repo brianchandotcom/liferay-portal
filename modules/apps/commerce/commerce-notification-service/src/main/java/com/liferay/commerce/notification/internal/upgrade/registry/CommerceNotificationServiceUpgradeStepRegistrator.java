@@ -7,6 +7,7 @@ package com.liferay.commerce.notification.internal.upgrade.registry;
 
 import com.liferay.commerce.notification.internal.upgrade.v2_0_0.util.CommerceNotificationTemplateCommerceAccountGroupRelTable;
 import com.liferay.commerce.notification.internal.upgrade.v2_2_1.CommerceNotificationTemplateGroupIdUpgradeProcess;
+import com.liferay.commerce.notification.internal.upgrade.v3_1_1.CommerceNotificationExternalReferenceCodeUpgradeProcess;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
@@ -82,6 +83,10 @@ public class CommerceNotificationServiceUpgradeStepRegistrator
 				"CommerceNotificationTemplate", "bcc", "TEXT null"));
 
 		registry.register("3.0.0", "3.1.0", new DummyUpgradeProcess());
+
+		registry.register(
+			"3.1.0", "3.1.1",
+			new CommerceNotificationExternalReferenceCodeUpgradeProcess());
 
 		if (_log.isInfoEnabled()) {
 			_log.info(

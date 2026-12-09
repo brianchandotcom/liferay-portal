@@ -184,6 +184,45 @@ public class DDMFormInstanceRecordServiceTest extends BaseDDMServiceTestCase {
 	}
 
 	@Test
+	public void testRevertFormInstanceRecord() throws Exception {
+		Role role = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(), RoleConstants.GUEST);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), DDMFormInstance.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(_ddmFormInstance.getFormInstanceId()),
+			role.getRoleId(),
+			new String[] {DDMActionKeys.ADD_FORM_INSTANCE_RECORD});
+
+		User user = UserTestUtil.addUser(group.getGroupId());
+
+		DDMFormInstanceRecord ddmFormInstanceRecord =
+			DDMFormInstanceRecordTestUtil.
+				addDDMFormInstanceRecordWithRandomValues(
+					_ddmFormInstance, group, user.getUserId());
+
+		try {
+			_revertFormInstanceRecord(ddmFormInstanceRecord, user);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			String message = principalException.getMessage();
+
+			Assert.assertTrue(
+				message.contains(
+					StringBundler.concat(
+						"User ", user.getUserId(),
+						" must have UPDATE permission for ",
+						DDMFormInstance.class.getName(), " ",
+						_ddmFormInstance.getFormInstanceId())));
+		}
+
+		_revertFormInstanceRecord(ddmFormInstanceRecord, _user);
+	}
+
+	@Test
 	public void testUpdateFormInstanceRecord() throws Exception {
 		Role role = _roleLocalService.getRole(
 			TestPropsValues.getCompanyId(), RoleConstants.GUEST);
@@ -320,6 +359,18 @@ public class DDMFormInstanceRecordServiceTest extends BaseDDMServiceTestCase {
 			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
 			workflowTask.getWorkflowTaskId(), "reject", null,
 			workflowInstance.getWorkflowContext());
+	}
+
+	private void _revertFormInstanceRecord(
+			DDMFormInstanceRecord ddmFormInstanceRecord, User user)
+		throws Exception {
+
+		_setUser(user);
+
+		_ddmFormInstanceRecordService.revertFormInstanceRecord(
+			ddmFormInstanceRecord.getFormInstanceRecordId(),
+			ddmFormInstanceRecord.getVersion(),
+			ServiceContextTestUtil.getServiceContext(group, user.getUserId()));
 	}
 
 	private void _setUser(User user) {

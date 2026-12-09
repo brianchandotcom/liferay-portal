@@ -493,7 +493,6 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 		Map<String, String> selectionFilterFDSAPIURLs =
 			_fdsRenderer.getSelectionFilterFDSAPIURLs(
 				externalReferenceCode, httpServletRequest, false, null);
-
 		Map<String, String> autoResolvedSelectionFilterFDSAPIURLs = null;
 
 		for (Map.Entry<String, String> entry :

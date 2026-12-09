@@ -553,11 +553,6 @@ public class CustomFDSSerializer implements FDSSerializer {
 
 			String sourceType = MapUtil.getString(properties, "sourceType");
 
-			JSONObject tokenResolutionsJSONObject =
-				_getTokenResolutionsJSONObject(
-					objectEntry,
-					selectionFilterAPIURLTokenResolutionsJSONObjects);
-
 			String apiURL = null;
 
 			if (Objects.equals(sourceType, "API_REST_APPLICATION")) {
@@ -566,7 +561,9 @@ public class CustomFDSSerializer implements FDSSerializer {
 					MapUtil.getString(properties, "restApplication"),
 					MapUtil.getString(properties, "restEndpoint"),
 					MapUtil.getString(properties, "restSchema"),
-					tokenResolutionsJSONObject);
+					_getTokenResolutionsJSONObject(
+						objectEntry,
+						selectionFilterAPIURLTokenResolutionsJSONObjects));
 			}
 			else if (Objects.equals(
 						sourceType,
@@ -577,7 +574,9 @@ public class CustomFDSSerializer implements FDSSerializer {
 						properties,
 						"r_dataSetToDataSetSelectionFilters_l_dataSetERC"),
 					_getFieldName(objectEntry), httpServletRequest, interpolate,
-					tokenResolutionsJSONObject);
+					_getTokenResolutionsJSONObject(
+						objectEntry,
+						selectionFilterAPIURLTokenResolutionsJSONObjects));
 			}
 
 			if (Validator.isNull(apiURL)) {
@@ -1143,9 +1142,8 @@ public class CustomFDSSerializer implements FDSSerializer {
 	}
 
 	private String _getFieldName(ObjectEntry objectEntry) {
-		Map<String, Object> properties = objectEntry.getProperties();
-
-		String fieldName = String.valueOf(properties.get("fieldName"));
+		String fieldName = MapUtil.getString(
+			objectEntry.getProperties(), "fieldName");
 
 		return fieldName.replaceAll("(\\[\\]|\\.)", StringPool.FORWARD_SLASH);
 	}
@@ -1365,13 +1363,12 @@ public class CustomFDSSerializer implements FDSSerializer {
 	}
 
 	private String _getSelectionFilterAPIURL(
-		String dataSetERC, String fieldName,
-		HttpServletRequest httpServletRequest, boolean interpolate,
-		JSONObject tokenResolutionsJSONObject) {
+		String fdsName, String fieldName, HttpServletRequest httpServletRequest,
+		boolean interpolate, JSONObject tokenResolutionsJSONObject) {
 
 		Map<String, String> selectionFilterAPIURLs =
 			_systemFDSSerializer.serializeSelectionFilterAPIURLs(
-				dataSetERC, httpServletRequest, interpolate,
+				fdsName, httpServletRequest, interpolate,
 				Collections.singletonMap(
 					fieldName, tokenResolutionsJSONObject));
 

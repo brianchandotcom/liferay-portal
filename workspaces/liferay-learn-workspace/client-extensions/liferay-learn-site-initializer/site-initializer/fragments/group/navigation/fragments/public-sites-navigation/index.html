@@ -3,7 +3,7 @@
 
 	layoutSetDisplayURL = getLayoutSetDisplayURL.apply(layoutSet, true)
 
-	canonicalURL = portal.getCanonicalURL(layoutSetDisplayURL, themeDisplay, layout)
+	canonicalURL = getCanonicalURL.apply(layoutSetDisplayURL, themeDisplay, layout)
 
 	navClass = configuration.darkNav?string("dark-nav", "light-nav")
 /]

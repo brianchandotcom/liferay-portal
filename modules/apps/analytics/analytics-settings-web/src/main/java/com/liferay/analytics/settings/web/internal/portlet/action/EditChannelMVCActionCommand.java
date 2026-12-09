@@ -67,6 +67,11 @@ public class EditChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 		String[] selectedGroupIds = ParamUtil.getStringValues(
 			actionRequest, "rowIds");
 
+		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
+			WebKeys.THEME_DISPLAY);
+
+		checkGroupIds(themeDisplay.getCompanyId(), selectedGroupIds);
+
 		List<String> removedGroupIds = _notifyAnalyticsCloudUpdateChannel(
 			actionRequest, ParamUtil.getString(actionRequest, "channelId"),
 			selectedGroupIds);
@@ -195,8 +200,8 @@ public class EditChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 		}
 
 		return _updateTypeSettingsProperties(
-			channelId, EntityUtils.toString(httpResponse.getEntity()),
-			selectedGroupIds);
+			channelId, themeDisplay.getCompanyId(),
+			EntityUtils.toString(httpResponse.getEntity()), selectedGroupIds);
 	}
 
 	private Set<String> _updateCompanyPreferences(
@@ -219,7 +224,8 @@ public class EditChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 	}
 
 	private List<String> _updateTypeSettingsProperties(
-			String channelId, String json, String[] selectedGroupIds)
+			String channelId, long companyId, String json,
+			String[] selectedGroupIds)
 		throws Exception {
 
 		JSONObject responseJSONObject = _jsonFactory.createJSONObject(json);
@@ -227,7 +233,7 @@ public class EditChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 		String[] removedGroupIds = JSONUtil.toStringArray(
 			responseJSONObject.getJSONArray("removedGroupIds"));
 
-		removeChannelId(removedGroupIds);
+		removeChannelId(companyId, removedGroupIds);
 
 		for (String selectedGroupId : selectedGroupIds) {
 			Group group = groupLocalService.fetchGroup(

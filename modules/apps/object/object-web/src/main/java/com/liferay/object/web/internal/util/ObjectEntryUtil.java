@@ -292,14 +292,6 @@ public class ObjectEntryUtil {
 					continue;
 				}
 
-				ObjectRelationship objectRelationship =
-					ObjectRelationshipLocalServiceUtil.getObjectRelationship(
-						nestedObjectDefinition.getObjectDefinitionId(),
-						StringUtil.removeSubstring(
-							infoField.getName(),
-							ObjectRelationshipConstants.
-								OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX));
-
 				RelatedInfoFieldValue.RelatedInfoFieldValueIdentifier
 					relatedInfoFieldValueIdentifier = entry.getKey();
 
@@ -318,6 +310,14 @@ public class ObjectEntryUtil {
 				}
 
 				List<String> relatedObjectEntryIds = (List<String>)value;
+
+				ObjectRelationship objectRelationship =
+					ObjectRelationshipLocalServiceUtil.getObjectRelationship(
+						nestedObjectDefinition.getObjectDefinitionId(),
+						StringUtil.removeSubstring(
+							infoField.getName(),
+							ObjectRelationshipConstants.
+								OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX));
 
 				_checkRelateObjectEntries(
 					nestedObjectDefinition, objectRelatedModelsProviderRegistry,

@@ -29,6 +29,7 @@ import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.kernel.workflow.WorkflowException;
 import com.liferay.portal.workflow.constants.WorkflowDefinitionConstants;
 import com.liferay.portal.workflow.kaleo.definition.util.WorkflowDefinitionContentUtil;
+import com.liferay.portal.workflow.kaleo.exception.DuplicateKaleoDefinitionNameException;
 import com.liferay.portal.workflow.kaleo.exception.KaleoDefinitionGroupIdException;
 import com.liferay.portal.workflow.kaleo.internal.util.KaleoDefinitionScopeUtil;
 import com.liferay.portal.workflow.kaleo.model.KaleoDefinition;
@@ -138,6 +139,7 @@ public class KaleoDefinitionLocalServiceImpl
 		// Kaleo definition
 
 		_validateGroupId(serviceContext.getScopeGroupId(), scope);
+		_validateName(serviceContext.getCompanyId(), name);
 
 		KaleoDefinition kaleoDefinition = _addKaleoDefinition(
 			externalReferenceCode, name, title, description, content, scope,
@@ -462,6 +464,15 @@ public class KaleoDefinitionLocalServiceImpl
 		if (accountEntry == null) {
 			throw new KaleoDefinitionGroupIdException(
 				"Invalid group ID " + groupId + " for scope AI");
+		}
+	}
+
+	private void _validateName(long companyId, String name)
+		throws PortalException {
+
+		if (kaleoDefinitionPersistence.fetchByC_N(companyId, name) != null) {
+			throw new DuplicateKaleoDefinitionNameException(
+				"Duplicate kaleo definition name " + name);
 		}
 	}
 

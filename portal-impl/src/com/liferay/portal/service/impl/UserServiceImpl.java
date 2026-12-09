@@ -189,11 +189,6 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 					getPermissionChecker(), user.getUserId(), null,
 					ActionKeys.UPDATE);
 
-				validateUpdatePermission(
-					user, screenName, emailAddress, firstName, middleName,
-					lastName, prefixListTypeId, suffixListTypeId, birthdayMonth,
-					birthdayDay, birthdayYear, male, jobTitle);
-
 				long curUserId = getUserId();
 
 				if (curUserId == user.getUserId()) {
@@ -206,6 +201,13 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 						validateEmailAddress(user, emailAddress);
 					}
 				}
+
+				_validateCurrentPassword(
+					emailAddress, password1, password2, null, screenName, user);
+				validateUpdatePermission(
+					user, screenName, emailAddress, firstName, middleName,
+					lastName, prefixListTypeId, suffixListTypeId, birthdayMonth,
+					birthdayDay, birthdayYear, male, jobTitle);
 			}
 
 			user = userLocalService.addOrUpdateUser(

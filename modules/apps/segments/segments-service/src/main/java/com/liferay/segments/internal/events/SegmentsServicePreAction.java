@@ -11,8 +11,10 @@ import com.liferay.portal.kernel.events.Action;
 import com.liferay.portal.kernel.events.ActionException;
 import com.liferay.portal.kernel.events.LifecycleAction;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -55,7 +57,9 @@ public class SegmentsServicePreAction extends Action {
 		throws ActionException {
 
 		try {
-			if (!_segmentsConfigurationProvider.isSegmentationEnabled(
+			if (FeatureFlagManagerUtil.isEnabled(
+					CompanyConstants.SYSTEM, "LPD-78863") &&
+				!_segmentsConfigurationProvider.isSegmentationEnabled(
 					_portal.getCompanyId(httpServletRequest))) {
 
 				return;

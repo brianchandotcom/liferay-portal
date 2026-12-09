@@ -174,7 +174,7 @@ public class LoginMVCActionCommandTest {
 
 			Assert.assertFalse(
 				SessionErrors.contains(
-					mockLiferayPortletActionRequest, "fipsPasswordTooShort"));
+					mockLiferayPortletActionRequest, "passwordMustBeLonger"));
 
 			mockLiferayPortletActionRequest =
 				_getMockLiferayPortletActionRequest();
@@ -190,7 +190,7 @@ public class LoginMVCActionCommandTest {
 
 			Assert.assertTrue(
 				SessionErrors.contains(
-					mockLiferayPortletActionRequest, "fipsPasswordTooShort"));
+					mockLiferayPortletActionRequest, "passwordMustBeLonger"));
 		}
 	}
 

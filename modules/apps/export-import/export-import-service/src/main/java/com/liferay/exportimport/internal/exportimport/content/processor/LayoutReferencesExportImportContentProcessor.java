@@ -700,7 +700,7 @@ public class LayoutReferencesExportImportContentProcessor
 								stagedModel),
 							GetterUtil.getLong(
 								portletDataContext.getExportImportProcessId()),
-							ExportImportReportEntryConstants.TYPE_ERROR,
+							ExportImportReportEntryConstants.TYPE_WARNING,
 							StringBundler.concat(
 								"Warning: The referenced Layout group ",
 								"reference ('", groupReference,

@@ -19,6 +19,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.Validator;
@@ -292,7 +293,18 @@ public class OpenIdConnectAuthenticationHandlerImpl
 
 		Map<String, Object> claims = jwtClaimsSet.toJSONObject();
 
-		claims.put("email", jwtClaimsSet.getStringClaim("email"));
+		String emailAddress = jwtClaimsSet.getStringClaim("email");
+
+		if (Validator.isNull(emailAddress)) {
+			String[] emailAddresses = jwtClaimsSet.getStringArrayClaim(
+				"emails");
+
+			if (ArrayUtil.isNotEmpty(emailAddresses)) {
+				emailAddress = emailAddresses[0];
+			}
+		}
+
+		claims.put("email", emailAddress);
 		claims.put("family_name", jwtClaimsSet.getStringClaim("family_name"));
 		claims.put("given_name", jwtClaimsSet.getStringClaim("given_name"));
 		claims.put("groups", jwtClaimsSet.getStringArrayClaim("groups"));

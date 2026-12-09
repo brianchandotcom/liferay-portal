@@ -45,6 +45,7 @@ import jakarta.servlet.http.HttpSession;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 
+import java.util.Arrays;
 import java.util.Map;
 
 import org.junit.Assert;
@@ -69,14 +70,32 @@ public class OpenIdConnectAuthenticationHandlerImplTest {
 	public void testGetUserInfoClaims() throws Exception {
 		Map<String, Object> claims = _getUserInfoClaims(
 			JSONUtil.put(
-				"email", "exists@test.com"
+				"email", "exists@liferay.com"
 			).put(
-				"name", "test_account"
-			).put(
-				"sub", "subject"
+				"emails",
+				JSONUtil.putAll(RandomTestUtil.randomString() + "@liferay.com")
 			).toString());
 
-		Assert.assertEquals("exists@test.com", claims.get("email"));
+		Assert.assertEquals("exists@liferay.com", claims.get("email"));
+
+		String emailAddress = RandomTestUtil.randomString() + "@liferay.com";
+
+		claims = _getUserInfoClaims(
+			JSONUtil.put(
+				"emails", JSONUtil.putAll("exists@liferay.com", emailAddress)
+			).toString());
+
+		Assert.assertEquals("exists@liferay.com", claims.get("email"));
+		Assert.assertEquals(
+			Arrays.asList("exists@liferay.com", emailAddress),
+			claims.get("emails"));
+
+		claims = _getUserInfoClaims(
+			JSONUtil.put(
+				"emails", JSONUtil.putAll()
+			).toString());
+
+		Assert.assertNull(claims.get("email"));
 
 		claims = _getUserInfoClaims(
 			JSONUtil.put(

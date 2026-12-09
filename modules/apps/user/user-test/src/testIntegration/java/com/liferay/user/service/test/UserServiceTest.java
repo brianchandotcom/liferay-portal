@@ -128,6 +128,48 @@ public class UserServiceTest {
 	}
 
 	@Test
+	public void testAddOrUpdateUser() throws Exception {
+		User user = UserTestUtil.addUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			Contact contact = user.getContact();
+
+			Calendar calendar = CalendarFactoryUtil.getCalendar();
+
+			calendar.setTime(contact.getBirthday());
+
+			String password = RandomTestUtil.randomString();
+
+			Assert.assertThrows(
+				UserPasswordException.MustNotBeNull.class,
+				() -> _userService.addOrUpdateUser(
+					user.getExternalReferenceCode(), user.getUserId(),
+					user.getCompanyId(), false, password, password, false,
+					user.getScreenName(), user.getEmailAddress(),
+					user.getLocale(), user.getFirstName(), user.getMiddleName(),
+					user.getLastName(), contact.getPrefixListTypeId(),
+					contact.getSuffixListTypeId(), contact.isMale(),
+					calendar.get(Calendar.MONTH),
+					calendar.get(Calendar.DAY_OF_MONTH),
+					calendar.get(Calendar.YEAR), user.getJobTitle(), null, null,
+					null, null, false, new ServiceContext()));
+
+			_userService.addOrUpdateUser(
+				user.getExternalReferenceCode(), user.getUserId(),
+				user.getCompanyId(), false, null, null, false,
+				user.getScreenName(), user.getEmailAddress(), user.getLocale(),
+				user.getFirstName(), user.getMiddleName(), user.getLastName(),
+				contact.getPrefixListTypeId(), contact.getSuffixListTypeId(),
+				contact.isMale(), calendar.get(Calendar.MONTH),
+				calendar.get(Calendar.DAY_OF_MONTH),
+				calendar.get(Calendar.YEAR), user.getJobTitle(), null, null,
+				null, null, false, new ServiceContext());
+		}
+	}
+
+	@Test
 	public void testAddOrganizationUsers() throws Exception {
 		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 

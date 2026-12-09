@@ -359,6 +359,191 @@ describe('getCriterionLabel', () => {
 		});
 	});
 
+	describe('account and organization attribute', () => {
+		const makeNestedCriterion = (
+			operatorName,
+			{nestedOperatorName = EQ, propertyName = 'country', value}
+		) => ({
+			operatorName,
+			propertyName,
+			value: new CustomValue({
+				criterionGroup: Map({
+					items: List([
+						Map({
+							operatorName: nestedOperatorName,
+							propertyName,
+							value,
+						}),
+					]),
+				}),
+			}),
+		});
+
+		const makeAccountProperty = (props) =>
+			makeProperty({
+				entityName: 'Account',
+				propertyKey: 'account',
+				type: PropertyTypes.AccountText,
+				...props,
+			});
+
+		const makeOrganizationProperty = (props) =>
+			makeProperty({
+				entityName: 'Organization',
+				label: 'Name',
+				name: 'name',
+				propertyKey: 'organization',
+				type: PropertyTypes.OrganizationText,
+				...props,
+			});
+
+		it('should read the operator and the value of an account attribute', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.AccountsFilter,
+						{
+							value: 'Brazil',
+						}
+					),
+					makeAccountProperty()
+				)
+			).toBe(
+				`Account Country ${getOperatorLabel(
+					PropertyTypes.Text,
+					EQ
+				)} "Brazil"`
+			);
+		});
+
+		it('should read an account number as is', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.AccountsFilter,
+						{
+							nestedOperatorName: GT,
+							propertyName: 'employees',
+							value: 50,
+						}
+					),
+					makeAccountProperty({
+						label: 'Employees',
+						name: 'employees',
+						type: PropertyTypes.AccountNumber,
+					})
+				)
+			).toBe(
+				`Account Employees ${getOperatorLabel(
+					PropertyTypes.Number,
+					GT
+				)} 50`
+			);
+		});
+
+		it('should leave the value out of an account attribute that is unknown', () => {
+			const label = getCriterionLabel(
+				makeNestedCriterion(CustomFunctionOperators.AccountsFilter, {
+					value: null,
+				}),
+				makeAccountProperty()
+			);
+
+			expect(label).toContain('Account Country');
+			expect(label).not.toContain('null');
+		});
+
+		it('should stop at the operator of an account lifecycle stage', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.AccountsFilter,
+						{
+							propertyName: 'lifecycleStage',
+							value: 'stage-erc',
+						}
+					),
+					makeAccountProperty({
+						label: 'Lifecycle Stage',
+						name: 'lifecycleStage',
+						type: PropertyTypes.AccountSelectText,
+					})
+				)
+			).toBe(
+				`Account Lifecycle Stage ${getOperatorLabel(
+					PropertyTypes.AccountSelectText,
+					CustomFunctionOperators.AccountsFilter
+				)}`
+			);
+		});
+
+		it('should read the operator and the value of an organization attribute', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.OrganizationsFilter,
+						{propertyName: 'name', value: 'Sales'}
+					),
+					makeOrganizationProperty()
+				)
+			).toBe(
+				`Organization Name ${getOperatorLabel(
+					PropertyTypes.Text,
+					EQ
+				)} "Sales"`
+			);
+		});
+
+		it('should read an organization by its name, without repeating its label', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.OrganizationsFilter,
+						{propertyName: 'id', value: '123'}
+					),
+					makeOrganizationProperty({
+						label: 'Organization',
+						name: 'id',
+						type: PropertyTypes.OrganizationSelectText,
+					}),
+					{
+						referencedEntities: Map({
+							organizations: Map({
+								123: Map({name: 'Acme'}),
+							}),
+						}),
+					}
+				)
+			).toBe(
+				`Organization ${getOperatorLabel(
+					PropertyTypes.OrganizationSelectText,
+					CustomFunctionOperators.OrganizationsFilter
+				)} 'Acme'`
+			);
+		});
+
+		it('should stop at the operator while the organization is not loaded', () => {
+			expect(
+				getCriterionLabel(
+					makeNestedCriterion(
+						CustomFunctionOperators.OrganizationsFilter,
+						{propertyName: 'parentId', value: '123'}
+					),
+					makeOrganizationProperty({
+						label: 'Parent Organization',
+						name: 'parentId',
+						type: PropertyTypes.OrganizationSelectText,
+					})
+				)
+			).toBe(
+				`Organization Parent Organization ${getOperatorLabel(
+					PropertyTypes.OrganizationSelectText,
+					CustomFunctionOperators.OrganizationsFilter
+				)}`
+			);
+		});
+	});
+
 	it('should fall back to the property name when the property does not exist', () => {
 		expect(
 			getCriterionLabel(

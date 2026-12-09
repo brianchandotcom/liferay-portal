@@ -6,10 +6,15 @@
 import {expect, mergeTests} from '@playwright/test';
 
 import {loginTest} from '../../../fixtures/loginTest';
+import {serverAdministrationPageTest} from '../../../fixtures/serverAdministrationPageTest';
 import {getRandomInt} from '../../../utils/getRandomInt';
 import {databaseMigrationPagesTest} from './fixtures/databaseMigrationPagesTest';
 
-export const test = mergeTests(databaseMigrationPagesTest, loginTest());
+export const test = mergeTests(
+	databaseMigrationPagesTest,
+	loginTest(),
+	serverAdministrationPageTest
+);
 
 test(
 	'LPD-102471 - The database migration section states what the export produces.',
@@ -26,18 +31,52 @@ test(
 test(
 	'LPD-92611 - Exporting the database schema to a writable path shows a success message.',
 	{tag: '@LPD-92611'},
-	async ({databaseMigrationPage}) => {
+	async ({databaseMigrationPage, serverAdministrationPage}) => {
+
+		// Get the Liferay home path from the server because the database
+		// schema is only exported inside it
+
+		await serverAdministrationPage.goto();
+
+		const script = `
+			import com.liferay.portal.kernel.util.PropsValues;
+
+			File liferayHomeDir = new File(PropsValues.LIFERAY_HOME);
+
+			out.println(liferayHomeDir.getCanonicalPath());
+		`;
+
+		await serverAdministrationPage.executeScript(script);
+
+		const liferayHome = (
+			await serverAdministrationPage.getScriptOutput()
+		).trim();
+
+		// Export the database schema
+
 		await databaseMigrationPage.goto();
 
 		await expect(databaseMigrationPage.tabLink).toBeVisible();
 
-		const exportFilesPath = `/tmp/db-migration-schema-export-${getRandomInt()}`;
+		const exportFilesPath = `${liferayHome}/db-migration-schema-export-${getRandomInt()}`;
 
 		await databaseMigrationPage.exportSchema(exportFilesPath);
 
 		await expect(databaseMigrationPage.successToast).toContainText(
 			`The database schema was exported successfully to ${exportFilesPath}`
 		);
+
+		// Delete the exported files
+
+		await serverAdministrationPage.goto();
+
+		const deleteScript = `
+			import com.liferay.portal.kernel.util.FileUtil;
+
+			FileUtil.deltree("${exportFilesPath}");
+		`;
+
+		await serverAdministrationPage.executeScript(deleteScript);
 	}
 );
 

@@ -19,10 +19,7 @@ import com.liferay.portal.kernel.dao.jdbc.DataSourceFactoryUtil;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
-import com.liferay.portal.kernel.util.InfrastructureUtil;
 import com.liferay.portal.kernel.util.PropsValues;
-import com.liferay.portal.test.log.LogCapture;
-import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.verify.PreupgradeVerifyDatabasePrivileges;
 import com.liferay.portal.verify.VerifyProcess;
@@ -58,7 +55,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 	@BeforeClass
 	public static void setUpClass() throws Exception {
 		_connection = DataAccess.getConnection();
-		_dataSource = InfrastructureUtil.getDataSource();
 		_db = DBManagerUtil.getDB();
 		_safeCloseable = CompanyThreadLocal.setCompanyIdWithSafeCloseable(
 			PortalInstancePool.getDefaultCompanyId());
@@ -81,9 +77,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 			return;
 		}
 
-		_logCapture = LoggerTestUtil.configureLog4JLogger(
-			"org.quartz", LoggerTestUtil.OFF);
-
 		_createTestUser();
 	}
 
@@ -94,8 +87,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 
 			return;
 		}
-
-		InfrastructureUtil.setDataSource(_dataSource);
 
 		if (_db.getDBType() == DBType.POSTGRESQL) {
 			DBInspector dbInspector = new DBInspector(_connection);
@@ -115,8 +106,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		if (_db.getDBType() == DBType.SQLSERVER) {
 			_db.runSQL("drop login test");
 		}
-
-		_logCapture.close();
 	}
 
 	@Test
@@ -142,9 +131,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 			else {
 				_verifyException(exception, "ALTER");
 			}
-		}
-		finally {
-			InfrastructureUtil.setDataSource(_dataSource);
 		}
 	}
 
@@ -194,9 +180,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		catch (Exception exception) {
 			_verifyException(exception, "DELETE");
 		}
-		finally {
-			InfrastructureUtil.setDataSource(_dataSource);
-		}
 	}
 
 	@Test
@@ -217,9 +200,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		}
 		catch (Exception exception) {
 			_verifyException(exception, "INSERT");
-		}
-		finally {
-			InfrastructureUtil.setDataSource(_dataSource);
 		}
 	}
 
@@ -242,9 +222,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		catch (Exception exception) {
 			_verifyException(exception, "SELECT");
 		}
-		finally {
-			InfrastructureUtil.setDataSource(_dataSource);
-		}
 	}
 
 	@Test
@@ -266,14 +243,22 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		catch (Exception exception) {
 			_verifyException(exception, "UPDATE");
 		}
-		finally {
-			InfrastructureUtil.setDataSource(_dataSource);
-		}
 	}
 
 	@Override
 	protected VerifyProcess getVerifyProcess() {
-		return new PreupgradeVerifyDatabasePrivileges();
+		return new PreupgradeVerifyDatabasePrivileges() {
+
+			@Override
+			protected Connection getConnection() throws Exception {
+				if (_testUserDataSource == null) {
+					return super.getConnection();
+				}
+
+				return _testUserDataSource.getConnection();
+			}
+
+		};
 	}
 
 	private void _createTestUser() throws Exception {
@@ -335,8 +320,6 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 		_testUserDataSource = DataSourceFactoryUtil.initDataSource(
 			PropsValues.JDBC_DEFAULT_DRIVER_CLASS_NAME,
 			PropsValues.JDBC_DEFAULT_URL, "test", "test", StringPool.BLANK);
-
-		InfrastructureUtil.setDataSource(_testUserDataSource);
 	}
 
 	private void _revokePrivileges(String privilege) throws Exception {
@@ -374,11 +357,9 @@ public class PreupgradeVerifyDatabasePrivilegesTest
 	}
 
 	private static Connection _connection;
-	private static DataSource _dataSource;
 	private static DB _db;
 	private static SafeCloseable _safeCloseable;
 
-	private LogCapture _logCapture;
 	private DataSource _testUserDataSource;
 
 }

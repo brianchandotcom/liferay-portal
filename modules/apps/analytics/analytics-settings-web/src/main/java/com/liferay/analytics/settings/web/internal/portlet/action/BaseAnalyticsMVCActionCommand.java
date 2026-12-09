@@ -60,6 +60,19 @@ import org.osgi.service.component.annotations.Reference;
 public abstract class BaseAnalyticsMVCActionCommand
 	extends BaseMVCActionCommand {
 
+	protected void checkGroupIds(long companyId, String[] groupIds)
+		throws PrincipalException {
+
+		for (String groupId : groupIds) {
+			Group group = groupLocalService.fetchGroup(
+				GetterUtil.getLong(groupId));
+
+			if ((group == null) || (group.getCompanyId() != companyId)) {
+				throw new PrincipalException();
+			}
+		}
+	}
+
 	protected void checkResponse(long companyId, HttpResponse httpResponse)
 		throws Exception {
 
@@ -90,6 +103,7 @@ public abstract class BaseAnalyticsMVCActionCommand
 
 	protected void clearConfiguration(long companyId) throws Exception {
 		removeChannelId(
+			companyId,
 			PrefsPropsUtil.getStringArray(
 				companyId, "liferayAnalyticsGroupIds", StringPool.COMMA));
 
@@ -155,12 +169,12 @@ public abstract class BaseAnalyticsMVCActionCommand
 		}
 	}
 
-	protected void removeChannelId(String[] groupIds) {
+	protected void removeChannelId(long companyId, String[] groupIds) {
 		for (String groupId : groupIds) {
 			Group group = groupLocalService.fetchGroup(
 				GetterUtil.getLong(groupId));
 
-			if (group == null) {
+			if ((group == null) || (group.getCompanyId() != companyId)) {
 				continue;
 			}
 

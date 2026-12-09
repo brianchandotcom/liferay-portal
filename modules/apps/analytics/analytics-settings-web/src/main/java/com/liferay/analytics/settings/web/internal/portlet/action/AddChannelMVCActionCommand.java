@@ -71,6 +71,11 @@ public class AddChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 			return;
 		}
 
+		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
+			WebKeys.THEME_DISPLAY);
+
+		checkGroupIds(themeDisplay.getCompanyId(), selectedGroupIds);
+
 		Set<String> liferayAnalyticsGroupIds = _mergeSyncedGroupIds(
 			actionRequest, selectedGroupIds);
 
@@ -171,6 +176,7 @@ public class AddChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 		}
 
 		_updateTypeSettingsProperties(
+			themeDisplay.getCompanyId(),
 			EntityUtils.toString(httpResponse.getEntity()));
 	}
 
@@ -235,7 +241,9 @@ public class AddChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 		return liferayAnalyticsGroupIds;
 	}
 
-	private void _updateTypeSettingsProperties(String json) throws Exception {
+	private void _updateTypeSettingsProperties(long companyId, String json)
+		throws Exception {
+
 		for (Object channelObject : _jsonFactory.createJSONArray(json)) {
 			JSONObject channelJSONObject = (JSONObject)channelObject;
 
@@ -249,6 +257,12 @@ public class AddChannelMVCActionCommand extends BaseAnalyticsMVCActionCommand {
 
 					Group group = groupLocalService.fetchGroup(
 						GetterUtil.getLong(groupIdObject));
+
+					if ((group == null) ||
+						(group.getCompanyId() != companyId)) {
+
+						continue;
+					}
 
 					UnicodeProperties typeSettingsUnicodeProperties =
 						group.getTypeSettingsProperties();

@@ -64,6 +64,7 @@ import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
+import com.liferay.object.test.util.ObjectEntryVersionTestUtil;
 import com.liferay.object.test.util.ObjectRelationshipTestUtil;
 import com.liferay.object.test.util.TreeTestUtil;
 import com.liferay.object.tree.Node;
@@ -74,6 +75,7 @@ import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.InfoFormException;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Organization;
@@ -302,9 +304,7 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			_objectDefinitionLocalService.getObjectDefinition(
 				objectDefinitionRootNode.getPrimaryKey());
 
-		objectDefinitionA.setEnableObjectEntryVersioning(true);
-
-		_objectDefinitionLocalService.updateObjectDefinition(objectDefinitionA);
+		_updateEnableObjectEntryVersioning(objectDefinitionA);
 
 		TreeTestUtil.createObjectEntryTree(
 			"1", _objectDefinitionLocalService, objectEntryLocalService,
@@ -659,6 +659,96 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			objectRelationship, relatedObjectEntry2.getObjectEntryId());
 
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	@FeatureFlag("LPD-116183")
+	@Test
+	public void testUpdateFromInfoItemFieldValuesWithManyToManyObjectRelationshipAndObjectEntryVersioning()
+		throws Exception {
+
+		objectDefinition1 = _updateEnableObjectEntryVersioning(
+			objectDefinition1);
+
+		objectDefinition2 = _updateEnableObjectEntryVersioning(
+			objectDefinition2);
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinition2.getObjectDefinitionId(),
+			Collections.emptyMap());
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectRelationshipLocalService, objectDefinition2,
+				objectDefinition1,
+				ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE,
+				StringUtil.randomId(),
+				ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
+
+		ObjectEntry relatedObjectEntry1 = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinition1.getObjectDefinitionId(),
+			Collections.emptyMap());
+		ObjectEntry relatedObjectEntry2 = ObjectEntryTestUtil.addObjectEntry(
+			0, objectDefinition1.getObjectDefinitionId(),
+			Collections.emptyMap());
+
+		_updateFromInfoItemFieldValues(
+			_getInfoItemFieldValues(
+				objectRelationship,
+				Arrays.asList(
+					String.valueOf(relatedObjectEntry1.getObjectEntryId()),
+					String.valueOf(relatedObjectEntry2.getObjectEntryId()))),
+			objectDefinition2, objectEntry);
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"id", relatedObjectEntry1.getObjectEntryId()),
+						JSONUtil.put(
+							"id", relatedObjectEntry2.getObjectEntryId())))),
+			2, objectEntry.getObjectEntryId());
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(
+						JSONUtil.put("id", objectEntry.getObjectEntryId())))),
+			2, relatedObjectEntry1.getObjectEntryId());
+
+		_updateFromInfoItemFieldValues(
+			_getInfoItemFieldValues(
+				objectRelationship,
+				Collections.singletonList(
+					String.valueOf(relatedObjectEntry2.getObjectEntryId()))),
+			objectDefinition2, objectEntry);
+
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"id", relatedObjectEntry2.getObjectEntryId())))),
+			3, objectEntry.getObjectEntryId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(objectRelationship.getName(), JSONUtil.putAll())),
+			3, relatedObjectEntry1.getObjectEntryId());
+		ObjectEntryVersionTestUtil.assertObjectEntryVersion(
+			JSONUtil.put(
+				"properties",
+				JSONUtil.put(
+					objectRelationship.getName(),
+					JSONUtil.putAll(
+						JSONUtil.put("id", objectEntry.getObjectEntryId())))),
+			2, relatedObjectEntry2.getObjectEntryId());
 	}
 
 	@Test
@@ -1676,6 +1766,15 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			relatedObjectDefinition);
 
 		serviceRegistration.unregister();
+	}
+
+	private ObjectDefinition _updateEnableObjectEntryVersioning(
+		ObjectDefinition objectDefinition) {
+
+		objectDefinition.setEnableObjectEntryVersioning(true);
+
+		return _objectDefinitionLocalService.updateObjectDefinition(
+			objectDefinition);
 	}
 
 	private void _updateFromInfoItemFieldValues(

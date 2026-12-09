@@ -69,7 +69,7 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 
 	@Before
 	public void setUp() throws Exception {
-		_objectDefinition1 = ObjectDefinitionTestUtil.publishObjectDefinition(
+		objectDefinition1 = ObjectDefinitionTestUtil.publishObjectDefinition(
 			Collections.singletonList(
 				new TextObjectFieldBuilder(
 				).labelMap(
@@ -81,7 +81,7 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 			false);
 
 		_objectEntry1 = ObjectEntryTestUtil.addObjectEntry(
-			0, _objectDefinition1.getObjectDefinitionId(),
+			0, objectDefinition1.getObjectDefinitionId(),
 			HashMapBuilder.<String, Serializable>put(
 				"name", RandomTestUtil.randomString()
 			).build());
@@ -104,7 +104,7 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 			).build());
 
 		_objectRelationship = ObjectRelationshipTestUtil.addObjectRelationship(
-			_objectRelationshipLocalService, _objectDefinition1,
+			_objectRelationshipLocalService, objectDefinition1,
 			objectDefinition2);
 
 		_objectField = _objectFieldLocalService.fetchObjectField(
@@ -154,7 +154,7 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 					TextInfoFieldType.INSTANCE
 				).namespace(
 					ObjectEntryInfoItemUtil.getInfoFieldNamespace(
-						_objectDefinition1, _objectRelationship)
+						objectDefinition1, _objectRelationship)
 				).name(
 					"name"
 				).build(),
@@ -175,6 +175,9 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 
 	@Inject
 	protected InfoItemServiceRegistry infoItemServiceRegistry;
+
+	@DeleteAfterTestRun
+	protected ObjectDefinition objectDefinition1;
 
 	@DeleteAfterTestRun
 	protected ObjectDefinition objectDefinition2;
@@ -213,9 +216,6 @@ public abstract class BaseObjectEntryInfoItemTestCase {
 
 	@Inject
 	private CompanyLocalService _companyLocalService;
-
-	@DeleteAfterTestRun
-	private ObjectDefinition _objectDefinition1;
 
 	private ObjectEntry _objectEntry1;
 	private ObjectField _objectField;

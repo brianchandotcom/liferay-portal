@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
+
 package com.liferay.commerce.notification.exception;
 
 import com.liferay.portal.kernel.exception.DuplicateExternalReferenceCodeException;
@@ -9,20 +10,28 @@ import com.liferay.portal.kernel.exception.DuplicateExternalReferenceCodeExcepti
 /**
  * @author Alessio Antonio Rendina
  */
-public class DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException extends DuplicateExternalReferenceCodeException {
+public class
+	DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException
+		extends DuplicateExternalReferenceCodeException {
 
 	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException() {
 	}
 
-	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(String msg) {
+	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(
+		String msg) {
+
 		super(msg);
 	}
 
-	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(String msg, Throwable throwable) {
+	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(
+		String msg, Throwable throwable) {
+
 		super(msg, throwable);
 	}
 
-	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(Throwable throwable) {
+	public DuplicateCommerceNotificationQueueEntryExternalReferenceCodeException(
+		Throwable throwable) {
+
 		super(throwable);
 	}
 

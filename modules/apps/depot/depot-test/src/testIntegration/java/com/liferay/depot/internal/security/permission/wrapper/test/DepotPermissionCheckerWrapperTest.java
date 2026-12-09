@@ -18,6 +18,7 @@ import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.ResourceConstants;
@@ -36,6 +37,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -269,6 +271,34 @@ public class DepotPermissionCheckerWrapperTest {
 						depotEntry.getGroupId(), Role.class.getName(),
 						ownerRole.getRoleId(), ActionKeys.ASSIGN_MEMBERS));
 			});
+	}
+
+	@Test
+	@TestInfo("LPD-118883")
+	public void testHasPermissionWithRoleOfAnotherCompanyAndCMSAdministrator()
+		throws Exception {
+
+		_user = UserTestUtil.addUser();
+
+		_roleLocalService.addUserRole(
+			_user.getUserId(),
+			_roleLocalService.getRole(
+				TestPropsValues.getCompanyId(),
+				RoleConstants.CMS_ADMINISTRATOR));
+
+		PermissionChecker permissionChecker = _permissionCheckerFactory.create(
+			_user);
+
+		_company = CompanyTestUtil.addCompany();
+
+		Role role = _roleLocalService.getRole(
+			_company.getCompanyId(), DepotRolesConstants.ASSET_LIBRARY_MEMBER);
+
+		_assertHasPermissionFails(
+			permissionChecker, role, ActionKeys.ASSIGN_MEMBERS);
+		_assertHasPermissionFails(permissionChecker, role, ActionKeys.DELETE);
+		_assertHasPermissionFails(permissionChecker, role, ActionKeys.UPDATE);
+		_assertHasPermissionFails(permissionChecker, role, ActionKeys.VIEW);
 	}
 
 	@Test
@@ -1186,6 +1216,25 @@ public class DepotPermissionCheckerWrapperTest {
 		return depotEntry;
 	}
 
+	private void _assertHasPermissionFails(
+		PermissionChecker permissionChecker, Role role, String actionId) {
+
+		try {
+			permissionChecker.hasPermission(
+				0, Role.class.getName(), role.getRoleId(), actionId);
+
+			Assert.fail();
+		}
+		catch (IllegalArgumentException illegalArgumentException) {
+			String message = illegalArgumentException.getMessage();
+
+			Assert.assertTrue(
+				message.startsWith(
+					"Someone may be trying to circumvent the permission " +
+						"checker"));
+		}
+	}
+
 	private void _testHasPermissionWithDepotGroup(
 			String actionId, DepotEntry depotEntry)
 		throws Exception {
@@ -1221,6 +1270,9 @@ public class DepotPermissionCheckerWrapperTest {
 						depotEntry.getGroupId(), actionId));
 			});
 	}
+
+	@DeleteAfterTestRun
+	private Company _company;
 
 	@DeleteAfterTestRun
 	private Group _connectedGroup;

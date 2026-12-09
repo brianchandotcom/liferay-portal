@@ -29,6 +29,10 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 
 import java.io.File;
+import java.io.IOException;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -55,11 +59,19 @@ public class DBMigrationSchemaExporterImpl
 	public DBMigrationSchemaExportResult export(String exportFilesPath)
 		throws Exception {
 
+		File directory = new File(exportFilesPath);
+
+		Path path = Paths.get(directory.getCanonicalPath());
+
+		File liferayHomeDir = new File(PropsValues.LIFERAY_HOME);
+
+		if (!path.startsWith(liferayHomeDir.getCanonicalPath())) {
+			throw new IOException("Invalid path " + path);
+		}
+
 		if (_log.isInfoEnabled()) {
 			_log.info("Start database schema definition export");
 		}
-
-		File directory = new File(exportFilesPath);
 
 		SQLWriter sqlWriter = new SQLWriter();
 

@@ -267,7 +267,7 @@ if (Validator.isNotNull(requestUpdateStructureURL)) {
 							</clay:row>
 
 							<c:if test="<%= !ddmDisplayContext.autogenerateStructureKey() %>">
-								<aui:input disabled="<%= (structure != null) ? true : false %>" label='<%= LanguageUtil.format(request, "x-key", HtmlUtil.escape(ddmDisplay.getStructureName(locale)), false) %>' name="structureKey" />
+								<aui:input disabled="<%= (structure != null) ? true : false %>" label='<%= LanguageUtil.format(request, "x-key", HtmlUtil.escape(ddmDisplay.getStructureName(locale)), false) %>' name="structureKey" type="text" value="<%= (structure != null) ? structure.getStructureKey() : StringPool.BLANK %>" />
 							</c:if>
 
 							<aui:input name="description" />

@@ -407,7 +407,7 @@ public class DepotEntryFileEntryFriendlyURLTest {
 		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
 			null, TestPropsValues.getUserId(), _stagingDepotEntry.getGroupId(),
 			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
-			StringUtil.randomString(), ContentTypes.IMAGE_JPEG,
+			StringUtil.randomString(), ContentTypes.APPLICATION_OCTET_STREAM,
 			StringUtil.randomString(), "urltitle", StringUtil.randomString(),
 			StringUtil.randomString(), RandomTestUtil.randomBytes(), null, null,
 			null, serviceContext);
@@ -419,9 +419,10 @@ public class DepotEntryFileEntryFriendlyURLTest {
 
 		DLAppServiceUtil.updateFileEntry(
 			fileEntry.getFileEntryId(), StringPool.BLANK,
-			ContentTypes.IMAGE_JPEG, fileEntry.getTitle(), "modifiedurltitle",
-			StringPool.BLANK, StringPool.BLANK, DLVersionNumberIncrease.MINOR,
-			(byte[])null, null, null, null, serviceContext);
+			ContentTypes.APPLICATION_OCTET_STREAM, fileEntry.getTitle(),
+			"modifiedurltitle", StringPool.BLANK, StringPool.BLANK,
+			DLVersionNumberIncrease.MINOR, (byte[])null, null, null, null,
+			serviceContext);
 
 		DepotStagingTestUtil.publishLayouts(
 			_stagingDepotEntry.getGroup(), liveGroup);

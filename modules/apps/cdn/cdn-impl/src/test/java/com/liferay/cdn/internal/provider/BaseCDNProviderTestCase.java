@@ -16,6 +16,9 @@ import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.Http;
 
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -97,6 +100,26 @@ public abstract class BaseCDNProviderTestCase {
 		assertPurgeOptions(cacheTags, softPurge);
 	}
 
+	@Test
+	@TestInfo("LPD-119586")
+	public void testPurgeHonorsRetryAfterHeader() throws Exception {
+		int seconds = RandomTestUtil.randomInt(1, 60);
+
+		_testPurgeHonorsRetryAfterHeader(
+			seconds * 1000L, String.valueOf(seconds));
+
+		ZonedDateTime now = ZonedDateTime.now();
+
+		ZonedDateTime pastDate = now.minusYears(
+			RandomTestUtil.randomInt(1, 10));
+
+		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(
+			"EEE, dd MMM yyyy HH:mm:ss zzz");
+
+		_testPurgeHonorsRetryAfterHeader(
+			0L, dateTimeFormatter.format(pastDate));
+	}
+
 	protected abstract void assertPurgeOptions() throws Exception;
 
 	protected abstract void assertPurgeOptions(
@@ -139,6 +162,33 @@ public abstract class BaseCDNProviderTestCase {
 		).thenReturn(
 			cdnConfiguration
 		);
+	}
+
+	private void _testPurgeHonorsRetryAfterHeader(
+			long expectedRetryAfterMillis, String retryAfterHeader)
+		throws Exception {
+
+		Mockito.when(
+			http.URLtoString(Mockito.any(Http.Options.class))
+		).thenAnswer(
+			invocation -> {
+				options = invocation.getArgument(0);
+
+				Http.Response response = options.getResponse();
+
+				response.setResponseCode(responseCode);
+				response.addHeader("Retry-After", retryAfterHeader);
+
+				return null;
+			}
+		);
+
+		CDNProvider cdnProvider = getCDNProvider();
+
+		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purgeAll(companyId);
+
+		Assert.assertEquals(
+			expectedRetryAfterMillis, cdnPurgeResponse.getRetryAfterMillis());
 	}
 
 }

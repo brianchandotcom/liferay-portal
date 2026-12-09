@@ -39,6 +39,7 @@ import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.service.permission.PortalPermissionUtil;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.service.permission.RolePermissionUtil;
+import com.liferay.portal.kernel.service.permission.UserGroupRolePermissionUtil;
 import com.liferay.portal.kernel.service.permission.UserPermissionUtil;
 import com.liferay.portal.kernel.service.persistence.CompanyPersistence;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -50,7 +51,9 @@ import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PrefsPropsUtil;
 import com.liferay.portal.kernel.util.PropsKeys;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.kernel.util.comparator.GroupIdComparator;
 import com.liferay.portal.security.membershippolicy.SiteMembershipPolicyUtil;
 import com.liferay.portal.security.permission.UserBagFactoryUtil;
@@ -1066,6 +1069,8 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 		GroupPermissionUtil.check(
 			getPermissionChecker(), group, ActionKeys.UPDATE);
 
+		_checkDefaultSiteRoleIds(group, typeSettings);
+
 		if (group.getParentGroupId() != parentGroupId) {
 			if (parentGroupId == GroupConstants.DEFAULT_PARENT_GROUP_ID) {
 				PortalPermissionUtil.check(
@@ -1128,6 +1133,8 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 
 		GroupPermissionUtil.check(
 			getPermissionChecker(), group, ActionKeys.UPDATE);
+
+		_checkDefaultSiteRoleIds(group, typeSettings);
 
 		if (group.isSite()) {
 			Group oldGroup = group;
@@ -1195,6 +1202,38 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 		return HashMapBuilder.put(
 			LocaleUtil.getDefault(), value
 		).build();
+	}
+
+	private void _checkDefaultSiteRoleIds(Group group, String typeSettings)
+		throws PortalException {
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			UnicodePropertiesBuilder.create(
+				true
+			).load(
+				typeSettings
+			).build();
+
+		long[] defaultSiteRoleIds = StringUtil.split(
+			typeSettingsUnicodeProperties.getProperty("defaultSiteRoleIds"),
+			0L);
+
+		UnicodeProperties oldTypeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		long[] oldDefaultSiteRoleIds = StringUtil.split(
+			oldTypeSettingsUnicodeProperties.getProperty("defaultSiteRoleIds"),
+			0L);
+
+		for (long defaultSiteRoleId : defaultSiteRoleIds) {
+			if (ArrayUtil.contains(oldDefaultSiteRoleIds, defaultSiteRoleId)) {
+				continue;
+			}
+
+			UserGroupRolePermissionUtil.check(
+				getPermissionChecker(), group,
+				rolePersistence.findByPrimaryKey(defaultSiteRoleId));
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

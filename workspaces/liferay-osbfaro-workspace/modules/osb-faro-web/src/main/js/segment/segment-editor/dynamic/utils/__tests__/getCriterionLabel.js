@@ -1,12 +1,30 @@
-import {getCriterionLabel} from '../getCriterionLabel';
 import {
+	CustomFunctionOperators,
+	FunctionalOperators,
 	PropertyTypes,
 	RelationalOperators,
 	SUPPORTED_OPERATORS_MAP,
+	TimeSpans,
 } from '../constants';
-import {Property} from 'shared/util/records';
+import {getCriterionLabel} from '../getCriterionLabel';
+import {List, Map} from 'immutable';
+import {CustomValue, Property} from 'shared/util/records';
+import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 
-const {EQ, GT, NE} = RelationalOperators;
+const {EQ, GE, GT, NE} = RelationalOperators;
+
+const makeActivityValue = (items, {operator = GE, value = 1} = {}) =>
+	new CustomValue({
+		criterionGroup: Map({items: List(items.map((item) => Map(item)))}),
+		operator,
+		value,
+	});
+
+const LAST_24_HOURS = {
+	operatorName: GT,
+	propertyName: 'day',
+	value: TimeSpans.Last24Hours,
+};
 
 const getOperatorLabel = (type, key) =>
 	SUPPORTED_OPERATORS_MAP[type].find((operator) => operator.key === key)
@@ -118,6 +136,227 @@ describe('getCriterionLabel', () => {
 		).toBe(
 			`Individual Country ${getOperatorLabel(PropertyTypes.Text, EQ)}`
 		);
+	});
+
+	describe('behavior', () => {
+		const behaviorProperty = makeProperty({
+			label: 'View',
+			name: 'blogViewed',
+			type: PropertyTypes.Behavior,
+		});
+
+		const referencedEntities = Map({
+			assets: Map({
+				'Blog#blogViewed#123': Map({
+					name: '16 Awesome Web Portal Examples',
+				}),
+			}),
+		});
+
+		const makeBehavior = (items, valueOptions) => ({
+			operatorName: CustomFunctionOperators.ActivitiesFilterByCount,
+			propertyName: 'blogViewed',
+			value: makeActivityValue(items, valueOptions),
+		});
+
+		const BLOG_123 = {
+			operatorName: EQ,
+			propertyName: 'activityKey',
+			value: 'Blog#blogViewed#123',
+		};
+
+		it('should read the whole sentence the row shows', () => {
+			expect(
+				getCriterionLabel(
+					makeBehavior([BLOG_123, LAST_24_HOURS]),
+					behaviorProperty,
+					{referencedEntities, segmentType: SegmentTypes.Batch}
+				)
+			).toBe(
+				'Individual has triggered View on Asset Type Blogs 16 Awesome Web Portal Examples at least 1 time(s) since Last 24 hours'
+			);
+		});
+
+		it('should read a page behavior with no specific page', () => {
+			expect(
+				getCriterionLabel(
+					makeBehavior(
+						[
+							{
+								operatorName: EQ,
+								propertyName: 'applicationId',
+								value: 'Page',
+							},
+						],
+						{operator: RelationalOperators.LE, value: 3}
+					),
+					makeProperty({
+						label: 'Viewed Page',
+						name: 'pageViewed',
+						type: PropertyTypes.Behavior,
+					}),
+					{segmentType: SegmentTypes.Batch}
+				)
+			).toBe(
+				'Individual has triggered Viewed Page on Page at most 3 time(s) ever'
+			);
+		});
+
+		it('should fall back to the asset id when its name is not loaded', () => {
+			expect(
+				getCriterionLabel(makeBehavior([BLOG_123]), behaviorProperty, {
+					segmentType: SegmentTypes.Batch,
+				})
+			).toContain('on Asset Type Blogs 123 at least');
+		});
+
+		it('should leave the target out while no type is chosen', () => {
+			expect(getCriterionLabel(makeBehavior([]), behaviorProperty)).toBe(
+				'Individual has triggered View'
+			);
+		});
+
+		it('should leave the target out when several types are stored', () => {
+			expect(
+				getCriterionLabel(
+					makeBehavior([
+						{
+							operatorName: 'in',
+							propertyName: 'applicationId',
+							value: List(['Document', 'ObjectEntry']),
+						},
+					]),
+					behaviorProperty
+				)
+			).toBe('Individual has triggered View');
+		});
+
+		it('should read the account wording for an account segment', () => {
+			expect(
+				getCriterionLabel(makeBehavior([]), behaviorProperty, {
+					segmentCategory: SegmentCategories.Account,
+				})
+			).toBe(
+				`Account has ${Liferay.Language.get(
+					'at-least-one-individual-who-triggered'
+				)} View`
+			);
+		});
+
+		it('should leave the occurrence and the date out of a real time segment', () => {
+			expect(
+				getCriterionLabel(
+					makeBehavior([BLOG_123, LAST_24_HOURS]),
+					behaviorProperty,
+					{referencedEntities, segmentType: SegmentTypes.RealTime}
+				)
+			).toBe(
+				'Individual has triggered View on Asset Type Blogs 16 Awesome Web Portal Examples'
+			);
+		});
+
+		it('should leave a date range out until both dates are chosen', () => {
+			const label = getCriterionLabel(
+				makeBehavior([
+					BLOG_123,
+					{
+						operatorName: FunctionalOperators.Between,
+						propertyName: 'day',
+						value: {end: '', start: ''},
+					},
+				]),
+				behaviorProperty,
+				{referencedEntities, segmentType: SegmentTypes.Batch}
+			);
+
+			expect(label).not.toContain('Invalid date');
+			expect(label).toMatch(/at least 1 time\(s\) between$/);
+		});
+	});
+
+	describe('event', () => {
+		const eventProperty = makeProperty({
+			entityName: 'Event',
+			label: 'Download',
+			name: 'download',
+			type: PropertyTypes.Event,
+		});
+
+		const makeEvent = (items, valueOptions) => ({
+			operatorName: CustomFunctionOperators.EventsFilterByCount,
+			propertyName: 'download',
+			value: makeActivityValue(items, valueOptions),
+		});
+
+		const EVENT_ITEMS = [
+			{propertyName: 'eventId', value: 'download'},
+			{propertyName: 'placeholder'},
+			LAST_24_HOURS,
+		];
+
+		it('should read the whole sentence, starting with the segment subject', () => {
+			expect(
+				getCriterionLabel(
+					makeEvent(EVENT_ITEMS, {value: 2}),
+					eventProperty,
+					{segmentType: SegmentTypes.Batch}
+				)
+			).toBe(
+				'Individual has triggered Download at least 2 time(s) since Last 24 hours'
+			);
+		});
+
+		it('should start with Account in an account segment', () => {
+			expect(
+				getCriterionLabel(makeEvent(EVENT_ITEMS), eventProperty, {
+					segmentCategory: SegmentCategories.Account,
+				})
+			).toMatch(/^Account has /);
+		});
+
+		it('should read the event attribute filter', () => {
+			const attributeId = '66696c654e616d65';
+
+			expect(
+				getCriterionLabel(
+					makeEvent([
+						...EVENT_ITEMS,
+						{
+							operatorName: FunctionalOperators.Contains,
+							propertyName: `attribute/${attributeId}`,
+							value: 'report',
+						},
+					]),
+					eventProperty,
+					{
+						referencedEntities: Map({
+							attributes: Map({
+								[attributeId]: Map({
+									dataType: 'STRING',
+									displayName: 'fileName',
+								}),
+							}),
+						}),
+						segmentType: SegmentTypes.Batch,
+					}
+				)
+			).toMatch(
+				/since Last 24 hours where event attribute fileName .+ "report"$/
+			);
+		});
+
+		it('should read a hidden custom event the way the row shows it', () => {
+			expect(
+				getCriterionLabel(
+					makeEvent(EVENT_ITEMS),
+					makeProperty({
+						...eventProperty.toJS(),
+						options: [{label: 'hidden', value: true}],
+					}),
+					{segmentType: SegmentTypes.Batch}
+				)
+			).toBe(Liferay.Language.get('custom-event-no-longer-exists'));
+		});
 	});
 
 	it('should fall back to the property name when the property does not exist', () => {

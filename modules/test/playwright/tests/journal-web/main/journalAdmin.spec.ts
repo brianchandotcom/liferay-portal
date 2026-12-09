@@ -14,6 +14,11 @@ import {changeManagementToolbarView} from '../../../utils/changeManagementToolba
 import {checkAccessibility} from '../../../utils/checkAccessibility';
 import {clickAndExpectToBeVisible} from '../../../utils/clickAndExpectToBeVisible';
 import getRandomString from '../../../utils/getRandomString';
+import {
+	performLoginViaApi,
+	performLogout,
+	userData,
+} from '../../../utils/performLogin';
 import getBasicWebContentStructureId from '../../../utils/structured-content/getBasicWebContentStructureId';
 import {waitForAlert} from '../../../utils/waitForAlert';
 import addSingleApproverWorkflow from '../../content-dashboard-web/main/utils/addSingleApproverWorkflow';
@@ -647,6 +652,74 @@ test(
 
 		await expect(titleLink(categorizedTitle)).toBeHidden();
 		await expect(titleLink(taggedTitle)).toBeVisible();
+	}
+);
+
+test(
+	'Commenter names are shown as text in the comment search',
+	{tag: '@LPD-119815'},
+	async ({apiHelpers, journalPage, page, site}) => {
+		const keyword = getRandomString();
+
+		const structuredContent =
+			await apiHelpers.headlessDelivery.postStructuredContent({
+				contentStructureId:
+					await getBasicWebContentStructureId(apiHelpers),
+				datePublished: new Date().toISOString(),
+				siteId: site.id,
+				title: keyword,
+				viewableBy: 'Anyone',
+			});
+
+		const user = await apiHelpers.headlessAdminUser.postUserAccount({
+			givenName: `<b>${keyword}</b>`,
+		});
+
+		userData[user.alternateName] = {
+			name: user.givenName,
+			password: 'test',
+			surname: user.familyName,
+		};
+
+		const siteMemberRole =
+			await apiHelpers.headlessAdminUser.getRoleByName('Site Member');
+
+		await apiHelpers.headlessAdminUser.assignUserToSite(
+			siteMemberRole.id,
+			site.id,
+			user.id
+		);
+
+		await performLogout(page);
+
+		await performLoginViaApi({page, screenName: user.alternateName});
+
+		await apiHelpers.headlessDelivery.postStructuredContentComment(
+			structuredContent.id,
+			keyword
+		);
+
+		await performLogout(page);
+
+		await performLoginViaApi({page, screenName: 'test'});
+
+		await journalPage.goto(site.friendlyUrlPath);
+
+		await journalPage.search(keyword);
+
+		await clickAndExpectToBeVisible({
+			autoClick: true,
+			target: page.getByText('Comments', {exact: true}),
+			trigger: page.locator('button[id$="_searchIn"]'),
+		});
+
+		await page.waitForURL(/_searchIn=comments/);
+
+		await changeManagementToolbarView(page, 'Table');
+
+		await expect(
+			page.getByText(`<b>${keyword}</b> ${user.familyName}`)
+		).toBeVisible();
 	}
 );
 

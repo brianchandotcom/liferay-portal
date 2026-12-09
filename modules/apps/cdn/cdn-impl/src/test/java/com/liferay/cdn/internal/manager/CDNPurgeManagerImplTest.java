@@ -481,9 +481,9 @@ public class CDNPurgeManagerImplTest {
 			Arrays.asList(cacheTag1), _COMPANY_ID);
 
 		_flushScheduledPurge(_COALESCE_WINDOW);
-		_flushScheduledPurge(1000);
-		_flushScheduledPurge(2000);
-		_flushScheduledPurge(4000);
+		_flushScheduledPurge(1000, true);
+		_flushScheduledPurge(2000, true);
+		_flushScheduledPurge(4000, true);
 
 		Mockito.verify(
 			_cdnProvider, Mockito.times(4)
@@ -510,8 +510,8 @@ public class CDNPurgeManagerImplTest {
 			Arrays.asList(cacheTag2), _COMPANY_ID);
 
 		_flushScheduledPurge(_COALESCE_WINDOW);
-		_flushScheduledPurge(1000);
-		_flushScheduledPurge(2000);
+		_flushScheduledPurge(1000, true);
+		_flushScheduledPurge(2000, true);
 
 		Mockito.verify(
 			_cdnProvider, Mockito.times(3)
@@ -541,7 +541,7 @@ public class CDNPurgeManagerImplTest {
 			RandomTestUtil.randomString()
 		);
 
-		_flushScheduledPurge(1000);
+		_flushScheduledPurge(1000, true);
 
 		Mockito.verify(
 			_cdnProvider
@@ -859,21 +859,37 @@ public class CDNPurgeManagerImplTest {
 	}
 
 	private void _flushScheduledPurge(long delay) {
-		ArgumentCaptor<Runnable> argumentCaptor = ArgumentCaptor.forClass(
-			Runnable.class);
+		_flushScheduledPurge(delay, false);
+	}
+
+	private void _flushScheduledPurge(long delay, boolean jittered) {
+		ArgumentCaptor<Long> delayArgumentCaptor = ArgumentCaptor.forClass(
+			Long.class);
+		ArgumentCaptor<Runnable> runnableArgumentCaptor =
+			ArgumentCaptor.forClass(Runnable.class);
 
 		Mockito.verify(
 			_scheduledExecutorService
 		).schedule(
-			argumentCaptor.capture(), Mockito.eq(delay),
+			runnableArgumentCaptor.capture(), delayArgumentCaptor.capture(),
 			Mockito.eq(TimeUnit.MILLISECONDS)
 		);
 
+		long actualDelay = delayArgumentCaptor.getValue();
+
+		long maxDelay = jittered ? delay + (delay / 2) : delay;
+
+		Assert.assertTrue((actualDelay >= delay) && (actualDelay <= maxDelay));
+
 		Mockito.clearInvocations(_scheduledExecutorService);
 
-		Runnable runnable = argumentCaptor.getValue();
+		Runnable runnable = runnableArgumentCaptor.getValue();
 
 		runnable.run();
+	}
+
+	private void _flushScheduledPurgeWithJitter(long delay) {
+		_flushScheduledPurge(delay, delay + (delay / 2));
 	}
 
 	private BaseModel<?> _mockBaseModel(long groupId, long... plids)

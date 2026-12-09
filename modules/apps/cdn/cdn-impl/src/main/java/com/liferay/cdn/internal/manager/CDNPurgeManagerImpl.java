@@ -56,6 +56,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 import org.osgi.framework.BundleContext;
@@ -605,6 +606,10 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		else {
 			delay = _RETRY_DELAY_MS << attempt;
 		}
+
+		ThreadLocalRandom threadLocalRandom = ThreadLocalRandom.current();
+
+		delay += threadLocalRandom.nextLong((delay / 2) + 1);
 
 		if (_log.isWarnEnabled()) {
 			String retryMessage = StringBundler.concat(

@@ -17,7 +17,11 @@ import {
 	performLoginViaApi,
 	performUserSwitch,
 } from '../../../../utils/performLogin';
-import {createAccountWithBuyerUser, miniumSetUp} from '../../utils/commerce';
+import {
+	addChannelShippingFixedOption,
+	createAccountWithBuyerUser,
+	miniumSetUp,
+} from '../../utils/commerce';
 
 export const test = mergeTests(
 	accountsPagesTest,
@@ -860,5 +864,63 @@ test(
 				).toHaveText('Yes');
 			});
 		}
+	}
+);
+
+test(
+	'Shipping method and option names show as text in the modal',
+	{tag: ['@LPD-119701']},
+	async ({
+		accountsPage,
+		apiHelpers,
+		editAccountChannelDefaultsPage,
+		editAccountPage,
+	}) => {
+		const {account} = await createAccountWithBuyerUser(apiHelpers, site.id);
+
+		const shippingChannel =
+			await apiHelpers.headlessCommerceAdminChannel.postChannel({
+				name: getRandomString(),
+			});
+
+		const commerceShippingFixedOptionName = `<i>${getRandomString()}</i>`;
+		const commerceShippingMethodName = `<b>${getRandomString()}</b>`;
+
+		await addChannelShippingFixedOption(
+			apiHelpers,
+			shippingChannel.id,
+			commerceShippingFixedOptionName,
+			commerceShippingMethodName
+		);
+
+		await test.step('Open the account Channel Defaults tab', async () => {
+			await accountsPage.gotoAccountAdmin();
+
+			await (
+				await accountsPage.accountsTable.cellLink(account.name)
+			).click();
+			await editAccountPage.channelDefaultsLink.click();
+		});
+
+		await test.step('Modal shows the names as entered', async () => {
+			await expect(async () => {
+				await (
+					await editAccountChannelDefaultsPage.defaultShippingOptionsTableRowAction(
+						'Edit',
+						shippingChannel.name
+					)
+				).click();
+
+				await expect(
+					editAccountChannelDefaultsPage.modalIframe
+				).toBeVisible({timeout: 1000});
+			}).toPass({timeout: 10000});
+
+			await expect(
+				editAccountChannelDefaultsPage.modalOptionCheckbox(
+					`${commerceShippingMethodName} / ${commerceShippingFixedOptionName}`
+				)
+			).toBeVisible();
+		});
 	}
 );

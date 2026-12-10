@@ -157,6 +157,7 @@ import {config as marketplaceAppManagerWebConfig} from './tests/marketplace-app-
 import {config as mcpServerWebConfig} from './tests/mcp-server-web/main/config';
 import {config as messageBoardsWebConfig} from './tests/message-boards-web/main/config';
 import {config as messageBoardsWebPaginationConfig} from './tests/message-boards-web/pagination/config';
+import {config as monitoringWebConfig} from './tests/monitoring-web/main/config';
 import {config as multifactorAuthenticationEmailOTPConfig} from './tests/multi-factor-authentication-email-otp-web/main/config';
 import {config as multifactorAuthenticationConfig} from './tests/multi-factor-authentication-timebased-otp-web/main/config';
 import {config as multifactorAuthenticationWebConfig} from './tests/multi-factor-authentication-web/main/config';
@@ -459,6 +460,7 @@ export default defineConfig({
 		mcpServerWebConfig,
 		messageBoardsWebConfig,
 		messageBoardsWebPaginationConfig,
+		monitoringWebConfig,
 		multifactorAuthenticationConfig,
 		multifactorAuthenticationEmailOTPConfig,
 		multifactorAuthenticationWebConfig,

@@ -32,6 +32,14 @@ html#{$cadmin-selector} {
 		flex-wrap: nowrap;
 	}
 
+	#{$prefix} .breadcrumb-bar {
+		align-items: center;
+	}
+
+	#{$prefix} .breadcrumb-toggle {
+		margin-top: 0;
+	}
+
 	#{$prefix} .breadcrumb-item {
 		flex-shrink: 0;
 

@@ -145,7 +145,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 			(ThemeDisplay)httpServletRequest.getAttribute(
 				WebKeys.THEME_DISPLAY);
 
-		Set<String> names = new HashSet<>();
+		Set<String> fileNames = new HashSet<>();
 		ZipWriter zipWriter = new ZipWriter();
 
 		JSONObject selectionScopeJSONObject = jsonObject.getJSONObject(
@@ -155,7 +155,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 			selectionScopeJSONObject.getBoolean("selectAll")) {
 
 			_selectAllDownload(
-				httpServletRequest, names, themeDisplay, zipWriter);
+				httpServletRequest, fileNames, themeDisplay, zipWriter);
 		}
 		else {
 			JSONArray jsonArray = jsonObject.getJSONArray("bulkActionItems");
@@ -165,7 +165,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 				_zipEntry(
 					jsonObject.getString("className"),
-					jsonObject.getLong("classPK"), names, themeDisplay,
+					jsonObject.getLong("classPK"), fileNames, themeDisplay,
 					zipWriter);
 			}
 		}
@@ -286,7 +286,7 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 	}
 
 	private void _selectAllDownload(
-			HttpServletRequest httpServletRequest, Set<String> names,
+			HttpServletRequest httpServletRequest, Set<String> fileNames,
 			ThemeDisplay themeDisplay, ZipWriter zipWriter)
 		throws IOException, PortalException {
 
@@ -297,13 +297,13 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 			_zipEntry(
 				document.getString("entryClassName"),
-				document.getLong("entryClassPK"), names, themeDisplay,
+				document.getLong("entryClassPK"), fileNames, themeDisplay,
 				zipWriter);
 		}
 	}
 
 	private void _zipEntry(
-			String className, long classPK, Set<String> names,
+			String className, long classPK, Set<String> fileNames,
 			ThemeDisplay themeDisplay, ZipWriter zipWriter)
 		throws IOException, PortalException {
 
@@ -326,12 +326,12 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 
 			_zipObjectEntryFolder(
 				objectEntryFolder.getGroupId(), classPK,
-				_getUniqueFolderName(objectEntryFolder.getName(), names),
+				_getUniqueFolderName(objectEntryFolder.getName(), fileNames),
 				themeDisplay, zipWriter);
 		}
 		else {
 			_zipObjectEntry(
-				names, _objectEntryLocalService.getObjectEntry(classPK),
+				fileNames, _objectEntryLocalService.getObjectEntry(classPK),
 				StringPool.SLASH, themeDisplay.getPermissionChecker(),
 				zipWriter);
 		}

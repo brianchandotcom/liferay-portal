@@ -453,7 +453,7 @@ public class DownloadObjectEntryFolderCMSServletTest
 			objectDefinition.getObjectDefinitionId(),
 			parentObjectEntryFolder1.getObjectEntryFolderId(), serviceContext);
 
-		_depotEntry = depotEntryLocalService.addDepotEntry(
+		_secondDepotEntry = depotEntryLocalService.addDepotEntry(
 			Collections.singletonMap(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
 			null, DepotConstants.TYPE_SPACE,
@@ -462,11 +462,11 @@ public class DownloadObjectEntryFolderCMSServletTest
 		ObjectEntryFolder parentObjectEntryFolder2 =
 			_objectEntryFolderLocalService.
 				getObjectEntryFolderByExternalReferenceCode(
-					"L_FILES", _depotEntry.getGroupId(),
-					_depotEntry.getCompanyId());
+					"L_FILES", _secondDepotEntry.getGroupId(),
+					_secondDepotEntry.getCompanyId());
 
 		ObjectEntry objectEntry2 = _addObjectEntry(
-			fileName, _depotEntry.getGroupId(),
+			fileName, _secondDepotEntry.getGroupId(),
 			objectDefinition.getObjectDefinitionId(),
 			parentObjectEntryFolder2.getObjectEntryFolderId(), serviceContext);
 
@@ -482,11 +482,11 @@ public class DownloadObjectEntryFolderCMSServletTest
 			objectEntryFolder1.getObjectEntryFolderId(), serviceContext);
 
 		ObjectEntryFolder objectEntryFolder2 = _addObjectEntryFolder(
-			_depotEntry.getGroupId(), objectEntryFolderName,
+			_secondDepotEntry.getGroupId(), objectEntryFolderName,
 			parentObjectEntryFolder2.getObjectEntryFolderId());
 
 		ObjectEntry objectEntry4 = _addObjectEntry(
-			RandomTestUtil.randomString(), _depotEntry.getGroupId(),
+			RandomTestUtil.randomString(), _secondDepotEntry.getGroupId(),
 			objectDefinition.getObjectDefinitionId(),
 			objectEntryFolder2.getObjectEntryFolderId(), serviceContext);
 
@@ -972,7 +972,7 @@ public class DownloadObjectEntryFolderCMSServletTest
 	private ObjectEntryFolder _deniedObjectEntryFolder;
 
 	@DeleteAfterTestRun
-	private DepotEntry _depotEntry;
+	private DepotEntry _secondDepotEntry;
 
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;

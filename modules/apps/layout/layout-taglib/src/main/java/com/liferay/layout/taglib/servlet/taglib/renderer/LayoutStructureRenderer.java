@@ -984,7 +984,7 @@ public class LayoutStructureRenderer {
 			}
 		}
 
-		jspWriter.write(message);
+		jspWriter.write(HtmlUtil.escape(message));
 
 		jspWriter.write("</div></div>");
 	}

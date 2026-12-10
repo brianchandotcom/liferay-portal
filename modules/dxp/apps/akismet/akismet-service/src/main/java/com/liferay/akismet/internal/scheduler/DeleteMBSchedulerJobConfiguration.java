@@ -9,16 +9,19 @@ import com.liferay.akismet.internal.configuration.AkismetServiceConfiguration;
 import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.model.MBMessage;
 import com.liferay.message.boards.service.MBMessageLocalService;
+import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.dao.orm.DynamicQuery;
 import com.liferay.portal.kernel.dao.orm.DynamicQueryFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.Property;
 import com.liferay.portal.kernel.dao.orm.PropertyFactoryUtil;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.scheduler.SchedulerJobConfiguration;
 import com.liferay.portal.kernel.scheduler.TriggerConfiguration;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -43,43 +46,16 @@ public class DeleteMBSchedulerJobConfiguration
 	implements SchedulerJobConfiguration {
 
 	@Override
+	public UnsafeConsumer<Long, Exception>
+		getCompanyJobExecutorUnsafeConsumer() {
+
+		return companyId -> _deleteMBMessages(companyId);
+	}
+
+	@Override
 	public UnsafeRunnable<Exception> getJobExecutorUnsafeRunnable() {
-		return () -> {
-			Class<?> clazz = _mbMessageLocalService.getClass();
-
-			DynamicQuery dynamicQuery = DynamicQueryFactoryUtil.forClass(
-				MBMessage.class, clazz.getClassLoader());
-
-			Property statusProperty = PropertyFactoryUtil.forName("status");
-
-			dynamicQuery.add(
-				statusProperty.eq(WorkflowConstants.STATUS_DENIED));
-
-			Property statusDateProperty = PropertyFactoryUtil.forName(
-				"statusDate");
-
-			long retainSpamTime =
-				_akismetServiceConfiguration.akismetRetainSpamTime() * Time.DAY;
-
-			dynamicQuery.add(
-				statusDateProperty.lt(
-					new Date(System.currentTimeMillis() - retainSpamTime)));
-
-			List<MBMessage> mbMessages = _mbMessageLocalService.dynamicQuery(
-				dynamicQuery);
-
-			for (MBMessage mbMessage : mbMessages) {
-				try {
-					_mbMessageLocalService.deleteMBMessage(
-						mbMessage.getMessageId());
-				}
-				catch (NoSuchMessageException noSuchMessageException) {
-					if (_log.isDebugEnabled()) {
-						_log.debug(noSuchMessageException);
-					}
-				}
-			}
-		};
+		return () -> _companyLocalService.forEachCompanyId(
+			companyId -> _deleteMBMessages(companyId));
 	}
 
 	@Override
@@ -93,10 +69,56 @@ public class DeleteMBSchedulerJobConfiguration
 			AkismetServiceConfiguration.class, properties);
 	}
 
+	private void _deleteMBMessages(long companyId) throws Exception {
+		if (!FeatureFlagManagerUtil.isEnabled(companyId, "LPD-40706")) {
+			return;
+		}
+
+		Class<?> clazz = _mbMessageLocalService.getClass();
+
+		DynamicQuery dynamicQuery = DynamicQueryFactoryUtil.forClass(
+			MBMessage.class, clazz.getClassLoader());
+
+		Property companyIdProperty = PropertyFactoryUtil.forName("companyId");
+
+		dynamicQuery.add(companyIdProperty.eq(companyId));
+
+		Property statusProperty = PropertyFactoryUtil.forName("status");
+
+		dynamicQuery.add(statusProperty.eq(WorkflowConstants.STATUS_DENIED));
+
+		Property statusDateProperty = PropertyFactoryUtil.forName("statusDate");
+
+		long retainSpamTime =
+			_akismetServiceConfiguration.akismetRetainSpamTime() * Time.DAY;
+
+		dynamicQuery.add(
+			statusDateProperty.lt(
+				new Date(System.currentTimeMillis() - retainSpamTime)));
+
+		List<MBMessage> mbMessages = _mbMessageLocalService.dynamicQuery(
+			dynamicQuery);
+
+		for (MBMessage mbMessage : mbMessages) {
+			try {
+				_mbMessageLocalService.deleteMBMessage(
+					mbMessage.getMessageId());
+			}
+			catch (NoSuchMessageException noSuchMessageException) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(noSuchMessageException);
+				}
+			}
+		}
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		DeleteMBSchedulerJobConfiguration.class);
 
 	private AkismetServiceConfiguration _akismetServiceConfiguration;
+
+	@Reference
+	private CompanyLocalService _companyLocalService;
 
 	@Reference
 	private MBMessageLocalService _mbMessageLocalService;

@@ -281,6 +281,30 @@ describe('EditFolder', () => {
 			});
 		});
 
+		it('saves the new name as the title when the folder has no name in the space default language', async () => {
+			getFolderSpy.mockResolvedValue({
+				...mockFolder,
+				label_i18n: {en_US: 'My Folder'},
+			});
+
+			render(
+				<EditFolder backURL="/back" folderId={String(mockFolder.id)} />
+			);
+
+			const nameInput = await screen.findByDisplayValue('My Folder');
+
+			await userEvent.clear(nameInput);
+			await userEvent.type(nameInput, 'Renamed Folder');
+
+			await userEvent.click(screen.getByRole('button', {name: 'save'}));
+
+			await waitFor(() => {
+				expect(updateFolderSpy).toHaveBeenCalledWith(
+					expect.objectContaining({title: 'Renamed Folder'})
+				);
+			});
+		});
+
 		it('requires the name in the portal default language', async () => {
 			await renderComponent();
 

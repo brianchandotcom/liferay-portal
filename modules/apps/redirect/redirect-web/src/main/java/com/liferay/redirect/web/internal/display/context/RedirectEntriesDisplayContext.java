@@ -36,6 +36,7 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.redirect.constants.RedirectConstants;
 import com.liferay.redirect.model.RedirectEntry;
 import com.liferay.redirect.model.RedirectEntryModel;
 import com.liferay.redirect.service.RedirectEntryLocalService;
@@ -352,10 +353,11 @@ public class RedirectEntriesDisplayContext {
 
 		redirectEntrySearch.setResultsAndTotal(
 			() -> _redirectEntryService.getRedirectEntries(
-				themeDisplay.getScopeGroupId(), _redirectEntrySearch.getStart(),
-				_redirectEntrySearch.getEnd(), _getOrderByComparator()),
+				themeDisplay.getScopeGroupId(), RedirectConstants.TYPE_ALIAS,
+				_redirectEntrySearch.getStart(), _redirectEntrySearch.getEnd(),
+				_getOrderByComparator()),
 			_redirectEntryService.getRedirectEntriesCount(
-				themeDisplay.getScopeGroupId()));
+				themeDisplay.getScopeGroupId(), RedirectConstants.TYPE_ALIAS));
 	}
 
 	private void _populateWithSearchIndex(

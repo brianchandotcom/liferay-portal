@@ -16,6 +16,7 @@ import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.view.count.ViewCountManager;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+import com.liferay.redirect.constants.RedirectConstants;
 import com.liferay.redirect.model.RedirectEntry;
 import com.liferay.redirect.model.RedirectNotFoundEntry;
 import com.liferay.redirect.service.RedirectEntryLocalService;
@@ -45,7 +46,8 @@ public class GroupModelListenerTest {
 		RedirectEntry redirectEntry =
 			_redirectEntryLocalService.addRedirectEntry(
 				group.getGroupId(), RandomTestUtil.randomString(), null, false,
-				RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), RedirectConstants.TYPE_ALIAS,
+				RedirectConstants.USER_AGENT_ALL,
 				ServiceContextTestUtil.getServiceContext());
 
 		RedirectNotFoundEntry redirectNotFoundEntry =

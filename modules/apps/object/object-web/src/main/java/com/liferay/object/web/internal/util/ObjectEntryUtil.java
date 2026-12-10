@@ -67,6 +67,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -217,16 +218,21 @@ public class ObjectEntryUtil {
 
 			List<String> relatedObjectEntryIds = (List<String>)value;
 
-			_checkRelateObjectEntries(
+			List<Long> missingPrimaryKeys = _getMissingPrimaryKeys(
 				objectDefinition, objectRelatedModelsProviderRegistry,
-				objectRelationship, primaryKey, relatedObjectEntryIds,
+				objectRelationship, primaryKey, relatedObjectEntryIds);
+
+			_checkRelateObjectEntries(
+				missingPrimaryKeys, objectDefinition, objectRelationship,
+				primaryKey, relatedObjectEntryIds,
 				systemObjectDefinitionManagerRegistry);
 
 			unsafeConsumers.add(
 				objectEntry -> _relateObjectEntries(
-					objectDefinition, objectRelatedModelsProviderRegistry,
-					objectRelationship, objectEntry.getPrimaryKey(),
-					relatedObjectEntryIds, serviceContext, userId));
+					missingPrimaryKeys, objectDefinition,
+					objectRelatedModelsProviderRegistry, objectRelationship,
+					objectEntry.getPrimaryKey(), relatedObjectEntryIds,
+					serviceContext, userId));
 		}
 
 		Map<String, ObjectDefinition> objectDefinitionMap = new HashMap<>();
@@ -318,8 +324,13 @@ public class ObjectEntryUtil {
 								OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX));
 				List<String> relatedObjectEntryIds = (List<String>)value;
 
-				_checkRelateObjectEntries(
+				List<Long> missingPrimaryKeys = _getMissingPrimaryKeys(
 					nestedObjectDefinition, objectRelatedModelsProviderRegistry,
+					objectRelationship, nestedPrimaryKey,
+					relatedObjectEntryIds);
+
+				_checkRelateObjectEntries(
+					missingPrimaryKeys, nestedObjectDefinition,
 					objectRelationship, nestedPrimaryKey, relatedObjectEntryIds,
 					systemObjectDefinitionManagerRegistry);
 
@@ -331,7 +342,7 @@ public class ObjectEntryUtil {
 								nestedObjectDefinition.getObjectDefinitionId());
 
 						_relateObjectEntries(
-							nestedObjectDefinition,
+							missingPrimaryKeys, nestedObjectDefinition,
 							objectRelatedModelsProviderRegistry,
 							objectRelationship,
 							curNestedObjectEntry.getPrimaryKey(),
@@ -705,9 +716,7 @@ public class ObjectEntryUtil {
 	}
 
 	private static void _checkRelateObjectEntries(
-			ObjectDefinition objectDefinition,
-			ObjectRelatedModelsProviderRegistry
-				objectRelatedModelsProviderRegistry,
+			List<Long> missingPrimaryKeys, ObjectDefinition objectDefinition,
 			ObjectRelationship objectRelationship, long primaryKey,
 			List<String> relatedObjectEntryIds,
 			SystemObjectDefinitionManagerRegistry
@@ -725,18 +734,6 @@ public class ObjectEntryUtil {
 					GetterUtil.getLong(relatedObjectEntryId),
 					systemObjectDefinitionManagerRegistry);
 			}
-
-			if (primaryKey == 0) {
-				return;
-			}
-
-			List<Long> missingPrimaryKeys = _getMissingPrimaryKeys(
-				objectRelatedModelsProviderRegistry.
-					getObjectRelatedModelsProvider(
-						relatedObjectDefinition.getClassName(),
-						relatedObjectDefinition.getCompanyId(),
-						objectRelationship.getType()),
-				objectRelationship, primaryKey, relatedObjectEntryIds);
 
 			if (ListUtil.isEmpty(missingPrimaryKeys)) {
 				return;
@@ -762,10 +759,26 @@ public class ObjectEntryUtil {
 	}
 
 	private static List<Long> _getMissingPrimaryKeys(
-			ObjectRelatedModelsProvider<?> objectRelatedModelsProvider,
+			ObjectDefinition objectDefinition,
+			ObjectRelatedModelsProviderRegistry
+				objectRelatedModelsProviderRegistry,
 			ObjectRelationship objectRelationship, long primaryKey,
 			List<String> relatedObjectEntryIds)
 		throws Exception {
+
+		if (primaryKey == 0) {
+			return Collections.emptyList();
+		}
+
+		ObjectDefinition relatedObjectDefinition =
+			ObjectRelationshipUtil.getRelatedObjectDefinition(
+				objectDefinition, objectRelationship);
+
+		ObjectRelatedModelsProvider<?> objectRelatedModelsProvider =
+			objectRelatedModelsProviderRegistry.getObjectRelatedModelsProvider(
+				relatedObjectDefinition.getClassName(),
+				relatedObjectDefinition.getCompanyId(),
+				objectRelationship.getType());
 
 		Set<Long> relatedObjectEntryIdsSet = new HashSet<>(
 			TransformUtil.transform(
@@ -832,7 +845,7 @@ public class ObjectEntryUtil {
 	}
 
 	private static void _relateObjectEntries(
-			ObjectDefinition objectDefinition,
+			List<Long> missingPrimaryKeys, ObjectDefinition objectDefinition,
 			ObjectRelatedModelsProviderRegistry
 				objectRelatedModelsProviderRegistry,
 			ObjectRelationship objectRelationship, long primaryKey,
@@ -850,11 +863,7 @@ public class ObjectEntryUtil {
 				relatedObjectDefinition.getCompanyId(),
 				objectRelationship.getType());
 
-		for (long missingPrimaryKey :
-				_getMissingPrimaryKeys(
-					objectRelatedModelsProvider, objectRelationship, primaryKey,
-					relatedObjectEntryIds)) {
-
+		for (long missingPrimaryKey : missingPrimaryKeys) {
 			try {
 				objectRelatedModelsProvider.disassociateRelatedModels(
 					userId, objectRelationship.getObjectRelationshipId(),

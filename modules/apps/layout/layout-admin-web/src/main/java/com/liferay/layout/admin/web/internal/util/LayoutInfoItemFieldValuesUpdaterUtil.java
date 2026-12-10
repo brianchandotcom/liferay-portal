@@ -39,7 +39,7 @@ public class LayoutInfoItemFieldValuesUpdaterUtil {
 		LayoutLocalService layoutLocalService, long segmentsExperienceId) {
 
 		_updateFragmentEntryLinks(
-			fragmentEntryLinkLocalService, infoItemFieldValues);
+			fragmentEntryLinkLocalService, infoItemFieldValues, layout);
 
 		if (layout.isDraftLayout()) {
 			_updateLayout(
@@ -104,7 +104,7 @@ public class LayoutInfoItemFieldValuesUpdaterUtil {
 
 	private static void _updateFragmentEntryLinks(
 		FragmentEntryLinkLocalService fragmentEntryLinkLocalService,
-		InfoItemFieldValues infoItemFieldValues) {
+		InfoItemFieldValues infoItemFieldValues, Layout layout) {
 
 		Map<FragmentEntryLink, JSONObject> editableValuesJSONObjects =
 			new HashMap<>();
@@ -125,7 +125,9 @@ public class LayoutInfoItemFieldValuesUpdaterUtil {
 				fragmentEntryLinkLocalService.fetchFragmentEntryLink(
 					GetterUtil.getLong(matcher.group("id")));
 
-			if (fragmentEntryLink == null) {
+			if ((fragmentEntryLink == null) ||
+				(fragmentEntryLink.getPlid() != layout.getPlid())) {
+
 				continue;
 			}
 

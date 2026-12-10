@@ -188,7 +188,7 @@ public class MonitoringProxyServlet extends ProxyServlet {
 			GroupThreadLocal.getGroupId(), MonitoringPortletKeys.MONITORING,
 			MonitoringPortletKeys.MONITORING, ActionKeys.VIEW);
 
-		if (!hasPermission) {
+		if (!hasPermission || !permissionChecker.isOmniadmin()) {
 			throw new PrincipalException.MustHavePermission(
 				permissionChecker, MonitoringPortletKeys.MONITORING, 0,
 				ActionKeys.VIEW);

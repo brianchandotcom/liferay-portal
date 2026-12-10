@@ -1559,9 +1559,10 @@ public class LayoutStructureRenderer {
 		jspWriter.write(
 			"\"><input name=\"displayPage\" type=\"hidden\" value=\"");
 		jspWriter.write(
-			_renderLayoutStructureDisplayContext.
-				getFormStyledLayoutStructureItemSuccessMessageDisplayPage(
-					formStyledLayoutStructureItem));
+			HtmlUtil.escape(
+				_renderLayoutStructureDisplayContext.
+					getFormStyledLayoutStructureItemSuccessMessageDisplayPage(
+						formStyledLayoutStructureItem)));
 		jspWriter.write(
 			"\"><input name=\"formItemId\" type=\"hidden\" value=\"");
 		jspWriter.write(formStyledLayoutStructureItem.getItemId());

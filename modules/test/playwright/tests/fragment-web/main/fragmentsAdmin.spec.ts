@@ -2280,3 +2280,85 @@ test(
 		}
 	}
 );
+
+test(
+	'Search container keys of a fragment set contain only the IDs',
+	{tag: '@LPD-120262'},
+	async ({apiHelpers, fragmentsPage, page, site}) => {
+
+		// Create a fragment set with a large fragment
+
+		const fragmentCollectionName = getRandomString();
+
+		const {fragmentCollectionId} =
+			await apiHelpers.jsonWebServicesFragmentCollection.addFragmentCollection(
+				{
+					groupId: site.id,
+					name: fragmentCollectionName,
+				}
+			);
+
+		const {fragmentEntryId} =
+			await apiHelpers.jsonWebServicesFragmentEntry.addFragmentEntry({
+				fragmentCollectionId,
+				groupId: site.id,
+				html: `<div>${'x'.repeat(200000)}</div>`,
+				name: getRandomString(),
+			});
+
+		// Open the fragment set
+
+		await fragmentsPage.goto(site.friendlyUrlPath);
+
+		await fragmentsPage.gotoFragmentSet(fragmentCollectionName);
+
+		// Check that the keys are the IDs of the fragments
+
+		const primaryKeys = page.locator(
+			`[id$="fragmentEntries${fragmentCollectionId}PrimaryKeys"]`
+		);
+
+		await expect(primaryKeys).not.toHaveValue('');
+
+		expect(await primaryKeys.inputValue()).toBe(String(fragmentEntryId));
+	}
+);
+
+test(
+	'Search container keys of a contributed fragment set contain only the keys',
+	{tag: '@LPD-120262'},
+	async ({fragmentsPage, page, site}) => {
+
+		// Open a contributed fragment set
+
+		await fragmentsPage.goto(site.friendlyUrlPath);
+
+		await fragmentsPage.gotoFragmentSet('Basic Components');
+
+		// Check that the keys are the keys of the fragments
+
+		const rowKeys = await page
+			.locator('.card-page-item input[type="checkbox"]')
+			.evaluateAll((checkboxes) =>
+				checkboxes.map(
+					(checkbox) => (checkbox as HTMLInputElement).value
+				)
+			);
+
+		expect(rowKeys.length).toBeGreaterThan(0);
+
+		for (const rowKey of rowKeys) {
+			expect(rowKey).toMatch(/^[\w-]+$/);
+		}
+
+		const primaryKeys = page.locator(
+			'[id$="fragmentEntriesBASIC_COMPONENTPrimaryKeys"]'
+		);
+
+		await expect(primaryKeys).not.toHaveValue('');
+
+		const value = await primaryKeys.inputValue();
+
+		expect(value.split(',').sort()).toEqual(rowKeys.sort());
+	}
+);

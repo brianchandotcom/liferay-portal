@@ -12,7 +12,7 @@ import {
 	UploadRequestCallback,
 	openToast,
 } from 'frontend-js-components-web';
-import {escapeHTML, getFileAsBase64, sub} from 'frontend-js-web';
+import {getFileAsBase64, sub} from 'frontend-js-web';
 import React, {useId, useState} from 'react';
 
 import SpaceSelector from '../../common/components/SpaceSelector';
@@ -23,6 +23,7 @@ import ObjectEntryLinkService, {
 } from '../../common/services/ObjectEntryLinkService';
 import {AssetLibrary} from '../../common/types/AssetLibrary';
 import {Space} from '../../common/types/Space';
+import {getFormattedLabel} from '../../common/utils/getFormattedText';
 
 const sequentialUploadBatches: UploadBatchesCallback = (files) =>
 	files.map((file) => [file]);
@@ -70,7 +71,7 @@ export default function MultipleFilesUploadModalContent({
 			(assetLibrary) => Number(assetLibrary.groupId) === Number(groupId)
 		);
 
-		return `<a href="${baseAssetLibraryViewURL}${assetLibrary?.groupId}" class="alert-link lead"><strong>${escapeHTML(assetLibrary?.name ?? '')}</strong></a>`;
+		return `<a href="${baseAssetLibraryViewURL}${assetLibrary?.groupId}" class="alert-link lead">${getFormattedLabel(assetLibrary?.name ?? '')}</a>`;
 	};
 
 	const linkUploadedDocument = async (

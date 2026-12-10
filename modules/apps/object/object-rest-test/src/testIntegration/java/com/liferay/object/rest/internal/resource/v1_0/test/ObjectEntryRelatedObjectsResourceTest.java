@@ -46,7 +46,6 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
-import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.HTTPTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -704,7 +703,6 @@ public class ObjectEntryRelatedObjectsResourceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-116207")
 	public void testDeleteObjectEntryRelatedObjectEntry() throws Exception {
 
 		// Many to many relationship
@@ -2007,7 +2005,6 @@ public class ObjectEntryRelatedObjectsResourceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-116207")
 	public void testPostByExternalReferenceCodeCurrentExternalReferenceCodeObjectRelationshipNameRelatedExternalReferenceCodeDisassociate()
 		throws Exception {
 

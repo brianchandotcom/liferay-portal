@@ -89,7 +89,6 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.AssertUtils;
-import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
@@ -529,7 +528,6 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 	}
 
 	@Test
-	@TestInfo("LPD-116207")
 	public void testUpdateFromInfoItemFieldValuesWithManyToManyObjectRelationship()
 		throws Exception {
 

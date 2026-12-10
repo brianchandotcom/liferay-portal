@@ -11,6 +11,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import React from 'react';
 
 import {IAssetObjectEntry} from '../../../../src/main/resources/META-INF/resources/js/common/types/AssetType';
+import CommentService from '../../../../src/main/resources/META-INF/resources/js/content_editor/services/CommentService';
 import AssetNavigationModalContent from '../../../../src/main/resources/META-INF/resources/js/main_view/modal/asset_navigation_view/AssetNavigationModalContent';
 import {addParams} from '../../__mocks__/frontend-js-web';
 
@@ -276,6 +277,44 @@ describe('AssetNavigationModalContent', () => {
 			expect(screen.getByText('add-comment')).toBeInTheDocument();
 			expect(
 				queryByText('you-do-not-have-permission-to-add-comments')
+			).not.toBeInTheDocument();
+		});
+
+		it('does not tell that there are no comments while the comments of the next item are loading', async () => {
+			addParams.mockImplementation(
+				(params: {classPK: number}, url: string) =>
+					`${url}?classPK=${params.classPK}`
+			);
+
+			jest.spyOn(CommentService, 'getComments').mockImplementation(
+				({url}: {url: string}) =>
+					url.endsWith(String(item1.embedded.id))
+						? Promise.resolve({data: []} as any)
+						: new Promise(() => {})
+			);
+
+			renderComponentInSharing({
+				...DEFAULT_PROPS,
+				additionalProps: {
+					...DEFAULT_PROPS.additionalProps,
+					commentsProps: {
+						...DEFAULT_PROPS.additionalProps.commentsProps,
+						comments: undefined,
+						getCommentsURL: '/get-comments',
+					},
+				} as any,
+			});
+
+			fireEvent.click(screen.getByLabelText('show-comments'));
+
+			expect(
+				await screen.findByText('there-are-no-comments-yet')
+			).toBeInTheDocument();
+
+			fireEvent.click(screen.getByLabelText('next'));
+
+			expect(
+				screen.queryByText('there-are-no-comments-yet')
 			).not.toBeInTheDocument();
 		});
 	});

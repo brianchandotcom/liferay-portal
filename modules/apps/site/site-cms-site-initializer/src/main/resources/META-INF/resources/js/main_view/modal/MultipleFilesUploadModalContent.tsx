@@ -12,7 +12,7 @@ import {
 	UploadRequestCallback,
 	openToast,
 } from 'frontend-js-components-web';
-import {getFileAsBase64, sub} from 'frontend-js-web';
+import {escapeHTML, getFileAsBase64, sub} from 'frontend-js-web';
 import React, {useId, useState} from 'react';
 
 import SpaceSelector from '../../common/components/SpaceSelector';
@@ -70,7 +70,7 @@ export default function MultipleFilesUploadModalContent({
 			(assetLibrary) => Number(assetLibrary.groupId) === Number(groupId)
 		);
 
-		return `<a href="${baseAssetLibraryViewURL}${assetLibrary?.groupId}" class="alert-link lead"><strong>${assetLibrary?.name}</strong></a>`;
+		return `<a href="${baseAssetLibraryViewURL}${assetLibrary?.groupId}" class="alert-link lead"><strong>${escapeHTML(assetLibrary?.name ?? '')}</strong></a>`;
 	};
 
 	const linkUploadedDocument = async (

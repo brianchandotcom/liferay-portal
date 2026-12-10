@@ -25,6 +25,20 @@ ContributedFragmentManagementToolbarDisplayContext contributedFragmentManagement
 			className="Object"
 			modelVar="object"
 		>
+
+			<%
+			if (object instanceof FragmentComposition) {
+				FragmentComposition fragmentComposition = (FragmentComposition)object;
+
+				row.setPrimaryKey(HtmlUtil.escape(fragmentComposition.getFragmentCompositionKey()));
+			}
+			else {
+				FragmentEntry fragmentEntry = (FragmentEntry)object;
+
+				row.setPrimaryKey(HtmlUtil.escape(fragmentEntry.getFragmentEntryKey()));
+			}
+			%>
+
 			<liferay-ui:search-container-column-text>
 				<c:choose>
 					<c:when test="<%= object instanceof FragmentComposition %>">

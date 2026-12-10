@@ -9,6 +9,9 @@ import BaseDefaultPermissionsSection, {
 } from './BaseDefaultPermissionsSection';
 
 export default class ContentsDefaultPermissionSection extends BaseDefaultPermissionsSection {
+	readonly description = Liferay.Language.get(
+		'default-permissions-for-contents-in-this-folder.-new-contents-get-them-automatically.-to-update-existing-contents,-use-save-and-apply-to-items'
+	);
 	readonly key = 'contents';
 	readonly label = Liferay.Language.get('contents');
 

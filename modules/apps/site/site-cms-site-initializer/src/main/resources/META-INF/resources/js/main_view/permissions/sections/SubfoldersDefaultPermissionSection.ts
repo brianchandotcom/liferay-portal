@@ -9,6 +9,9 @@ import BaseDefaultPermissionsSection, {
 } from './BaseDefaultPermissionsSection';
 
 export default class SubfoldersDefaultPermissionSection extends BaseDefaultPermissionsSection {
+	readonly description = Liferay.Language.get(
+		'default-permissions-for-subfolders-in-this-folder.-new-subfolders-get-them-automatically.-to-update-existing-subfolders,-use-save-and-apply-to-items'
+	);
 	readonly key = 'subfolders';
 	readonly label = Liferay.Language.get('subfolders');
 

@@ -26,6 +26,7 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -148,7 +149,8 @@ public class EditChannelMVCActionCommandTest {
 		httpServletRequest.removeAttribute(
 			JavaConstants.JAKARTA_PORTLET_CONFIG);
 
-		mockLiferayPortletActionRequest.addParameter("channelId", "123");
+		mockLiferayPortletActionRequest.addParameter(
+			"channelId", RandomTestUtil.randomString());
 		mockLiferayPortletActionRequest.addParameter(
 			"rowIds", String.valueOf(group.getGroupId()));
 		mockLiferayPortletActionRequest.setAttribute(

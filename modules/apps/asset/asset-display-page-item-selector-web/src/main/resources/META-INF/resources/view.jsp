@@ -31,6 +31,13 @@ AssetDisplayPagesItemSelectorCustomViewManagementToolbarDisplayContext assetDisp
 		>
 			<c:choose>
 				<c:when test="<%= object instanceof LayoutPageTemplateCollection %>">
+
+					<%
+					LayoutPageTemplateCollection layoutPageTemplateCollection = (LayoutPageTemplateCollection)object;
+
+					row.setPrimaryKey(String.valueOf(layoutPageTemplateCollection.getLayoutPageTemplateCollectionId()));
+					%>
+
 					<liferay-ui:search-container-column-text
 						colspan="<%= 2 %>"
 					>
@@ -42,10 +49,13 @@ AssetDisplayPagesItemSelectorCustomViewManagementToolbarDisplayContext assetDisp
 				<c:otherwise>
 
 					<%
+					LayoutPageTemplateEntry layoutPageTemplateEntry = (LayoutPageTemplateEntry)object;
+
 					row.setData(
 						HashMapBuilder.<String, Object>put(
-							"value", assetDisplayPagesItemSelectorCustomViewDisplayContext.getPayload((LayoutPageTemplateEntry)object)
+							"value", assetDisplayPagesItemSelectorCustomViewDisplayContext.getPayload(layoutPageTemplateEntry)
 						).build());
+					row.setPrimaryKey(String.valueOf(layoutPageTemplateEntry.getLayoutPageTemplateEntryId()));
 					%>
 
 					<liferay-ui:search-container-column-text>

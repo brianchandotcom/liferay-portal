@@ -37,11 +37,11 @@ import java.util.function.Supplier;
  */
 @Generated("")
 @GraphQLName(
-	description = "Brief of the topmost ancestor folder the user making the request is subscribed to, present only when that subscription already covers this object entry.",
+	description = "Contains a brief of the topmost ancestor folder to which the user making the request is subscribed, present only when that subscription already covers this object entry.",
 	value = "SubscribedObjectEntryFolderBrief"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Brief of the topmost ancestor folder the user making the request is subscribed to, present only when that subscription already covers this object entry."
+	description = "Contains a brief of the topmost ancestor folder to which the user making the request is subscribed, present only when that subscription already covers this object entry."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "SubscribedObjectEntryFolderBrief")
@@ -383,4 +383,4 @@ public class SubscribedObjectEntryFolderBrief implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-440969641
+// LIFERAY-REST-BUILDER-HASH:-1931488117

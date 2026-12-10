@@ -6,6 +6,8 @@
 package com.liferay.account.service.impl;
 
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.constants.AccountRoleConstants;
+import com.liferay.account.exception.AccountEntryTypeException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountRole;
 import com.liferay.account.service.base.AccountRoleLocalServiceBaseImpl;
@@ -45,6 +47,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -106,6 +109,16 @@ public class AccountRoleLocalServiceImpl
 			accountEntryId);
 
 		AccountRole accountRole = getAccountRole(accountRoleId);
+
+		if (Objects.equals(
+				AccountRoleConstants.ROLE_NAME_ACCOUNT_SUPPLIER,
+				accountRole.getRoleName()) &&
+			!Objects.equals(
+				AccountConstants.ACCOUNT_ENTRY_TYPE_SUPPLIER,
+				accountEntry.getType())) {
+
+			throw new AccountEntryTypeException();
+		}
 
 		_userGroupRoleLocalService.addUserGroupRoles(
 			userId, accountEntry.getAccountEntryGroupId(),

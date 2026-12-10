@@ -5,8 +5,11 @@
 
 package com.liferay.commerce.internal.model.listener;
 
+import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.constants.AccountRoleConstants;
+import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountRole;
+import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.exception.ModelListenerException;
@@ -14,10 +17,12 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.BaseModelListener;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ModelListener;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.UserGroupRole;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
@@ -25,6 +30,7 @@ import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.security.membershippolicy.RoleMembershipPolicyUtil;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -47,7 +53,8 @@ public class UserGroupRoleModelListener
 
 			if ((accountRole != null) &&
 				AccountRoleConstants.ROLE_NAME_ACCOUNT_SUPPLIER.contentEquals(
-					accountRole.getRoleName())) {
+					accountRole.getRoleName()) &&
+				_isSupplierAccountEntry(userGroupRole.getGroupId())) {
 
 				Role supplierRole = _roleLocalService.fetchRole(
 					userGroupRole.getCompanyId(),
@@ -96,6 +103,27 @@ public class UserGroupRoleModelListener
 		catch (PortalException portalException) {
 			_log.error(portalException);
 		}
+	}
+
+	private boolean _isSupplierAccountEntry(long groupId) {
+		Group group = _groupLocalService.fetchGroup(groupId);
+
+		if (group == null) {
+			return false;
+		}
+
+		AccountEntry accountEntry = _accountEntryLocalService.fetchAccountEntry(
+			group.getClassPK());
+
+		if ((accountEntry != null) &&
+			Objects.equals(
+				AccountConstants.ACCOUNT_ENTRY_TYPE_SUPPLIER,
+				accountEntry.getType())) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private boolean _isUserSupplierInOtherAccounts(long userId)
@@ -158,7 +186,13 @@ public class UserGroupRoleModelListener
 		UserGroupRoleModelListener.class);
 
 	@Reference
+	private AccountEntryLocalService _accountEntryLocalService;
+
+	@Reference
 	private AccountRoleLocalService _accountRoleLocalService;
+
+	@Reference
+	private GroupLocalService _groupLocalService;
 
 	@Reference
 	private RoleLocalService _roleLocalService;

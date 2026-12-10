@@ -11,6 +11,7 @@ import com.liferay.portal.kernel.service.LayoutService;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
 import com.liferay.portal.kernel.struts.StrutsAction;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PropsValues;
@@ -49,6 +50,8 @@ public class GetLayoutsTreeStrutsAction implements StrutsAction {
 			httpServletRequest, "parentLayoutId");
 		boolean incomplete = ParamUtil.getBoolean(
 			httpServletRequest, "incomplete", true);
+
+		httpServletResponse.setContentType(ContentTypes.APPLICATION_JSON);
 
 		ServletResponseUtil.write(
 			httpServletResponse,

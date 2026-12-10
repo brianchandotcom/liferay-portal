@@ -631,6 +631,11 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user)) {
 
+			objectEntry2 = objectEntryLocalService.getObjectEntry(
+				objectEntry2.getObjectEntryId());
+
+			String name = MapUtil.getString(objectEntry2.getValues(), "name");
+
 			AssertUtils.assertFailure(
 				InfoFormValidationException.InvalidInfoFieldValue.class, null,
 				() -> _updateFromInfoItemFieldValues(
@@ -644,16 +649,17 @@ public class ObjectEntryInfoItemFieldValuesUpdaterTest
 			_assertManyToManyObjectEntries(
 				objectRelationship, relatedObjectEntry1.getObjectEntryId());
 
+			objectEntry2 = objectEntryLocalService.getObjectEntry(
+				objectEntry2.getObjectEntryId());
+
+			Assert.assertEquals(
+				name, MapUtil.getString(objectEntry2.getValues(), "name"));
+
 			_resourcePermissionLocalService.setResourcePermissions(
 				TestPropsValues.getCompanyId(), objectDefinition.getClassName(),
 				ResourceConstants.SCOPE_INDIVIDUAL,
 				String.valueOf(relatedObjectEntry2.getObjectEntryId()),
 				role.getRoleId(), new String[] {ActionKeys.VIEW});
-
-			objectEntry2 = objectEntryLocalService.getObjectEntry(
-				objectEntry2.getObjectEntryId());
-
-			String name = MapUtil.getString(objectEntry2.getValues(), "name");
 
 			AssertUtils.assertFailure(
 				InfoFormValidationException.InvalidInfoFieldValue.class, null,

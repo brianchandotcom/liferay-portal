@@ -5,12 +5,21 @@
 
 package com.liferay.segments.web.internal.portlet.action;
 
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.service.permission.UserPermissionUtil;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.segments.constants.SegmentsPortletKeys;
 import com.liferay.segments.criteria.Criteria;
 import com.liferay.segments.criteria.contributor.SegmentsCriteriaContributorRegistry;
@@ -62,12 +71,28 @@ public class GetSegmentsEntryClassPKsCountMVCResourceCommand
 	}
 
 	private int _getSegmentsEntryClassPKsCount(
-		long companyId, Criteria criteria, Locale locale) {
+		long companyId, Criteria criteria, Locale locale, long scopeGroupId) {
 
 		try {
-			return _userODataRetriever.getResultsCount(
-				companyId, criteria.getFilterString(Criteria.Type.MODEL),
-				locale);
+			PermissionChecker permissionChecker =
+				PermissionThreadLocal.getPermissionChecker();
+
+			if (permissionChecker.isCompanyAdmin()) {
+				return _userODataRetriever.getResultsCount(
+					companyId, criteria.getFilterString(Criteria.Type.MODEL),
+					locale);
+			}
+
+			return ListUtil.count(
+				_userODataRetriever.getResults(
+					companyId, criteria.getFilterString(Criteria.Type.MODEL),
+					locale, QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+				user ->
+					(user != null) &&
+					(UserPermissionUtil.contains(
+						permissionChecker, user.getUserId(), ActionKeys.VIEW) ||
+					 _userLocalService.hasGroupUser(
+						 scopeGroupId, user.getUserId())));
 		}
 		catch (PortalException portalException) {
 			if (_log.isWarnEnabled()) {
@@ -93,8 +118,12 @@ public class GetSegmentsEntryClassPKsCountMVCResourceCommand
 
 		_saveCriteriaInSession(resourceRequest, criteria);
 
+		ThemeDisplay themeDisplay = (ThemeDisplay)resourceRequest.getAttribute(
+			WebKeys.THEME_DISPLAY);
+
 		int count = _getSegmentsEntryClassPKsCount(
-			companyId, criteria, _portal.getLocale(resourceRequest));
+			companyId, criteria, _portal.getLocale(resourceRequest),
+			themeDisplay.getScopeGroupId());
 
 		return String.valueOf(count);
 	}
@@ -117,6 +146,9 @@ public class GetSegmentsEntryClassPKsCountMVCResourceCommand
 	@Reference
 	private SegmentsCriteriaContributorRegistry
 		_segmentsCriteriaContributorRegistry;
+
+	@Reference
+	private UserLocalService _userLocalService;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.portal.kernel.model.User)"

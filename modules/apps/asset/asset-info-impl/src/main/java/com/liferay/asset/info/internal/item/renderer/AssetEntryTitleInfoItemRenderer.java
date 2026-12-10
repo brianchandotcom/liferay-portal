@@ -9,6 +9,7 @@ import com.liferay.asset.kernel.model.AssetEntry;
 import com.liferay.info.item.renderer.InfoItemRenderer;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,7 +48,8 @@ public class AssetEntryTitleInfoItemRenderer
 
 			PrintWriter printWriter = httpServletResponse.getWriter();
 
-			printWriter.print(assetEntry.getTitle(themeDisplay.getLocale()));
+			printWriter.print(
+				HtmlUtil.escape(assetEntry.getTitle(themeDisplay.getLocale())));
 
 			printWriter.flush();
 		}

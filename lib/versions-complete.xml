@@ -5102,7 +5102,7 @@
 			</library>
 			<library>
 				<file-name>com.liferay.portal.vulcan.impl.jar!classgraph.jar</file-name>
-				<version>4.8.179</version>
+				<version>4.8.201</version>
 				<project-name>ClassGraph</project-name>
 				<project-url>https://github.com/classgraph/classgraph</project-url>
 				<licenses>

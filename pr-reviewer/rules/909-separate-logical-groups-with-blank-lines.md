@@ -8,7 +8,7 @@ This rule and rule 203 divide the work: rule 203 sets a declaration off from the
 
 A violation is a blank line between two statements that form one step (paired declarations, paired assertions on parallel values, consecutive setter calls on one object, consecutive permission checks whose order does not matter), the absence of a blank line where one logical setup block ends and the next begins, a group of unrelated statements packed together in no order the reader can verify, or a blank line left behind when a change removes the `if` or loop that used to separate two statements of one step. Do not flag a blank line between a declaration and its first use, or between a wrapping declaration and the declaration of the object it wraps, such as `Foo foo = Mockito.mock(Foo.class);` above `Bar bar = Mockito.mock(Bar.class);` when the stubs return `bar` from a `foo` value, both of which rule 203 requires, a blank line between consecutive `ReflectionTestUtil.setFieldValue` injections into a test subject, which rule 203 also requires because each injection is its own paragraph, or spacing the source formatter produced.
 
-**Example:** `Foo first = create("first");` and `Foo second = create("second");` lost the blank line between them, two `Assert.assertEquals` calls on `alpha` and `beta` did the same, and a blank line was added between the last setter on `foo` and the `Bar` declaration that starts the next block, while the blank line between `Bar bar = new Bar();` and its first setter stays, per rule 203. In https://github.com/brianchandotcom/liferay-portal/commit/5abb796e27f21c6f1d21d40f85ae8ee598553f0c Brian Chan removed the blank line between two consecutive `mockDeployedFile(hashedFilesRegistry, ...)` calls, left over after the `if` around the second call was removed. Commit `0a47aec` (LPD-116133, from BChan #188172) sorted two independent permission checks per rule 202 and dropped the blank line between them. Brian Chan added the blank line that rule 203 requires between two mock declarations in commit `e08301f9781a0` (`HTTPRequestNodeExecutorTest`), where the `kaleoTransition.getTargetKaleoNode()` stub returns `targetKaleoNode`, and in commit `f22f5c1e8d34d` (`EditAgentDefinitionDisplayContextTest`), where the `accountEntry.getAccountEntryGroupId()` stub returns the ID that `_groupLocalService.getGroup` turns into `group`.
+**Example:** `Foo first = create("first");` and `Foo second = create("second");` lost the blank line between them, two `Assert.assertEquals` calls on `alpha` and `beta` did the same, and a blank line was added between the last setter on `foo` and the `Bar` declaration that starts the next block, while the blank line between `Bar bar = new Bar();` and its first setter stays, per rule 203. In https://github.com/brianchandotcom/liferay-portal/commit/5abb796e27f21c6f1d21d40f85ae8ee598553f0c Brian Chan removed the blank line between two consecutive `mockDeployedFile(hashedFilesRegistry, ...)` calls, left over after the `if` around the second call was removed. The last diff below sorts two independent permission checks per rule 202 and drops the blank line between them. Brian Chan added the blank line that rule 203 requires between two mock declarations in commit `e08301f9781a0` (`HTTPRequestNodeExecutorTest`), where the `kaleoTransition.getTargetKaleoNode()` stub returns `targetKaleoNode`, and in commit `f22f5c1e8d34d` (`EditAgentDefinitionDisplayContextTest`), where the `accountEntry.getAccountEntryGroupId()` stub returns the ID that `_groupLocalService.getGroup` turns into `group`.
 
 ```diff
  Foo first = create("first");
@@ -32,13 +32,11 @@ A violation is a blank line between two statements that form one step (paired de
 ```
 
 ```diff
--_ddmTemplateModelResourcePermission.check(
--	getPermissionChecker(), sourceTemplate, ActionKeys.VIEW);
+-_fooModelResourcePermission.check(
+-	getPermissionChecker(), foo, ActionKeys.VIEW);
 -
- _ddmPermissionSupport.checkAddTemplatePermission(
- 	getPermissionChecker(), sourceTemplate.getGroupId(),
- 	sourceTemplate.getClassNameId(),
- 	sourceTemplate.getResourceClassName());
-+_ddmTemplateModelResourcePermission.check(
-+	getPermissionChecker(), sourceTemplate, ActionKeys.VIEW);
+ _barPermission.check(
+ 	getPermissionChecker(), foo.getGroupId(), ActionKeys.ADD_FOO);
++_fooModelResourcePermission.check(
++	getPermissionChecker(), foo, ActionKeys.VIEW);
 ```

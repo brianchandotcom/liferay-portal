@@ -79,7 +79,7 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 	private DepotEntry _addDepotEntry() throws Exception {
 		return _depotEntryLocalService.addDepotEntry(
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-			null, DepotConstants.TYPE_ASSET_LIBRARY,
+			null, DepotConstants.TYPE_SPACE,
 			ServiceContextTestUtil.getServiceContext());
 	}
 

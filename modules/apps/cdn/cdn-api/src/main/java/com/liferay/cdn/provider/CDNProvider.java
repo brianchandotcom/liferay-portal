@@ -39,7 +39,7 @@ public interface CDNProvider {
 
 	public String getName(Locale locale);
 
-	public CDNPurgeResponse purgeAll(long companyId) throws Exception;
+	public CDNPurgeResponse purge(long companyId) throws Exception;
 
 	public CDNPurgeResponse purgeByCacheTags(
 			Collection<String> cacheTags, long companyId, boolean softPurge)

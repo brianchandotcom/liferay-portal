@@ -41,7 +41,7 @@ public class WebhookCDNProvider extends BaseCDNProvider {
 	}
 
 	@Override
-	public CDNPurgeResponse purgeAll(long companyId) throws Exception {
+	public CDNPurgeResponse purge(long companyId) throws Exception {
 		return _purge(Collections.emptyList(), companyId, true, false);
 	}
 

@@ -53,7 +53,7 @@ public class FastlyCDNProvider extends BaseCDNProvider {
 	}
 
 	@Override
-	public CDNPurgeResponse purgeAll(long companyId) throws Exception {
+	public CDNPurgeResponse purge(long companyId) throws Exception {
 		return purge(_getOptions(companyId, "/purge_all"));
 	}
 

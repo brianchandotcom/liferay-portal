@@ -25,7 +25,7 @@ public interface CDNPurgeManager {
 		BaseModel<?> baseModel, CDNPurgeMode cdnPurgeMode,
 		BaseModel<?> originalBaseModel);
 
-	public void purgeAll(long companyId);
+	public void purge(long companyId);
 
 	public void purgeByCacheTags(Collection<String> cacheTags, long companyId);
 

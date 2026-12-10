@@ -4,7 +4,7 @@
  */
 
 import {ModalStatus, openModal} from 'frontend-js-components-web';
-import {navigate, sub} from 'frontend-js-web';
+import {escapeHTML, navigate, sub} from 'frontend-js-web';
 
 type Props = {
 	assetType: string;
@@ -25,7 +25,7 @@ export default function openInUseModal({
 					Liferay.Language.get(
 						'the-content-type-cannot-be-changed-because-this-display-page-is-assigned-to-one-or-more-assets-with-the-type-x'
 					),
-					assetType
+					escapeHTML(assetType)
 				)}
 			</p>
 			<p class="text-secondary">
@@ -33,7 +33,7 @@ export default function openInUseModal({
 					Liferay.Language.get(
 						'to-change-the-content-type-unassign-this-display-page-from-the-assets-affected-and-try-again'
 					),
-					assetType
+					escapeHTML(assetType)
 				)}
 			</p>`,
 		buttons: [

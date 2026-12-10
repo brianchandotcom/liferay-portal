@@ -36,6 +36,17 @@ FragmentManagementToolbarDisplayContext fragmentManagementToolbarDisplayContext 
 					"actions", fragmentDisplayContext.getAvailableActions(object)
 				).build());
 
+			if (object instanceof FragmentComposition) {
+				FragmentComposition fragmentComposition = (FragmentComposition)object;
+
+				row.setPrimaryKey(String.valueOf(fragmentComposition.getFragmentCompositionId()));
+			}
+			else {
+				FragmentEntry fragmentEntry = (FragmentEntry)object;
+
+				row.setPrimaryKey(String.valueOf(fragmentEntry.getFragmentEntryId()));
+			}
+
 			FragmentEntryVerticalCardFactory fragmentEntryVerticalCardFactory = FragmentEntryVerticalCardFactory.getInstance();
 			%>
 

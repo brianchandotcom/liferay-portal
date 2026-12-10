@@ -22,6 +22,7 @@ SelectLayoutPageTemplateEntryDisplayContext selectLayoutPageTemplateEntryDisplay
 
 		<liferay-ui:search-container-row
 			className="com.liferay.layout.page.template.model.LayoutPageTemplateEntry"
+			keyPropertyName="layoutPageTemplateEntryId"
 			modelVar="layoutPageTemplateEntry"
 		>
 			<liferay-ui:search-container-column-text>

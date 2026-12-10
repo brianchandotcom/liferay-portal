@@ -194,6 +194,34 @@ test(
 );
 
 test(
+	'Shows the Space name as text in the upload success message',
+	{tag: '@LPD-119994'},
+	async ({apiHelpers, assetsPage, page}) => {
+		const space = await apiHelpers.headlessAssetLibrary.createSpace({
+			name: `${getRandomString()} <img src="x">`,
+		});
+
+		await assetsPage.gotoFiles();
+
+		await openUploadModal({assetsPage, page});
+
+		await queueFiles({
+			assetsPage,
+			files: [textFile(`${getRandomString()}.txt`)],
+		});
+
+		await selectSpace({assetsPage, page, spaceName: space.name});
+
+		await submitUpload({assetsPage});
+
+		await waitForAlert(
+			page,
+			`1 file was successfully uploaded to ${space.name} space.`
+		);
+	}
+);
+
+test(
 	'Reports the files the server rejects and keeps the valid ones',
 	{tag: '@LPD-102002'},
 	async ({apiHelpers, assetsPage, page}) => {

@@ -29,6 +29,11 @@ DefaultFragmentEntriesDisplayContext defaultFragmentEntriesDisplayContext = new 
 			className="com.liferay.fragment.model.FragmentEntry"
 			modelVar="fragmentEntry"
 		>
+
+			<%
+			row.setPrimaryKey(HtmlUtil.escape(fragmentEntry.getFragmentEntryKey()));
+			%>
+
 			<liferay-ui:search-container-column-text>
 				<clay:vertical-card
 					data-fragmententrykey="<%= fragmentEntry.getFragmentEntryKey() %>"

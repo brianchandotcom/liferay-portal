@@ -29,6 +29,7 @@ FragmentEntriesDisplayContext fragmentEntriesDisplayContext = (FragmentEntriesDi
 			>
 				<liferay-ui:search-container-row
 					className="com.liferay.portal.kernel.model.Group"
+					keyPropertyName="groupId"
 					modelVar="group"
 				>
 					<liferay-ui:search-container-column-text>
@@ -65,6 +66,7 @@ FragmentEntriesDisplayContext fragmentEntriesDisplayContext = (FragmentEntriesDi
 			>
 				<liferay-ui:search-container-row
 					className="com.liferay.fragment.model.FragmentCollection"
+					keyPropertyName="fragmentCollectionId"
 					modelVar="fragmentCollection"
 				>
 					<liferay-ui:search-container-column-text>

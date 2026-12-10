@@ -27,6 +27,7 @@ FragmentEntriesDisplayContext fragmentEntriesDisplayContext = (FragmentEntriesDi
 	>
 		<liferay-ui:search-container-row
 			className="com.liferay.fragment.model.FragmentEntry"
+			keyPropertyName="fragmentEntryId"
 			modelVar="fragmentEntry"
 		>
 			<liferay-ui:search-container-column-text>

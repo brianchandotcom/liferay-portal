@@ -200,12 +200,6 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 				(ThemeDisplay)httpServletRequest.getAttribute(
 					WebKeys.THEME_DISPLAY);
 
-			long groupId = objectEntry.getGroupId();
-
-			if (groupId <= 0) {
-				groupId = themeDisplay.getScopeGroupId();
-			}
-
 			PrintWriter printWriter = httpServletResponse.getWriter();
 
 			printWriter.write("<div><span aria-hidden=\"true\" class=\"");
@@ -222,7 +216,9 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 					"editMode", fragmentRendererContext.isEditMode()
 				).put(
 					"googleMapsAPIKey",
-					_getGoogleMapsAPIKey(themeDisplay.getCompanyId(), groupId)
+					_getGoogleMapsAPIKey(
+						themeDisplay.getCompanyId(),
+						themeDisplay.getScopeGroupId())
 				).put(
 					"id",
 					fragmentRendererContext.getFragmentElementId() +
@@ -232,7 +228,7 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 					GetterUtil.getString(
 						MapProviderHelperUtil.getMapProviderKey(
 							_groupLocalService, themeDisplay.getCompanyId(),
-							groupId),
+							themeDisplay.getScopeGroupId()),
 						"OpenStreetMap")
 				).put(
 					"popover",

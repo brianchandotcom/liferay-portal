@@ -179,8 +179,8 @@ public class LayoutUtilityPageEntryLocalServiceImpl
 
 		LayoutUtilityPageEntry targetLayoutUtilityPageEntry =
 			addLayoutUtilityPageEntry(
-				null, userId, serviceContext.getScopeGroupId(), 0, 0, false,
-				name, sourceLayoutUtilityPageEntry.getType(),
+				null, userId, groupId, 0, 0, false, name,
+				sourceLayoutUtilityPageEntry.getType(),
 				masterLayoutPageTemplateEntryERC, serviceContext);
 
 		long previewFileEntryId = _copyPreviewFileEntryId(

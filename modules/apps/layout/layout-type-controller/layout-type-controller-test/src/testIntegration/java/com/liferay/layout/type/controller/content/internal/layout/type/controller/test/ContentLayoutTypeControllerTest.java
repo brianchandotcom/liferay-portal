@@ -466,27 +466,37 @@ public class ContentLayoutTypeControllerTest {
 		MockHttpServletRequest mockHttpServletRequest =
 			_getMockHttpServletRequest(null, TestPropsValues.getUser());
 
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)mockHttpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		String portalURL = themeDisplay.getPortalURL();
+
 		_testIncludeLayoutContent(
-			"http://www.liferay.com", mockHttpServletRequest,
+			portalURL, portalURL, mockHttpServletRequest,
 			RandomTestUtil.randomString());
 		_testIncludeLayoutContent(
-			"http://www.liferay.com", mockHttpServletRequest,
+			portalURL, portalURL, mockHttpServletRequest,
 			String.valueOf(RandomTestUtil.randomLong()));
 
 		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
 
 		_testIncludeLayoutContent(
-			"http://www.liferay.com", mockHttpServletRequest,
+			portalURL, portalURL, mockHttpServletRequest,
 			String.valueOf(
 				_segmentsExperienceLocalService.
 					fetchDefaultSegmentsExperienceId(layout.getPlid())));
 
 		_testIncludeLayoutContent(
-			null, mockHttpServletRequest,
+			"http://www.liferay.com", null, mockHttpServletRequest,
+			String.valueOf(RandomTestUtil.randomLong()));
+		_testIncludeLayoutContent(
+			portalURL, null, mockHttpServletRequest,
 			String.valueOf(
 				_segmentsExperienceLocalService.
 					fetchDefaultSegmentsExperienceId(_layout.getPlid())));
-		_testIncludeLayoutContent(null, mockHttpServletRequest, null);
+		_testIncludeLayoutContent(
+			portalURL, null, mockHttpServletRequest, null);
 	}
 
 	private Layout _addTypePageTemplateEntryLayout() throws Exception {
@@ -631,7 +641,7 @@ public class ContentLayoutTypeControllerTest {
 	}
 
 	private void _testIncludeLayoutContent(
-			String expectedRedirectURL,
+			String currentURL, String expectedRedirectURL,
 			MockHttpServletRequest mockHttpServletRequest,
 			String segmentsExperienceId)
 		throws Exception {
@@ -644,12 +654,11 @@ public class ContentLayoutTypeControllerTest {
 			mockHttpServletRequest.setParameter(
 				"segmentsExperienceId", segmentsExperienceId);
 			themeDisplay.setURLCurrent(
-				"http://www.liferay.com?segmentsExperienceId=" +
-					segmentsExperienceId);
+				currentURL + "?segmentsExperienceId=" + segmentsExperienceId);
 		}
 		else {
 			mockHttpServletRequest.removeParameter("segmentsExperienceId");
-			themeDisplay.setURLCurrent("http://www.liferay.com");
+			themeDisplay.setURLCurrent(currentURL);
 		}
 
 		mockHttpServletRequest.setAttribute(

@@ -41,9 +41,11 @@ public class LockedLayoutDisplayContext {
 			return _backURL;
 		}
 
-		_backURL = ParamUtil.getString(
-			_renderRequest, "backURL",
-			ParamUtil.getString(_originalHttpServletRequest, "p_l_back_url"));
+		_backURL = _portal.escapeRedirect(
+			ParamUtil.getString(
+				_renderRequest, "backURL",
+				ParamUtil.getString(
+					_originalHttpServletRequest, "p_l_back_url")));
 
 		return _backURL;
 	}

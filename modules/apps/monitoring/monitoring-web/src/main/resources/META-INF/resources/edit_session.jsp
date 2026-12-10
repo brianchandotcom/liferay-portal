@@ -126,7 +126,7 @@ renderResponse.setTitle(LanguageUtil.format(request, "session-id-x", sessionId, 
 								%>
 
 									<dt class="h4">
-										<%= StringUtil.replace(userTrackerPath.getPath(), '&', "& ") %>
+										<%= HtmlUtil.escape(StringUtil.replace(userTrackerPath.getPath(), '&', "& ")) %>
 									</dt>
 									<dd>
 										<%= dateTimeFormat.format(userTrackerPath.getPathDate()) %>

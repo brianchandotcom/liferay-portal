@@ -18,6 +18,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceWrapper;
 import com.liferay.portal.kernel.servlet.HttpHeaders;
@@ -64,7 +65,7 @@ public class AkismetMBMessageLocalServiceWrapper
 			subject, body, format, inputStreamOVPs, anonymous, priority,
 			allowPingbacks, serviceContext);
 
-		if (!_isCheckSpamEnabled(userId, groupId, serviceContext)) {
+		if (!_isCheckSpamEnabled(message, serviceContext)) {
 			return message;
 		}
 
@@ -112,9 +113,7 @@ public class AkismetMBMessageLocalServiceWrapper
 
 		MBMessage message = _mbMessageLocalService.getMBMessage(messageId);
 
-		if (_isCheckSpamEnabled(
-				message.getUserId(), message.getGroupId(), serviceContext)) {
-
+		if (_isCheckSpamEnabled(message, serviceContext)) {
 			AkismetEntry akismetEntry = _updateAkismetEntry(
 				message, serviceContext);
 
@@ -145,9 +144,11 @@ public class AkismetMBMessageLocalServiceWrapper
 	}
 
 	private boolean _isCheckSpamEnabled(
-		long userId, long groupId, ServiceContext serviceContext) {
+		MBMessage message, ServiceContext serviceContext) {
 
-		if (!_akismetServiceConfiguration.messageBoardsEnabled() ||
+		if (!FeatureFlagManagerUtil.isEnabled(
+				message.getCompanyId(), "LPD-40706") ||
+			!_akismetServiceConfiguration.messageBoardsEnabled() ||
 			!_akismetClient.hasRequiredInfo(
 				serviceContext.getRemoteAddr(), serviceContext.getHeaders())) {
 
@@ -159,7 +160,8 @@ public class AkismetMBMessageLocalServiceWrapper
 
 		if (checkThreshold > 0) {
 			int count = super.getGroupMessagesCount(
-				groupId, userId, WorkflowConstants.STATUS_APPROVED);
+				message.getGroupId(), message.getUserId(),
+				WorkflowConstants.STATUS_APPROVED);
 
 			if (count > checkThreshold) {
 				return false;

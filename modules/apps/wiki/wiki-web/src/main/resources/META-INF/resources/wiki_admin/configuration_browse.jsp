@@ -50,7 +50,6 @@ portletDisplay.setURLBackTitle("wiki");
 
 			<liferay-portlet:actionURL portletConfiguration="<%= true %>" var="configurationActionURL">
 				<portlet:param name="navigation" value="<%= wikiConfigurationDisplayContext.getNavigation() %>" />
-				<portlet:param name="serviceName" value="<%= WikiConstants.SERVICE_NAME %>" />
 				<portlet:param name="settingsScope" value="group" />
 			</liferay-portlet:actionURL>
 

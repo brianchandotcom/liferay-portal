@@ -52,7 +52,6 @@ portletDisplay.setURLBackTitle("blogs");
 
 			<liferay-portlet:actionURL portletConfiguration="<%= true %>" var="configurationActionURL">
 				<portlet:param name="navigation" value="<%= blogsConfigurationDisplayContext.getNavigation() %>" />
-				<portlet:param name="serviceName" value="<%= BlogsConstants.SERVICE_NAME %>" />
 				<portlet:param name="settingsScope" value="group" />
 			</liferay-portlet:actionURL>
 

@@ -41,7 +41,6 @@ portletDisplay.setURLBackTitle("documents-and-media");
 
 			<liferay-portlet:actionURL portletConfiguration="<%= true %>" var="configurationActionURL">
 				<portlet:param name="navigation" value="<%= dlConfigurationDisplaycontext.getNavigation() %>" />
-				<portlet:param name="serviceName" value="<%= DLConstants.SERVICE_NAME %>" />
 				<portlet:param name="settingsScope" value="group" />
 			</liferay-portlet:actionURL>
 

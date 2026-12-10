@@ -52,7 +52,6 @@ page import="com.liferay.document.library.kernel.model.DLFileEntry" %><%@
 page import="com.liferay.document.library.kernel.util.DLValidatorUtil" %><%@
 page import="com.liferay.frontend.taglib.servlet.taglib.util.AnimationType" %><%@
 page import="com.liferay.message.boards.constants.MBCategoryConstants" %><%@
-page import="com.liferay.message.boards.constants.MBConstants" %><%@
 page import="com.liferay.message.boards.constants.MBMessageConstants" %><%@
 page import="com.liferay.message.boards.constants.MBPortletKeys" %><%@
 page import="com.liferay.message.boards.display.context.MBAdminListDisplayContext" %><%@

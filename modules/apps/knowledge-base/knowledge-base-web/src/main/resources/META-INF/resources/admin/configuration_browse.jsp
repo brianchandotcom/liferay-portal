@@ -52,7 +52,6 @@ portletDisplay.setURLBackTitle("knowledge-base");
 
 			<liferay-portlet:actionURL portletConfiguration="<%= true %>" varImpl="configurationActionURL">
 				<portlet:param name="navigation" value="<%= kbConfigurationDisplayContext.getNavigation() %>" />
-				<portlet:param name="serviceName" value="<%= KBConstants.SERVICE_NAME %>" />
 				<portlet:param name="settingsScope" value="group" />
 			</liferay-portlet:actionURL>
 

@@ -41,6 +41,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.UserConstants;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.filter.Filter;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.GroupLocalService;
@@ -430,8 +431,16 @@ public class FragmentResourceImpl extends BaseFragmentResourceImpl {
 			return SafeCloseable.EMPTY;
 		}
 
-		return _layoutServiceContextHelper.getServiceContextAutoCloseable(
-			_groupLocalService.getGroup(groupId), contextUser);
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
+		try {
+			return _layoutServiceContextHelper.getServiceContextAutoCloseable(
+				_groupLocalService.getGroup(groupId), contextUser);
+		}
+		finally {
+			PermissionThreadLocal.setPermissionChecker(permissionChecker);
+		}
 	}
 
 	private int _getType(Fragment fragment) {

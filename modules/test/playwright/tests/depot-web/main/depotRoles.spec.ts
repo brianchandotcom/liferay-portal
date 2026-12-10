@@ -42,6 +42,10 @@ const test = mergeTests(
 const USERS_ADMIN_NAMESPACE =
 	'_com_liferay_users_admin_web_portlet_UsersAdminPortlet_';
 
+function getUserRolesURL(userId: number | string) {
+	return `/group/control_panel/manage?p_p_id=com_liferay_users_admin_web_portlet_UsersAdminPortlet&${USERS_ADMIN_NAMESPACE}mvcRenderCommandName=%2Fusers_admin%2Fedit_user&${USERS_ADMIN_NAMESPACE}p_u_i_d=${userId}&${USERS_ADMIN_NAMESPACE}screenNavigationCategoryKey=general&${USERS_ADMIN_NAMESPACE}screenNavigationEntryKey=roles`;
+}
+
 test(
 	'A connected site member gets the depot permissions of the connected site member role',
 	{tag: '@LPD-109574'},
@@ -57,9 +61,7 @@ test(
 
 		// The connected site member role is not listed in the user roles
 
-		await page.goto(
-			`/group/control_panel/manage?p_p_id=com_liferay_users_admin_web_portlet_UsersAdminPortlet&${USERS_ADMIN_NAMESPACE}mvcRenderCommandName=%2Fusers_admin%2Fedit_user&${USERS_ADMIN_NAMESPACE}p_u_i_d=${user.id}&${USERS_ADMIN_NAMESPACE}screenNavigationCategoryKey=general&${USERS_ADMIN_NAMESPACE}screenNavigationEntryKey=roles`
-		);
+		await page.goto(getUserRolesURL(user.id));
 
 		await expect(
 			page.getByText(
@@ -328,5 +330,37 @@ test(
 				documentLibraryViewFileEntryPage.infoPanel
 			).toContainText(/Version\s*1\.1/);
 		});
+	}
+);
+
+test(
+	'The asset library name is shown as text when a depot role is selected for a user',
+	{tag: '@LPD-120199'},
+	async ({apiHelpers, page}) => {
+		const name = `${getRandomString()} <img src="x">`;
+
+		const assetLibrary =
+			await apiHelpers.headlessAssetLibrary.createAssetLibrary({name});
+
+		const user = await apiHelpers.headlessAdminUser.postUserAccount();
+
+		await apiHelpers.headlessAssetLibrary.putAssetLibraryUserAccount(
+			assetLibrary.externalReferenceCode,
+			user.externalReferenceCode
+		);
+
+		await page.goto(getUserRolesURL(user.id));
+
+		await page
+			.getByRole('button', {name: 'Select Asset Library and Space Roles'})
+			.click();
+
+		await page
+			.frameLocator('iframe[title="Select Role"]')
+			.getByRole('button', {name: 'Choose'})
+			.first()
+			.click();
+
+		await expect(page.getByRole('cell', {exact: true, name})).toBeVisible();
 	}
 );

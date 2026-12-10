@@ -285,13 +285,9 @@ function getDefaultLanguageId(space: FolderData['space']) {
 	return Liferay.ThemeDisplay.getDefaultLanguageId();
 }
 
-export function getFolderName({
-	label_i18n,
-	space,
-	title,
-}: FolderData): FolderName {
+export function getFolderName({label_i18n, title}: FolderData): FolderName {
 	return {
-		[getDefaultLanguageId(space)]: title,
+		[Liferay.ThemeDisplay.getDefaultLanguageId()]: title,
 		...label_i18n,
 	} as FolderName;
 }

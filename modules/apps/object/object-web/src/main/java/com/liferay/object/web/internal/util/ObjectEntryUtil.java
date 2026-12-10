@@ -309,8 +309,6 @@ public class ObjectEntryUtil {
 					nestedPrimaryKey = nestedObjectEntry.getPrimaryKey();
 				}
 
-				List<String> relatedObjectEntryIds = (List<String>)value;
-
 				ObjectRelationship objectRelationship =
 					ObjectRelationshipLocalServiceUtil.getObjectRelationship(
 						nestedObjectDefinition.getObjectDefinitionId(),
@@ -318,6 +316,7 @@ public class ObjectEntryUtil {
 							infoField.getName(),
 							ObjectRelationshipConstants.
 								OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX));
+				List<String> relatedObjectEntryIds = (List<String>)value;
 
 				_checkRelateObjectEntries(
 					nestedObjectDefinition, objectRelatedModelsProviderRegistry,

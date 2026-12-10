@@ -43,10 +43,16 @@ public class GroupModelListenerTest {
 	public void testOnAfterRemove() throws Exception {
 		Group group = GroupTestUtil.addGroup();
 
-		RedirectEntry redirectEntry =
+		RedirectEntry redirectEntry1 =
 			_redirectEntryLocalService.addRedirectEntry(
 				group.getGroupId(), RandomTestUtil.randomString(), null, false,
 				RandomTestUtil.randomString(), RedirectConstants.TYPE_ALIAS,
+				RedirectConstants.USER_AGENT_ALL,
+				ServiceContextTestUtil.getServiceContext());
+		RedirectEntry redirectEntry2 =
+			_redirectEntryLocalService.addRedirectEntry(
+				group.getGroupId(), RandomTestUtil.randomString(), null, false,
+				RandomTestUtil.randomString(), RedirectConstants.TYPE_PATTERN,
 				RedirectConstants.USER_AGENT_ALL,
 				ServiceContextTestUtil.getServiceContext());
 
@@ -56,7 +62,10 @@ public class GroupModelListenerTest {
 
 		Assert.assertNotNull(
 			_redirectEntryLocalService.fetchRedirectEntry(
-				redirectEntry.getRedirectEntryId()));
+				redirectEntry1.getRedirectEntryId()));
+		Assert.assertNotNull(
+			_redirectEntryLocalService.fetchRedirectEntry(
+				redirectEntry2.getRedirectEntryId()));
 		Assert.assertNotNull(
 			_redirectNotFoundEntryLocalService.fetchRedirectNotFoundEntry(
 				redirectNotFoundEntry.getRedirectNotFoundEntryId()));
@@ -71,7 +80,10 @@ public class GroupModelListenerTest {
 
 		Assert.assertNull(
 			_redirectEntryLocalService.fetchRedirectEntry(
-				redirectEntry.getRedirectEntryId()));
+				redirectEntry1.getRedirectEntryId()));
+		Assert.assertNull(
+			_redirectEntryLocalService.fetchRedirectEntry(
+				redirectEntry2.getRedirectEntryId()));
 		Assert.assertNull(
 			_redirectNotFoundEntryLocalService.fetchRedirectNotFoundEntry(
 				redirectNotFoundEntry.getRedirectNotFoundEntryId()));

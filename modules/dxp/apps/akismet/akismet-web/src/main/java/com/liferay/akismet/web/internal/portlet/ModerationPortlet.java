@@ -94,6 +94,20 @@ public class ModerationPortlet extends MVCPortlet {
 	}
 
 	@Override
+	public void processAction(
+			ActionRequest actionRequest, ActionResponse actionResponse)
+		throws IOException, PortletException {
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				_portal.getCompanyId(actionRequest), "LPD-40706")) {
+
+			return;
+		}
+
+		super.processAction(actionRequest, actionResponse);
+	}
+
+	@Override
 	public void render(
 			RenderRequest renderRequest, RenderResponse renderResponse)
 		throws IOException, PortletException {

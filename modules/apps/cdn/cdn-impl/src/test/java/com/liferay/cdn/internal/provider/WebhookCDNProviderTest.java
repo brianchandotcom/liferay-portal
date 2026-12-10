@@ -49,7 +49,7 @@ public class WebhookCDNProviderTest extends BaseCDNProviderTestCase {
 	protected void assertPurgeOptions() throws Exception {
 		JSONObject jsonObject = _assertAuthorizedBody();
 
-		Assert.assertTrue(jsonObject.getBoolean("purgeAll"));
+		Assert.assertTrue(jsonObject.getBoolean("fullPurge"));
 		Assert.assertFalse(jsonObject.getBoolean("soft"));
 		Assert.assertEquals("[]", String.valueOf(jsonObject.get("tags")));
 	}
@@ -60,7 +60,7 @@ public class WebhookCDNProviderTest extends BaseCDNProviderTestCase {
 
 		JSONObject jsonObject = _assertAuthorizedBody();
 
-		Assert.assertFalse(jsonObject.getBoolean("purgeAll"));
+		Assert.assertFalse(jsonObject.getBoolean("fullPurge"));
 		Assert.assertEquals(softPurge, jsonObject.getBoolean("soft"));
 		Assert.assertEquals(
 			JSONUtil.putAll(

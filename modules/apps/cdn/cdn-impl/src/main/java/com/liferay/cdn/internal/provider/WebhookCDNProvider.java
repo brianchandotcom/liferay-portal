@@ -54,7 +54,7 @@ public class WebhookCDNProvider extends BaseCDNProvider {
 	}
 
 	private CDNPurgeResponse _purge(
-			Collection<String> cacheTags, long companyId, boolean purgeAll,
+			Collection<String> cacheTags, long companyId, boolean fullPurge,
 			boolean softPurge)
 		throws Exception {
 
@@ -71,7 +71,7 @@ public class WebhookCDNProvider extends BaseCDNProvider {
 
 		options.setBody(
 			JSONUtil.put(
-				"purgeAll", purgeAll
+				"fullPurge", fullPurge
 			).put(
 				"soft", softPurge
 			).put(

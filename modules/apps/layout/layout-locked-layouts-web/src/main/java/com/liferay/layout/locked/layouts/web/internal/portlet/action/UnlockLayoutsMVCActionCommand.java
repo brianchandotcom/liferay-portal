@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.servlet.SessionMessages;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -62,8 +63,20 @@ public class UnlockLayoutsMVCActionCommand extends BaseMVCActionCommand {
 			plids = ParamUtil.getLongValues(actionRequest, "rowIds");
 		}
 
+		int count = 0;
+
 		for (long plid2 : plids) {
+			Layout layout = _layoutLocalService.fetchLayout(plid2);
+
+			if ((layout == null) ||
+				(layout.getGroupId() != themeDisplay.getScopeGroupId())) {
+
+				continue;
+			}
+
 			_lockManager.unlock(Layout.class.getName(), plid2);
+
+			count++;
 		}
 
 		hideDefaultSuccessMessage(actionRequest);
@@ -72,11 +85,14 @@ public class UnlockLayoutsMVCActionCommand extends BaseMVCActionCommand {
 			actionRequest, "unlockLayoutsRequestProcessed",
 			_language.format(
 				themeDisplay.getLocale(), "x-pages-were-successfully-unlocked",
-				new String[] {String.valueOf(plids.length)}));
+				new String[] {String.valueOf(count)}));
 	}
 
 	@Reference
 	private Language _language;
+
+	@Reference
+	private LayoutLocalService _layoutLocalService;
 
 	@Reference
 	private LockManager _lockManager;

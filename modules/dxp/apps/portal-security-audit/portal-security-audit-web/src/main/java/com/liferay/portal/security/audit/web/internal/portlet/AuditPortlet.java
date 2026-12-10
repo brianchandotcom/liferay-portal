@@ -105,15 +105,18 @@ public class AuditPortlet extends MVCPortlet {
 			PermissionChecker permissionChecker =
 				PermissionThreadLocal.getPermissionChecker();
 
-			long[] accountEntryIds = _getAdministeredAccountEntryIds(
-				permissionChecker);
+			long[] administeredAccountEntryIds =
+				_getAdministeredAccountEntryIds(permissionChecker);
 
-			if ((accountEntryIds != null) && (accountEntryIds.length == 0)) {
+			if ((administeredAccountEntryIds != null) &&
+				(administeredAccountEntryIds.length == 0)) {
+
 				throw new PrincipalException();
 			}
 
 			portletRequest.setAttribute(
-				AuditWebKeys.ADMINISTERED_ACCOUNT_ENTRY_IDS, accountEntryIds);
+				AuditWebKeys.ADMINISTERED_ACCOUNT_ENTRY_IDS,
+				administeredAccountEntryIds);
 
 			long auditEventId = ParamUtil.getLong(
 				portletRequest, "auditEventId");
@@ -131,8 +134,9 @@ public class AuditPortlet extends MVCPortlet {
 
 			if ((permissionChecker.getCompanyId() !=
 					auditEvent.getCompanyId()) ||
-				((accountEntryIds != null) &&
-				 !_hasAccountEntryId(accountEntryIds, auditEvent))) {
+				((administeredAccountEntryIds != null) &&
+				 !_hasAccountEntryId(
+					 administeredAccountEntryIds, auditEvent))) {
 
 				throw new PrincipalException();
 			}

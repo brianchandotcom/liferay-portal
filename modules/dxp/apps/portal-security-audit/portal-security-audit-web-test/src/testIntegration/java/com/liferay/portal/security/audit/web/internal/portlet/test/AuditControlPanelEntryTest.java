@@ -81,8 +81,8 @@ public class AuditControlPanelEntryTest {
 				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
 					false, "LPD-113659")) {
 
-			_assertHasAccessPermission(true, TestPropsValues.getUser());
 			_assertHasAccessPermission(false, user1);
+			_assertHasAccessPermission(true, TestPropsValues.getUser());
 		}
 	}
 

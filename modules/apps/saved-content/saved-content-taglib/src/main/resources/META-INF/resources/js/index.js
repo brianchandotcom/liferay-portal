@@ -5,7 +5,7 @@
 
 import {ClayButtonWithIcon} from '@clayui/button';
 import {openToast} from 'frontend-js-components-web';
-import {fetch, objectToFormData, sub} from 'frontend-js-web';
+import {escapeHTML, fetch, objectToFormData, sub} from 'frontend-js-web';
 import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 
@@ -66,7 +66,7 @@ export function SavedContentEntry({
 									'x-has-been-successfully-removed-from-x'
 								)
 							: Liferay.Language.get('x-has-been-saved-in-x'),
-						contentTitle,
+						escapeHTML(contentTitle),
 						mySavedContentLink
 					)
 				);

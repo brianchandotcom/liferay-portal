@@ -100,6 +100,36 @@ export async function activateChannelPaymentMethod(
 	);
 }
 
+export async function addChannelShippingFixedOption(
+	apiHelpers: DataApiHelpers,
+	channelId: number,
+	commerceShippingFixedOptionName: string,
+	commerceShippingMethodName: string
+) {
+	const company =
+		await apiHelpers.jsonWebServicesCompany.getCompanyByWebId(
+			'liferay.com'
+		);
+
+	const channelGroup = await apiHelpers.jsonWebServicesGroup.getGroupByKey(
+		company.companyId,
+		String(channelId)
+	);
+
+	const commerceShippingMethod =
+		await apiHelpers.jsonWebServicesCommerceShippingMethod.addCommerceShippingMethod(
+			'fixed',
+			Number(channelGroup.groupId),
+			commerceShippingMethodName
+		);
+
+	return apiHelpers.jsonWebServicesCommerceShippingFixedOption.addCommerceShippingFixedOption(
+		commerceShippingMethod.commerceShippingMethodId,
+		Number(channelGroup.groupId),
+		commerceShippingFixedOptionName
+	);
+}
+
 export async function restrictChannelPaymentMethodView(
 	apiHelpers: DataApiHelpers,
 	companyId: string,

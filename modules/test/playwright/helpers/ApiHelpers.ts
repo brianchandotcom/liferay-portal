@@ -62,6 +62,8 @@ import {JSONWebServicesCalendarResourceApiHelper} from './json-web-services/JSON
 import {JSONWebServicesClassNameApiHelper} from './json-web-services/JSONWebServicesClassNameApiHelper';
 import {JSONWebServicesClientExtensionApiHelper} from './json-web-services/JSONWebServicesClientExtensionApiHelper';
 import {JSONWebServicesCommercePaymentMethodGroupRelApiHelper} from './json-web-services/JSONWebServicesCommercePaymentMethodGroupRelApiHelper';
+import {JSONWebServicesCommerceShippingFixedOptionApiHelper} from './json-web-services/JSONWebServicesCommerceShippingFixedOptionApiHelper';
+import {JSONWebServicesCommerceShippingMethodApiHelper} from './json-web-services/JSONWebServicesCommerceShippingMethodApiHelper';
 import {JSONWebServicesCompanyApiHelper} from './json-web-services/JSONWebServicesCompanyApiHelper';
 import {JSONWebServicesDDMApiHelper} from './json-web-services/JSONWebServicesDDMApiHelper';
 import {JSONWebServicesDepotApiHelper} from './json-web-services/JSONWebServicesDepotApiHelper';
@@ -137,6 +139,8 @@ export class ApiHelpers extends BaseApiHelpers {
 	readonly jsonWebServicesClassName: JSONWebServicesClassNameApiHelper;
 	readonly jsonWebServicesClientExtension: JSONWebServicesClientExtensionApiHelper;
 	readonly jsonWebServicesCommercePaymentMethodGroupRel: JSONWebServicesCommercePaymentMethodGroupRelApiHelper;
+	readonly jsonWebServicesCommerceShippingFixedOption: JSONWebServicesCommerceShippingFixedOptionApiHelper;
+	readonly jsonWebServicesCommerceShippingMethod: JSONWebServicesCommerceShippingMethodApiHelper;
 	readonly jsonWebServicesCompany: JSONWebServicesCompanyApiHelper;
 	readonly jsonWebServicesDDM: JSONWebServicesDDMApiHelper;
 	readonly jsonWebServicesDepot: JSONWebServicesDepotApiHelper;
@@ -247,6 +251,10 @@ export class ApiHelpers extends BaseApiHelpers {
 			new JSONWebServicesClientExtensionApiHelper(this);
 		this.jsonWebServicesCommercePaymentMethodGroupRel =
 			new JSONWebServicesCommercePaymentMethodGroupRelApiHelper(this);
+		this.jsonWebServicesCommerceShippingFixedOption =
+			new JSONWebServicesCommerceShippingFixedOptionApiHelper(this);
+		this.jsonWebServicesCommerceShippingMethod =
+			new JSONWebServicesCommerceShippingMethodApiHelper(this);
 		this.jsonWebServicesCompany = new JSONWebServicesCompanyApiHelper(this);
 		this.jsonWebServicesDDM = new JSONWebServicesDDMApiHelper(this);
 		this.jsonWebServicesDepot = new JSONWebServicesDepotApiHelper(this);

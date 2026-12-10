@@ -22,16 +22,13 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
-import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -71,12 +68,12 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 
 	@Test
 	public void testServeResource() throws Exception {
-		_group = _groupLocalService.getGroup(TestPropsValues.getGroupId());
-		_objectDefinition = ObjectDefinitionTestUtil.publishObjectDefinition(
-			Collections.singletonList(_getLocationObjectField()));
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				Collections.singletonList(_getLocationObjectField()));
 
-		_testServeResource();
-		_testServeResourceWithDisplayPageTemplate();
+		_testServeResource(objectDefinition);
+		_testServeResourceWithDisplayPageTemplate(objectDefinition);
 	}
 
 	private DepotEntry _addDepotEntry() throws Exception {
@@ -123,7 +120,7 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 			_companyLocalService.getCompany(TestPropsValues.getCompanyId()));
 		themeDisplay.setLayout(layout);
 		themeDisplay.setLocale(LocaleUtil.getSiteDefault());
-		themeDisplay.setScopeGroupId(_group.getGroupId());
+		themeDisplay.setScopeGroupId(TestPropsValues.getGroupId());
 
 		mockLiferayResourceRequest.setAttribute(
 			WebKeys.THEME_DISPLAY, themeDisplay);
@@ -141,20 +138,24 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 		return _jsonFactory.createJSONObject(byteArrayOutputStream.toString());
 	}
 
-	private void _testServeResource() throws Exception {
-		_textObjectDefinition =
+	private void _testServeResource(ObjectDefinition objectDefinition)
+		throws Exception {
+
+		ObjectDefinition textObjectDefinition =
 			ObjectDefinitionTestUtil.publishObjectDefinition();
 
-		_connectedDepotEntry = _addDepotEntry();
+		DepotEntry connectedDepotEntry = _addDepotEntry();
 
 		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
-			_connectedDepotEntry.getDepotEntryId(), _group.getGroupId());
+			connectedDepotEntry.getDepotEntryId(),
+			TestPropsValues.getGroupId());
 
-		_depotEntry = _addDepotEntry();
+		DepotEntry depotEntry = _addDepotEntry();
 
-		_connectedDepotObjectDefinition = _addDepotObjectDefinition(
-			_connectedDepotEntry);
-		_depotObjectDefinition = _addDepotObjectDefinition(_depotEntry);
+		ObjectDefinition connectedDepotObjectDefinition =
+			_addDepotObjectDefinition(connectedDepotEntry);
+		ObjectDefinition depotObjectDefinition = _addDepotObjectDefinition(
+			depotEntry);
 
 		JSONObject jsonObject = _serveResource(null);
 
@@ -176,10 +177,10 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 		}
 
 		JSONObject objectDefinitionJSONObject = objectDefinitionJSONObjects.get(
-			_objectDefinition.getClassName());
+			objectDefinition.getClassName());
 
 		Assert.assertEquals(
-			"/o" + _objectDefinition.getRESTContextPath(),
+			"/o" + objectDefinition.getRESTContextPath(),
 			objectDefinitionJSONObject.getString("restContextPath"));
 
 		JSONArray objectFieldsJSONArray =
@@ -195,20 +196,23 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 
 		Assert.assertTrue(
 			objectDefinitionJSONObjects.containsKey(
-				_connectedDepotObjectDefinition.getClassName()));
+				connectedDepotObjectDefinition.getClassName()));
 		Assert.assertFalse(
 			objectDefinitionJSONObjects.containsKey(
-				_depotObjectDefinition.getClassName()));
+				depotObjectDefinition.getClassName()));
 		Assert.assertFalse(
 			objectDefinitionJSONObjects.containsKey(
-				_textObjectDefinition.getClassName()));
+				textObjectDefinition.getClassName()));
 	}
 
-	private void _testServeResourceWithDisplayPageTemplate() throws Exception {
+	private void _testServeResourceWithDisplayPageTemplate(
+			ObjectDefinition objectDefinition)
+		throws Exception {
+
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
 			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
-				_group.getGroupId(),
-				_portal.getClassNameId(_objectDefinition.getClassName()), null);
+				TestPropsValues.getGroupId(),
+				_portal.getClassNameId(objectDefinition.getClassName()), null);
 
 		Layout layout = _layoutLocalService.getLayout(
 			layoutPageTemplateEntry.getPlid());
@@ -219,35 +223,18 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 			jsonObject.getJSONObject("displayPageObjectDefinition");
 
 		Assert.assertEquals(
-			_objectDefinition.getClassName(),
+			objectDefinition.getClassName(),
 			displayPageObjectDefinitionJSONObject.getString("className"));
 	}
 
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
-	@DeleteAfterTestRun
-	private DepotEntry _connectedDepotEntry;
-
-	@DeleteAfterTestRun
-	private ObjectDefinition _connectedDepotObjectDefinition;
-
-	@DeleteAfterTestRun
-	private DepotEntry _depotEntry;
-
 	@Inject
 	private DepotEntryGroupRelLocalService _depotEntryGroupRelLocalService;
 
 	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
-
-	@DeleteAfterTestRun
-	private ObjectDefinition _depotObjectDefinition;
-
-	private Group _group;
-
-	@Inject
-	private GroupLocalService _groupLocalService;
 
 	@Inject
 	private JSONFactory _jsonFactory;
@@ -260,17 +247,11 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 	)
 	private MVCResourceCommand _mvcResourceCommand;
 
-	@DeleteAfterTestRun
-	private ObjectDefinition _objectDefinition;
-
 	@Inject
 	private ObjectDefinitionSettingLocalService
 		_objectDefinitionSettingLocalService;
 
 	@Inject
 	private Portal _portal;
-
-	@DeleteAfterTestRun
-	private ObjectDefinition _textObjectDefinition;
 
 }

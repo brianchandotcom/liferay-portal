@@ -19,9 +19,9 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.service.ObjectDefinitionSettingLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
@@ -44,7 +44,6 @@ import com.liferay.portal.vulcan.util.LocalizedMapUtil;
 import java.io.ByteArrayOutputStream;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.Assert;
@@ -163,37 +162,21 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 		Assert.assertNull(
 			jsonObject.getJSONObject("displayPageObjectDefinition"));
 
-		Map<String, JSONObject> objectDefinitionJSONObjects = new HashMap<>();
-
-		JSONArray objectDefinitionsJSONArray = jsonObject.getJSONArray(
-			"objectDefinitions");
-
-		for (int i = 0; i < objectDefinitionsJSONArray.length(); i++) {
-			JSONObject objectDefinitionJSONObject =
-				objectDefinitionsJSONArray.getJSONObject(i);
-
-			objectDefinitionJSONObjects.put(
-				objectDefinitionJSONObject.getString("className"),
-				objectDefinitionJSONObject);
-		}
+		Map<String, JSONObject> objectDefinitionJSONObjects =
+			JSONUtil.toJSONObjectMap(
+				jsonObject.getJSONArray("objectDefinitions"), "className");
 
 		JSONObject objectDefinitionJSONObject = objectDefinitionJSONObjects.get(
 			objectDefinition.getClassName());
 
 		Assert.assertEquals(
+			Collections.singletonList("location"),
+			JSONUtil.toStringList(
+				objectDefinitionJSONObject.getJSONArray("objectFields"),
+				"name"));
+		Assert.assertEquals(
 			"/o" + objectDefinition.getRESTContextPath(),
 			objectDefinitionJSONObject.getString("restContextPath"));
-
-		JSONArray objectFieldsJSONArray =
-			objectDefinitionJSONObject.getJSONArray("objectFields");
-
-		JSONObject objectFieldJSONObject = objectFieldsJSONArray.getJSONObject(
-			0);
-
-		Assert.assertEquals(
-			"location", objectFieldJSONObject.getString("name"));
-
-		Assert.assertEquals(1, objectFieldsJSONArray.length());
 
 		Assert.assertTrue(
 			objectDefinitionJSONObjects.containsKey(

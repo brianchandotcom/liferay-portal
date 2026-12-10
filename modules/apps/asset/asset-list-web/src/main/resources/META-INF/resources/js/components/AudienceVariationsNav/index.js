@@ -46,7 +46,7 @@ const AudienceVariationsNav = ({
 		hiddenVariationsModal;
 
 	useEffect(() => {
-		if (!hasDeprecatedVariations || !audiences.length) {
+		if (!hasDeprecatedVariations) {
 			return;
 		}
 
@@ -70,7 +70,6 @@ const AudienceVariationsNav = ({
 		handleVisibility();
 	}, [
 		assetListEntryId,
-		audiences.length,
 		hasDeprecatedVariations,
 		onHiddenVariationsModalOpenChange,
 		portletNamespace,

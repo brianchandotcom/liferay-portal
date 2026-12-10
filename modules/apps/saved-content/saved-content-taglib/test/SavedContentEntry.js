@@ -107,6 +107,24 @@ describe('SavedContentEntry', () => {
 		);
 	});
 
+	it('escapes the content title in the notification', async () => {
+		mockedFetch.mockReturnValue(
+			Promise.resolve({
+				json: () => Promise.resolve({saved: true}),
+			})
+		);
+
+		renderComponent({contentTitle: '<b>contentTitle</b>'});
+
+		await act(async () => {
+			userEvent.click(screen.getByRole('button'));
+		});
+
+		expect(mockedOpenToast.mock.calls[0][0].message).toBe(
+			'&lt;b&gt;contentTitle&lt;&#047;b&gt;-has-been-saved-in-x'
+		);
+	});
+
 	it('removes the content and notify', async () => {
 		mockedFetch.mockReturnValue(
 			Promise.resolve({

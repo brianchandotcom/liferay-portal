@@ -293,7 +293,7 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			"LPD-107083", "LPD-107084", "LPD-107085", "LPD-107086",
 			"LPD-107087", "LPD-107088", "LPD-107149", "LPD-107185",
 			"LPD-107186", "LPD-107187", "LPD-107188", "LPD-107189",
-			"LPD-107706", "LPD-107754", "LPD-119225"
+			"LPD-107706", "LPD-107754", "LPD-119225", "LPD-120618"
 		}
 	)
 	public void testPostSiteFragment() throws Exception {
@@ -2580,6 +2580,7 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 	}
 
 	private void _testPostSiteFragmentBatch() throws Exception {
+		_testPostSiteFragmentBatchWithCreator();
 		_testPostSiteFragmentBatchWithLazyReferencingDisabled();
 		_testPostSiteFragmentBatchWithLazyReferencingEnabled();
 	}
@@ -2642,6 +2643,42 @@ public class FragmentResourceTest extends BaseFragmentResourceTestCase {
 			_getBatchFailedItemMessages(
 				"INSERT", fragment1, fragment2, fragment3, fragment4, fragment5,
 				_randomFormFragment(new FieldType[0])));
+	}
+
+	private void _testPostSiteFragmentBatchWithCreator() throws Exception {
+		Fragment fragment = _randomFragment(
+			true, false, RandomTestUtil.randomString(), _fragmentCollection,
+			null);
+
+		User user = UserTestUtil.addUser();
+
+		fragment.setCreator(
+			new Creator() {
+				{
+					externalReferenceCode = user.getExternalReferenceCode();
+					id = user.getUserId();
+					name = user.getFullName();
+				}
+			});
+
+		waitForFinish(
+			"COMPLETED",
+			HTTPTestUtil.invokeToJSONObject(
+				JSONUtil.put(
+					JSONFactoryUtil.createJSONObject(fragment.toString())
+				).toString(),
+				StringBundler.concat(
+					"headless-admin-fragment/v1.0/sites/",
+					testGroup.getExternalReferenceCode(),
+					"/fragments/batch?createStrategy=INSERT&",
+					"importCreatorStrategy=KEEP_CREATOR"),
+				Http.Method.POST));
+
+		FragmentEntry fragmentEntry =
+			_fragmentEntryLocalService.getFragmentEntryByExternalReferenceCode(
+				fragment.getExternalReferenceCode(), testGroup.getGroupId());
+
+		Assert.assertEquals(user.getUserId(), fragmentEntry.getUserId());
 	}
 
 	private void _testPostSiteFragmentBatchWithLazyReferencingDisabled()

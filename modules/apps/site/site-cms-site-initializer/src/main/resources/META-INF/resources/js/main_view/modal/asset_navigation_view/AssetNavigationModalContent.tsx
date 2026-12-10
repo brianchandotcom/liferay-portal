@@ -209,6 +209,7 @@ export default function AssetNavigationModalContent({
 							<AssetNavigationCommentsPanel
 								additionalProps={additionalProps as any}
 								item={currentItem}
+								key={`${currentItem.entryClassName}-${currentItem.embedded.id}`}
 								readOnly={!canComment}
 							/>
 						) : showInfoPanel ? (

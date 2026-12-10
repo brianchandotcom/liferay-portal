@@ -6,36 +6,27 @@
 package com.liferay.fragment.internal.renderer.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
-import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.constants.FragmentEntryLinkConstants;
 import com.liferay.fragment.entry.processor.constants.FragmentEntryProcessorConstants;
 import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.renderer.DefaultFragmentRendererContext;
 import com.liferay.fragment.renderer.FragmentRenderer;
-import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
-import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.field.builder.LocationObjectFieldBuilder;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
-import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.rest.test.util.ObjectEntryTestUtil;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
-import com.liferay.portal.kernel.model.Company;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
-import com.liferay.portal.kernel.service.ServiceContext;
-import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.servlet.taglib.aui.ScriptData;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
-import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
-import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -56,6 +47,7 @@ import java.io.Serializable;
 import java.io.StringWriter;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 
 import org.junit.Assert;
@@ -83,88 +75,56 @@ public class LocationMapFragmentRendererTest {
 
 	@Test
 	public void testRender() throws Exception {
-		_company = _companyLocalService.getCompany(
-			TestPropsValues.getCompanyId());
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(TestPropsValues.getGroupId()));
 
-		_group = _groupLocalService.getGroup(TestPropsValues.getGroupId());
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				Arrays.asList(
+					new LocationObjectFieldBuilder(
+					).labelMap(
+						RandomTestUtil.randomLocaleStringMap()
+					).name(
+						"location"
+					).build(),
+					new LocationObjectFieldBuilder(
+					).labelMap(
+						RandomTestUtil.randomLocaleStringMap()
+					).name(
+						"otherLocation"
+					).build()));
 
-		_layout = LayoutTestUtil.addTypeContentLayout(_group);
+		String address = RandomTestUtil.randomString();
+		double latitude = RandomTestUtil.randomDouble();
+		double longitude = RandomTestUtil.randomDouble();
+		String otherAddress = RandomTestUtil.randomString();
 
-		_serviceContext = ServiceContextTestUtil.getServiceContext(
-			TestPropsValues.getGroupId());
-
-		ServiceContextThreadLocal.pushServiceContext(_serviceContext);
-
-		try {
-			_objectDefinition =
-				ObjectDefinitionTestUtil.publishObjectDefinition(
-					Arrays.asList(
-						new LocationObjectFieldBuilder(
-						).labelMap(
-							RandomTestUtil.randomLocaleStringMap()
-						).name(
-							"location"
-						).build(),
-						new LocationObjectFieldBuilder(
-						).labelMap(
-							RandomTestUtil.randomLocaleStringMap()
-						).name(
-							"otherLocation"
-						).build()));
-
-			String address = RandomTestUtil.randomString();
-			double latitude = RandomTestUtil.randomDouble();
-			double longitude = RandomTestUtil.randomDouble();
-			String otherAddress = RandomTestUtil.randomString();
-
-			ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
-				0, TestPropsValues.getUserId(),
-				_objectDefinition.getObjectDefinitionId(),
-				ObjectEntryFolderConstants.
-					PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
-				null,
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition,
+			HashMapBuilder.<String, Serializable>put(
+				"able", RandomTestUtil.randomString()
+			).put(
+				"location",
 				HashMapBuilder.<String, Serializable>put(
-					"able", RandomTestUtil.randomString()
+					"address", address
 				).put(
-					"location",
-					HashMapBuilder.<String, Serializable>put(
-						"address", address
-					).put(
-						"latitude", latitude
-					).put(
-						"longitude", longitude
-					).build()
+					"latitude", latitude
 				).put(
-					"otherLocation",
-					HashMapBuilder.<String, Serializable>put(
-						"address", otherAddress
-					).build()
-				).build(),
-				_serviceContext);
+					"longitude", longitude
+				).build()
+			).put(
+				"otherLocation",
+				HashMapBuilder.<String, Serializable>put(
+					"address", otherAddress
+				).build()
+			).build());
 
-			_testRenderInEditMode(address, latitude, longitude, objectEntry);
-			_testRenderInViewMode(objectEntry);
-			_testRenderWithFieldName(objectEntry, otherAddress);
+		_testRenderInEditMode(
+			address, latitude, layout, longitude, objectEntry);
+		_testRenderInViewMode(layout, objectEntry);
+		_testRenderWithFieldName(layout, objectEntry, otherAddress);
 
-			_testRenderWithoutLocation();
-		}
-		finally {
-			ServiceContextThreadLocal.popServiceContext();
-		}
-	}
-
-	private FragmentEntryLink _addFragmentEntryLink(String editableValues)
-		throws Exception {
-
-		return _fragmentEntryLinkLocalService.addFragmentEntryLink(
-			null, TestPropsValues.getUserId(), _group.getGroupId(), null, null,
-			null,
-			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
-				_layout.getPlid()),
-			_layout.getPlid(), StringPool.BLANK, StringPool.BLANK,
-			StringPool.BLANK, StringPool.BLANK, editableValues,
-			StringPool.BLANK, 0, RandomTestUtil.randomString(),
-			FragmentConstants.TYPE_COMPONENT, _serviceContext);
+		_testRenderWithoutLocation(layout, objectDefinition);
 	}
 
 	private String _getEditableValues(
@@ -181,12 +141,11 @@ public class LocationMapFragmentRendererTest {
 			).put(
 				"item",
 				JSONUtil.put(
-					"className", _objectDefinition.getClassName()
+					"className", objectEntry.getModelClassName()
 				).put(
 					"classNameId",
 					String.valueOf(
-						_portal.getClassNameId(
-							_objectDefinition.getClassName()))
+						_portal.getClassNameId(objectEntry.getModelClassName()))
 				).put(
 					"classPK", String.valueOf(objectEntry.getObjectEntryId())
 				)
@@ -196,7 +155,8 @@ public class LocationMapFragmentRendererTest {
 		).toString();
 	}
 
-	private String _render(FragmentEntryLink fragmentEntryLink, String mode)
+	private String _render(
+			FragmentEntryLink fragmentEntryLink, Layout layout, String mode)
 		throws Exception {
 
 		DefaultFragmentRendererContext defaultFragmentRendererContext =
@@ -211,13 +171,12 @@ public class LocationMapFragmentRendererTest {
 			new Definition(StringPool.BLANK, new HashMap<>()));
 
 		ThemeDisplay themeDisplay = ContentLayoutTestUtil.getThemeDisplay(
-			_company, _group, _layout);
+			_companyLocalService.getCompany(layout.getCompanyId()),
+			layout.getGroup(), layout);
 
 		themeDisplay.setRequest(httpServletRequest);
 
 		httpServletRequest.setAttribute(WebKeys.THEME_DISPLAY, themeDisplay);
-
-		_serviceContext.setRequest(httpServletRequest);
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
@@ -241,16 +200,19 @@ public class LocationMapFragmentRendererTest {
 	}
 
 	private void _testRenderInEditMode(
-			String address, double latitude, double longitude,
+			String address, double latitude, Layout layout, double longitude,
 			ObjectEntry objectEntry)
 		throws Exception {
 
 		String content = _render(
-			_addFragmentEntryLink(
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 				_getEditableValues(
 					RandomTestUtil.randomBoolean(), StringPool.BLANK, true,
-					objectEntry)),
-			FragmentEntryLinkConstants.EDIT);
+					objectEntry),
+				_fragmentRenderer, layout, null, 0,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid())),
+			layout, FragmentEntryLinkConstants.EDIT);
 
 		Assert.assertTrue(content.contains("\"address\":\"" + address + "\""));
 		Assert.assertTrue(content.contains("\"editMode\":true"));
@@ -266,61 +228,69 @@ public class LocationMapFragmentRendererTest {
 		Assert.assertTrue(content.contains("\"title\":\"" + titleValue + "\""));
 	}
 
-	private void _testRenderInViewMode(ObjectEntry objectEntry)
+	private void _testRenderInViewMode(Layout layout, ObjectEntry objectEntry)
 		throws Exception {
 
 		String content = _render(
-			_addFragmentEntryLink(
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 				_getEditableValues(
 					false, StringPool.BLANK, RandomTestUtil.randomBoolean(),
-					objectEntry)),
-			FragmentEntryLinkConstants.VIEW);
+					objectEntry),
+				_fragmentRenderer, layout, null, 0,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid())),
+			layout, FragmentEntryLinkConstants.VIEW);
 
 		Assert.assertTrue(content.contains("\"editMode\":false"));
 		Assert.assertTrue(content.contains("\"popover\":\"click\""));
 
 		content = _render(
-			_addFragmentEntryLink(
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 				_getEditableValues(
 					true, StringPool.BLANK, RandomTestUtil.randomBoolean(),
-					objectEntry)),
-			FragmentEntryLinkConstants.VIEW);
+					objectEntry),
+				_fragmentRenderer, layout, null, 0,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid())),
+			layout, FragmentEntryLinkConstants.VIEW);
 
 		Assert.assertTrue(content.contains("\"popover\":\"hover\""));
 	}
 
 	private void _testRenderWithFieldName(
-			ObjectEntry objectEntry, String otherAddress)
+			Layout layout, ObjectEntry objectEntry, String otherAddress)
 		throws Exception {
 
 		String content = _render(
-			_addFragmentEntryLink(
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 				_getEditableValues(
 					RandomTestUtil.randomBoolean(), "otherLocation",
-					RandomTestUtil.randomBoolean(), objectEntry)),
-			FragmentEntryLinkConstants.VIEW);
+					RandomTestUtil.randomBoolean(), objectEntry),
+				_fragmentRenderer, layout, null, 0,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid())),
+			layout, FragmentEntryLinkConstants.VIEW);
 
 		Assert.assertTrue(
 			content.contains("\"address\":\"" + otherAddress + "\""));
 	}
 
-	private void _testRenderWithoutLocation() throws Exception {
-		ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
-			0, TestPropsValues.getUserId(),
-			_objectDefinition.getObjectDefinitionId(),
-			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
-			null,
-			HashMapBuilder.<String, Serializable>put(
-				"able", RandomTestUtil.randomString()
-			).build(),
-			_serviceContext);
+	private void _testRenderWithoutLocation(
+			Layout layout, ObjectDefinition objectDefinition)
+		throws Exception {
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition, Collections.emptyMap());
 
 		String content = _render(
-			_addFragmentEntryLink(
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 				_getEditableValues(
 					RandomTestUtil.randomBoolean(), StringPool.BLANK,
-					RandomTestUtil.randomBoolean(), objectEntry)),
-			FragmentEntryLinkConstants.EDIT);
+					RandomTestUtil.randomBoolean(), objectEntry),
+				_fragmentRenderer, layout, null, 0,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid())),
+			layout, FragmentEntryLinkConstants.EDIT);
 
 		Assert.assertTrue(
 			content.contains(
@@ -331,38 +301,21 @@ public class LocationMapFragmentRendererTest {
 							"display-the-map")));
 	}
 
-	private Company _company;
-
 	@Inject
 	private CompanyLocalService _companyLocalService;
-
-	@Inject
-	private FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;
 
 	@Inject(
 		filter = "component.name=com.liferay.fragment.internal.renderer.LocationMapFragmentRenderer"
 	)
 	private FragmentRenderer _fragmentRenderer;
 
-	private Group _group;
-
 	@Inject
 	private GroupLocalService _groupLocalService;
-
-	private Layout _layout;
-
-	@DeleteAfterTestRun
-	private ObjectDefinition _objectDefinition;
-
-	@Inject
-	private ObjectEntryLocalService _objectEntryLocalService;
 
 	@Inject
 	private Portal _portal;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
-
-	private ServiceContext _serviceContext;
 
 }

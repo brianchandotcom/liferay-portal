@@ -267,9 +267,9 @@ public class AuditEventLocalServiceTest {
 
 		_addAuditEvent(0, new Date(), accountEntryId1, accountEntryId2);
 
-		_assertGetAuditEventsCount(1, accountEntryId2);
 		_assertGetAuditEventsCount(2, accountEntryId1);
 		_assertGetAuditEventsCount(2, accountEntryId1, accountEntryId2);
+		_assertGetAuditEventsCount(1, accountEntryId2);
 
 		try (SafeCloseable safeCloseable =
 				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(

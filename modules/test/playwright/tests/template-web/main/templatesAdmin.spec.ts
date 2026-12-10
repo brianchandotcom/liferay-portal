@@ -17,6 +17,7 @@ import {clickAndExpectToBeVisible} from '../../../utils/clickAndExpectToBeVisibl
 import fillAndClickOutside from '../../../utils/fillAndClickOutside';
 import getGlobalSite from '../../../utils/getGlobalSite';
 import getRandomString from '../../../utils/getRandomString';
+import getDataStructureDefinition from '../../journal-web/main/utils/getDataStructureDefinition';
 import {data} from './dependencies/payload_page_with_21_breadcrumbs';
 import {templatesPageTest} from './fixtures/templatesPageTest';
 
@@ -290,6 +291,46 @@ test(
 		await expect(
 			page.locator('a[href*="alert(document.domain)"]')
 		).toHaveCount(0);
+	}
+);
+
+test(
+	'View the item subtype of an information template as text in the properties panel',
+	{
+		tag: '@LPD-120003',
+	},
+	async ({apiHelpers, page, site, templatesPage}) => {
+
+		// Create a web content structure whose name contains markup
+
+		const structureName = `<b>${getRandomString()}</b>`;
+
+		await apiHelpers.dataEngine.createStructure(
+			site.id,
+			getDataStructureDefinition({
+				defaultLanguageId: 'en_US',
+				fields: [{fieldType: 'text', name: 'Text'}],
+				name: structureName,
+			})
+		);
+
+		// Create an information template for that structure
+
+		await templatesPage.goto(site.friendlyUrlPath);
+
+		await templatesPage.createInformationTemplate({
+			itemSubtype: structureName,
+			itemType: 'Web Content Article',
+			name: getRandomString(),
+		});
+
+		// Assert the structure name is shown as text
+
+		await page.getByLabel('Properties').click();
+
+		await expect(
+			page.locator('p').filter({hasText: structureName})
+		).toBeVisible();
 	}
 );
 

@@ -675,44 +675,32 @@ public class ObjectEntryUtil {
 	}
 
 	private static void _checkModelResourcePermission(
-			String actionId, ObjectDefinition objectDefinition,
-			ObjectRelationship objectRelationship, long primaryKey,
+			String actionId, ObjectDefinition objectDefinition, long primaryKey,
 			SystemObjectDefinitionManagerRegistry
 				systemObjectDefinitionManagerRegistry)
 		throws Exception {
 
-		try {
-			if (!objectDefinition.isUnmodifiableSystemObject()) {
-				ObjectEntryServiceUtil.checkModelResourcePermission(
-					objectDefinition.getObjectDefinitionId(), primaryKey,
-					actionId);
+		if (!objectDefinition.isUnmodifiableSystemObject()) {
+			ObjectEntryServiceUtil.checkModelResourcePermission(
+				objectDefinition.getObjectDefinitionId(), primaryKey, actionId);
 
-				return;
-			}
-
-			SystemObjectDefinitionManager systemObjectDefinitionManager =
-				systemObjectDefinitionManagerRegistry.
-					getSystemObjectDefinitionManager(
-						objectDefinition.getName());
-
-			PermissionChecker permissionChecker =
-				PermissionThreadLocal.getPermissionChecker();
-
-			if (!systemObjectDefinitionManager.hasModelResourcePermission(
-					objectDefinition.getObjectDefinitionId(), permissionChecker,
-					primaryKey, actionId)) {
-
-				throw new PrincipalException.MustHavePermission(
-					permissionChecker, objectDefinition.getClassName(),
-					primaryKey, actionId);
-			}
+			return;
 		}
-		catch (NoSuchModelException | PrincipalException exception) {
-			throw new ObjectEntryValuesException.InvalidValue(
-				exception.getMessage(),
-				ObjectRelationshipConstants.
-					OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX +
-						objectRelationship.getName());
+
+		SystemObjectDefinitionManager systemObjectDefinitionManager =
+			systemObjectDefinitionManagerRegistry.
+				getSystemObjectDefinitionManager(objectDefinition.getName());
+
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
+		if (!systemObjectDefinitionManager.hasModelResourcePermission(
+				objectDefinition.getObjectDefinitionId(), permissionChecker,
+				primaryKey, actionId)) {
+
+			throw new PrincipalException.MustHavePermission(
+				permissionChecker, objectDefinition.getClassName(), primaryKey,
+				actionId);
 		}
 	}
 
@@ -726,40 +714,50 @@ public class ObjectEntryUtil {
 				systemObjectDefinitionManagerRegistry)
 		throws Exception {
 
-		ObjectDefinition relatedObjectDefinition =
-			ObjectRelationshipUtil.getRelatedObjectDefinition(
-				objectDefinition, objectRelationship);
+		try {
+			ObjectDefinition relatedObjectDefinition =
+				ObjectRelationshipUtil.getRelatedObjectDefinition(
+					objectDefinition, objectRelationship);
 
-		for (String relatedObjectEntryId : relatedObjectEntryIds) {
+			for (String relatedObjectEntryId : relatedObjectEntryIds) {
+				_checkModelResourcePermission(
+					ActionKeys.VIEW, relatedObjectDefinition,
+					GetterUtil.getLong(relatedObjectEntryId),
+					systemObjectDefinitionManagerRegistry);
+			}
+
+			if (primaryKey == 0) {
+				return;
+			}
+
+			List<Long> unrelatedPrimaryKeys = _getUnrelatedPrimaryKeys(
+				objectRelatedModelsProviderRegistry.
+					getObjectRelatedModelsProvider(
+						relatedObjectDefinition.getClassName(),
+						relatedObjectDefinition.getCompanyId(),
+						objectRelationship.getType()),
+				objectRelationship, primaryKey, relatedObjectEntryIds);
+
+			if (ListUtil.isEmpty(unrelatedPrimaryKeys)) {
+				return;
+			}
+
 			_checkModelResourcePermission(
-				ActionKeys.VIEW, relatedObjectDefinition, objectRelationship,
-				GetterUtil.getLong(relatedObjectEntryId),
+				ActionKeys.UPDATE, objectDefinition, primaryKey,
 				systemObjectDefinitionManagerRegistry);
+
+			for (long unrelatedPrimaryKey : unrelatedPrimaryKeys) {
+				_checkModelResourcePermission(
+					ActionKeys.UPDATE, relatedObjectDefinition,
+					unrelatedPrimaryKey, systemObjectDefinitionManagerRegistry);
+			}
 		}
-
-		if (primaryKey == 0) {
-			return;
-		}
-
-		List<Long> unrelatedPrimaryKeys = _getUnrelatedPrimaryKeys(
-			objectRelatedModelsProviderRegistry.getObjectRelatedModelsProvider(
-				relatedObjectDefinition.getClassName(),
-				relatedObjectDefinition.getCompanyId(),
-				objectRelationship.getType()),
-			objectRelationship, primaryKey, relatedObjectEntryIds);
-
-		if (ListUtil.isEmpty(unrelatedPrimaryKeys)) {
-			return;
-		}
-
-		_checkModelResourcePermission(
-			ActionKeys.UPDATE, objectDefinition, objectRelationship, primaryKey,
-			systemObjectDefinitionManagerRegistry);
-
-		for (long unrelatedPrimaryKey : unrelatedPrimaryKeys) {
-			_checkModelResourcePermission(
-				ActionKeys.UPDATE, relatedObjectDefinition, objectRelationship,
-				unrelatedPrimaryKey, systemObjectDefinitionManagerRegistry);
+		catch (NoSuchModelException | PrincipalException exception) {
+			throw new ObjectEntryValuesException.InvalidValue(
+				exception.getMessage(),
+				ObjectRelationshipConstants.
+					OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX +
+						objectRelationship.getName());
 		}
 	}
 

@@ -99,7 +99,7 @@ describe('AudienceVariationsNav', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('does not open the hidden variations modal without available audiences', async () => {
+	it('opens the hidden variations modal without available audiences', async () => {
 		await renderAudienceVariationsNav({
 			audiences: [],
 			deprecatedVariations: DEPRECATED_VARIATIONS,
@@ -108,8 +108,8 @@ describe('AudienceVariationsNav', () => {
 		advanceTimers();
 
 		expect(
-			screen.queryByText('hidden-personalized-variations')
-		).not.toBeInTheDocument();
+			screen.getByText('hidden-personalized-variations')
+		).toBeInTheDocument();
 	});
 
 	it('does not open the hidden variations modal once viewed', async () => {

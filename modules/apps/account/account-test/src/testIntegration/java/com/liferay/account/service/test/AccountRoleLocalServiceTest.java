@@ -7,6 +7,8 @@ package com.liferay.account.service.test;
 
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.constants.AccountRoleConstants;
+import com.liferay.account.exception.AccountEntryTypeException;
 import com.liferay.account.exception.NoSuchRoleException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountEntryUserRel;
@@ -37,6 +39,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -135,6 +138,9 @@ public class AccountRoleLocalServiceTest {
 
 	@Test
 	public void testAssociateUser() throws Exception {
+
+		// Account role
+
 		AccountRole accountRole = _addAccountRole(
 			_accountEntry1.getAccountEntryId(), RandomTestUtil.randomString());
 
@@ -170,6 +176,47 @@ public class AccountRoleLocalServiceTest {
 			_hasRoleId(
 				_accountEntry1.getAccountEntryId(), accountRole.getRoleId(),
 				user.getUserId()));
+
+		// Account supplier
+
+		Role accountSupplierRole = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(),
+			AccountRoleConstants.ROLE_NAME_ACCOUNT_SUPPLIER);
+
+		AccountRole accountSupplierAccountRole =
+			_accountRoleLocalService.getAccountRoleByRoleId(
+				accountSupplierRole.getRoleId());
+
+		try {
+			_accountRoleLocalService.associateUser(
+				_accountEntry1.getAccountEntryId(),
+				accountSupplierAccountRole.getAccountRoleId(),
+				user.getUserId());
+
+			Assert.fail();
+		}
+		catch (AccountEntryTypeException accountEntryTypeException) {
+			Assert.assertNotNull(accountEntryTypeException);
+		}
+
+		Assert.assertFalse(
+			_hasRoleId(
+				_accountEntry1.getAccountEntryId(),
+				accountSupplierRole.getRoleId(), user.getUserId()));
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
+			accountEntryArgs ->
+				accountEntryArgs.type =
+					AccountConstants.ACCOUNT_ENTRY_TYPE_SUPPLIER);
+
+		_accountRoleLocalService.associateUser(
+			accountEntry.getAccountEntryId(),
+			accountSupplierAccountRole.getAccountRoleId(), user.getUserId());
+
+		Assert.assertTrue(
+			_hasRoleId(
+				accountEntry.getAccountEntryId(),
+				accountSupplierRole.getRoleId(), user.getUserId()));
 
 		// Permissions
 
@@ -684,6 +731,9 @@ public class AccountRoleLocalServiceTest {
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Inject
+	private RoleLocalService _roleLocalService;
 
 	@DeleteAfterTestRun
 	private final List<User> _users = new ArrayList<>();

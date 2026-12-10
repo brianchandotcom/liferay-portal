@@ -141,21 +141,22 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 	private void _testServeResource(ObjectDefinition objectDefinition)
 		throws Exception {
 
-		ObjectDefinition textObjectDefinition =
-			ObjectDefinitionTestUtil.publishObjectDefinition();
-
 		DepotEntry connectedDepotEntry = _addDepotEntry();
 
 		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
 			connectedDepotEntry.getDepotEntryId(),
 			TestPropsValues.getGroupId());
 
-		DepotEntry depotEntry = _addDepotEntry();
-
 		ObjectDefinition connectedDepotObjectDefinition =
 			_addDepotObjectDefinition(connectedDepotEntry);
+
+		DepotEntry depotEntry = _addDepotEntry();
+
 		ObjectDefinition depotObjectDefinition = _addDepotObjectDefinition(
 			depotEntry);
+
+		ObjectDefinition textObjectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
 
 		JSONObject jsonObject = _serveResource(null);
 

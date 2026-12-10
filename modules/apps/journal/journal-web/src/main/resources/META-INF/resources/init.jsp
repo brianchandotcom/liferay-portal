@@ -67,7 +67,6 @@ page import="com.liferay.frontend.taglib.form.navigator.constants.FormNavigatorC
 page import="com.liferay.journal.configuration.JournalFileUploadsConfiguration" %><%@
 page import="com.liferay.journal.configuration.JournalGroupServiceConfiguration" %><%@
 page import="com.liferay.journal.constants.JournalArticleConstants" %><%@
-page import="com.liferay.journal.constants.JournalConstants" %><%@
 page import="com.liferay.journal.constants.JournalFeedConstants" %><%@
 page import="com.liferay.journal.constants.JournalFolderConstants" %><%@
 page import="com.liferay.journal.constants.JournalWebKeys" %><%@

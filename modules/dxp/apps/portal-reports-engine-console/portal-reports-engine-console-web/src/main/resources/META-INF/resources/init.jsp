@@ -49,7 +49,6 @@ page import="com.liferay.portal.kernel.util.WebKeys" %><%@
 page import="com.liferay.portal.reports.engine.ReportDataSourceType" %><%@
 page import="com.liferay.portal.reports.engine.ReportFormat" %><%@
 page import="com.liferay.portal.reports.engine.console.configuration.ReportsGroupServiceEmailConfiguration" %><%@
-page import="com.liferay.portal.reports.engine.console.constants.ReportsEngineConsoleConstants" %><%@
 page import="com.liferay.portal.reports.engine.console.exception.DefinitionFileException" %><%@
 page import="com.liferay.portal.reports.engine.console.exception.DefinitionNameException" %><%@
 page import="com.liferay.portal.reports.engine.console.exception.EntryEmailDeliveryException" %><%@

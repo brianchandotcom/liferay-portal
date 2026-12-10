@@ -85,7 +85,7 @@ AssetDisplayPagesItemSelectorCustomViewManagementToolbarDisplayContext assetDisp
 				}
 
 				Liferay.Util.getOpener().Liferay.fire(
-					'<%= assetDisplayPagesItemSelectorCustomViewDisplayContext.getItemSelectedEventName() %>',
+					'<%= HtmlUtil.escapeJS(assetDisplayPagesItemSelectorCustomViewDisplayContext.getItemSelectedEventName()) %>',
 					{
 						data: {
 							returnType:

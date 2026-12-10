@@ -14,6 +14,7 @@ import com.liferay.map.util.MapProviderHelperUtil;
 import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONException;
@@ -23,6 +24,7 @@ import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.GetterUtil;
@@ -166,6 +168,17 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 			}
 
 			ObjectEntry objectEntry = (ObjectEntry)itemObject;
+
+			if (!_objectEntryService.hasModelResourcePermission(
+					objectEntry, ActionKeys.VIEW)) {
+
+				if (fragmentRendererContext.isEditMode()) {
+					FragmentRendererUtil.printRestrictedContentMessage(
+						httpServletRequest, httpServletResponse);
+				}
+
+				return;
+			}
 
 			Map<String, Object> locationMap = _getLocationMap(
 				configurationValuesJSONObject.getString("fieldName"),
@@ -359,6 +372,9 @@ public class LocationMapFragmentRenderer implements FragmentRenderer {
 
 	@Reference
 	private Language _language;
+
+	@Reference
+	private ObjectEntryService _objectEntryService;
 
 	@Reference
 	private ObjectFieldLocalService _objectFieldLocalService;

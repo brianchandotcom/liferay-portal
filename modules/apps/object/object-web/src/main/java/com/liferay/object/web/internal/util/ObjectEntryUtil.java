@@ -730,7 +730,7 @@ public class ObjectEntryUtil {
 				return;
 			}
 
-			List<Long> unrelatedPrimaryKeys = _getUnrelatedPrimaryKeys(
+			List<Long> missingPrimaryKeys = _getMissingPrimaryKeys(
 				objectRelatedModelsProviderRegistry.
 					getObjectRelatedModelsProvider(
 						relatedObjectDefinition.getClassName(),
@@ -738,7 +738,7 @@ public class ObjectEntryUtil {
 						objectRelationship.getType()),
 				objectRelationship, primaryKey, relatedObjectEntryIds);
 
-			if (ListUtil.isEmpty(unrelatedPrimaryKeys)) {
+			if (ListUtil.isEmpty(missingPrimaryKeys)) {
 				return;
 			}
 
@@ -746,10 +746,10 @@ public class ObjectEntryUtil {
 				ActionKeys.UPDATE, objectDefinition, primaryKey,
 				systemObjectDefinitionManagerRegistry);
 
-			for (long unrelatedPrimaryKey : unrelatedPrimaryKeys) {
+			for (long missingPrimaryKey : missingPrimaryKeys) {
 				_checkModelResourcePermission(
 					ActionKeys.UPDATE, relatedObjectDefinition,
-					unrelatedPrimaryKey, systemObjectDefinitionManagerRegistry);
+					missingPrimaryKey, systemObjectDefinitionManagerRegistry);
 			}
 		}
 		catch (NoSuchModelException | PrincipalException exception) {
@@ -761,27 +761,7 @@ public class ObjectEntryUtil {
 		}
 	}
 
-	private static ObjectDefinition _getObjectDefinition(
-			long companyId, Map<String, ObjectDefinition> objectDefinitionMap,
-			String objectDefinitionName)
-		throws Exception {
-
-		ObjectDefinition objectDefinition = objectDefinitionMap.get(
-			objectDefinitionName);
-
-		if (objectDefinition != null) {
-			return objectDefinition;
-		}
-
-		objectDefinition = ObjectDefinitionLocalServiceUtil.getObjectDefinition(
-			companyId, objectDefinitionName);
-
-		objectDefinitionMap.put(objectDefinitionName, objectDefinition);
-
-		return objectDefinition;
-	}
-
-	private static List<Long> _getUnrelatedPrimaryKeys(
+	private static List<Long> _getMissingPrimaryKeys(
 			ObjectRelatedModelsProvider<?> objectRelatedModelsProvider,
 			ObjectRelationship objectRelationship, long primaryKey,
 			List<String> relatedObjectEntryIds)
@@ -805,6 +785,26 @@ public class ObjectEntryUtil {
 
 				return relatedPrimaryKey;
 			});
+	}
+
+	private static ObjectDefinition _getObjectDefinition(
+			long companyId, Map<String, ObjectDefinition> objectDefinitionMap,
+			String objectDefinitionName)
+		throws Exception {
+
+		ObjectDefinition objectDefinition = objectDefinitionMap.get(
+			objectDefinitionName);
+
+		if (objectDefinition != null) {
+			return objectDefinition;
+		}
+
+		objectDefinition = ObjectDefinitionLocalServiceUtil.getObjectDefinition(
+			companyId, objectDefinitionName);
+
+		objectDefinitionMap.put(objectDefinitionName, objectDefinition);
+
+		return objectDefinition;
 	}
 
 	private static Object _parseValue(InfoField<?> infoField, Object value) {
@@ -850,15 +850,15 @@ public class ObjectEntryUtil {
 				relatedObjectDefinition.getCompanyId(),
 				objectRelationship.getType());
 
-		for (long unrelatedPrimaryKey :
-				_getUnrelatedPrimaryKeys(
+		for (long missingPrimaryKey :
+				_getMissingPrimaryKeys(
 					objectRelatedModelsProvider, objectRelationship, primaryKey,
 					relatedObjectEntryIds)) {
 
 			try {
 				objectRelatedModelsProvider.disassociateRelatedModels(
 					userId, objectRelationship.getObjectRelationshipId(),
-					primaryKey, unrelatedPrimaryKey);
+					primaryKey, missingPrimaryKey);
 			}
 			catch (NoSuchModelException | PrincipalException exception) {
 				throw new ObjectEntryValuesException.InvalidValue(

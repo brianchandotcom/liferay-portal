@@ -575,7 +575,11 @@ public class SiteResourceImpl extends BaseSiteResourceImpl {
 		}
 
 		UnicodeProperties unicodeProperties = UnicodePropertiesBuilder.create(
-			typeSettings, true
+			true
+		).load(
+			UnicodePropertiesBuilder.create(
+				typeSettings, true
+			).buildString()
 		).build();
 
 		unicodeProperties.putIfAbsent(

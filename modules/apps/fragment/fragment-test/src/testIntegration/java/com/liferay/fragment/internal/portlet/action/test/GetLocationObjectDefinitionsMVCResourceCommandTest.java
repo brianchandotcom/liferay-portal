@@ -14,14 +14,10 @@ import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectDefinitionSettingConstants;
-import com.liferay.object.constants.ObjectFolderConstants;
-import com.liferay.object.definition.setting.builder.ObjectDefinitionSettingBuilder;
 import com.liferay.object.field.builder.LocationObjectFieldBuilder;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectField;
-import com.liferay.object.model.ObjectFolder;
-import com.liferay.object.service.ObjectDefinitionLocalService;
-import com.liferay.object.service.ObjectFolderLocalService;
+import com.liferay.object.service.ObjectDefinitionSettingLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -32,7 +28,6 @@ import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
-import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -94,35 +89,19 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 	private ObjectDefinition _addDepotObjectDefinition(DepotEntry depotEntry)
 		throws Exception {
 
-		ObjectFolder objectFolder =
-			_objectFolderLocalService.getOrAddEmptyObjectFolder(
-				ObjectFolderConstants.
-					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES,
-				TestPropsValues.getCompanyId(), TestPropsValues.getUserId());
-
 		ObjectDefinition objectDefinition =
-			_objectDefinitionLocalService.addCustomObjectDefinition(
-				null, TestPropsValues.getUserId(),
-				objectFolder.getObjectFolderId(), null, null, true, false, true,
-				false, true, false, false, false, false, null,
-				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				ObjectDefinitionTestUtil.getRandomName(), null, null,
-				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				true, ObjectDefinitionConstants.SCOPE_DEPOT,
-				ObjectDefinitionConstants.STORAGE_TYPE_DEFAULT,
-				Collections.singletonList(
-					new ObjectDefinitionSettingBuilder(
-					).name(
-						ObjectDefinitionSettingConstants.NAME_ACCEPTED_GROUP_IDS
-					).value(
-						String.valueOf(depotEntry.getGroupId())
-					).build()),
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				false, false, false,
 				Collections.singletonList(_getLocationObjectField()),
-				Collections.emptyList(), new ServiceContext());
+				ObjectDefinitionConstants.SCOPE_DEPOT);
 
-		return _objectDefinitionLocalService.publishCustomObjectDefinition(
+		_objectDefinitionSettingLocalService.addObjectDefinitionSetting(
 			TestPropsValues.getUserId(),
-			objectDefinition.getObjectDefinitionId());
+			objectDefinition.getObjectDefinitionId(),
+			ObjectDefinitionSettingConstants.NAME_ACCEPTED_GROUP_IDS,
+			String.valueOf(depotEntry.getGroupId()));
+
+		return objectDefinition;
 	}
 
 	private ObjectField _getLocationObjectField() {
@@ -285,10 +264,8 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 	private ObjectDefinition _objectDefinition;
 
 	@Inject
-	private ObjectDefinitionLocalService _objectDefinitionLocalService;
-
-	@Inject
-	private ObjectFolderLocalService _objectFolderLocalService;
+	private ObjectDefinitionSettingLocalService
+		_objectDefinitionSettingLocalService;
 
 	@Inject
 	private Portal _portal;

@@ -96,7 +96,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	@Override
 	public void purge(long companyId) {
-		_purge(Collections.emptySet(), companyId, 0, false, true);
+		_purge(Collections.emptySet(), companyId, true, 0, false);
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			return;
 		}
 
-		_purge(new LinkedHashSet<>(cacheTags), companyId, 0, false, false);
+		_purge(new LinkedHashSet<>(cacheTags), companyId, false, 0, false);
 	}
 
 	@Activate
@@ -149,7 +149,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	private synchronized void _add(
 		Set<String> cacheTags, long coalesceWindow, long companyId,
-		long groupId, boolean hardPurge, boolean purgeAll) {
+		boolean fullPurge, long groupId, boolean hardPurge) {
 
 		long changesCount = _changesCounts.merge(companyId, 1L, Long::sum);
 
@@ -177,8 +177,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 		pendingCacheTags.addAll(cacheTags);
 
-		if (purgeAll) {
-			_purgeAllCompanyIds.add(companyId);
+		if (fullPurge) {
+			_fullPurgeCompanyIds.add(companyId);
 		}
 	}
 
@@ -215,8 +215,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		throws ConfigurationException {
 
 		Map<Long, Set<String>> cacheTagsMap = null;
+		boolean fullPurge = false;
 		Map<Long, Set<String>> hardPurgeCacheTagsMap = null;
-		boolean purgeAll = false;
 
 		synchronized (this) {
 			long changesCount = _changesCounts.get(companyId);
@@ -237,8 +237,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			cacheTagsMap = _cacheTagsMaps.remove(companyId);
 			_changesCounts.remove(companyId);
 			_coalesceStartTimes.remove(companyId);
+			fullPurge = _fullPurgeCompanyIds.remove(companyId);
 			hardPurgeCacheTagsMap = _hardPurgeCacheTagsMaps.remove(companyId);
-			purgeAll = _purgeAllCompanyIds.remove(companyId);
 		}
 
 		CDNProvider cdnProvider = _cdnProviderRegistry.fetchCDNProvider(
@@ -248,10 +248,10 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			return;
 		}
 
-		if (purgeAll) {
+		if (fullPurge) {
 			_send(
-				0, Collections.emptyList(), cdnProvider, companyId,
-				cdnProvider.getKey(), true, false);
+				0, Collections.emptyList(), cdnProvider, companyId, true,
+				cdnProvider.getKey(), false);
 
 			return;
 		}
@@ -406,7 +406,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		}
 
 		_purge(
-			cacheTags, cdnConfiguration, companyId, groupId, hardPurge, false);
+			cacheTags, cdnConfiguration, companyId, false, groupId, hardPurge);
 	}
 
 	private void _purge(
@@ -475,21 +475,21 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	private void _purge(
 		Set<String> cacheTags, CDNConfiguration cdnConfiguration,
-		long companyId, long groupId, boolean hardPurge, boolean purgeAll) {
+		long companyId, boolean fullPurge, long groupId, boolean hardPurge) {
 
 		TransactionCallbackUtil.registerCommitCallback(
 			() -> {
 				_add(
 					cacheTags, cdnConfiguration.coalesceWindow(), companyId,
-					groupId, hardPurge, purgeAll);
+					fullPurge, groupId, hardPurge);
 
 				return null;
 			});
 	}
 
 	private void _purge(
-		Set<String> cacheTags, long companyId, long groupId, boolean hardPurge,
-		boolean purgeAll) {
+		Set<String> cacheTags, long companyId, boolean fullPurge, long groupId,
+		boolean hardPurge) {
 
 		if (_cdnProviderRegistry.fetchCDNProvider(companyId) == null) {
 			return;
@@ -497,8 +497,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 		try {
 			_purge(
-				cacheTags, _getCDNConfiguration(companyId), companyId, groupId,
-				hardPurge, purgeAll);
+				cacheTags, _getCDNConfiguration(companyId), companyId,
+				fullPurge, groupId, hardPurge);
 		}
 		catch (ConfigurationException configurationException) {
 			_log.error(configurationException);
@@ -532,7 +532,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	private void _send(
 			int attempt, List<String> cacheTags, CDNProvider cdnProvider,
-			long companyId, String providerKey, boolean purgeAll,
+			long companyId, boolean fullPurge, String providerKey,
 			boolean softPurge)
 		throws ConfigurationException {
 
@@ -557,7 +557,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		}
 
 		String message = StringBundler.concat(
-			"Unable to purge ", purgeAll ? "everything" : cacheTags,
+			"Unable to purge ", fullPurge ? "everything" : cacheTags,
 			" from the CDN of company ", companyId);
 
 		Exception exception1 = null;
@@ -566,7 +566,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		try {
 			CDNPurgeResponse cdnPurgeResponse = null;
 
-			if (purgeAll) {
+			if (fullPurge) {
 				cdnPurgeResponse = currentCDNProvider.purge(companyId);
 			}
 			else {
@@ -638,7 +638,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		_schedule(
 			delay,
 			() -> _send(
-				attempt + 1, cacheTags, null, companyId, providerKey, purgeAll,
+				attempt + 1, cacheTags, null, companyId, fullPurge, providerKey,
 				softPurge));
 	}
 
@@ -650,7 +650,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		for (int i = 0; i < cacheTags.size(); i += maxCacheTagsPerRequest) {
 			_send(
 				0, ListUtil.subList(cacheTags, i, i + maxCacheTagsPerRequest),
-				cdnProvider, companyId, cdnProvider.getKey(), false, softPurge);
+				cdnProvider, companyId, false, cdnProvider.getKey(), softPurge);
 		}
 	}
 
@@ -683,6 +683,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 	@Reference
 	private DepotEntryLocalService _depotEntryLocalService;
 
+	private final Set<Long> _fullPurgeCompanyIds = new HashSet<>();
+
 	@Reference
 	private GroupLocalService _groupLocalService;
 
@@ -695,7 +697,6 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 	@Reference
 	private InfoSearchClassMapperRegistry _infoSearchClassMapperRegistry;
 
-	private final Set<Long> _purgeAllCompanyIds = new HashSet<>();
 	private ScheduledExecutorService _scheduledExecutorService;
 	private ServiceTrackerMap<String, List<CDNCacheTagsContributor>>
 		_serviceTrackerMap;

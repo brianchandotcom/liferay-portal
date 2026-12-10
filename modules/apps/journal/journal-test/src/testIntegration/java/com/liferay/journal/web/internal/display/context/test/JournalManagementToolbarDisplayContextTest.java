@@ -79,20 +79,21 @@ public class JournalManagementToolbarDisplayContextTest {
 			_group.getGroupId(), JournalArticle.class.getName());
 
 		_ddmStructureId = String.valueOf(_ddmStructure.getStructureId());
-
-		_ddmStructureLabel = StringBundler.concat(
-			LanguageUtil.get(LocaleUtil.getDefault(), "structures"), ": ",
-			_ddmStructure.getName(LocaleUtil.getDefault()));
 	}
 
 	@Test
 	public void testGetFilterLabelItems() throws Exception {
+		String ddmStructureLabel = StringBundler.concat(
+			LanguageUtil.get(LocaleUtil.getDefault(), "structures"), ": ",
+			_ddmStructure.getName(LocaleUtil.getDefault()));
+
 		Assert.assertEquals(
-			List.of(_ddmStructureLabel),
+			List.of(ddmStructureLabel),
 			_getFilterLabels(
 				HashMapBuilder.put(
 					"ddmStructureId", _ddmStructureId
 				).build()));
+
 		Assert.assertEquals(
 			List.of(),
 			_getFilterLabels(
@@ -109,13 +110,13 @@ public class JournalManagementToolbarDisplayContextTest {
 				StringBundler.concat(
 					LanguageUtil.get(LocaleUtil.getDefault(), "owner"), ": ",
 					user.getFullName()),
-				_ddmStructureLabel),
+				ddmStructureLabel),
 			_getFilterLabels(_getNavigationMineParameters()));
 
 		Assert.assertEquals(
 			List.of(
 				LanguageUtil.get(LocaleUtil.getDefault(), "recent[items]"),
-				_ddmStructureLabel),
+				ddmStructureLabel),
 			_getFilterLabels(_getNavigationRecentParameters()));
 	}
 
@@ -133,12 +134,6 @@ public class JournalManagementToolbarDisplayContextTest {
 				HashMapBuilder.put(
 					"ddmStructureId", _ddmStructureId
 				).build()));
-		Assert.assertTrue(
-			_isFilterNavigationDropdownItemActive(
-				"structures", _getNavigationMineParameters()));
-		Assert.assertTrue(
-			_isFilterNavigationDropdownItemActive(
-				"structures", _getNavigationRecentParameters()));
 		Assert.assertFalse(
 			_isFilterNavigationDropdownItemActive(
 				"structures",
@@ -147,19 +142,25 @@ public class JournalManagementToolbarDisplayContextTest {
 				).put(
 					"navigationRecent", "true"
 				).build()));
+		Assert.assertTrue(
+			_isFilterNavigationDropdownItemActive(
+				"structures", _getNavigationMineParameters()));
+		Assert.assertTrue(
+			_isFilterNavigationDropdownItemActive(
+				"structures", _getNavigationRecentParameters()));
 	}
 
 	@Test
 	public void testGetSearchContainer() throws Exception {
-		JournalArticle journalArticle = _addJournalArticle(_ddmStructure);
-
 		_addJournalArticle(
 			DDMStructureTestUtil.addStructure(
 				_group.getGroupId(), JournalArticle.class.getName()));
 
-		_testGetSearchContainer(_getNavigationMineParameters(), journalArticle);
+		JournalArticle journalArticle = _addJournalArticle(_ddmStructure);
+
+		_testGetSearchContainer(journalArticle, _getNavigationMineParameters());
 		_testGetSearchContainer(
-			_getNavigationRecentParameters(), journalArticle);
+			journalArticle, _getNavigationRecentParameters());
 
 		SearchContainer<?> searchContainer = ReflectionTestUtil.getFieldValue(
 			_getJournalManagementToolbarDisplayContext(
@@ -218,13 +219,12 @@ public class JournalManagementToolbarDisplayContextTest {
 		MockHttpServletRequest mockHttpServletRequest =
 			new MockHttpServletRequest();
 
-		mockHttpServletRequest.setParameters(parameters);
-
 		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
 			new MockLiferayPortletRenderRequest(mockHttpServletRequest);
 
 		mockHttpServletRequest.removeAttribute(
 			JavaConstants.JAKARTA_PORTLET_CONFIG);
+		mockHttpServletRequest.setParameters(parameters);
 
 		mockLiferayPortletRenderRequest.setAttribute(
 			StringBundler.concat(
@@ -238,6 +238,7 @@ public class JournalManagementToolbarDisplayContextTest {
 			MVCRenderConstants.
 				PORTLET_CONTEXT_OVERRIDE_REQUEST_ATTIBUTE_NAME_PREFIX + path,
 			new MockLiferayPortletContext(path));
+		mockLiferayPortletRenderRequest.setParameter("mvcPath", path);
 
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
@@ -252,8 +253,6 @@ public class JournalManagementToolbarDisplayContextTest {
 
 		mockLiferayPortletRenderRequest.setAttribute(
 			WebKeys.THEME_DISPLAY, themeDisplay);
-
-		mockLiferayPortletRenderRequest.setParameter("mvcPath", path);
 
 		MockLiferayPortletRenderResponse mockLiferayPortletRenderResponse =
 			new MockLiferayPortletRenderResponse();
@@ -273,8 +272,8 @@ public class JournalManagementToolbarDisplayContextTest {
 		Constructor<?>[] constructors = displayContextClass.getConstructors();
 
 		return constructors[0].newInstance(
-			mockLiferayPortletRenderRequest.getHttpServletRequest(),
-			mockLiferayPortletRenderRequest, mockLiferayPortletRenderResponse,
+			mockHttpServletRequest, mockLiferayPortletRenderRequest,
+			mockLiferayPortletRenderResponse,
 			mockLiferayPortletRenderRequest.getAttribute(
 				"com.liferay.journal.web.internal.display.context." +
 					"JournalDisplayContext"),
@@ -321,29 +320,24 @@ public class JournalManagementToolbarDisplayContextTest {
 	}
 
 	private void _testGetSearchContainer(
-			Map<String, String> parameters, JournalArticle journalArticle)
+			JournalArticle journalArticle, Map<String, String> parameters)
 		throws Exception {
 
-		SearchContainer<?> searchContainer = ReflectionTestUtil.getFieldValue(
-			_getJournalManagementToolbarDisplayContext(parameters),
-			"searchContainer");
+		SearchContainer<JournalArticle> searchContainer =
+			ReflectionTestUtil.getFieldValue(
+				_getJournalManagementToolbarDisplayContext(parameters),
+				"searchContainer");
+
+		Assert.assertEquals(
+			List.of(journalArticle.getArticleId()),
+			TransformUtil.transform(
+				searchContainer.getResults(), JournalArticle::getArticleId));
 
 		LiferayPortletURL liferayPortletURL =
 			(LiferayPortletURL)searchContainer.getIteratorURL();
 
 		Assert.assertEquals(
 			_ddmStructureId, liferayPortletURL.getParameter("ddmStructureId"));
-
-		Assert.assertEquals(
-			List.of(journalArticle.getArticleId()),
-			TransformUtil.transform(
-				searchContainer.getResults(),
-				result -> {
-					JournalArticle resultJournalArticle =
-						(JournalArticle)result;
-
-					return resultJournalArticle.getArticleId();
-				}));
 	}
 
 	@Inject
@@ -351,7 +345,6 @@ public class JournalManagementToolbarDisplayContextTest {
 
 	private DDMStructure _ddmStructure;
 	private String _ddmStructureId;
-	private String _ddmStructureLabel;
 
 	@DeleteAfterTestRun
 	private Group _group;

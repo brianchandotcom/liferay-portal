@@ -108,9 +108,9 @@ public class AuditPortletTest {
 
 		auditEvent = _addAuditEvent(accountEntry.getAccountEntryId());
 
+		_assertCheckPermission(auditEvent.getAuditEventId(), false, user1);
 		_assertCheckPermission(
 			auditEvent.getAuditEventId(), true, TestPropsValues.getUser());
-		_assertCheckPermission(auditEvent.getAuditEventId(), false, user1);
 
 		auditEvent = _addAuditEvent(0, accountEntry.getAccountEntryId());
 
@@ -120,8 +120,8 @@ public class AuditPortletTest {
 				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
 					false, "LPD-113659")) {
 
-			_assertCheckPermission(0, true, TestPropsValues.getUser());
 			_assertCheckPermission(0, false, user1);
+			_assertCheckPermission(0, true, TestPropsValues.getUser());
 		}
 	}
 

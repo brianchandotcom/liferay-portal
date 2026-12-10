@@ -21,7 +21,7 @@ DDMTemplate ddmTemplate = editDDMTemplateDisplayContext.getDDMTemplate();
 	</p>
 
 	<p class="small">
-		<%= editDDMTemplateDisplayContext.getTemplateTypeLabel() %>
+		<%= HtmlUtil.escape(editDDMTemplateDisplayContext.getTemplateTypeLabel()) %>
 	</p>
 
 	<c:if test="<%= Validator.isNotNull(editDDMTemplateDisplayContext.getTemplateSubtypeLabel()) %>">
@@ -30,7 +30,7 @@ DDMTemplate ddmTemplate = editDDMTemplateDisplayContext.getDDMTemplate();
 		</p>
 
 		<p class="small">
-			<%= editDDMTemplateDisplayContext.getTemplateSubtypeLabel() %>
+			<%= HtmlUtil.escape(editDDMTemplateDisplayContext.getTemplateSubtypeLabel()) %>
 		</p>
 	</c:if>
 

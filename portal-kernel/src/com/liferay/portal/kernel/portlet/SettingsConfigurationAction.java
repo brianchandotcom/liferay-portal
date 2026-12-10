@@ -247,13 +247,12 @@ public abstract class SettingsConfigurationAction
 		String settingsScope = ParamUtil.getString(
 			actionRequest, "settingsScope");
 
-		if (settingsScope.equals("group")) {
-			String serviceName = ParamUtil.getString(
-				actionRequest, "serviceName");
+		if (settingsScope.equals("group") &&
+			Validator.isNotNull(getServiceName())) {
 
 			return FallbackKeysSettingsUtil.getSettings(
 				new GroupServiceSettingsLocator(
-					themeDisplay.getScopeGroupId(), serviceName));
+					themeDisplay.getScopeGroupId(), getServiceName()));
 		}
 		else if (settingsScope.equals("portletInstance")) {
 			String portletResource = ParamUtil.getString(
@@ -269,7 +268,7 @@ public abstract class SettingsConfigurationAction
 	}
 
 	protected String getSettingsId(ActionRequest actionRequest) {
-		String settingsId = ParamUtil.getString(actionRequest, "serviceName");
+		String settingsId = getServiceName();
 
 		String settingsScope = ParamUtil.getString(
 			actionRequest, "settingsScope");

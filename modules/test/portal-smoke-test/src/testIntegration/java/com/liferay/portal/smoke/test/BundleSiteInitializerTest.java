@@ -397,6 +397,7 @@ public class BundleSiteInitializerTest {
 					logEntries,
 					"Widget page with friendly URL " +
 						"/test-private-child-layout-1 is deprecated"));
+			Assert.assertFalse(_hasLogEntryPriority(logEntries, "WARN"));
 		}
 		finally {
 			bundle1.uninstall();
@@ -4362,6 +4363,25 @@ public class BundleSiteInitializerTest {
 
 		Assert.assertTrue(typeSettings.contains("Other Links"));
 
+		List<SiteNavigationMenuItem> childSiteNavigationMenuItems =
+			_siteNavigationMenuItemLocalService.getSiteNavigationMenuItems(
+				siteNavigationMenu.getSiteNavigationMenuId(),
+				siteNavigationMenuItem3.getSiteNavigationMenuItemId());
+
+		SiteNavigationMenuItem childSiteNavigationMenuItem =
+			childSiteNavigationMenuItems.get(1);
+
+		Assert.assertEquals(
+			"TESTSITENAVIGATIONMENUITEM10",
+			childSiteNavigationMenuItem.getExternalReferenceCode());
+		Assert.assertEquals(
+			SiteNavigationMenuItemTypeConstants.LAYOUT,
+			childSiteNavigationMenuItem.getType());
+
+		Assert.assertEquals(
+			childSiteNavigationMenuItems.toString(), 2,
+			childSiteNavigationMenuItems.size());
+
 		SiteNavigationMenuItem siteNavigationMenuItem4 =
 			siteNavigationMenuItems.get(3);
 
@@ -4939,6 +4959,18 @@ public class BundleSiteInitializerTest {
 
 		for (LogEntry logEntry : logEntries) {
 			if (Objects.equals(logEntry.getMessage(), message)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private boolean _hasLogEntryPriority(
+		List<LogEntry> logEntries, String priority) {
+
+		for (LogEntry logEntry : logEntries) {
+			if (Objects.equals(logEntry.getPriority(), priority)) {
 				return true;
 			}
 		}

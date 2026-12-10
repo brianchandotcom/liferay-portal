@@ -15,6 +15,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.AuthDNE;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
+import com.liferay.portal.security.audit.event.generators.internal.security.auth.util.AuditHeaderMapUtil;
 
 import java.util.Map;
 
@@ -38,7 +39,9 @@ public class LoginAuthDNE implements AuthDNE {
 				JSONUtil.put(
 					"authType", authType
 				).put(
-					"headers", _jsonFactory.serialize(headerMap)
+					"headers",
+					_jsonFactory.serialize(
+						AuditHeaderMapUtil.filterHeaderMap(headerMap))
 				).put(
 					"reason", "User does not exist"
 				),

@@ -618,16 +618,20 @@ test(
 
 		const markedUpLabel = `<b>${label}</b>`;
 
+		const name = getRandomString();
+
+		const markedUpName = `<b>${name}</b>`;
+
 		const title = getRandomString();
 
 		const entry = `Translation of ${title} to es-ES`;
 
-		// Add a web content whose structure field has a marked up label
+		// Add a web content whose structure has a marked up name and field label
 
 		const dataDefinition = getDataStructureDefinition({
 			defaultLanguageId: 'en_US',
 			fields: [{name: 'Text'}],
-			name: getRandomString(),
+			name: markedUpName,
 		});
 
 		dataDefinition.dataDefinitionFields[0].label = {en_US: markedUpLabel};
@@ -672,7 +676,11 @@ test(
 			.first()
 			.click();
 
-		// The field label shows as text in the preview
+		// The structure name and field label show as text in the preview
+
+		await expect
+			.soft(page.locator('.fieldset-title', {hasText: markedUpName}))
+			.toHaveCount(2);
 
 		await expect
 			.soft(page.locator('label', {hasText: markedUpLabel}))

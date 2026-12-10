@@ -21,6 +21,7 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Assert;
@@ -80,9 +81,14 @@ public class FIPSModeTestUtil {
 	}
 
 	public static List<JSONObject> getAuditLogJSONObjects() throws Exception {
+		Path path = getAuditLogPath();
+
+		if (Files.notExists(path)) {
+			return Collections.emptyList();
+		}
+
 		return TransformUtil.unsafeTransform(
-			Files.readAllLines(getAuditLogPath()),
-			JSONFactoryUtil::createJSONObject);
+			Files.readAllLines(path), JSONFactoryUtil::createJSONObject);
 	}
 
 	public static Path getAuditLogPath() {

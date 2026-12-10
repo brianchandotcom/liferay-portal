@@ -30,6 +30,7 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -539,17 +540,19 @@ public class DownloadObjectEntryFolderCMSServletTest
 				new ByteArrayInputStream(
 					mockHttpServletResponse.getContentAsByteArray()))) {
 
+			String copy = LanguageUtil.get(LocaleUtil.getSiteDefault(), "copy");
+
 			Assert.assertEquals(
 				ListUtil.sort(
 					ListUtil.fromArray(
 						fileName,
-						FileUtil.appendParentheticalSuffix(fileName, "1"),
+						FileUtil.appendParentheticalSuffix(fileName, copy),
 						StringBundler.concat(
 							objectEntryFolderName, StringPool.SLASH,
 							_getFileName(objectEntry3)),
 						StringBundler.concat(
 							StringUtil.appendParentheticalSuffix(
-								objectEntryFolderName, 1),
+								objectEntryFolderName, copy),
 							StringPool.SLASH, _getFileName(objectEntry4)))),
 				zipReader.getEntries());
 		}

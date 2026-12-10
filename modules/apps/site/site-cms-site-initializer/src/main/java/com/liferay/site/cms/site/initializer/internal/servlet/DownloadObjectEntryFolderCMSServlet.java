@@ -39,6 +39,8 @@ import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
+import com.liferay.portal.kernel.util.UniqueUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.zip.ZipWriter;
 import com.liferay.portal.search.document.Document;
@@ -249,36 +251,38 @@ public class DownloadObjectEntryFolderCMSServlet extends BaseCMSServlet {
 		return requestURI.substring(path.length() + 1);
 	}
 
-	private String _getUniqueFileName(String fileName, Set<String> fileNames) {
+	private String _getUniqueFileName(String fileName, Set<String> fileNames)
+		throws PortalException {
+
 		if (fileNames.add(fileName)) {
 			return fileName;
 		}
 
-		for (int i = 1;; i++) {
-			String uniqueFileName = FileUtil.appendParentheticalSuffix(
-				fileName, String.valueOf(i));
+		String extension = FileUtil.getExtension(fileName);
 
-			if (fileNames.add(uniqueFileName)) {
-				return uniqueFileName;
-			}
+		if (Validator.isNull(extension)) {
+			return UniqueUtil.getUniqueValue("copy", fileNames::add, fileName);
 		}
+
+		return StringBundler.concat(
+			UniqueUtil.getUniqueValue(
+				"copy",
+				uniqueValue -> fileNames.add(
+					StringBundler.concat(
+						uniqueValue, StringPool.PERIOD, extension)),
+				FileUtil.stripExtension(fileName)),
+			StringPool.PERIOD, extension);
 	}
 
 	private String _getUniqueFolderName(
-		String folderName, Set<String> folderNames) {
+			String folderName, Set<String> folderNames)
+		throws PortalException {
 
 		if (folderNames.add(folderName)) {
 			return folderName;
 		}
 
-		for (int i = 1;; i++) {
-			String uniqueFolderName = StringUtil.appendParentheticalSuffix(
-				folderName, i);
-
-			if (folderNames.add(uniqueFolderName)) {
-				return uniqueFolderName;
-			}
-		}
+		return UniqueUtil.getUniqueValue("copy", folderNames::add, folderName);
 	}
 
 	private void _selectAllDownload(

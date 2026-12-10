@@ -971,9 +971,6 @@ public class DownloadObjectEntryFolderCMSServletTest
 	private ObjectEntry _deniedObjectEntry;
 	private ObjectEntryFolder _deniedObjectEntryFolder;
 
-	@DeleteAfterTestRun
-	private DepotEntry _secondDepotEntry;
-
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;
 
@@ -1002,6 +999,9 @@ public class DownloadObjectEntryFolderCMSServletTest
 
 	@DeleteAfterTestRun
 	private Role _role;
+
+	@DeleteAfterTestRun
+	private DepotEntry _secondDepotEntry;
 
 	@Inject(
 		filter = "osgi.http.whiteboard.servlet.name=com.liferay.site.cms.site.initializer.internal.servlet.DownloadObjectEntryFolderCMSServlet"

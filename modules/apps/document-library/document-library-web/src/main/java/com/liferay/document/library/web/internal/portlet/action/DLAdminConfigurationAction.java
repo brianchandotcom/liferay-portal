@@ -12,6 +12,7 @@ import com.liferay.portal.kernel.portlet.ConfigurationAction;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portlet.documentlibrary.constants.DLConstants;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -64,6 +65,11 @@ public class DLAdminConfigurationAction
 		}
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return DLConstants.SERVICE_NAME;
 	}
 
 	private void _validate(ActionRequest actionRequest) {

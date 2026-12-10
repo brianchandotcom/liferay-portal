@@ -234,6 +234,10 @@ public abstract class SettingsConfigurationAction
 		return PortletConfigFactoryUtil.create(selPortlet, servletContext);
 	}
 
+	protected String getServiceName() {
+		return StringPool.BLANK;
+	}
+
 	protected Settings getSettings(ActionRequest actionRequest)
 		throws PortalException {
 

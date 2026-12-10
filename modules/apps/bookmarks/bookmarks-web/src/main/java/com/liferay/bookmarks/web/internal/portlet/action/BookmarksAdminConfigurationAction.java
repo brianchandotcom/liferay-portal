@@ -5,6 +5,7 @@
 
 package com.liferay.bookmarks.web.internal.portlet.action;
 
+import com.liferay.bookmarks.constants.BookmarksConstants;
 import com.liferay.bookmarks.constants.BookmarksFolderConstants;
 import com.liferay.bookmarks.constants.BookmarksPortletKeys;
 import com.liferay.bookmarks.service.BookmarksFolderLocalService;
@@ -52,6 +53,11 @@ public class BookmarksAdminConfigurationAction
 		_validateRootFolder(actionRequest);
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return BookmarksConstants.SERVICE_NAME;
 	}
 
 	private void _validateRootFolder(ActionRequest actionRequest)

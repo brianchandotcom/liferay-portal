@@ -10,6 +10,7 @@ import com.liferay.portal.kernel.portlet.ConfigurationAction;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.reports.engine.console.constants.ReportsEngineConsoleConstants;
 import com.liferay.portal.reports.engine.console.constants.ReportsEngineConsolePortletKeys;
 
 import jakarta.portlet.ActionRequest;
@@ -55,6 +56,11 @@ public class ReportsAdminConfigurationAction
 		}
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return ReportsEngineConsoleConstants.SERVICE_NAME;
 	}
 
 	private void _validateEmailDelivery(ActionRequest actionRequest)

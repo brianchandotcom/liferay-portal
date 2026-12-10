@@ -7,6 +7,7 @@ package com.liferay.wiki.web.internal.portlet.action;
 
 import com.liferay.portal.kernel.portlet.BaseJSPSettingsConfigurationAction;
 import com.liferay.portal.kernel.portlet.ConfigurationAction;
+import com.liferay.wiki.constants.WikiConstants;
 import com.liferay.wiki.constants.WikiPortletKeys;
 
 import jakarta.portlet.ActionRequest;
@@ -42,6 +43,11 @@ public class WikiAdminConfigurationAction
 		validateEmail(actionRequest, "emailPageUpdated");
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return WikiConstants.SERVICE_NAME;
 	}
 
 }

@@ -7,6 +7,7 @@ package com.liferay.journal.web.internal.portlet.action;
 
 import com.liferay.item.selector.ItemSelector;
 import com.liferay.journal.configuration.JournalGroupServiceConfiguration;
+import com.liferay.journal.constants.JournalConstants;
 import com.liferay.journal.constants.JournalPortletKeys;
 import com.liferay.journal.web.internal.configuration.JournalWebConfiguration;
 import com.liferay.journal.web.internal.display.context.helper.JournalWebRequestHelper;
@@ -171,6 +172,11 @@ public class JournalConfigurationAction
 	protected void activate(Map<String, Object> properties) {
 		_journalWebConfiguration = ConfigurableUtil.createConfigurable(
 			JournalWebConfiguration.class, properties);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return JournalConstants.SERVICE_NAME;
 	}
 
 	@Reference

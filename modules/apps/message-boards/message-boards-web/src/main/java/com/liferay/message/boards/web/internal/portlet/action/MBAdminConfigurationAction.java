@@ -5,6 +5,7 @@
 
 package com.liferay.message.boards.web.internal.portlet.action;
 
+import com.liferay.message.boards.constants.MBConstants;
 import com.liferay.message.boards.constants.MBPortletKeys;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
@@ -62,6 +63,11 @@ public class MBAdminConfigurationAction
 		validateEmail(actionRequest, "emailMessageUpdated");
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
+	}
+
+	@Override
+	protected String getServiceName() {
+		return MBConstants.SERVICE_NAME;
 	}
 
 	@Override

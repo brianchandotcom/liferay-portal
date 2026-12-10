@@ -228,8 +228,9 @@ public class ContentLayoutTypeController extends BaseLayoutTypeControllerImpl {
 			!_isValidSegmentsExperienceId(
 				layout, GetterUtil.getLong(segmentsExperienceId, -1))) {
 
-			redirect = HttpComponentsUtil.removeParameter(
-				themeDisplay.getURLCurrent(), "segmentsExperienceId");
+			redirect = _portal.escapeRedirect(
+				HttpComponentsUtil.removeParameter(
+					themeDisplay.getURLCurrent(), "segmentsExperienceId"));
 		}
 
 		String page = getViewPage();

@@ -74,18 +74,6 @@ public abstract class BaseCDNProviderTestCase {
 
 	@Test
 	@TestInfo("LPD-118899")
-	public void testPurgeAll() throws Exception {
-		CDNProvider cdnProvider = getCDNProvider();
-
-		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purge(companyId);
-
-		Assert.assertEquals(responseCode, cdnPurgeResponse.getStatusCode());
-
-		assertPurgeOptions();
-	}
-
-	@Test
-	@TestInfo("LPD-118899")
 	public void testPurgeByCacheTags() throws Exception {
 		List<String> cacheTags = Arrays.asList(
 			RandomTestUtil.randomString(), RandomTestUtil.randomString());
@@ -98,6 +86,18 @@ public abstract class BaseCDNProviderTestCase {
 		Assert.assertEquals(responseCode, cdnPurgeResponse.getStatusCode());
 
 		assertPurgeOptions(cacheTags, softPurge);
+	}
+
+	@Test
+	@TestInfo("LPD-118899")
+	public void testPurgeCompany() throws Exception {
+		CDNProvider cdnProvider = getCDNProvider();
+
+		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purge(companyId);
+
+		Assert.assertEquals(responseCode, cdnPurgeResponse.getStatusCode());
+
+		assertPurgeOptions();
 	}
 
 	@Test

@@ -26,6 +26,7 @@ page import="com.liferay.fragment.item.selector.web.internal.frontend.taglib.cla
 page import="com.liferay.fragment.item.selector.web.internal.frontend.taglib.clay.servlet.FragmentCollectionHorizontalCard" %><%@
 page import="com.liferay.fragment.item.selector.web.internal.frontend.taglib.clay.servlet.FragmentEntryVerticalCard" %><%@
 page import="com.liferay.fragment.item.selector.web.internal.frontend.taglib.clay.servlet.GroupHorizontalCard" %><%@
+page import="com.liferay.portal.kernel.util.HtmlUtil" %><%@
 page import="com.liferay.portal.kernel.util.Validator" %>
 
 <liferay-frontend:defineObjects />

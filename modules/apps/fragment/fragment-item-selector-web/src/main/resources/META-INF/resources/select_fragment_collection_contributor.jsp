@@ -34,6 +34,11 @@ DefaultFragmentEntriesDisplayContext defaultFragmentEntriesDisplayContext = new 
 					className="com.liferay.fragment.contributor.FragmentCollectionContributor "
 					modelVar="fragmentCollectionContributor"
 				>
+
+					<%
+					row.setPrimaryKey(HtmlUtil.escape(fragmentCollectionContributor.getFragmentCollectionKey()));
+					%>
+
 					<liferay-ui:search-container-column-text>
 						<clay:horizontal-card
 							horizontalCard="<%= new FragmentCollectionContributorHorizontalCard(fragmentCollectionContributor, currentURLObj) %>"

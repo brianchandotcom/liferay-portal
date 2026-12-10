@@ -145,6 +145,63 @@ func TestReconcileBacksOffWhenActivationRejected(t *testing.T) {
 	}
 }
 
+func TestReconcilePublishesLastActivationRequest(t *testing.T) {
+	setUpClient, _ := createEnvironment(
+		startTestEnvironment(t), pendingEnvironment(), t,
+		&corev1.Secret{
+			Data: map[string][]byte{
+				"activationCode": []byte("one-time-code"),
+			},
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "dev-activation",
+				Namespace: "liferay-dev",
+			},
+		},
+	)
+
+	liferayEnvironmentReconciler := newReconciler(
+		setUpClient,
+		&stubProvisioning{
+			activateError: fmt.Errorf("provisioning: activation code rejected"),
+		},
+		t,
+	)
+
+	for _, workflowName := range []string{"online-activation-1", "online-activation-2"} {
+		liferayEnvironment := getEnvironment(liferayEnvironmentReconciler, t)
+
+		metav1.SetMetaDataAnnotation(
+			&liferayEnvironment.ObjectMeta, activationRequestedByAnnotation, workflowName,
+		)
+
+		if error := setUpClient.Update(context.Background(), liferayEnvironment); error != nil {
+			t.Fatalf("Unable to request the activation %q: %v", workflowName, error)
+		}
+
+		reconcile(liferayEnvironmentReconciler, t)
+
+		liferayEnvironment = getEnvironment(liferayEnvironmentReconciler, t)
+
+		condition := meta.FindStatusCondition(
+			liferayEnvironment.Status.Conditions, conditionActivated,
+		)
+
+		if condition == nil || condition.Reason != "ActivationRejected" {
+			t.Fatalf(
+				"Activated condition = %v, want reason ActivationRejected after the activation %q",
+				condition, workflowName,
+			)
+		}
+
+		if liferayEnvironment.Status.LastActivationRequest != workflowName {
+			t.Errorf(
+				"Status.LastActivationRequest = %q, want %q",
+				liferayEnvironment.Status.LastActivationRequest, workflowName,
+			)
+		}
+	}
+}
+
 func TestResolveDXPVersion(t *testing.T) {
 	testCases := map[string]struct {
 		dxpVersion   string

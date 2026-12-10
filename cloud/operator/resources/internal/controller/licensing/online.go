@@ -16,7 +16,10 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
 
-const conditionProvisioningReachable = "ProvisioningReachable"
+const (
+	activationRequestedByAnnotation = "licensing.liferay.com/activation-requested-by"
+	conditionProvisioningReachable  = "ProvisioningReachable"
+)
 
 func extractLiferayImageTag(image string) string {
 	if index := strings.LastIndex(image, "@"); index != -1 {
@@ -84,6 +87,8 @@ func (liferayEnvironmentReconciler *LiferayEnvironmentReconciler) handleOnlineAc
 		if error != nil {
 			return nil, stepOutcome{}, error
 		}
+
+		liferayEnvironment.Status.LastActivationRequest = liferayEnvironment.Annotations[activationRequestedByAnnotation]
 
 		if error := liferayEnvironmentReconciler.Provisioning.Activate(
 			provisioning.ActivationRequest{

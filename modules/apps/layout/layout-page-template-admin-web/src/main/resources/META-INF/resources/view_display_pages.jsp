@@ -98,6 +98,7 @@ DisplayPageManagementToolbarDisplayContext displayPageManagementToolbarDisplayCo
 								HashMapBuilder.<String, Object>put(
 									"actions", displayPageManagementToolbarDisplayContext.getAvailableLayoutPageTemplateCollectionActions(curLayoutPageTemplateCollection)
 								).build());
+							row.setPrimaryKey(String.valueOf(curLayoutPageTemplateCollection.getLayoutPageTemplateCollectionId()));
 							%>
 
 							<liferay-ui:search-container-column-text
@@ -116,6 +117,7 @@ DisplayPageManagementToolbarDisplayContext displayPageManagementToolbarDisplayCo
 								HashMapBuilder.<String, Object>put(
 									"actions", displayPageManagementToolbarDisplayContext.getAvailableLayoutPageTemplateEntryActions(curLayoutPageTemplateEntry)
 								).build());
+							row.setPrimaryKey(String.valueOf(curLayoutPageTemplateEntry.getLayoutPageTemplateEntryId()));
 							%>
 
 							<liferay-ui:search-container-column-text>

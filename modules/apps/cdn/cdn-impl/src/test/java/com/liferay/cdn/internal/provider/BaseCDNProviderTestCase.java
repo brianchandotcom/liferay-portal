@@ -77,7 +77,7 @@ public abstract class BaseCDNProviderTestCase {
 	public void testPurgeAll() throws Exception {
 		CDNProvider cdnProvider = getCDNProvider();
 
-		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purgeAll(companyId);
+		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purge(companyId);
 
 		Assert.assertEquals(responseCode, cdnPurgeResponse.getStatusCode());
 
@@ -184,7 +184,7 @@ public abstract class BaseCDNProviderTestCase {
 
 		CDNProvider cdnProvider = getCDNProvider();
 
-		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purgeAll(companyId);
+		CDNPurgeResponse cdnPurgeResponse = cdnProvider.purge(companyId);
 
 		Assert.assertEquals(
 			expectedRetryAfterMillis, cdnPurgeResponse.getRetryAfterMillis());

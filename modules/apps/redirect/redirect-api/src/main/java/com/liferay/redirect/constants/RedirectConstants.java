@@ -12,6 +12,10 @@ public class RedirectConstants {
 
 	public static final String RESOURCE_NAME = "com.liferay.redirect";
 
+	public static final int TYPE_ALIAS = 0;
+
+	public static final int TYPE_PATTERN = 1;
+
 	public static final String USER_AGENT_ALL = "all";
 
 	public static final String USER_AGENT_BOT = "bot";

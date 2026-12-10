@@ -85,7 +85,9 @@ export default function ({
 								}"></i>${escapeHTML(selectedItem.rolename)}`
 							);
 
-							rowColumns.push(selectedItem.groupdescriptivename);
+							rowColumns.push(
+								escapeHTML(selectedItem.groupdescriptivename)
+							);
 
 							rowColumns.push(
 								`<a class="modify-link" data-entityid="${selectedItem.entityid}" href="javascript:void(0);">${removeDepotRoleIcon}</a>`

@@ -80,17 +80,7 @@ public class JAXRSServiceTracker
 				JaxrsWhiteboardConstants.JAX_RS_RESOURCE));
 	}
 
-	public JAXRSServiceTracker(
-		Function<CachingServiceReference<Object>, Runnable>
-			applicationsFunction,
-		BundleContext bundleContext,
-		Function<CachingServiceReference<Object>, Runnable> extensionsFunction,
-		Function<CachingServiceReference<Object>, Runnable> resourcesFunction) {
-
-		_applicationsFunction = applicationsFunction;
-		_extensionsFunction = extensionsFunction;
-		_resourcesFunction = resourcesFunction;
-
+	public JAXRSServiceTracker(BundleContext bundleContext) {
 		_serviceTracker = new ServiceTracker<>(
 			bundleContext,
 			SystemBundleUtil.createFilter(
@@ -161,11 +151,18 @@ public class JAXRSServiceTracker
 	}
 
 	public synchronized void open(
+		Function<CachingServiceReference<Object>, Runnable>
+			applicationsFunction,
+		Function<CachingServiceReference<Object>, Runnable> extensionsFunction,
 		ServiceRegistration<JaxrsServiceRuntime>
-			jaxrsServiceRuntimeServiceRegistration) {
+			jaxrsServiceRuntimeServiceRegistration,
+		Function<CachingServiceReference<Object>, Runnable> resourcesFunction) {
 
+		_applicationsFunction = applicationsFunction;
+		_extensionsFunction = extensionsFunction;
 		_jaxrsServiceRuntimeServiceRegistration =
 			jaxrsServiceRuntimeServiceRegistration;
+		_resourcesFunction = resourcesFunction;
 
 		_serviceTracker.open();
 	}
@@ -299,16 +296,16 @@ public class JAXRSServiceTracker
 			trackedService -> trackedService._cachingServiceReference,
 			Comparator.reverseOrder());
 
-	private final Function<CachingServiceReference<Object>, Runnable>
+	private Function<CachingServiceReference<Object>, Runnable>
 		_applicationsFunction;
 	private long _changeCount;
-	private final Function<CachingServiceReference<Object>, Runnable>
+	private Function<CachingServiceReference<Object>, Runnable>
 		_extensionsFunction;
 	private ServiceRegistration<JaxrsServiceRuntime>
 		_jaxrsServiceRuntimeServiceRegistration;
 	private final Map<String, PriorityQueue<TrackedService>> _priorityQueues =
 		new HashMap<>();
-	private final Function<CachingServiceReference<Object>, Runnable>
+	private Function<CachingServiceReference<Object>, Runnable>
 		_resourcesFunction;
 	private final ServiceTracker<Object, TrackedService> _serviceTracker;
 

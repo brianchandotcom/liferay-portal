@@ -6,6 +6,7 @@
 package com.liferay.users.admin.web.internal.portlet.action;
 
 import com.liferay.expando.kernel.model.ExpandoBridge;
+import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.bean.BeanProperties;
@@ -33,6 +34,7 @@ import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.ProgressTracker;
 import com.liferay.portal.kernel.util.PropsValues;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.users.admin.constants.UsersAdminPortletKeys;
@@ -92,6 +94,16 @@ public class ExportUsersMVCResourceCommand extends BaseMVCResourceCommand {
 		}
 	}
 
+	private String _encode(String s) {
+		if (Validator.isNotNull(s) &&
+			ArrayUtil.contains(_FORMULA_PREFIXES, s.charAt(0))) {
+
+			s = StringPool.APOSTROPHE + s;
+		}
+
+		return CSVUtil.encode(s);
+	}
+
 	private String _getUserCSV(User user) {
 		StringBundler sb = new StringBundler(
 			PropsValues.USERS_EXPORT_CSV_FIELDS.length * 2);
@@ -107,8 +119,12 @@ public class ExportUsersMVCResourceCommand extends BaseMVCResourceCommand {
 				Serializable attributeValue = expandoBridge.getAttribute(
 					attributeName);
 
-				if (attributeValue != null) {
-					sb.append(CSVUtil.encode(attributeValue));
+				if (attributeValue instanceof Object[]) {
+					sb.append(
+						_encode(StringUtil.merge((Object[])attributeValue)));
+				}
+				else if (attributeValue != null) {
+					sb.append(_encode(String.valueOf(attributeValue)));
 				}
 				else {
 					sb.append(StringPool.BLANK);
@@ -124,11 +140,10 @@ public class ExportUsersMVCResourceCommand extends BaseMVCResourceCommand {
 				sb.append(CSVUtil.encode(String.valueOf(date)));
 			}
 			else if (field.equals("fullName")) {
-				sb.append(CSVUtil.encode(user.getFullName()));
+				sb.append(_encode(user.getFullName()));
 			}
 			else {
-				sb.append(
-					CSVUtil.encode(_beanProperties.getString(user, field)));
+				sb.append(_encode(_beanProperties.getString(user, field)));
 			}
 
 			if ((i + 1) >= PropsValues.USERS_EXPORT_CSV_FIELDS.length) {
@@ -265,6 +280,11 @@ public class ExportUsersMVCResourceCommand extends BaseMVCResourceCommand {
 
 		return sb.toString();
 	}
+
+	private static final char[] _FORMULA_PREFIXES = {
+		CharPool.AT, CharPool.EQUAL, CharPool.MINUS, CharPool.PLUS,
+		CharPool.RETURN, CharPool.TAB
+	};
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		ExportUsersMVCResourceCommand.class);

@@ -7,6 +7,7 @@ package com.liferay.headless.commerce.delivery.catalog.resource.v1_0.test;
 
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.constants.AccountListTypeConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
@@ -25,12 +26,16 @@ import com.liferay.headless.commerce.delivery.catalog.client.problem.Problem;
 import com.liferay.headless.commerce.delivery.catalog.client.resource.v1_0.AccountResource;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.model.Address;
+import com.liferay.portal.kernel.model.ListTypeConstants;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.AddressLocalService;
+import com.liferay.portal.kernel.service.ListTypeLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
@@ -42,6 +47,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -124,6 +130,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	public void testPostChannelAccount() throws Exception {
 		super.testPostChannelAccount();
 
+		_testPostChannelAccountWithDefaultAddresses();
 		_testPostChannelAccountWithLogo();
 		_testPostEligibleChannelAccount();
 	}
@@ -201,6 +208,18 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		}
 	}
 
+	private AccountResource _getAccountResource(String password, User user) {
+		return AccountResource.builder(
+		).authentication(
+			user.getEmailAddress(), password
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).header(
+			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_JSON
+		).build();
+	}
+
 	private void _testGetChannelAccountsPageActionsWithPermission()
 		throws Exception {
 
@@ -213,12 +232,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		_userLocalService.addRoleUsers(
 			role.getRoleId(), new long[] {user.getUserId()});
 
-		AccountResource accountResource = AccountResource.builder(
-		).authentication(
-			user.getEmailAddress(), password
-		).header(
-			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_JSON
-		).build();
+		AccountResource accountResource = _getAccountResource(password, user);
 
 		Page<Account> channelAccountsPage =
 			accountResource.getChannelAccountsPage(
@@ -275,18 +289,83 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 
 		User user = UserTestUtil.addUser(testCompany, "test");
 
-		AccountResource accountResource = AccountResource.builder(
-		).authentication(
-			user.getEmailAddress(), "test"
-		).header(
-			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_JSON
-		).build();
+		AccountResource accountResource = _getAccountResource("test", user);
 
 		_assertProblemException(
 			"NOT_FOUND", null,
 			() -> accountResource.getChannelAccountsPage(
 				_commerceChannel.getCommerceChannelId(), null, null, null,
 				null));
+	}
+
+	private void _testPostChannelAccountWithDefaultAddresses()
+		throws Exception {
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			testCompany.getCompanyId(), PortletKeys.PORTAL,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(testCompany.getCompanyId()), role.getRoleId(),
+			new String[] {AccountActionKeys.ADD_ACCOUNT_ENTRY});
+
+		String password = RandomTestUtil.randomString();
+
+		User user = UserTestUtil.addUser(testCompany, password);
+
+		_userLocalService.addRoleUsers(
+			role.getRoleId(), new long[] {user.getUserId()});
+
+		AccountResource accountResource = _getAccountResource(password, user);
+
+		Account account1 = _addAccount(randomAccount());
+
+		Address address = _addressLocalService.addAddress(
+			null, TestPropsValues.getUserId(), AccountEntry.class.getName(),
+			account1.getId(), 0,
+			_listTypeLocalService.getListTypeId(
+				testCompany.getCompanyId(),
+				AccountListTypeConstants.ACCOUNT_ENTRY_ADDRESS_TYPE_BILLING,
+				AccountEntry.class.getName() + ListTypeConstants.ADDRESS),
+			0, RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			false, RandomTestUtil.randomString(), false,
+			RandomTestUtil.randomString(), null, null, null,
+			RandomTestUtil.randomString(), null,
+			ServiceContextTestUtil.getServiceContext());
+
+		Account account2 = randomAccount();
+
+		account2.setDefaultBillingAddressId(address.getAddressId());
+		account2.setDefaultShippingAddressId(address.getAddressId());
+
+		HttpInvoker.HttpResponse httpResponse =
+			accountResource.postChannelAccountHttpResponse(
+				_commerceChannel.getCommerceChannelId(), account2);
+
+		Assert.assertEquals(
+			Response.Status.NOT_FOUND.getStatusCode(),
+			httpResponse.getStatusCode());
+
+		Assert.assertNull(
+			_accountEntryLocalService.fetchAccountEntryByExternalReferenceCode(
+				account2.getExternalReferenceCode(),
+				testCompany.getCompanyId()));
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			testCompany.getCompanyId(), AccountEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(account1.getId()), role.getRoleId(),
+			new String[] {ActionKeys.VIEW});
+
+		Account account3 = accountResource.postChannelAccount(
+			_commerceChannel.getCommerceChannelId(), account2);
+
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultShippingAddressId());
 	}
 
 	private void _testPostChannelAccountWithLogo() throws Exception {
@@ -305,12 +384,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		_userLocalService.addRoleUsers(
 			role.getRoleId(), new long[] {user.getUserId()});
 
-		AccountResource accountResource = AccountResource.builder(
-		).authentication(
-			user.getEmailAddress(), password
-		).header(
-			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_JSON
-		).build();
+		AccountResource accountResource = _getAccountResource(password, user);
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(testGroup.getGroupId());
@@ -363,12 +437,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 
 		User user = UserTestUtil.addUser(testCompany, "test");
 
-		AccountResource accountResource = AccountResource.builder(
-		).authentication(
-			user.getEmailAddress(), "test"
-		).header(
-			HttpHeaders.CONTENT_TYPE, ContentTypes.APPLICATION_JSON
-		).build();
+		AccountResource accountResource = _getAccountResource("test", user);
 
 		_assertProblemException(
 			"NOT_FOUND", null,
@@ -382,6 +451,9 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	@Inject
 	private AccountEntryLocalService _accountEntryLocalService;
 
+	@Inject
+	private AddressLocalService _addressLocalService;
+
 	@DeleteAfterTestRun
 	private CommerceChannel _commerceChannel;
 
@@ -391,6 +463,9 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 
 	@Inject
 	private DLAppLocalService _dlAppLocalService;
+
+	@Inject
+	private ListTypeLocalService _listTypeLocalService;
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;

@@ -5,7 +5,9 @@
 
 package com.liferay.headless.commerce.admin.account.resource.v1_0.test;
 
+import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.constants.AccountListTypeConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryOrganizationRelLocalService;
@@ -21,21 +23,28 @@ import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.json.JSONDeserializer;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.Address;
+import com.liferay.portal.kernel.model.ListTypeConstants;
 import com.liferay.portal.kernel.model.Organization;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.AddressLocalService;
+import com.liferay.portal.kernel.service.ListTypeLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.test.rule.Inject;
@@ -201,11 +210,47 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	public void testGraphQLGetAccountsPage() throws Exception {
 	}
 
-	@Ignore
 	@Override
 	@Test
 	public void testPatchAccount() throws Exception {
-		Assert.assertTrue(false);
+		Account account1 = _postAccount(randomAccount());
+		User user = _addUser();
+
+		_addRoleUsers(account1.getId(), user, ActionKeys.UPDATE);
+
+		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
+
+		Account account2 = _postAccount(randomAccount());
+
+		Address address = _addAddress(account2.getId());
+
+		Account account3 = new Account() {
+			{
+				defaultBillingAccountAddressId = address.getAddressId();
+				defaultShippingAccountAddressId = address.getAddressId();
+			}
+		};
+
+		_assertProblemException(
+			() -> accountResource.patchAccount(account1.getId(), account3));
+
+		AccountEntry accountEntry = _accountEntryLocalService.getAccountEntry(
+			account1.getId());
+
+		Assert.assertEquals(0, accountEntry.getDefaultBillingAddressId());
+		Assert.assertEquals(0, accountEntry.getDefaultShippingAddressId());
+
+		_addRoleUsers(account2.getId(), user, ActionKeys.VIEW);
+
+		accountResource.patchAccount(account1.getId(), account3);
+
+		accountEntry = _accountEntryLocalService.getAccountEntry(
+			account1.getId());
+
+		Assert.assertEquals(
+			address.getAddressId(), accountEntry.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			address.getAddressId(), accountEntry.getDefaultShippingAddressId());
 	}
 
 	@Ignore
@@ -213,6 +258,14 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	@Test
 	public void testPatchAccountByExternalReferenceCode() throws Exception {
 		Assert.assertTrue(false);
+	}
+
+	@Override
+	@Test
+	public void testPostAccount() throws Exception {
+		super.testPostAccount();
+
+		_testPostAccountWithDefaultAddresses();
 	}
 
 	@Ignore
@@ -250,8 +303,6 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 				active = true;
 				dateCreated = RandomTestUtil.nextDate();
 				dateModified = RandomTestUtil.nextDate();
-				defaultBillingAccountAddressId = RandomTestUtil.randomLong();
-				defaultShippingAccountAddressId = RandomTestUtil.randomLong();
 				externalReferenceCode = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				id = RandomTestUtil.randomLong();
@@ -353,6 +404,21 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		throws Exception {
 
 		return _postAccount(account);
+	}
+
+	private Address _addAddress(long accountEntryId) throws Exception {
+		return _addressLocalService.addAddress(
+			null, TestPropsValues.getUserId(), AccountEntry.class.getName(),
+			accountEntryId, 0,
+			_listTypeLocalService.getListTypeId(
+				testCompany.getCompanyId(),
+				AccountListTypeConstants.ACCOUNT_ENTRY_ADDRESS_TYPE_BILLING,
+				AccountEntry.class.getName() + ListTypeConstants.ADDRESS),
+			0, RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			false, RandomTestUtil.randomString(), false,
+			RandomTestUtil.randomString(), null, null, null,
+			RandomTestUtil.randomString(), null,
+			ServiceContextTestUtil.getServiceContext());
 	}
 
 	private void _addRoleUsers(
@@ -539,6 +605,50 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		Assert.assertEquals(account1.getId(), account2.getId());
 	}
 
+	private void _testPostAccountWithDefaultAddresses() throws Exception {
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			testCompany.getCompanyId(), PortletKeys.PORTAL,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(testCompany.getCompanyId()), role.getRoleId(),
+			new String[] {AccountActionKeys.ADD_ACCOUNT_ENTRY});
+
+		User user = _addUser();
+
+		_userLocalService.addRoleUsers(
+			role.getRoleId(), new long[] {user.getUserId()});
+
+		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
+
+		Account account1 = _postAccount(randomAccount());
+
+		Address address = _addAddress(account1.getId());
+
+		Account account2 = randomAccount();
+
+		account2.setDefaultBillingAccountAddressId(address.getAddressId());
+		account2.setDefaultShippingAccountAddressId(address.getAddressId());
+
+		_assertProblemException(() -> accountResource.postAccount(account2));
+
+		Assert.assertNull(
+			_accountEntryLocalService.fetchAccountEntryByExternalReferenceCode(
+				account2.getExternalReferenceCode(),
+				testCompany.getCompanyId()));
+
+		_addRoleUsers(account1.getId(), user, ActionKeys.VIEW);
+
+		Account account3 = accountResource.postAccount(account2);
+
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultBillingAccountAddressId());
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultShippingAccountAddressId());
+	}
+
 	private static final String _PASSWORD = RandomTestUtil.randomString();
 
 	@Inject
@@ -550,6 +660,12 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 
 	@Inject
 	private AccountEntryUserRelLocalService _accountEntryUserRelLocalService;
+
+	@Inject
+	private AddressLocalService _addressLocalService;
+
+	@Inject
+	private ListTypeLocalService _listTypeLocalService;
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;

@@ -90,10 +90,10 @@ public class LoginAuthFailureTest {
 
 		JSONObject additionalInfoJSONObject = auditMessage.getAdditionalInfo();
 
-		String headers = additionalInfoJSONObject.getString("headers");
+		String headersJSON = additionalInfoJSONObject.getString("headers");
 
-		Assert.assertFalse(headers.contains(cookie));
-		Assert.assertTrue(headers.contains(userAgent));
+		Assert.assertFalse(headersJSON.contains(cookie));
+		Assert.assertTrue(headersJSON.contains(userAgent));
 	}
 
 	private final List<AuditMessage> _auditMessages = new ArrayList<>();

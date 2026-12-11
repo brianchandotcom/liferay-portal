@@ -10,7 +10,10 @@ import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.model.AssetCategoryConstants;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.service.AssetCategoryService;
+import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.test.util.AssetTestUtil;
+import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationParameterMapFactoryUtil;
+import com.liferay.exportimport.kernel.staging.StagingUtil;
 import com.liferay.exportimport.test.util.ExportImportTestUtil;
 import com.liferay.journal.constants.JournalArticleConstants;
 import com.liferay.journal.constants.JournalFolderConstants;
@@ -21,6 +24,7 @@ import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Hits;
 import com.liferay.portal.kernel.search.Indexer;
 import com.liferay.portal.kernel.search.SearchContext;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -44,6 +48,7 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import java.util.Collections;
 import java.util.HashMap;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -74,6 +79,34 @@ public class AssetCategoryStagingTest {
 			_liveGroup, TestPropsValues.getUserId());
 
 		_stagingGroup = _liveGroup.getStagingGroup();
+	}
+
+	@Test
+	public void testPublishLayoutsWithDeletedCompanyGroupAssetVocabulary()
+		throws Exception {
+
+		AssetVocabulary assetVocabulary = AssetTestUtil.addVocabulary(
+			_liveGroup.getGroupId());
+		Group companyGroup = _groupLocalService.getCompanyGroup(
+			_liveGroup.getCompanyId());
+
+		AssetVocabulary companyGroupAssetVocabulary =
+			AssetTestUtil.addVocabulary(
+				assetVocabulary.getExternalReferenceCode(),
+				companyGroup.getGroupId());
+
+		_assetVocabularyLocalService.deleteVocabulary(
+			companyGroupAssetVocabulary);
+
+		StagingUtil.publishLayouts(
+			TestPropsValues.getUserId(), _stagingGroup.getGroupId(),
+			_liveGroup.getGroupId(), false,
+			ExportImportConfigurationParameterMapFactoryUtil.
+				buildFullPublishParameterMap());
+
+		Assert.assertNotNull(
+			_assetVocabularyLocalService.fetchAssetVocabulary(
+				assetVocabulary.getVocabularyId()));
 	}
 
 	@Test
@@ -140,6 +173,12 @@ public class AssetCategoryStagingTest {
 
 	@Inject
 	private AssetCategoryService _assetCategoryService;
+
+	@Inject
+	private AssetVocabularyLocalService _assetVocabularyLocalService;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 	@Inject(
 		filter = "indexer.class.name=com.liferay.journal.model.JournalArticle"

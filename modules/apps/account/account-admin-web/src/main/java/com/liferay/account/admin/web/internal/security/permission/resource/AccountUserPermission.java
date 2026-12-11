@@ -9,6 +9,7 @@ import com.liferay.account.admin.web.internal.util.AccountEntryEmailAddressValid
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountPortletKeys;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.service.AccountEntryUserRelLocalServiceUtil;
 import com.liferay.account.validator.AccountEntryEmailAddressValidator;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -57,7 +58,9 @@ public class AccountUserPermission {
 			AccountEntryEmailAddressValidatorFactoryUtil.create(
 				accountEntry.getCompanyId(), accountEntry.getDomainsArray());
 
-		if (accountEntryEmailAddressValidator.isValidDomain(
+		if (AccountEntryUserRelLocalServiceUtil.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), accountUser.getUserId()) &&
+			accountEntryEmailAddressValidator.isValidDomain(
 				accountUser.getEmailAddress()) &&
 			AccountEntryPermission.contains(
 				permissionChecker, accountEntry.getAccountEntryId(),

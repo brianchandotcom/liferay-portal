@@ -9,6 +9,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.template.TemplateRestricted;
 
 import jakarta.portlet.PortletRequest;
 
@@ -2528,6 +2529,7 @@ public class ParamUtil {
 	 * @param httpServletRequest the servlet request from which to read the
 	 *        parameters
 	 */
+	@TemplateRestricted
 	public static void print(HttpServletRequest httpServletRequest) {
 		Map<String, String[]> parameters = httpServletRequest.getParameterMap();
 
@@ -2548,6 +2550,7 @@ public class ParamUtil {
 	 * @param portletRequest the portlet request from which to read the
 	 *        parameters
 	 */
+	@TemplateRestricted
 	public static void print(PortletRequest portletRequest) {
 		Enumeration<String> enumeration = portletRequest.getParameterNames();
 
@@ -2569,6 +2572,7 @@ public class ParamUtil {
 	 * @param serviceContext the service context from which to read the
 	 *        parameters
 	 */
+	@TemplateRestricted
 	public static void print(ServiceContext serviceContext) {
 		Map<String, Serializable> attributes = serviceContext.getAttributes();
 

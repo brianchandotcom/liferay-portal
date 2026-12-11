@@ -864,15 +864,18 @@ public class ParamUtil_IW {
 		return ParamUtil.getStringValues(serviceContext, param, defaultValue);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public void print(
 		jakarta.servlet.http.HttpServletRequest httpServletRequest) {
 		ParamUtil.print(httpServletRequest);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public void print(jakarta.portlet.PortletRequest portletRequest) {
 		ParamUtil.print(portletRequest);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public void print(
 		com.liferay.portal.kernel.service.ServiceContext serviceContext) {
 		ParamUtil.print(serviceContext);

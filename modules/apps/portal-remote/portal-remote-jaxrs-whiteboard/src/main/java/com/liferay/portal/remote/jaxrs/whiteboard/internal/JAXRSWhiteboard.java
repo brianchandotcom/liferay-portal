@@ -29,10 +29,12 @@ import org.apache.aries.jax.rs.whiteboard.internal.AriesJaxrsServiceRuntime;
 import org.apache.aries.jax.rs.whiteboard.internal.DefaultApplication;
 import org.apache.aries.jax.rs.whiteboard.internal.Registry;
 import org.apache.aries.jax.rs.whiteboard.internal.Whiteboard;
+import org.apache.aries.jax.rs.whiteboard.internal.cxf.CxfJaxrsServiceRegistrator;
 import org.apache.cxf.jaxrs.impl.RuntimeDelegateImpl;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
+import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.jaxrs.runtime.JaxrsServiceRuntime;
 import org.osgi.service.jaxrs.whiteboard.JaxrsWhiteboardConstants;
@@ -54,32 +56,38 @@ public class JAXRSWhiteboard implements SafeCloseable {
 
 			_jaxrsServiceTracker = new JAXRSServiceTracker(bundleContext);
 
+			AriesJaxrsServiceRuntime ariesJaxrsServiceRuntime =
+				(AriesJaxrsServiceRuntime)_runtimeField.get(whiteboard);
+
 			_jaxrsServiceRuntimeServiceRegistration =
 				bundleContext.registerService(
 					JaxrsServiceRuntime.class,
 					new JAXRSServiceRuntime(
-						(AriesJaxrsServiceRuntime)_runtimeField.get(whiteboard),
-						_jaxrsServiceTracker),
+						ariesJaxrsServiceRuntime, _jaxrsServiceTracker),
 					configuration);
 
-			_runtimeReferenceField.set(
-				whiteboard,
-				_jaxrsServiceRuntimeServiceRegistration.getReference());
+			ServiceReference<JaxrsServiceRuntime> serviceReference =
+				_jaxrsServiceRuntimeServiceRegistration.getReference();
+
+			_runtimeReferenceField.set(whiteboard, serviceReference);
 
 			_defaultApplicationServiceRegistration =
 				bundleContext.registerService(
 					Application.class, new DefaultApplication(),
 					_getDefaultApplicationProperties(configuration));
 
+			_registry =
+				(Registry<CxfJaxrsServiceRegistrator>)
+					_applicationRegistryField.get(whiteboard);
+
 			_jaxrsServiceTracker.open(
 				_runPipeline(bundleContext, _applicationsMethod, whiteboard),
-				_runPipeline(
-					bundleContext, _applicationExtensionsMethod, whiteboard),
+				JAXRSExtensionPublisherFactory.create(
+					ariesJaxrsServiceRuntime, bundleContext, _registry,
+					serviceReference),
 				_jaxrsServiceRuntimeServiceRegistration,
 				_runPipeline(
 					bundleContext, _applicationResourcesMethod, whiteboard));
-
-			_registry = (Registry<?>)_applicationRegistryField.get(whiteboard);
 		}
 		catch (ReflectiveOperationException reflectiveOperationException) {
 			throw ReflectionUtil.<RuntimeException>throwException(
@@ -157,7 +165,6 @@ public class JAXRSWhiteboard implements SafeCloseable {
 		return functionReference.get();
 	}
 
-	private static final Method _applicationExtensionsMethod;
 	private static final Field _applicationRegistryField;
 	private static final Method _applicationResourcesMethod;
 	private static final Method _applicationsMethod;
@@ -167,8 +174,6 @@ public class JAXRSWhiteboard implements SafeCloseable {
 
 	static {
 		try {
-			_applicationExtensionsMethod = ReflectionUtil.getDeclaredMethod(
-				Whiteboard.class, "applicationExtensions", OSGi.class);
 			_applicationRegistryField = ReflectionUtil.getDeclaredField(
 				Whiteboard.class, "_applicationRegistry");
 			_applicationResourcesMethod = ReflectionUtil.getDeclaredMethod(
@@ -194,6 +199,6 @@ public class JAXRSWhiteboard implements SafeCloseable {
 	private final JAXRSServiceTracker _jaxrsServiceTracker;
 	private final List<OSGiResult> _osgiResults = new ArrayList<>();
 	private final ServiceRegistration<?> _readyServiceRegistration;
-	private final Registry<?> _registry;
+	private final Registry<CxfJaxrsServiceRegistrator> _registry;
 
 }

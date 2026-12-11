@@ -420,41 +420,6 @@ public class SegmentsExperienceUpgradeProcessTest {
 		_multiVMPool.clear();
 	}
 
-	private void _testUpgradeWithClassPKColumns() throws Exception {
-		_addLayout();
-
-		CTCollection ctCollection = _addCTCollection();
-
-		try (SafeCloseable safeCloseable =
-				CTCollectionThreadLocal.setCTCollectionIdWithSafeCloseable(
-					ctCollection.getCtCollectionId())) {
-
-			_updateSegmentsExperienceIds();
-		}
-
-		try (Connection connection = DataAccess.getConnection()) {
-			try {
-				_db.alterColumnName(
-					connection, "FragmentEntryLink", "plid", "plid2 LONG");
-				_db.alterColumnName(
-					connection, "LayoutPageTemplateStructure", "plid",
-					"classPK LONG");
-
-				_runUpgrade();
-				_runUpgrade();
-			}
-			finally {
-				_db.alterColumnName(
-					connection, "FragmentEntryLink", "plid2", "plid LONG");
-				_db.alterColumnName(
-					connection, "LayoutPageTemplateStructure", "classPK",
-					"plid LONG");
-			}
-		}
-
-		_assertDraftSegmentsExperienceIds(ctCollection);
-	}
-
 	private void _testUpgradeWithCTCollectionDeletedDraftSegmentsExperience()
 		throws Exception {
 
@@ -703,6 +668,41 @@ public class SegmentsExperienceUpgradeProcessTest {
 		_db.runSQL(
 			"delete from SegmentsExperience where ctCollectionId = " +
 				segmentsExperience4.getCtCollectionId());
+	}
+
+	private void _testUpgradeWithClassPKColumns() throws Exception {
+		_addLayout();
+
+		CTCollection ctCollection = _addCTCollection();
+
+		try (SafeCloseable safeCloseable =
+				CTCollectionThreadLocal.setCTCollectionIdWithSafeCloseable(
+					ctCollection.getCtCollectionId())) {
+
+			_updateSegmentsExperienceIds();
+		}
+
+		try (Connection connection = DataAccess.getConnection()) {
+			try {
+				_db.alterColumnName(
+					connection, "FragmentEntryLink", "plid", "plid2 LONG");
+				_db.alterColumnName(
+					connection, "LayoutPageTemplateStructure", "plid",
+					"classPK LONG");
+
+				_runUpgrade();
+				_runUpgrade();
+			}
+			finally {
+				_db.alterColumnName(
+					connection, "FragmentEntryLink", "plid2", "plid LONG");
+				_db.alterColumnName(
+					connection, "LayoutPageTemplateStructure", "classPK",
+					"plid LONG");
+			}
+		}
+
+		_assertDraftSegmentsExperienceIds(ctCollection);
 	}
 
 	private void _testUpgradeWithoutCTCollectionIdAndSegmentsExperienceIdColumns()

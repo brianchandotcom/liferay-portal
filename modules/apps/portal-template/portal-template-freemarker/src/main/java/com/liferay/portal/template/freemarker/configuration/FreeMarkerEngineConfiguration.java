@@ -89,7 +89,7 @@ public interface FreeMarkerEngineConfiguration {
 	public String[] restrictedMethods();
 
 	@Meta.AD(
-		deflt = "auditMessageFactoryUtil|auditRouterUtil|colorScheme|enumUtil|httpUtil|httpUtilUnsafe|imageToolUtil|layoutTypePortlet|navItems|objectUtil|portal|portalUtil|portletConfig|portletDisplay|portletRequestModelFactory|prefsPropsUtil|propsUtil|realUser|saxReaderUtil|serviceLocator|staticFieldGetter|staticUtil|timeZoneUtil|xmlRequest",
+		deflt = "auditMessageFactoryUtil|auditRouterUtil|colorScheme|enumUtil|httpUtil|httpUtilUnsafe|imageToolUtil|layoutTypePortlet|localeUtil|navItems|objectUtil|portal|portalUtil|portletConfig|portletDisplay|portletRequestModelFactory|prefsPropsUtil|propsUtil|realUser|saxReaderUtil|serviceLocator|staticFieldGetter|staticUtil|timeZoneUtil|xmlRequest",
 		name = "restricted-variables", required = false
 	)
 	public String[] restrictedVariables();

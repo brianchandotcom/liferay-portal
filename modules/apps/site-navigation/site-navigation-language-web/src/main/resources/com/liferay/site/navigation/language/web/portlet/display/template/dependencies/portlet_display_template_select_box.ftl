@@ -1,6 +1,4 @@
 <#if entries?has_content>
-	<#assign languageId = localeUtil.toLanguageId(locale) />
-
 	<@liferay_aui["select"]
 		changesContext=true
 		label=""

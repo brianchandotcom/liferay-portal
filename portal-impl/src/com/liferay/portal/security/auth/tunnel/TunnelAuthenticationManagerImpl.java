@@ -5,8 +5,6 @@
 
 package com.liferay.portal.security.auth.tunnel;
 
-import com.liferay.portal.kernel.encryptor.EncryptorException;
-import com.liferay.portal.kernel.encryptor.EncryptorUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
@@ -16,6 +14,7 @@ import com.liferay.portal.kernel.security.auth.http.HttpAuthorizationHeader;
 import com.liferay.portal.kernel.security.auth.tunnel.TunnelAuthenticationManager;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.servlet.HttpHeaders;
+import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.PropsValues;
@@ -30,9 +29,11 @@ import java.net.HttpURLConnection;
 
 import java.nio.charset.StandardCharsets;
 
+import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.MessageDigest;
 
+import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
@@ -71,12 +72,11 @@ public class TunnelAuthenticationManagerImpl
 			HttpAuthorizationHeader.AUTH_PARAMETER_NAME_USERNAME);
 
 		try {
-			expectedPassword = EncryptorUtil.encrypt(
-				getSharedSecretKey(), login);
+			expectedPassword = _encode(login);
 		}
-		catch (EncryptorException encryptorException) {
+		catch (GeneralSecurityException generalSecurityException) {
 			AuthException authException = new RemoteAuthException(
-				encryptorException);
+				generalSecurityException);
 
 			authException.setType(AuthException.INTERNAL_SERVER_ERROR);
 
@@ -144,7 +144,7 @@ public class TunnelAuthenticationManagerImpl
 		HttpAuthorizationHeader httpAuthorizationHeader =
 			new HttpAuthorizationHeader(HttpAuthorizationHeader.SCHEME_BASIC);
 
-		String password = EncryptorUtil.encrypt(getSharedSecretKey(), login);
+		String password = _encode(login);
 
 		httpAuthorizationHeader.setAuthParameter(
 			HttpAuthorizationHeader.AUTH_PARAMETER_NAME_PASSWORD, password);
@@ -232,6 +232,18 @@ public class TunnelAuthenticationManagerImpl
 
 		return new SecretKeySpec(
 			key, PropsValues.TUNNELING_SERVLET_ENCRYPTION_ALGORITHM);
+	}
+
+	private String _encode(String login)
+		throws AuthException, GeneralSecurityException {
+
+		Key key = getSharedSecretKey();
+		Mac mac = Mac.getInstance("HmacSHA256");
+
+		mac.init(new SecretKeySpec(key.getEncoded(), mac.getAlgorithm()));
+
+		return Base64.encode(
+			mac.doFinal(login.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

@@ -5,15 +5,21 @@
 
 package com.liferay.portal.kernel.servlet;
 
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ObjectValuePair;
 import com.liferay.portal.kernel.util.StringUtil;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
 
 import java.util.Enumeration;
 
@@ -167,6 +173,29 @@ public class RequestDispatcherUtil {
 			metaInfoCacheServletResponse.getHeader(HttpHeaders.LAST_MODIFIED),
 			-1);
 	}
+
+	public static void include(
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse, String path,
+			ServletContext servletContext)
+		throws IOException {
+
+		try {
+			RequestDispatcher requestDispatcher =
+				servletContext.getRequestDispatcher(path);
+
+			requestDispatcher.include(httpServletRequest, httpServletResponse);
+		}
+		catch (ServletException servletException) {
+			_log.error("Unable to include JSP " + path, servletException);
+
+			throw new IOException(
+				"Unable to include " + path, servletException);
+		}
+	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		RequestDispatcherUtil.class);
 
 	private static class LastModifiedCacheServletResponse
 		extends BufferCacheServletResponse {

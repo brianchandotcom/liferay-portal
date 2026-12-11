@@ -11,10 +11,17 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.internal.util.ContextResourcePathsUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.portlet.LiferayPortletConfig;
+import com.liferay.portal.kernel.portlet.PortletBag;
+import com.liferay.portal.kernel.portlet.PortletBagPool;
+import com.liferay.portal.kernel.portlet.PortletIdCodec;
+import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.URLUtil;
+import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.io.IOException;
 
@@ -143,6 +150,24 @@ public class ServletContextUtil {
 		}
 
 		return rootURI;
+	}
+
+	public static ServletContext getServletContext(
+		HttpServletRequest httpServletRequest) {
+
+		LiferayPortletConfig liferayPortletConfig =
+			(LiferayPortletConfig)httpServletRequest.getAttribute(
+				JavaConstants.JAKARTA_PORTLET_CONFIG);
+
+		if (liferayPortletConfig == null) {
+			return (ServletContext)httpServletRequest.getAttribute(WebKeys.CTX);
+		}
+
+		PortletBag portletBag = PortletBagPool.get(
+			PortletIdCodec.decodePortletName(
+				liferayPortletConfig.getPortletId()));
+
+		return portletBag.getServletContext();
 	}
 
 	private static String _getClassName(String rootPath, String path) {

@@ -28,6 +28,7 @@ import jakarta.servlet.http.HttpSession;
 
 import org.junit.AfterClass;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -71,6 +72,28 @@ public class EmailOTPBrowserMFACheckerTest {
 	@AfterClass
 	public static void tearDownClass() {
 		_frameworkUtilMockedStatic.close();
+	}
+
+	@Before
+	public void setUp() {
+		Portal portal = Mockito.mock(Portal.class);
+
+		Mockito.when(
+			portal.getOriginalServletRequest(Mockito.any())
+		).thenAnswer(
+			invocation -> invocation.getArgument(0)
+		);
+
+		ReflectionTestUtil.setFieldValue(
+			_emailOTPBrowserMFAChecker, "_mfaEmailOTPEntryLocalService",
+			Mockito.mock(MFAEmailOTPEntryLocalService.class));
+		ReflectionTestUtil.setFieldValue(
+			_emailOTPBrowserMFAChecker, "_portal", portal);
+		ReflectionTestUtil.setFieldValue(
+			_emailOTPBrowserMFAChecker, "_servletContext",
+			Mockito.mock(ServletContext.class, Answers.RETURNS_MOCKS));
+		ReflectionTestUtil.setFieldValue(
+			_emailOTPBrowserMFAChecker, "_userLocalService", _userLocalService);
 	}
 
 	@FeatureFlag("LPD-96921")
@@ -123,12 +146,6 @@ public class EmailOTPBrowserMFACheckerTest {
 
 	@Test
 	public void testIncludeBrowserVerification() throws Exception {
-		EmailOTPBrowserMFAChecker emailOTPBrowserMFAChecker =
-			new EmailOTPBrowserMFAChecker();
-
-		UserLocalService userLocalService = Mockito.mock(
-			UserLocalService.class);
-
 		User user = Mockito.mock(User.class);
 
 		Mockito.when(
@@ -138,29 +155,10 @@ public class EmailOTPBrowserMFACheckerTest {
 		);
 
 		Mockito.when(
-			userLocalService.fetchUser(Mockito.anyLong())
+			_userLocalService.fetchUser(Mockito.anyLong())
 		).thenReturn(
 			user
 		);
-
-		Portal portal = Mockito.mock(Portal.class);
-
-		Mockito.when(
-			portal.getOriginalServletRequest(Mockito.any())
-		).thenAnswer(
-			invocation -> invocation.getArgument(0)
-		);
-
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_mfaEmailOTPEntryLocalService",
-			Mockito.mock(MFAEmailOTPEntryLocalService.class));
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_portal", portal);
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_servletContext",
-			Mockito.mock(ServletContext.class, Answers.RETURNS_MOCKS));
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_userLocalService", userLocalService);
 
 		MockHttpServletRequest mockHttpServletRequest =
 			new MockHttpServletRequest();
@@ -175,7 +173,7 @@ public class EmailOTPBrowserMFACheckerTest {
 			MFAEmailOTPWebKeys.MFA_EMAIL_OTP_USER_ID,
 			RandomTestUtil.randomLong());
 
-		emailOTPBrowserMFAChecker.includeBrowserVerification(
+		_emailOTPBrowserMFAChecker.includeBrowserVerification(
 			mockHttpServletRequest, new MockHttpServletResponse(),
 			RandomTestUtil.randomLong());
 
@@ -210,51 +208,35 @@ public class EmailOTPBrowserMFACheckerTest {
 
 	@Test
 	public void testVerifyBrowserRequest() throws Exception {
-		EmailOTPBrowserMFAChecker emailOTPBrowserMFAChecker =
-			new EmailOTPBrowserMFAChecker();
-
-		UserLocalService userLocalService = Mockito.mock(
-			UserLocalService.class);
-
 		Mockito.when(
-			userLocalService.fetchUser(Mockito.anyLong())
+			_userLocalService.fetchUser(Mockito.anyLong())
 		).thenReturn(
 			Mockito.mock(User.class)
 		);
 
-		Portal portal = Mockito.mock(Portal.class);
-
-		Mockito.when(
-			portal.getOriginalServletRequest(Mockito.any())
-		).thenAnswer(
-			invocation -> invocation.getArgument(0)
-		);
-
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_mfaEmailOTPEntryLocalService",
-			Mockito.mock(MFAEmailOTPEntryLocalService.class));
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_portal", portal);
-		ReflectionTestUtil.setFieldValue(
-			emailOTPBrowserMFAChecker, "_userLocalService", userLocalService);
-
 		MockHttpServletRequest mockHttpServletRequest =
 			new MockHttpServletRequest();
+
+		HttpSession httpSession = mockHttpServletRequest.getSession();
 
 		String otp = RandomTestUtil.randomString();
 
 		mockHttpServletRequest.setParameter("otp", otp);
 
-		HttpSession httpSession = mockHttpServletRequest.getSession();
+		httpSession.setAttribute(MFAEmailOTPWebKeys.MFA_EMAIL_OTP, otp);
+
+		long userId = RandomTestUtil.randomLong();
+
+		Assert.assertFalse(
+			_emailOTPBrowserMFAChecker.verifyBrowserRequest(
+				mockHttpServletRequest, new MockHttpServletResponse(), userId));
 
 		httpSession.setAttribute(
 			MFAEmailOTPWebKeys.MFA_EMAIL_OTP,
 			new ObjectValuePair<>(RandomTestUtil.randomLong(), otp));
 
-		long userId = RandomTestUtil.randomLong();
-
 		Assert.assertFalse(
-			emailOTPBrowserMFAChecker.verifyBrowserRequest(
+			_emailOTPBrowserMFAChecker.verifyBrowserRequest(
 				mockHttpServletRequest, new MockHttpServletResponse(), userId));
 
 		httpSession.setAttribute(
@@ -262,7 +244,7 @@ public class EmailOTPBrowserMFACheckerTest {
 			new ObjectValuePair<>(userId, otp));
 
 		Assert.assertTrue(
-			emailOTPBrowserMFAChecker.verifyBrowserRequest(
+			_emailOTPBrowserMFAChecker.verifyBrowserRequest(
 				mockHttpServletRequest, new MockHttpServletResponse(), userId));
 	}
 
@@ -329,5 +311,10 @@ public class EmailOTPBrowserMFACheckerTest {
 
 	private static final MockedStatic<FrameworkUtil>
 		_frameworkUtilMockedStatic = Mockito.mockStatic(FrameworkUtil.class);
+
+	private final EmailOTPBrowserMFAChecker _emailOTPBrowserMFAChecker =
+		new EmailOTPBrowserMFAChecker();
+	private final UserLocalService _userLocalService = Mockito.mock(
+		UserLocalService.class);
 
 }

@@ -137,21 +137,23 @@ public class JAXRSExtensionPublisherFactory {
 		return binding::_close;
 	}
 
-	private static boolean _isFilters(Object value) {
-		for (String filterString : _toStrings(value)) {
-			try {
-				FrameworkUtil.createFilter(filterString);
-			}
-			catch (InvalidSyntaxException invalidSyntaxException) {
-				if (_log.isDebugEnabled()) {
-					_log.debug(invalidSyntaxException);
-				}
+	private static boolean _isFilter(Object value) {
+		if (!(value instanceof String filterString)) {
+			return false;
+		}
 
-				return false;
+		try {
+			FrameworkUtil.createFilter(filterString);
+
+			return true;
+		}
+		catch (InvalidSyntaxException invalidSyntaxException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(invalidSyntaxException);
 			}
 		}
 
-		return true;
+		return false;
 	}
 
 	private static boolean _isValid(
@@ -185,10 +187,10 @@ public class JAXRSExtensionPublisherFactory {
 			}
 		}
 
-		if (!_isFilters(
-				cachingServiceReference.getProperty(
-					JaxrsWhiteboardConstants.JAX_RS_APPLICATION_SELECT))) {
+		Object applicationSelect = cachingServiceReference.getProperty(
+			JaxrsWhiteboardConstants.JAX_RS_APPLICATION_SELECT);
 
+		if ((applicationSelect != null) && !_isFilter(applicationSelect)) {
 			if (_log.isWarnEnabled()) {
 				_log.warn(
 					JaxrsWhiteboardConstants.JAX_RS_APPLICATION_SELECT +
@@ -198,17 +200,20 @@ public class JAXRSExtensionPublisherFactory {
 			return false;
 		}
 
-		if (!_isFilters(
-				cachingServiceReference.getProperty(
-					JaxrsWhiteboardConstants.JAX_RS_EXTENSION_SELECT))) {
+		for (String filterString :
+				_toStrings(
+					cachingServiceReference.getProperty(
+						JaxrsWhiteboardConstants.JAX_RS_EXTENSION_SELECT))) {
 
-			if (_log.isWarnEnabled()) {
-				_log.warn(
-					JaxrsWhiteboardConstants.JAX_RS_EXTENSION_SELECT +
-						" is invalid in " + cachingServiceReference);
+			if (!_isFilter(filterString)) {
+				if (_log.isWarnEnabled()) {
+					_log.warn(
+						JaxrsWhiteboardConstants.JAX_RS_EXTENSION_SELECT +
+							" is invalid in " + cachingServiceReference);
+				}
+
+				return false;
 			}
-
-			return false;
 		}
 
 		return true;

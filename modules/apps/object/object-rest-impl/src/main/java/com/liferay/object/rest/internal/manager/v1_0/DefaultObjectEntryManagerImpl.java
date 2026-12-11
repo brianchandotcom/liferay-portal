@@ -124,6 +124,7 @@ import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.BooleanFilter;
 import com.liferay.portal.kernel.search.filter.Filter;
 import com.liferay.portal.kernel.search.filter.TermFilter;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.InlineSQLHelper;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
@@ -3401,9 +3402,18 @@ public class DefaultObjectEntryManagerImpl
 						!ObjectEntryThreadLocal.
 							isSkipObjectEntryResourcePermission()) {
 
-						_objectEntryService.checkModelResourcePermission(
-							modelResourcePermission, serviceBuilderObjectEntry,
-							ActionKeys.VIEW);
+						try {
+							_objectEntryService.checkModelResourcePermission(
+								modelResourcePermission,
+								serviceBuilderObjectEntry, ActionKeys.VIEW);
+						}
+						catch (PrincipalException principalException) {
+							if (_log.isDebugEnabled()) {
+								_log.debug(principalException);
+							}
+
+							return null;
+						}
 					}
 
 					return serviceBuilderObjectEntry;

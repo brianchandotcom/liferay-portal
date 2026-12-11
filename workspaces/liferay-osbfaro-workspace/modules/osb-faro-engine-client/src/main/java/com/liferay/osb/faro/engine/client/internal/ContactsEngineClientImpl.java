@@ -3926,11 +3926,18 @@ public class ContactsEngineClientImpl
 
 	@Override
 	public AccountLifecycle patchAccountLifecycle(
-		FaroProject faroProject, String id, Boolean defaultAccountLifecycle) {
+		FaroProject faroProject, String id,
+		List<AccountLifecycleMetricDefinition>
+			accountLifecycleMetricDefinitions,
+		Boolean defaultAccountLifecycle, long userId) {
 
 		AccountLifecycle accountLifecycle = new AccountLifecycle();
 
+		accountLifecycle.setAccountLifecycleMetricDefinitions(
+			accountLifecycleMetricDefinitions);
 		accountLifecycle.setDefaultAccountLifecycle(defaultAccountLifecycle);
+
+		_setAuthor(accountLifecycle, userId);
 
 		return patch(
 			faroProject, Rels.ACCOUNT_LIFECYCLE, id, accountLifecycle,

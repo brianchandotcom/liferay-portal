@@ -17,6 +17,13 @@ import java.util.List;
  */
 public class AccountLifecycle {
 
+	@JsonProperty("accountLifecycleMetrics")
+	public List<AccountLifecycleMetricDefinition>
+		getAccountLifecycleMetricDefinitions() {
+
+		return _accountLifecycleMetricDefinitions;
+	}
+
 	public AccountLifecycleStage getAccountLifecycleStage(String name) {
 		if ((name == null) || (_accountLifecycleStages == null)) {
 			return null;
@@ -90,6 +97,13 @@ public class AccountLifecycle {
 		return _defaultAccountLifecycle;
 	}
 
+	public void setAccountLifecycleMetricDefinitions(
+		List<AccountLifecycleMetricDefinition>
+			accountLifecycleMetricDefinitions) {
+
+		_accountLifecycleMetricDefinitions = accountLifecycleMetricDefinitions;
+	}
+
 	public void setAccountLifecycleStages(
 		List<AccountLifecycleStage> accountLifecycleStages) {
 
@@ -146,6 +160,8 @@ public class AccountLifecycle {
 				name, new char[] {'-', '_'}, new char[] {' ', ' '}));
 	}
 
+	private List<AccountLifecycleMetricDefinition>
+		_accountLifecycleMetricDefinitions;
 	private List<AccountLifecycleStage> _accountLifecycleStages;
 	private String _authorId;
 	private String _authorName;

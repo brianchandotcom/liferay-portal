@@ -21,7 +21,9 @@ import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
 import com.liferay.portal.kernel.settings.FallbackKeysSettingsUtil;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
+import com.liferay.portal.kernel.settings.LocalizedValuesMap;
 import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
+import com.liferay.portal.kernel.settings.Settings;
 import com.liferay.portal.kernel.settings.SettingsException;
 import com.liferay.portal.kernel.settings.SettingsLocator;
 import com.liferay.portal.kernel.settings.SystemSettingsLocator;
@@ -32,6 +34,9 @@ import com.liferay.portal.kernel.util.Validator;
 
 import java.io.IOException;
 
+import java.lang.reflect.Method;
+
+import java.util.Collections;
 import java.util.Dictionary;
 
 import org.osgi.framework.Constants;
@@ -118,7 +123,8 @@ public class ConfigurationProviderImpl implements ConfigurationProvider {
 			ConfigurationInvocationHandler<T> configurationInvocationHandler =
 				new ConfigurationInvocationHandler<>(
 					clazz,
-					new TypedSettings(
+					_getTypedSettings(
+						clazz,
 						FallbackKeysSettingsUtil.getSettings(settingsLocator)));
 
 			return configurationInvocationHandler.createProxy();
@@ -375,6 +381,14 @@ public class ConfigurationProviderImpl implements ConfigurationProvider {
 		return _settingsIdClassValue.get(clazz);
 	}
 
+	private TypedSettings _getTypedSettings(Class<?> clazz, Settings settings) {
+		if (_localizedClassValue.get(clazz)) {
+			return new TypedSettings(settings);
+		}
+
+		return new TypedSettings(settings, Collections.emptyList());
+	}
+
 	private void _saveCompanyConfiguration(
 			long companyId, String pid, Dictionary<String, Object> properties)
 		throws ConfigurationException {
@@ -457,6 +471,24 @@ public class ConfigurationProviderImpl implements ConfigurationProvider {
 				}
 
 				return ocd.id();
+			}
+
+		};
+
+	private static final ClassValue<Boolean> _localizedClassValue =
+		new ClassValue<Boolean>() {
+
+			@Override
+			protected Boolean computeValue(Class<?> clazz) {
+				for (Method method : clazz.getMethods()) {
+					Class<?> returnType = method.getReturnType();
+
+					if (returnType.equals(LocalizedValuesMap.class)) {
+						return true;
+					}
+				}
+
+				return false;
 			}
 
 		};

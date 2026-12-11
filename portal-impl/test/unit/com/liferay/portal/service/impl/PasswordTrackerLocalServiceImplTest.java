@@ -42,15 +42,6 @@ public class PasswordTrackerLocalServiceImplTest {
 
 	@Before
 	public void setUp() {
-		_passwordTrackerLocalServiceImpl =
-			new PasswordTrackerLocalServiceImpl();
-
-		_passwordPolicyLocalService = Mockito.mock(
-			PasswordPolicyLocalService.class);
-		_passwordTrackerPersistence = Mockito.mock(
-			PasswordTrackerPersistence.class);
-		_userPersistence = Mockito.mock(UserPersistence.class);
-
 		ReflectionTestUtil.setFieldValue(
 			_passwordTrackerLocalServiceImpl, "_passwordPolicyLocalService",
 			_passwordPolicyLocalService);
@@ -247,9 +238,14 @@ public class PasswordTrackerLocalServiceImplTest {
 
 	private static final long _USER_ID = RandomTestUtil.randomLong();
 
-	private PasswordPolicyLocalService _passwordPolicyLocalService;
-	private PasswordTrackerLocalServiceImpl _passwordTrackerLocalServiceImpl;
-	private PasswordTrackerPersistence _passwordTrackerPersistence;
-	private UserPersistence _userPersistence;
+	private final PasswordPolicyLocalService _passwordPolicyLocalService =
+		Mockito.mock(PasswordPolicyLocalService.class);
+	private final PasswordTrackerLocalServiceImpl
+		_passwordTrackerLocalServiceImpl =
+			new PasswordTrackerLocalServiceImpl();
+	private final PasswordTrackerPersistence _passwordTrackerPersistence =
+		Mockito.mock(PasswordTrackerPersistence.class);
+	private final UserPersistence _userPersistence = Mockito.mock(
+		UserPersistence.class);
 
 }

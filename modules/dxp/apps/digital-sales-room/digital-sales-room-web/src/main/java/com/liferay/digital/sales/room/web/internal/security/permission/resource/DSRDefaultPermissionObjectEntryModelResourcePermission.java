@@ -84,6 +84,10 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermission
 			String actionId)
 		throws PortalException {
 
+		if (objectEntry.getCompanyId() != permissionChecker.getCompanyId()) {
+			return false;
+		}
+
 		if (Objects.equals(actionId, ActionKeys.VIEW) ||
 			(MapUtil.getInteger(objectEntry.getValues(), "roomStatus") !=
 				WorkflowConstants.STATUS_INACTIVE)) {

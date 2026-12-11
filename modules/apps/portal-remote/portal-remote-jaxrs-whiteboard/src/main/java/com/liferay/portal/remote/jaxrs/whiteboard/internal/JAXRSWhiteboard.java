@@ -52,13 +52,7 @@ public class JAXRSWhiteboard implements SafeCloseable {
 
 			_bundleContextField.set(whiteboard, bundleContext);
 
-			_jaxrsServiceTracker = new JAXRSServiceTracker(
-				_runPipeline(bundleContext, _applicationsMethod, whiteboard),
-				bundleContext,
-				_runPipeline(
-					bundleContext, _applicationExtensionsMethod, whiteboard),
-				_runPipeline(
-					bundleContext, _applicationResourcesMethod, whiteboard));
+			_jaxrsServiceTracker = new JAXRSServiceTracker(bundleContext);
 
 			_jaxrsServiceRuntimeServiceRegistration =
 				bundleContext.registerService(
@@ -77,7 +71,13 @@ public class JAXRSWhiteboard implements SafeCloseable {
 					Application.class, new DefaultApplication(),
 					_getDefaultApplicationProperties(configuration));
 
-			_jaxrsServiceTracker.open(_jaxrsServiceRuntimeServiceRegistration);
+			_jaxrsServiceTracker.open(
+				_runPipeline(bundleContext, _applicationsMethod, whiteboard),
+				_runPipeline(
+					bundleContext, _applicationExtensionsMethod, whiteboard),
+				_jaxrsServiceRuntimeServiceRegistration,
+				_runPipeline(
+					bundleContext, _applicationResourcesMethod, whiteboard));
 
 			_registry = (Registry<?>)_applicationRegistryField.get(whiteboard);
 		}

@@ -29,13 +29,11 @@ import com.liferay.portal.search.internal.expando.helper.ExpandoQueryContributor
 import com.liferay.portal.search.internal.expando.helper.ExpandoQueryContributorHelperImpl;
 import com.liferay.portal.search.internal.query.FieldQueryFactoryImpl;
 import com.liferay.portal.search.test.util.DocumentsAssert;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 import com.liferay.portal.search.test.util.indexing.DocumentCreationHelper;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -150,8 +148,23 @@ public abstract class BaseExpandoTestCase extends BaseIndexingTestCase {
 	protected void assertSearch(String keywords, int expectedCount)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS, () -> doAssertSearch(keywords, expectedCount));
+		BooleanQuery booleanQuery = new BooleanQuery();
+
+		SearchContext searchContext = createSearchContext();
+
+		ExpandoQueryContributorHelper expandoQueryContributorHelper =
+			createExpandoQueryContributorHelper();
+
+		expandoQueryContributorHelper.contribute(
+			keywords, booleanQuery,
+			Arrays.asList(_CLASS_NAME_KEYWORD, _CLASS_NAME_TEXT),
+			searchContext);
+
+		Hits hits = search(searchContext, booleanQuery);
+
+		DocumentsAssert.assertCount(
+			(String)searchContext.getAttribute("queryString"), hits.getDocs(),
+			Field.STATUS, expectedCount);
 	}
 
 	protected ExpandoBridge createExpandoBridge(
@@ -248,30 +261,6 @@ public abstract class BaseExpandoTestCase extends BaseIndexingTestCase {
 		);
 
 		return unicodeProperties;
-	}
-
-	protected Void doAssertSearch(String keywords, int expectedCount)
-		throws Exception {
-
-		BooleanQuery booleanQuery = new BooleanQuery();
-
-		SearchContext searchContext = createSearchContext();
-
-		ExpandoQueryContributorHelper expandoQueryContributorHelper =
-			createExpandoQueryContributorHelper();
-
-		expandoQueryContributorHelper.contribute(
-			keywords, booleanQuery,
-			Arrays.asList(_CLASS_NAME_KEYWORD, _CLASS_NAME_TEXT),
-			searchContext);
-
-		Hits hits = search(searchContext, booleanQuery);
-
-		DocumentsAssert.assertCount(
-			(String)searchContext.getAttribute("queryString"), hits.getDocs(),
-			Field.STATUS, expectedCount);
-
-		return null;
 	}
 
 	protected void setUpExpandoBridgeUtil() {

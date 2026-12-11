@@ -16,11 +16,9 @@ import com.liferay.portal.kernel.util.Localization;
 import com.liferay.portal.kernel.util.LocalizationUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.search.test.util.DocumentsAssert;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import org.mockito.Mockito;
@@ -45,30 +43,6 @@ public abstract class BaseHighlightTestCase extends BaseIndexingTestCase {
 			List<String> expectedValues)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS,
-			() -> doAssertSearch(fieldName, query, consumer, expectedValues));
-	}
-
-	protected Localization createLocalization() {
-		Localization localization = Mockito.mock(Localization.class);
-
-		Mockito.doReturn(
-			StringPool.BLANK
-		).when(
-			localization
-		).getLocalizedName(
-			Mockito.anyString(), Mockito.anyString()
-		);
-
-		return localization;
-	}
-
-	protected Void doAssertSearch(
-			String fieldName, Query query, Consumer<QueryConfig> consumer,
-			List<String> expectedValues)
-		throws Exception {
-
 		SearchContext searchContext = createSearchContext();
 
 		QueryConfig queryConfig = searchContext.getQueryConfig();
@@ -89,8 +63,20 @@ public abstract class BaseHighlightTestCase extends BaseIndexingTestCase {
 		DocumentsAssert.assertValuesIgnoreRelevance(
 			(String)searchContext.getAttribute("queryString"), hits.getDocs(),
 			snippetFieldName, expectedValues);
+	}
 
-		return null;
+	protected Localization createLocalization() {
+		Localization localization = Mockito.mock(Localization.class);
+
+		Mockito.doReturn(
+			StringPool.BLANK
+		).when(
+			localization
+		).getLocalizedName(
+			Mockito.anyString(), Mockito.anyString()
+		);
+
+		return localization;
 	}
 
 	protected List<String> toFullHighlights(String... strings) {

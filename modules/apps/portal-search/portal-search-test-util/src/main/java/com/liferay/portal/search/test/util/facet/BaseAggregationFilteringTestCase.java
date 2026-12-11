@@ -27,7 +27,6 @@ import com.liferay.portal.search.internal.facet.site.SiteFacetFactoryImpl;
 import com.liferay.portal.search.internal.facet.tag.AssetTagNamesFacetFactoryImpl;
 import com.liferay.portal.search.internal.facet.user.UserFacetFactoryImpl;
 import com.liferay.portal.search.test.util.FacetsAssert;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 
 import java.io.Serializable;
@@ -36,7 +35,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import org.junit.Assert;
@@ -295,13 +293,7 @@ public abstract class BaseAggregationFilteringTestCase
 			Consumer<AggregationFilteringTestHelper> consumer)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS,
-			() -> {
-				consumer.accept(new AggregationFilteringTestHelper());
-
-				return null;
-			});
+		consumer.accept(new AggregationFilteringTestHelper());
 	}
 
 	protected ModifiedFacetFactoryImpl createModifiedFacetFactory() {

@@ -289,13 +289,7 @@ public interface StyleBookEntryLocalService
 	public StyleBookEntry fetchStyleBookEntryByExternalReferenceCode(
 		String externalReferenceCode, long groupId, boolean head);
 
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public StyleBookEntry fetchStyleBookEntryByUuidAndGroupId(
-		String uuid, long groupId);
-
 	public String generateStyleBookEntryKey(long groupId, String name);
-
-	public String generateStyleBookEntryName(long groupId, String name);
 
 	public String generateStyleBookEntryName(
 		long groupId, String name, long styleBookEntryId);
@@ -380,10 +374,6 @@ public interface StyleBookEntryLocalService
 	public List<StyleBookEntry> getStyleBookEntries(
 		long[] groupIds, String name, String themeId, int start, int end,
 		OrderByComparator<StyleBookEntry> orderByComparator);
-
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public List<StyleBookEntry> getStyleBookEntriesByUuidAndCompanyId(
-		String uuid, long companyId);
 
 	/**
 	 * Returns the number of style book entries.
@@ -534,4 +524,4 @@ public interface StyleBookEntryLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1027315156
+// LIFERAY-SERVICE-BUILDER-HASH:-312394012

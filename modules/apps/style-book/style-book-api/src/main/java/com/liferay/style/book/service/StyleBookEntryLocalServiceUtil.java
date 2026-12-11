@@ -318,18 +318,8 @@ public class StyleBookEntryLocalServiceUtil {
 			externalReferenceCode, groupId, head);
 	}
 
-	public static StyleBookEntry fetchStyleBookEntryByUuidAndGroupId(
-		String uuid, long groupId) {
-
-		return getService().fetchStyleBookEntryByUuidAndGroupId(uuid, groupId);
-	}
-
 	public static String generateStyleBookEntryKey(long groupId, String name) {
 		return getService().generateStyleBookEntryKey(groupId, name);
-	}
-
-	public static String generateStyleBookEntryName(long groupId, String name) {
-		return getService().generateStyleBookEntryName(groupId, name);
 	}
 
 	public static String generateStyleBookEntryName(
@@ -455,13 +445,6 @@ public class StyleBookEntryLocalServiceUtil {
 
 		return getService().getStyleBookEntries(
 			groupIds, name, themeId, start, end, orderByComparator);
-	}
-
-	public static List<StyleBookEntry> getStyleBookEntriesByUuidAndCompanyId(
-		String uuid, long companyId) {
-
-		return getService().getStyleBookEntriesByUuidAndCompanyId(
-			uuid, companyId);
 	}
 
 	/**
@@ -664,4 +647,4 @@ public class StyleBookEntryLocalServiceUtil {
 			StyleBookEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1622228873
+// LIFERAY-SERVICE-BUILDER-HASH:802845427

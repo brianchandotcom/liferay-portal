@@ -49,6 +49,8 @@ public class
 
 		_productContentCommerceMLRecommendations =
 			_addProductContentCommerceMLRecommendations();
+
+		refreshIndex("product-content-commerce-ml-recommendation");
 	}
 
 	@Override

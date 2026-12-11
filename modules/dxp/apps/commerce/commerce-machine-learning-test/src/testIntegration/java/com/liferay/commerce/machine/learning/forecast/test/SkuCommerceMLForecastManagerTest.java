@@ -12,7 +12,9 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ListUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -25,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -59,15 +60,8 @@ public class SkuCommerceMLForecastManagerTest {
 				RandomTestUtil.randomInt(
 					0, _skuCommerceMLForecasts.size() - 1));
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_assertResultEquals(
-					skuCommerceMLForecast.getForecastId(),
-					skuCommerceMLForecast);
-
-				return null;
-			});
+		_assertResultEquals(
+			skuCommerceMLForecast.getForecastId(), skuCommerceMLForecast);
 	}
 
 	@Test
@@ -77,19 +71,12 @@ public class SkuCommerceMLForecastManagerTest {
 				RandomTestUtil.randomInt(
 					0, _skuCommerceMLForecasts.size() - 1));
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_assertResultEquals(
-					skuCommerceMLForecast.getSku(),
-					ListUtil.filter(
-						_skuCommerceMLForecasts,
-						forecast -> Objects.equals(
-							skuCommerceMLForecast.getSku(),
-							forecast.getSku())));
-
-				return null;
-			});
+		_assertResultEquals(
+			skuCommerceMLForecast.getSku(),
+			ListUtil.filter(
+				_skuCommerceMLForecasts,
+				forecast -> Objects.equals(
+					skuCommerceMLForecast.getSku(), forecast.getSku())));
 	}
 
 	private List<SkuCommerceMLForecast> _addSkuCommerceMLForecasts()
@@ -121,6 +108,11 @@ public class SkuCommerceMLForecastManagerTest {
 				skuCommerceMLForecasts.add(skuCommerceMLForecast);
 			}
 		}
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-commerce-ml-forecast"));
 
 		return skuCommerceMLForecasts;
 	}
@@ -226,6 +218,12 @@ public class SkuCommerceMLForecastManagerTest {
 	private static final int _HISTORY_LENGTH = 9;
 
 	private Date _actualDate;
+
+	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 	@Inject
 	private SkuCommerceMLForecastManager _skuCommerceMLForecastManager;

@@ -23,7 +23,9 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.Inject;
 
 import java.time.LocalDateTime;
@@ -34,7 +36,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -67,13 +68,7 @@ public class SkuForecastResourceTest extends BaseSkuForecastResourceTestCase {
 	public void testGetSkuForecastsByMonthlyRevenuePage() throws Exception {
 		List<String> expectedSkus = _skus.subList(0, 2);
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testGetSkuForecastsByMonthlyRevenuePage(expectedSkus);
-
-				return null;
-			});
+		_testGetSkuForecastsByMonthlyRevenuePage(expectedSkus);
 
 		String password = RandomTestUtil.randomString();
 
@@ -108,13 +103,7 @@ public class SkuForecastResourceTest extends BaseSkuForecastResourceTestCase {
 	public void testGetSkuForecastsByMonthlyRevenuePageWithPagination()
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testGetSkuForecastsByMonthlyRevenuePageWithPagination();
-
-				return null;
-			});
+		_testGetSkuForecastsByMonthlyRevenuePageWithPagination();
 	}
 
 	private List<SkuCommerceMLForecast> _addSkuCommerceMLForecasts(
@@ -147,6 +136,11 @@ public class SkuForecastResourceTest extends BaseSkuForecastResourceTestCase {
 				skuCommerceMLForecasts.add(skuCommerceMLForecast);
 			}
 		}
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(testCompany.getCompanyId()) +
+					"-commerce-ml-forecast"));
 
 		return skuCommerceMLForecasts;
 	}
@@ -249,7 +243,13 @@ public class SkuForecastResourceTest extends BaseSkuForecastResourceTestCase {
 	private final Date _actualDate = RandomTestUtil.nextDate();
 
 	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
 	private RoleLocalService _roleLocalService;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 	@Inject
 	private SkuCommerceMLForecastManager _skuCommerceMLForecastManager;

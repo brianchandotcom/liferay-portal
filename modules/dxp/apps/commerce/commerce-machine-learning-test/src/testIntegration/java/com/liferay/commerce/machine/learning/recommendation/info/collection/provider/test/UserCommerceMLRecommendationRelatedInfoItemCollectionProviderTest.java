@@ -42,7 +42,6 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -51,7 +50,6 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -95,6 +93,8 @@ public class UserCommerceMLRecommendationRelatedInfoItemCollectionProviderTest
 		_commerceCatalog = addCommerceCatalog();
 		_cpDefinitions = _addCPDefinitions();
 		_userCommerceMLRecommendations = _addUserCommerceMLRecommendations();
+
+		refreshIndex("user-commerce-ml-recommendation");
 	}
 
 	@Override
@@ -110,15 +110,8 @@ public class UserCommerceMLRecommendationRelatedInfoItemCollectionProviderTest
 		ServiceContextThreadLocal.pushServiceContext(
 			_getServiceContext(userCommerceMLRecommendation.getEntryClassPK()));
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testGetRelatedItemsInfoPage(
-					_cpDefinitions.get(cpDefinitionIndex),
-					RECOMMENDATION_COUNT);
-
-				return null;
-			});
+		_testGetRelatedItemsInfoPage(
+			_cpDefinitions.get(cpDefinitionIndex), RECOMMENDATION_COUNT);
 	}
 
 	@Test
@@ -129,13 +122,7 @@ public class UserCommerceMLRecommendationRelatedInfoItemCollectionProviderTest
 		ServiceContextThreadLocal.pushServiceContext(
 			_getServiceContext(userCommerceMLRecommendation.getEntryClassPK()));
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testGetRelatedItemsInfoPage(_cpDefinitions.get(0), 10);
-
-				return null;
-			});
+		_testGetRelatedItemsInfoPage(_cpDefinitions.get(0), 10);
 	}
 
 	@FeatureFlag("LPD-109588")
@@ -188,13 +175,7 @@ public class UserCommerceMLRecommendationRelatedInfoItemCollectionProviderTest
 		ServiceContextThreadLocal.pushServiceContext(
 			_getServiceContext(userCommerceMLRecommendation.getEntryClassPK()));
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testInfoCollectionProvider();
-
-				return null;
-			});
+		_testInfoCollectionProvider();
 	}
 
 	@Override

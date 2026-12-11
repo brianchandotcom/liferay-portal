@@ -49,6 +49,8 @@ public class
 
 		_productInteractionCommerceMLRecommendations =
 			_addProductInteractionCommerceMLRecommendations();
+
+		refreshIndex("product-interaction-commerce-ml-recommendation");
 	}
 
 	@Override

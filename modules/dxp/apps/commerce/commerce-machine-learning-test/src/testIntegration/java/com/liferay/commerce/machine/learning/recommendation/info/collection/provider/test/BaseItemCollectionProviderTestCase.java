@@ -35,12 +35,13 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.LocaleUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.AfterClass;
 import org.junit.Assert;
@@ -84,14 +85,8 @@ public abstract class BaseItemCollectionProviderTestCase {
 
 		collectionQuery.setRelatedItemObject(cpDefinition);
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS, 1, TimeUnit.SECONDS,
-			() -> {
-				_testGetRelatedItemsInfoPage(
-					relatedInfoItemCollectionProvider, collectionQuery);
-
-				return null;
-			});
+		_testGetRelatedItemsInfoPage(
+			relatedInfoItemCollectionProvider, collectionQuery);
 	}
 
 	@FeatureFlag("LPD-109588")
@@ -180,6 +175,13 @@ public abstract class BaseItemCollectionProviderTestCase {
 	protected abstract CPDefinition getRandomRelatedItemObject()
 		throws Exception;
 
+	protected void refreshIndex(String indexNameSuffix) throws Exception {
+		searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-" + indexNameSuffix));
+	}
+
 	protected static final int PRODUCT_COUNT = 3;
 
 	protected static final int RECOMMENDATION_COUNT = 5;
@@ -188,7 +190,13 @@ public abstract class BaseItemCollectionProviderTestCase {
 	protected CPDefinitionLocalService cpDefinitionLocalService;
 
 	@Inject
+	protected IndexNameBuilder indexNameBuilder;
+
+	@Inject
 	protected InfoItemServiceRegistry infoItemServiceRegistry;
+
+	@Inject
+	protected SearchEngineAdapter searchEngineAdapter;
 
 	private void _testGetRelatedItemsInfoPage(
 		RelatedInfoItemCollectionProvider<CPDefinition, CPDefinition>

@@ -12,7 +12,9 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ListUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -20,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -58,25 +59,17 @@ public class ProductInteractionCommerceMLRecommendationManagerTest {
 						_productInteractionCommerceMLRecommendations.size() -
 							1));
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				_assetResultEquals(
-					productInteractionCommerceMLRecommendation.
-						getEntryClassPK(),
-					ListUtil.sort(
-						ListUtil.filter(
-							_productInteractionCommerceMLRecommendations,
-							recommendation ->
-								recommendation.getEntryClassPK() ==
-									productInteractionCommerceMLRecommendation.
-										getEntryClassPK()),
-						Comparator.comparingInt(
-							ProductInteractionCommerceMLRecommendation::
-								getRank)));
-
-				return null;
-			});
+		_assetResultEquals(
+			productInteractionCommerceMLRecommendation.getEntryClassPK(),
+			ListUtil.sort(
+				ListUtil.filter(
+					_productInteractionCommerceMLRecommendations,
+					recommendation ->
+						recommendation.getEntryClassPK() ==
+							productInteractionCommerceMLRecommendation.
+								getEntryClassPK()),
+				Comparator.comparingInt(
+					ProductInteractionCommerceMLRecommendation::getRank)));
 	}
 
 	private List<ProductInteractionCommerceMLRecommendation>
@@ -108,6 +101,11 @@ public class ProductInteractionCommerceMLRecommendationManagerTest {
 				addProductInteractionCommerceMLRecommendation(
 					productInteractionCommerceMLRecommendation);
 		}
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-product-interaction-commerce-ml-recommendation"));
 
 		return productInteractionCommerceMLRecommendations;
 	}
@@ -177,10 +175,16 @@ public class ProductInteractionCommerceMLRecommendationManagerTest {
 	private static final int _RECOMMENDATION_COUNT = 11;
 
 	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
 	private ProductInteractionCommerceMLRecommendationManager
 		_productInteractionCommerceMLRecommendationManager;
 
 	private List<ProductInteractionCommerceMLRecommendation>
 		_productInteractionCommerceMLRecommendations;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 }

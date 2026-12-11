@@ -5,7 +5,6 @@
 
 package com.liferay.portal.search.internal.searcher;
 
-import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderImpl;
 import com.liferay.portal.search.searcher.SearchRequest;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.searcher.SearchRequestBuilderFactory;
@@ -21,12 +20,12 @@ public class SearchRequestBuilderFactoryImpl
 
 	@Override
 	public SearchRequestBuilder builder() {
-		return new SearchRequestBuilderImpl();
+		return new SearchRequestBuilder();
 	}
 
 	@Override
 	public SearchRequestBuilder builder(SearchRequest searchRequest) {
-		return new SearchRequestBuilderImpl(searchRequest);
+		return new SearchRequestBuilder(searchRequest);
 	}
 
 }

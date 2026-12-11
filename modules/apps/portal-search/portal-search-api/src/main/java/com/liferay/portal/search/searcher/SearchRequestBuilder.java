@@ -5,7 +5,9 @@
 
 package com.liferay.portal.search.searcher;
 
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.search.SearchContext;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.aggregation.Aggregation;
 import com.liferay.portal.search.aggregation.pipeline.PipelineAggregation;
 import com.liferay.portal.search.collapse.Collapse;
@@ -17,38 +19,102 @@ import com.liferay.portal.search.rescore.Rescore;
 import com.liferay.portal.search.sort.Sort;
 import com.liferay.portal.search.stats.StatsRequest;
 
+import java.io.Serializable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
-
-import org.osgi.annotation.versioning.ProviderType;
 
 /**
  * Builds a search request that can be used for executing a search.
  *
  * @author André de Oliveira
  */
-@ProviderType
-public interface SearchRequestBuilder {
+public class SearchRequestBuilder {
 
-	public SearchRequestBuilder addAggregation(Aggregation aggregation);
+	public SearchRequestBuilder() {
+		this(new SearchContext());
+	}
+
+	public SearchRequestBuilder(SearchContext searchContext) {
+		_searchContext = searchContext;
+
+		_facetContext = new FacetContext(searchContext);
+	}
+
+	public SearchRequestBuilder(SearchRequest searchRequest) {
+		this(
+			new SearchRequest(
+				searchRequest
+			).getSearchContext());
+	}
+
+	public SearchRequestBuilder addAggregation(Aggregation aggregation) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.addAggregation(aggregation));
+
+		return this;
+	}
 
 	public SearchRequestBuilder addComplexQueryPart(
-		ComplexQueryPart complexQueryPart);
+		ComplexQueryPart complexQueryPart) {
+
+		if (complexQueryPart != null) {
+			_withSearchRequest(
+				searchRequest -> searchRequest.addComplexQueryPart(
+					complexQueryPart));
+		}
+
+		return this;
+	}
 
 	public SearchRequestBuilder addFederatedSearchRequest(
-		SearchRequest searchRequest);
+		SearchRequest searchRequest) {
 
-	public SearchRequestBuilder addIndex(String index);
+		_addFederatedSearchRequests(Arrays.asList(searchRequest));
+
+		return this;
+	}
+
+	public SearchRequestBuilder addIndex(String index) {
+		_withSearchRequest(searchRequest -> searchRequest.addIndex(index));
+
+		return this;
+	}
 
 	public SearchRequestBuilder addPipelineAggregation(
-		PipelineAggregation pipelineAggregation);
+		PipelineAggregation pipelineAggregation) {
+
+		_withSearchRequest(
+			searchRequest -> searchRequest.addPipelineAggregation(
+				pipelineAggregation));
+
+		return this;
+	}
 
 	public SearchRequestBuilder addPostFilterQueryPart(
-		ComplexQueryPart complexQueryPart);
+		ComplexQueryPart complexQueryPart) {
 
-	public SearchRequestBuilder addRescore(Rescore rescore);
+		if (complexQueryPart != null) {
+			_withSearchRequest(
+				searchRequest -> searchRequest.addPostFilterQueryPart(
+					complexQueryPart));
+		}
+
+		return this;
+	}
+
+	public SearchRequestBuilder addRescore(Rescore rescore) {
+		_withSearchRequest(searchRequest -> searchRequest.addRescore(rescore));
+
+		return this;
+	}
 
 	/**
 	 * Adds fields to include in the search results as a map of keys and values.
@@ -57,31 +123,87 @@ public interface SearchRequestBuilder {
 	 * @return the search request builder
 	 */
 	public SearchRequestBuilder addSelectedFieldNames(
-		String... selectedFieldNames);
+		String... selectedFieldNames) {
 
-	public SearchRequestBuilder addSort(Sort sort);
+		_withSearchRequest(
+			searchRequest -> searchRequest.addSelectedFieldNames(
+				selectedFieldNames));
+
+		return this;
+	}
+
+	public SearchRequestBuilder addSort(Sort sort) {
+		_withSearchRequest(searchRequest -> searchRequest.addSort(sort));
+
+		return this;
+	}
 
 	public SearchRequestBuilder basicFacetSelection(
-		boolean basicFacetSelection);
+		boolean basicFacetSelection) {
+
+		_withSearchRequest(
+			searchRequest -> searchRequest.setBasicFacetSelection(
+				basicFacetSelection));
+
+		return this;
+	}
 
 	/**
 	 * Builds the search request.
 	 *
 	 * @return the search request
 	 */
-	public SearchRequest build();
+	public SearchRequest build() {
+		basicFacetSelection(
+			SearchRequest.isBasicFacetSelection(_searchContext));
 
-	public SearchRequestBuilder collapse(Collapse collapse);
+		_addFederatedSearchRequests(_buildFederatedSearchRequests());
 
-	public SearchRequestBuilder companyId(Long companyId);
+		return _withSearchRequestGet(Function.identity());
+	}
 
-	public SearchRequestBuilder connectionId(String connectionId);
+	public SearchRequestBuilder collapse(Collapse collapse) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setCollapse(collapse));
 
-	public SearchRequestBuilder emptySearchEnabled(boolean emptySearchEnabled);
+		return this;
+	}
 
-	public SearchRequestBuilder entryClassNames(String... entryClassNames);
+	public SearchRequestBuilder companyId(Long companyId) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setCompanyId(companyId));
 
-	public SearchRequestBuilder excludeContributors(String... ids);
+		return this;
+	}
+
+	public SearchRequestBuilder connectionId(String connectionId) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setConnectionId(connectionId));
+
+		return this;
+	}
+
+	public SearchRequestBuilder emptySearchEnabled(boolean emptySearchEnabled) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setEmptySearchEnabled(
+				emptySearchEnabled));
+
+		return this;
+	}
+
+	public SearchRequestBuilder entryClassNames(String... entryClassNames) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.addEntryClassNames(entryClassNames));
+
+		return this;
+	}
+
+	public SearchRequestBuilder excludeContributors(String... ids) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.addExcludeContributors(ids));
+
+		return this;
+	}
 
 	/**
 	 * Enables explanation of how each hit's score was computed.
@@ -89,7 +211,11 @@ public interface SearchRequestBuilder {
 	 * @param  explain whether to explain scores
 	 * @return the search request builder
 	 */
-	public SearchRequestBuilder explain(boolean explain);
+	public SearchRequestBuilder explain(boolean explain) {
+		_withSearchRequest(searchRequest -> searchRequest.setExplain(explain));
+
+		return this;
+	}
 
 	/**
 	 * Sets the number of top scoring documents per shard that facet counts are
@@ -100,24 +226,71 @@ public interface SearchRequestBuilder {
 	 *         compute facets on every matching document
 	 * @return the search request builder
 	 */
-	public SearchRequestBuilder facetSampleSize(Integer facetSampleSize);
+	public SearchRequestBuilder facetSampleSize(Integer facetSampleSize) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setFacetSampleSize(facetSampleSize));
 
-	public SearchRequestBuilder federatedSearchKey(String federatedSearchKey);
+		return this;
+	}
 
-	public SearchRequestBuilder fetchSource(boolean fetchSource);
+	public SearchRequestBuilder federatedSearchKey(String federatedSearchKey) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setFederatedSearchKey(
+				federatedSearchKey));
+
+		return this;
+	}
+
+	public SearchRequestBuilder fetchSource(boolean fetchSource) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setFetchSource(fetchSource));
+
+		return this;
+	}
 
 	public SearchRequestBuilder fetchSourceExcludes(
-		String[] fetchSourceExcludes);
+		String[] fetchSourceExcludes) {
+
+		_withSearchRequest(
+			searchRequest -> searchRequest.setFetchSourceExcludes(
+				fetchSourceExcludes));
+
+		return this;
+	}
 
 	public SearchRequestBuilder fetchSourceIncludes(
-		String[] fetchSourceIncludes);
+		String[] fetchSourceIncludes) {
 
-	public SearchRequestBuilder fields(String... fields);
+		_withSearchRequest(
+			searchRequest -> searchRequest.setFetchSourceIncludes(
+				fetchSourceIncludes));
 
-	public SearchRequestBuilder from(Integer from);
+		return this;
+	}
+
+	public SearchRequestBuilder fields(String... fields) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setSelectedFieldNames(fields));
+
+		return this;
+	}
+
+	public SearchRequestBuilder from(Integer from) {
+		_withSearchRequest(searchRequest -> searchRequest.setFrom(from));
+
+		return this;
+	}
 
 	public SearchRequestBuilder getFederatedSearchRequestBuilder(
-		String federatedSearchKey);
+		String federatedSearchKey) {
+
+		if (Validator.isBlank(federatedSearchKey)) {
+			return this;
+		}
+
+		return _federatedSearchRequestBuildersMap.computeIfAbsent(
+			federatedSearchKey, this::_newFederatedSearchRequestBuilder);
+	}
 
 	/**
 	 * Provides a top hits aggregations for each of the specified fields.
@@ -127,17 +300,49 @@ public interface SearchRequestBuilder {
 	 * @review
 	 */
 	public SearchRequestBuilder groupByRequests(
-		GroupByRequest... groupByRequests);
+		GroupByRequest... groupByRequests) {
 
-	public SearchRequestBuilder groupIds(long... groupIds);
+		_withSearchRequest(
+			searchRequest -> searchRequest.setGroupByRequests(groupByRequests));
 
-	public SearchRequestBuilder highlight(Highlight highlight);
+		return this;
+	}
 
-	public SearchRequestBuilder highlightEnabled(boolean highlightEnabled);
+	public SearchRequestBuilder groupIds(long... groupIds) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setGroupIds(groupIds));
 
-	public SearchRequestBuilder highlightFields(String... highlightFields);
+		return this;
+	}
 
-	public SearchRequestBuilder includeContributors(String... ids);
+	public SearchRequestBuilder highlight(Highlight highlight) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setHighlight(highlight));
+
+		return this;
+	}
+
+	public SearchRequestBuilder highlightEnabled(boolean highlightEnabled) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setHighlightEnabled(
+				highlightEnabled));
+
+		return this;
+	}
+
+	public SearchRequestBuilder highlightFields(String... highlightFields) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setHighlightFields(highlightFields));
+
+		return this;
+	}
+
+	public SearchRequestBuilder includeContributors(String... ids) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.addIncludeContributors(ids));
+
+		return this;
+	}
 
 	/**
 	 * Enables inclusion of the search engine's response string with the
@@ -147,32 +352,86 @@ public interface SearchRequestBuilder {
 	 * @return the search request builder
 	 */
 	public SearchRequestBuilder includeResponseString(
-		boolean includeResponseString);
+		boolean includeResponseString) {
 
-	public SearchRequestBuilder indexes(String... indexes);
+		_withSearchRequest(
+			searchRequest -> searchRequest.setIncludeResponseString(
+				includeResponseString));
 
-	public SearchRequestBuilder locale(Locale locale);
+		return this;
+	}
 
-	public SearchRequestBuilder modelIndexerClassNames(String... classNames);
+	public SearchRequestBuilder indexes(String... indexes) {
+		_withSearchRequest(searchRequest -> searchRequest.setIndexes(indexes));
 
-	public SearchRequestBuilder modelIndexerClasses(Class<?>... classes);
+		return this;
+	}
 
-	public SearchRequestBuilder ownerUserId(Long userId);
+	public SearchRequestBuilder locale(Locale locale) {
+		_withSearchRequest(searchRequest -> searchRequest.setLocale(locale));
+
+		return this;
+	}
+
+	public SearchRequestBuilder modelIndexerClassNames(String... classNames) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setModelIndexerClassNames(
+				classNames));
+
+		return this;
+	}
+
+	public SearchRequestBuilder modelIndexerClasses(Class<?>... classes) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setModelIndexerClassNames(
+				TransformUtil.transform(
+					classes, Class::getCanonicalName, String.class)));
+
+		return this;
+	}
+
+	public SearchRequestBuilder ownerUserId(Long userId) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setOwnerUserId(userId));
+
+		return this;
+	}
 
 	public void paginationStartParameterName(
-		String paginationStartParameterName);
+		String paginationStartParameterName) {
 
-	public SearchRequestBuilder postFilterQuery(Query query);
+		_withSearchRequest(
+			searchRequest -> searchRequest.setPaginationStartParameterName(
+				paginationStartParameterName));
+	}
 
-	public SearchRequestBuilder query(Query query);
+	public SearchRequestBuilder postFilterQuery(Query query) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setPostFilterQuery(query));
 
-	public SearchRequestBuilder queryString(String queryString);
+		return this;
+	}
+
+	public SearchRequestBuilder query(Query query) {
+		_withSearchRequest(searchRequest -> searchRequest.setQuery(query));
+
+		return this;
+	}
+
+	public SearchRequestBuilder queryString(String queryString) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setQueryString(queryString));
+
+		return this;
+	}
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #rescores(List)}
 	 */
 	@Deprecated
-	public SearchRequestBuilder rescoreQuery(Query rescoreQuery);
+	public SearchRequestBuilder rescoreQuery(Query rescoreQuery) {
+		return this;
+	}
 
 	/**
 	 * Provides secondary queries to reorder the top documents returned.
@@ -180,14 +439,34 @@ public interface SearchRequestBuilder {
 	 * @param  rescores the rescore queries
 	 * @return the search request builder
 	 */
-	public SearchRequestBuilder rescores(List<Rescore> rescores);
+	public SearchRequestBuilder rescores(List<Rescore> rescores) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setRescores(rescores));
+
+		return this;
+	}
 
 	public SearchRequestBuilder retainFacetSelections(
-		boolean retainFacetSelections);
+		boolean retainFacetSelections) {
 
-	public SearchRequestBuilder size(Integer size);
+		_withSearchRequest(
+			searchRequest -> searchRequest.setRetainFacetSelections(
+				retainFacetSelections));
 
-	public SearchRequestBuilder sorts(Sort... sorts);
+		return this;
+	}
+
+	public SearchRequestBuilder size(Integer size) {
+		_withSearchRequest(searchRequest -> searchRequest.setSize(size));
+
+		return this;
+	}
+
+	public SearchRequestBuilder sorts(Sort... sorts) {
+		_withSearchRequest(searchRequest -> searchRequest.setSorts(sorts));
+
+		return this;
+	}
 
 	/**
 	 * Provides the metric aggregations to be computed for each field.
@@ -195,26 +474,155 @@ public interface SearchRequestBuilder {
 	 * @param  statsRequests the stats that are enabled for each field
 	 * @return the search request builder
 	 */
-	public SearchRequestBuilder statsRequests(StatsRequest... statsRequests);
+	public SearchRequestBuilder statsRequests(StatsRequest... statsRequests) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setStatsRequests(statsRequests));
 
-	public SearchRequestBuilder storedFields(String... storedFields);
+		return this;
+	}
+
+	public SearchRequestBuilder storedFields(String... storedFields) {
+		_withSearchRequest(
+			searchRequest -> searchRequest.setStoredFields(storedFields));
+
+		return this;
+	}
 
 	public SearchRequestBuilder trackTotalHitsLimit(
-		Integer trackTotalHitsLimit);
+		Integer trackTotalHitsLimit) {
+
+		_withSearchRequest(
+			searchRequest -> searchRequest.setTrackTotalHitsLimit(
+				trackTotalHitsLimit));
+
+		return this;
+	}
 
 	public SearchRequestBuilder withFacetContext(
-		Consumer<FacetContext> facetContextConsumer);
+		Consumer<FacetContext> facetContextConsumer) {
+
+		facetContextConsumer.accept(_facetContext);
+
+		return this;
+	}
 
 	public <T> T withFacetContextGet(
-		Function<FacetContext, T> facetContextFunction);
+		Function<FacetContext, T> facetContextFunction) {
+
+		return facetContextFunction.apply(_facetContext);
+	}
 
 	public SearchRequestBuilder withSearchContext(
-		Consumer<SearchContext> searchContextConsumer);
+		Consumer<SearchContext> searchContextConsumer) {
+
+		searchContextConsumer.accept(_searchContext);
+
+		return this;
+	}
 
 	public <T> T withSearchContextGet(
-		Function<SearchContext, T> searchContextFunction);
+		Function<SearchContext, T> searchContextFunction) {
+
+		return searchContextFunction.apply(_searchContext);
+	}
 
 	public SearchRequestBuilder withSearchRequestBuilder(
-		Consumer<SearchRequestBuilder>... searchRequestBuilderConsumers);
+		Consumer<SearchRequestBuilder>... searchRequestBuilderConsumers) {
+
+		for (Consumer<SearchRequestBuilder> searchRequestBuilderConsumer :
+				searchRequestBuilderConsumers) {
+
+			searchRequestBuilderConsumer.accept(this);
+		}
+
+		return this;
+	}
+
+	private void _addFederatedSearchRequests(
+		List<SearchRequest> searchRequests) {
+
+		_withSearchRequest(
+			searchRequest -> searchRequests.forEach(
+				searchRequest::addFederatedSearchRequest));
+	}
+
+	private List<SearchRequest> _buildFederatedSearchRequests() {
+		Collection<SearchRequestBuilder> searchRequestBuilders =
+			_federatedSearchRequestBuildersMap.values();
+
+		List<SearchRequest> searchRequests = new ArrayList<>(
+			searchRequestBuilders.size());
+
+		for (SearchRequestBuilder searchRequestBuilder :
+				searchRequestBuilders) {
+
+			searchRequests.add(searchRequestBuilder.build());
+		}
+
+		return searchRequests;
+	}
+
+	private SearchRequest _getSearchRequest(SearchContext searchContext) {
+		SearchRequest searchRequest = (SearchRequest)searchContext.getAttribute(
+			_SEARCH_CONTEXT_KEY_SEARCH_REQUEST);
+
+		if (searchRequest != null) {
+			return searchRequest;
+		}
+
+		return _setAttribute(
+			searchContext, _SEARCH_CONTEXT_KEY_SEARCH_REQUEST,
+			new SearchRequest(searchContext));
+	}
+
+	private SearchRequestBuilder _newFederatedSearchRequestBuilder(
+		String federatedSearchKey) {
+
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder();
+
+		return searchRequestBuilder.federatedSearchKey(
+			federatedSearchKey
+		).withSearchContext(
+			searchContext -> {
+				searchContext.setCompanyId(_searchContext.getCompanyId());
+				searchContext.setLayout(_searchContext.getLayout());
+				searchContext.setTimeZone(_searchContext.getTimeZone());
+				searchContext.setUserId(_searchContext.getUserId());
+			}
+		);
+	}
+
+	private <T extends Serializable> T _setAttribute(
+		SearchContext searchContext, String key, T value) {
+
+		searchContext.setAttribute(key, value);
+
+		return value;
+	}
+
+	private void _withSearchRequest(
+		Consumer<SearchRequest> searchRequestConsumer) {
+
+		synchronized (_searchContext) {
+			searchRequestConsumer.accept(_getSearchRequest(_searchContext));
+		}
+	}
+
+	private <T> T _withSearchRequestGet(
+		Function<SearchRequest, T> searchRequestFunction) {
+
+		synchronized (_searchContext) {
+			return searchRequestFunction.apply(
+				_getSearchRequest(_searchContext));
+		}
+	}
+
+	private static final String _SEARCH_CONTEXT_KEY_SEARCH_REQUEST =
+		"search.request";
+
+	private final FacetContext _facetContext;
+	private final Map<String, SearchRequestBuilder>
+		_federatedSearchRequestBuildersMap = new LinkedHashMap<>();
+	private final SearchContext _searchContext;
 
 }

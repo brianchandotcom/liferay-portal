@@ -16,6 +16,8 @@ import com.liferay.portal.kernel.search.SearchContext;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.search.constants.SearchContextAttributes;
 import com.liferay.portal.search.internal.legacy.searcher.SearchResponseBuilderFactoryImpl;
+import com.liferay.portal.search.searcher.SearchRequest;
+import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.searcher.SearchResponse;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
@@ -72,7 +74,7 @@ public class SearcherImplTest {
 			SearchContextAttributes.ATTRIBUTE_KEY_EMPTY_SEARCH, Boolean.TRUE);
 
 		SearchResponse searchResponse = _searcherImpl.doSearch(
-			_createSearchRequestImpl(searchContext));
+			_createSearchRequest(searchContext));
 
 		_assertDocumentReturned(searchResponse, 1);
 	}
@@ -80,7 +82,7 @@ public class SearcherImplTest {
 	@Test
 	public void testEmptySearchWithoutAttribute() throws Exception {
 		SearchResponse searchResponse = _searcherImpl.doSearch(
-			_createSearchRequestImpl(new SearchContext()));
+			_createSearchRequest(new SearchContext()));
 
 		_assertDocumentReturned(searchResponse, 0);
 	}
@@ -92,7 +94,7 @@ public class SearcherImplTest {
 		searchContext.setKeywords("keyword");
 
 		SearchResponse searchResponse = _searcherImpl.doSearch(
-			_createSearchRequestImpl(searchContext));
+			_createSearchRequest(searchContext));
 
 		_assertDocumentReturned(searchResponse, 1);
 
@@ -101,7 +103,7 @@ public class SearcherImplTest {
 			Boolean.FALSE);
 
 		searchResponse = _searcherImpl.doSearch(
-			_createSearchRequestImpl(searchContext));
+			_createSearchRequest(searchContext));
 
 		_assertDocumentReturned(searchResponse, 0);
 	}
@@ -114,15 +116,17 @@ public class SearcherImplTest {
 
 		searchContext.setKeywords("keyword");
 
-		SearchRequestImpl searchRequestImpl = _createSearchRequestImpl(
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder(
 			searchContext);
 
-		searchRequestImpl.addExcludeContributors(
-			"com.liferay.search.experiences.blueprint");
-		searchRequestImpl.addIncludeContributors(
-			"com.liferay.search.experiences.blueprint");
-
-		SearchResponse searchResponse = _searcherImpl.search(searchRequestImpl);
+		SearchResponse searchResponse = _searcherImpl.search(
+			searchRequestBuilder.excludeContributors(
+				"com.liferay.search.experiences.blueprint"
+			).includeContributors(
+				"com.liferay.search.experiences.blueprint"
+			).modelIndexerClassNames(
+				_MODEL_CLASS_NAME
+			).build());
 
 		_assertDocumentReturned(searchResponse, 1);
 	}
@@ -134,7 +138,7 @@ public class SearcherImplTest {
 		searchContext.setKeywords("keyword");
 
 		SearchResponse searchResponse = _searcherImpl.doSearch(
-			_createSearchRequestImpl(searchContext));
+			_createSearchRequest(searchContext));
 
 		_assertDocumentReturned(searchResponse, 1);
 	}
@@ -148,15 +152,13 @@ public class SearcherImplTest {
 			searchDocuments.toString(), expected, searchDocuments.size());
 	}
 
-	private SearchRequestImpl _createSearchRequestImpl(
-		SearchContext searchContext) {
-
-		SearchRequestImpl searchRequestImpl = new SearchRequestImpl(
+	private SearchRequest _createSearchRequest(SearchContext searchContext) {
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder(
 			searchContext);
 
-		searchRequestImpl.setModelIndexerClassNames(_MODEL_CLASS_NAME);
-
-		return searchRequestImpl;
+		return searchRequestBuilder.modelIndexerClassNames(
+			_MODEL_CLASS_NAME
+		).build();
 	}
 
 	private void _setUpHits() {

@@ -29,7 +29,6 @@ import com.liferay.portal.search.opensearch2.configuration.DeepPaginationConfigu
 import com.liferay.portal.search.opensearch2.internal.connection.TestOpenSearchConnectionManager;
 import com.liferay.portal.search.opensearch2.internal.indexing.OpenSearchIndexingFixture;
 import com.liferay.portal.search.sort.Sorts;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.DocumentFixture;
 import com.liferay.portal.search.test.util.indexing.IndexingFixture;
 import com.liferay.portal.test.rule.FeatureFlag;
@@ -38,7 +37,6 @@ import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -361,41 +359,31 @@ public class OpenSearchIndexSearcherSearchAfterTest {
 			int start, int end, Sort sort)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS,
-			() -> {
-				SearchContext searchContext = _getSearchContext();
+		SearchContext searchContext = _getSearchContext();
 
-				if (sort != null) {
-					searchContext.setSorts(sort);
-				}
+		if (sort != null) {
+			searchContext.setSorts(sort);
+		}
 
-				searchContext.setEnd(end);
-				searchContext.setStart(start);
+		searchContext.setEnd(end);
+		searchContext.setStart(start);
 
-				try {
-					Hits hits = _indexSearcher.search(
-						searchContext, new MatchAllQuery());
+		Hits hits = _indexSearcher.search(searchContext, new MatchAllQuery());
 
-					Document[] documents = hits.getDocs();
-					float[] scores = hits.getScores();
+		Document[] documents = hits.getDocs();
+		float[] scores = hits.getScores();
 
-					Assert.assertEquals(
-						hits.toString(), expectedHitsReturned,
-						documents.length);
-					Assert.assertEquals(
-						hits.toString(), _NUMBER_INDEXED_DOCUMENTS,
-						hits.getLength());
+		Assert.assertEquals(
+			hits.toString(), expectedHitsReturned, documents.length);
+		Assert.assertEquals(
+			hits.toString(), _NUMBER_INDEXED_DOCUMENTS, hits.getLength());
 
-					Assert.assertEquals(
-						scores.toString(), expectedHitsReturned, scores.length);
+		Assert.assertEquals(
+			scores.toString(), expectedHitsReturned, scores.length);
 
-					_assertDocumentOrder(
-						documents, expectedStart, expectedEnd, sort);
-				}
-				catch (Exception exception) {
-				}
-			});
+		if (sort != null) {
+			_assertDocumentOrder(documents, expectedStart, expectedEnd, sort);
+		}
 	}
 
 	private Document _createDocument(

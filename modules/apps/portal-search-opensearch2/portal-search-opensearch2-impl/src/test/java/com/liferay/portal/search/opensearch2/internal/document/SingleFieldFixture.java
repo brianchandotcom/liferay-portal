@@ -14,6 +14,7 @@ import java.io.IOException;
 
 import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch._types.Refresh;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.IndexRequest;
 
@@ -50,6 +51,7 @@ public class SingleFieldFixture {
 					_field, value
 				).build()));
 		indexRequestBuilder.index(_index);
+		indexRequestBuilder.refresh(Refresh.True);
 
 		try {
 			_openSearchClient.index(indexRequestBuilder.build());

@@ -333,9 +333,8 @@ public class ObjectEntryInfoItemFormProviderUtil {
 							objectField.getRelationshipType())) {
 
 						ObjectRelationship objectRelationship =
-							objectRelationshipLocalService.
-								fetchObjectRelationshipByObjectFieldId2(
-									objectField.getObjectFieldId());
+							objectFieldBag.getObjectRelationship(
+								objectField.getObjectFieldId());
 
 						if (objectRelationship.isEdge() ||
 							((parentObjectDefinition != null) &&

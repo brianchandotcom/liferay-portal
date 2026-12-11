@@ -154,6 +154,8 @@ public class ObjectEntryInfoItemValuesProviderUtil {
 
 		List<InfoFieldValue<Object>> infoFieldValues = new ArrayList<>();
 
+		ObjectFieldBag objectFieldBag = objectDefinition.getObjectFieldBag();
+
 		for (ObjectField objectField : objectFields) {
 			if (objectField.isMetadata()) {
 				continue;
@@ -182,9 +184,8 @@ public class ObjectEntryInfoItemValuesProviderUtil {
 			}
 
 			ObjectRelationship objectRelationship =
-				objectRelationshipLocalService.
-					fetchObjectRelationshipByObjectFieldId2(
-						objectField.getObjectFieldId());
+				objectFieldBag.getObjectRelationship(
+					objectField.getObjectFieldId());
 
 			_addRelationshipInfoFieldValue(
 				infoFieldValues, objectEntryLocalService, objectField,
@@ -238,11 +239,11 @@ public class ObjectEntryInfoItemValuesProviderUtil {
 					objectEntry.getDefaultLanguageId();
 			}
 
-			ObjectFieldBag objectFieldBag =
+			ObjectFieldBag parentObjectFieldBag =
 				parentObjectDefinition.getObjectFieldBag();
 
 			for (ObjectField relatedObjectField :
-					objectFieldBag.getObjectFields()) {
+					parentObjectFieldBag.getObjectFields()) {
 
 				if (relatedObjectField.isMetadata()) {
 					continue;

@@ -7,8 +7,6 @@ package com.liferay.portal.search.test.util;
 
 import com.liferay.portal.search.index.IndexStatusManager;
 
-import java.util.concurrent.TimeUnit;
-
 /**
  * @author André de Oliveira
  */
@@ -31,21 +29,11 @@ public class SearchFixture {
 	}
 
 	public void setUp() {
-		retry(() -> _indexStatusManager.requireIndexReadWrite(true));
+		_indexStatusManager.requireIndexReadWrite(true);
 	}
 
 	public void tearDown() {
 		_indexStatusManager.requireIndexReadWrite(false);
-	}
-
-	protected void retry(Runnable runnable) {
-		SearchRetryFixture.builder(
-		).timeout(
-			10, TimeUnit.SECONDS
-		).build(
-		).assertSearch(
-			runnable
-		);
 	}
 
 	private final IndexStatusManager _indexStatusManager;

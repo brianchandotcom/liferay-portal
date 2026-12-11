@@ -6,12 +6,18 @@
 package com.liferay.commerce.product.service.impl;
 
 import com.liferay.commerce.constants.CommerceAccountActionKeys;
+import com.liferay.commerce.discount.model.CommerceDiscount;
+import com.liferay.commerce.price.list.model.CommercePriceList;
+import com.liferay.commerce.product.constants.CommerceChannelAccountEntryRelConstants;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.model.CommerceChannelAccountEntryRel;
 import com.liferay.commerce.product.service.base.CommerceChannelAccountEntryRelServiceBaseImpl;
+import com.liferay.commerce.term.model.CommerceTermEntry;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
@@ -45,6 +51,8 @@ public class CommerceChannelAccountEntryRelServiceImpl
 		_accountEntryModelResourcePermission.check(
 			getPermissionChecker(), accountEntryId,
 			CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS);
+
+		_checkOverrideEligibility(classPK, overrideEligibility, type);
 
 		return commerceChannelAccountEntryRelLocalService.
 			addCommerceChannelAccountEntryRel(
@@ -201,11 +209,54 @@ public class CommerceChannelAccountEntryRelServiceImpl
 			commerceChannelAccountEntryRel.getAccountEntryId(),
 			CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS);
 
+		_checkOverrideEligibility(
+			classPK, overrideEligibility,
+			commerceChannelAccountEntryRel.getType());
+
 		return commerceChannelAccountEntryRelLocalService.
 			updateCommerceChannelAccountEntryRel(
 				commerceChannelAccountEntryRel.
 					getCommerceChannelAccountEntryRelId(),
 				commerceChannelId, classPK, overrideEligibility, priority);
+	}
+
+	private void _checkOverrideEligibility(
+			long classPK, boolean overrideEligibility, int type)
+		throws PortalException {
+
+		if (!overrideEligibility) {
+			return;
+		}
+
+		String className = null;
+
+		if ((type ==
+				CommerceChannelAccountEntryRelConstants.TYPE_DELIVERY_TERM) ||
+			(type ==
+				CommerceChannelAccountEntryRelConstants.TYPE_PAYMENT_TERM)) {
+
+			className = CommerceTermEntry.class.getName();
+		}
+		else if (type ==
+					CommerceChannelAccountEntryRelConstants.TYPE_DISCOUNT) {
+
+			className = CommerceDiscount.class.getName();
+		}
+		else if (type ==
+					CommerceChannelAccountEntryRelConstants.TYPE_PRICE_LIST) {
+
+			className = CommercePriceList.class.getName();
+		}
+		else {
+			return;
+		}
+
+		ModelResourcePermission<?> modelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				className);
+
+		modelResourcePermission.check(
+			getPermissionChecker(), classPK, ActionKeys.UPDATE);
 	}
 
 	@Reference(

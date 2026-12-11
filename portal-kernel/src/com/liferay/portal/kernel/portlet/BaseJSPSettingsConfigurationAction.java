@@ -5,8 +5,7 @@
 
 package com.liferay.portal.kernel.portlet;
 
-import com.liferay.portal.kernel.log.Log;
-import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.servlet.RequestDispatcherUtil;
 import com.liferay.portal.kernel.settings.LocalizedValuesMap;
 import com.liferay.portal.kernel.settings.ModifiableSettings;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -17,13 +16,8 @@ import com.liferay.portal.kernel.util.Validator;
 import jakarta.portlet.PortletConfig;
 import jakarta.portlet.PortletRequest;
 
-import jakarta.servlet.RequestDispatcher;
-import jakarta.servlet.ServletContext;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
-import java.io.IOException;
 
 import java.util.Locale;
 import java.util.Map;
@@ -65,23 +59,9 @@ public class BaseJSPSettingsConfigurationAction
 			PortletIdCodec.decodePortletName(
 				ParamUtil.getString(httpServletRequest, "portletResource")));
 
-		ServletContext servletContext = portletBag.getServletContext();
-
-		RequestDispatcher requestDispatcher =
-			servletContext.getRequestDispatcher(getJspPath(httpServletRequest));
-
-		try {
-			requestDispatcher.include(httpServletRequest, httpServletResponse);
-		}
-		catch (ServletException servletException) {
-			_log.error(
-				"Unable to include JSP " + getJspPath(httpServletRequest),
-				servletException);
-
-			throw new IOException(
-				"Unable to include " + getJspPath(httpServletRequest),
-				servletException);
-		}
+		RequestDispatcherUtil.include(
+			httpServletRequest, httpServletResponse,
+			getJspPath(httpServletRequest), portletBag.getServletContext());
 	}
 
 	protected void removeDefaultValue(
@@ -106,8 +86,5 @@ public class BaseJSPSettingsConfigurationAction
 			modifiableSettings.reset(languageKeyId);
 		}
 	}
-
-	private static final Log _log = LogFactoryUtil.getLog(
-		BaseJSPSettingsConfigurationAction.class);
 
 }

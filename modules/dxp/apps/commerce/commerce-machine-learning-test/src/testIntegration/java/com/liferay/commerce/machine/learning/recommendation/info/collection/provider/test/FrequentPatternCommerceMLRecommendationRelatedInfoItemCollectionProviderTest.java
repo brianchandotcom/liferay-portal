@@ -49,6 +49,8 @@ public class
 
 		_frequentPatternCommerceMLRecommendations =
 			_addFrequentPatternCommerceMLRecommendations();
+
+		refreshIndex("frequent-pattern-commerce-ml-recommendation");
 	}
 
 	@Override

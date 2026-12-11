@@ -12,7 +12,9 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ListUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -20,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -57,23 +58,17 @@ public class ProductContentCommerceMLRecommendationManagerTest {
 						0,
 						_productContentCommerceMLRecommendations.size() - 1));
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				_assetResultEquals(
-					productContentCommerceMLRecommendation.getEntryClassPK(),
-					ListUtil.sort(
-						ListUtil.filter(
-							_productContentCommerceMLRecommendations,
-							recommendation ->
-								recommendation.getEntryClassPK() ==
-									productContentCommerceMLRecommendation.
-										getEntryClassPK()),
-						Comparator.comparingInt(
-							ProductContentCommerceMLRecommendation::getRank)));
-
-				return null;
-			});
+		_assetResultEquals(
+			productContentCommerceMLRecommendation.getEntryClassPK(),
+			ListUtil.sort(
+				ListUtil.filter(
+					_productContentCommerceMLRecommendations,
+					recommendation ->
+						recommendation.getEntryClassPK() ==
+							productContentCommerceMLRecommendation.
+								getEntryClassPK()),
+				Comparator.comparingInt(
+					ProductContentCommerceMLRecommendation::getRank)));
 	}
 
 	private List<ProductContentCommerceMLRecommendation>
@@ -107,6 +102,11 @@ public class ProductContentCommerceMLRecommendationManagerTest {
 				addProductContentCommerceMLRecommendation(
 					productContentCommerceMLRecommendation);
 		}
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-product-content-commerce-ml-recommendation"));
 
 		return productContentCommerceMLRecommendations;
 	}
@@ -175,10 +175,16 @@ public class ProductContentCommerceMLRecommendationManagerTest {
 	private static final int _RECOMMENDATION_COUNT = 11;
 
 	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
 	private ProductContentCommerceMLRecommendationManager
 		_productContentCommerceMLRecommendationManager;
 
 	private List<ProductContentCommerceMLRecommendation>
 		_productContentCommerceMLRecommendations;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 }

@@ -9,13 +9,14 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.machine.learning.recommendation.UserCommerceMLRecommendation;
 import com.liferay.commerce.machine.learning.recommendation.UserCommerceMLRecommendationManager;
 import com.liferay.petra.function.transform.TransformUtil;
-import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ListUtil;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -26,7 +27,6 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -62,22 +62,15 @@ public class UserCommerceMLRecommendationManagerTest {
 			userCommerceMLRecommendationComparator = Comparator.comparingDouble(
 				UserCommerceMLRecommendation::getScore);
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				_assetResultEquals(
-					userCommerceMLRecommendation.getEntryClassPK(), null,
-					ListUtil.sort(
-						ListUtil.filter(
-							_userCommerceMLRecommendations,
-							recommendation ->
-								recommendation.getEntryClassPK() ==
-									userCommerceMLRecommendation.
-										getEntryClassPK()),
-						userCommerceMLRecommendationComparator.reversed()));
-
-				return null;
-			});
+		_assetResultEquals(
+			userCommerceMLRecommendation.getEntryClassPK(), null,
+			ListUtil.sort(
+				ListUtil.filter(
+					_userCommerceMLRecommendations,
+					recommendation ->
+						recommendation.getEntryClassPK() ==
+							userCommerceMLRecommendation.getEntryClassPK()),
+				userCommerceMLRecommendationComparator.reversed()));
 	}
 
 	@Test
@@ -93,33 +86,27 @@ public class UserCommerceMLRecommendationManagerTest {
 			userCommerceMLRecommendationComparator = Comparator.comparingDouble(
 				UserCommerceMLRecommendation::getScore);
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				_assetResultEquals(
-					userCommerceMLRecommendation.getEntryClassPK(),
-					userCommerceMLRecommendation.getAssetCategoryIds(),
-					ListUtil.sort(
-						TransformUtil.transform(
-							_userCommerceMLRecommendations,
-							recommendation -> {
-								if ((recommendation.getEntryClassPK() !=
-										userCommerceMLRecommendation.
-											getEntryClassPK()) ||
-									!_filterAssetCategories(
-										recommendation.getAssetCategoryIds(),
-										userCommerceMLRecommendation.
-											getAssetCategoryIds())) {
+		_assetResultEquals(
+			userCommerceMLRecommendation.getEntryClassPK(),
+			userCommerceMLRecommendation.getAssetCategoryIds(),
+			ListUtil.sort(
+				TransformUtil.transform(
+					_userCommerceMLRecommendations,
+					recommendation -> {
+						if ((recommendation.getEntryClassPK() !=
+								userCommerceMLRecommendation.
+									getEntryClassPK()) ||
+							!_filterAssetCategories(
+								recommendation.getAssetCategoryIds(),
+								userCommerceMLRecommendation.
+									getAssetCategoryIds())) {
 
-									return null;
-								}
+							return null;
+						}
 
-								return recommendation;
-							}),
-						userCommerceMLRecommendationComparator.reversed()));
-
-				return null;
-			});
+						return recommendation;
+					}),
+				userCommerceMLRecommendationComparator.reversed()));
 	}
 
 	private List<UserCommerceMLRecommendation>
@@ -162,6 +149,11 @@ public class UserCommerceMLRecommendationManagerTest {
 				addUserCommerceMLRecommendation(userCommerceMLRecommendation);
 		}
 
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-user-commerce-ml-recommendation"));
+
 		return userCommerceMLRecommendations;
 	}
 
@@ -169,7 +161,7 @@ public class UserCommerceMLRecommendationManagerTest {
 			long expectedEntryClassPK, long[] expectedAssetCategoryIds,
 			List<UserCommerceMLRecommendation>
 				expectedUserCommerceMLRecommendations)
-		throws PortalException {
+		throws Exception {
 
 		List<UserCommerceMLRecommendation> userCommerceMLRecommendations =
 			_userCommerceMLRecommendationManager.
@@ -244,6 +236,12 @@ public class UserCommerceMLRecommendationManagerTest {
 	private static final int _RECOMMENDATION_COUNT = 11;
 
 	private static final int _USER_COUNT = 4;
+
+	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 	@Inject
 	private UserCommerceMLRecommendationManager

@@ -8,10 +8,6 @@ package com.liferay.asset.display.page.portlet.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.display.page.constants.AssetDisplayPageConstants;
 import com.liferay.asset.display.page.test.util.AssetDisplayPageEntryTestUtil;
-import com.liferay.depot.constants.DepotConstants;
-import com.liferay.depot.model.DepotEntry;
-import com.liferay.depot.service.DepotEntryGroupRelLocalService;
-import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
@@ -19,6 +15,7 @@ import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
 import com.liferay.layout.page.template.test.util.LayoutPageTemplateTestUtil;
 import com.liferay.layout.page.template.util.LayoutPageTemplateEntryUtil;
+import com.liferay.layout.test.util.DesignLibraryTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.feature.flag.constants.FeatureFlagConstants;
@@ -39,7 +36,6 @@ import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
-import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -91,7 +87,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 
 	@FeatureFlag("LPD-57283")
 	@Test
-	@TestInfo({"LPD-104242", "LPD-107030", "LPD-107075"})
+	@TestInfo({"LPD-104242", "LPD-107030", "LPD-107075", "LPD-119207"})
 	public void testGetLayoutFriendlyURLComposite() throws Exception {
 		_testGetLayoutFriendlyURLComposite();
 		_testGetLayoutFriendlyURLCompositeLookAndFeel();
@@ -99,25 +95,9 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 		_testGetLayoutFriendlyURLCompositeLookAndFeelWhenNotInherited();
 		_testGetLayoutFriendlyURLCompositeLookAndFeelWhenThemeSettingSet();
 		_testGetLayoutFriendlyURLCompositeVirtualGroup();
+		_testGetLayoutFriendlyURLCompositeWhenDesignLibraryGroup();
 		_testGetLayoutFriendlyURLCompositeWhenDisconnected();
 		_testGetLayoutFriendlyURLCompositeWhenNoDisplayPage();
-	}
-
-	private Group _addConnectedDesignLibraryGroup(Group group)
-		throws Exception {
-
-		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
-			RandomTestUtil.randomLocaleStringMap(),
-			RandomTestUtil.randomLocaleStringMap(),
-			DepotConstants.TYPE_DESIGN_LIBRARY,
-			ServiceContextTestUtil.getServiceContext());
-
-		_depotEntries.add(depotEntry);
-
-		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
-			depotEntry.getDepotEntryId(), group.getGroupId());
-
-		return depotEntry.getGroup();
 	}
 
 	private LayoutPageTemplateEntry _addDisplayPageTemplate(
@@ -164,7 +144,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 					FeatureFlagConstants.getKey("LPD-57283"),
 					String.valueOf(designLibrariesEnabled))) {
 
-			Layout layout = _getLayout(journalArticle);
+			Layout layout = _getLayout(_group.getGroupId(), journalArticle);
 
 			if (expectedLayoutPageTemplateEntry == null) {
 				Assert.assertNull(layout);
@@ -202,10 +182,12 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 		return _portal.getClassNameId(JournalArticle.class.getName());
 	}
 
-	private Layout _getLayout(JournalArticle journalArticle) throws Exception {
+	private Layout _getLayout(long groupId, JournalArticle journalArticle)
+		throws Exception {
+
 		LayoutFriendlyURLComposite layoutFriendlyURLComposite =
 			_friendlyURLResolver.getLayoutFriendlyURLComposite(
-				TestPropsValues.getCompanyId(), _group.getGroupId(), false,
+				TestPropsValues.getCompanyId(), groupId, false,
 				_friendlyURLResolver.getURLSeparator() +
 					journalArticle.getUrlTitle(),
 				Collections.emptyMap(),
@@ -219,7 +201,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 	private void _testGetLayoutFriendlyURLComposite() throws Exception {
 		JournalArticle journalArticle = _addJournalArticle();
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 
 		LayoutPageTemplateEntry designLibraryLayoutPageTemplateEntry =
 			_addDisplayPageTemplate(
@@ -235,13 +218,16 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 		_assertLayoutFriendlyURLComposite(
 			true, layoutPageTemplateEntry, journalArticle);
 
-		Assert.assertFalse(_getLayout(journalArticle) instanceof VirtualLayout);
+		Assert.assertFalse(
+			_getLayout(_group.getGroupId(), journalArticle) instanceof
+				VirtualLayout);
 	}
 
 	private void _testGetLayoutFriendlyURLCompositeLookAndFeel()
 		throws Exception {
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 		JournalArticle journalArticle = _addJournalArticle();
 
 		_addDisplayPageTemplate(
@@ -251,7 +237,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 
 		LayoutSet layoutSet = _updateLookAndFeel(_group, _THEME_ID_SPEEDWELL);
 
-		Layout layout = _getLayout(journalArticle);
+		Layout layout = _getLayout(_group.getGroupId(), journalArticle);
 
 		Assert.assertTrue(layout instanceof VirtualLayout);
 
@@ -261,7 +247,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 	private void _testGetLayoutFriendlyURLCompositeLookAndFeelWhenMasterLayout()
 		throws Exception {
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 		JournalArticle journalArticle = _addJournalArticle();
 
 		_updateLookAndFeel(designLibraryGroup, _THEME_ID_MINIUM);
@@ -292,7 +279,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 			designLibraryGroup.getGroupId(), journalArticle,
 			masterLayoutPageTemplateEntry.getPlid());
 
-		Layout layout = _getLayout(journalArticle);
+		Layout layout = _getLayout(_group.getGroupId(), journalArticle);
 
 		Assert.assertTrue(layout instanceof VirtualLayout);
 
@@ -310,7 +297,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 	private void _testGetLayoutFriendlyURLCompositeLookAndFeelWhenNotInherited()
 		throws Exception {
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 		JournalArticle journalArticle = _addJournalArticle();
 
 		LayoutSet designLibraryLayoutSet = _updateLookAndFeel(
@@ -333,7 +321,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 			designLibraryLayout.getLayoutId(), _THEME_ID_MINIUM,
 			designLibraryColorScheme.getColorSchemeId(), StringPool.BLANK);
 
-		Layout layout = _getLayout(journalArticle);
+		Layout layout = _getLayout(_group.getGroupId(), journalArticle);
 
 		Assert.assertTrue(layout instanceof VirtualLayout);
 
@@ -345,7 +333,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 	private void _testGetLayoutFriendlyURLCompositeLookAndFeelWhenThemeSettingSet()
 		throws Exception {
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 		JournalArticle journalArticle = _addJournalArticle();
 
 		_updateLookAndFeel(designLibraryGroup, _THEME_ID_MINIUM);
@@ -369,7 +358,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 		_layoutLocalService.updateTypeSettings(
 			designLibraryLayout, typeSettingsUnicodeProperties.toString());
 
-		Layout layout = _getLayout(journalArticle);
+		Layout layout = _getLayout(_group.getGroupId(), journalArticle);
 
 		Assert.assertTrue(layout instanceof VirtualLayout);
 		Assert.assertEquals(
@@ -380,7 +369,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 	private void _testGetLayoutFriendlyURLCompositeVirtualGroup()
 		throws Exception {
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 		JournalArticle journalArticle = _addJournalArticle();
 
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
@@ -390,7 +380,7 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 		Layout layout = _layoutLocalService.getLayout(
 			layoutPageTemplateEntry.getPlid());
 
-		Layout virtualLayout = _getLayout(journalArticle);
+		Layout virtualLayout = _getLayout(_group.getGroupId(), journalArticle);
 
 		Assert.assertEquals(
 			StringBundler.concat(
@@ -416,12 +406,32 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 			themeDisplay.getLayoutFriendlyURL(virtualLayout));
 	}
 
+	private void _testGetLayoutFriendlyURLCompositeWhenDesignLibraryGroup()
+		throws Exception {
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), false);
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			designLibraryGroup.getGroupId(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString());
+
+		_addDisplayPageTemplate(
+			designLibraryGroup.getGroupId(), journalArticle);
+
+		Assert.assertNull(
+			_getLayout(designLibraryGroup.getGroupId(), journalArticle));
+	}
+
 	private void _testGetLayoutFriendlyURLCompositeWhenDisconnected()
 		throws Exception {
 
 		JournalArticle journalArticle = _addJournalArticle();
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_addGroup());
+		Group group = _addGroup();
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			group.getGroupId(), true);
 
 		_addDisplayPageTemplate(
 			designLibraryGroup.getGroupId(), journalArticle);
@@ -434,7 +444,8 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 
 		JournalArticle journalArticle = _addJournalArticle();
 
-		Group designLibraryGroup = _addConnectedDesignLibraryGroup(_group);
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
 
 		_addDisplayPageTemplate(
 			designLibraryGroup.getGroupId(), journalArticle);
@@ -469,15 +480,6 @@ public class BaseAssetDisplayPageFriendlyURLResolverTest {
 
 	private static final String _THEME_ID_SPEEDWELL =
 		"speedwell_WAR_speedwelltheme";
-
-	@DeleteAfterTestRun
-	private final List<DepotEntry> _depotEntries = new ArrayList<>();
-
-	@Inject
-	private DepotEntryGroupRelLocalService _depotEntryGroupRelLocalService;
-
-	@Inject
-	private DepotEntryLocalService _depotEntryLocalService;
 
 	@Inject(
 		filter = "component.name=com.liferay.journal.web.internal.asset.display.page.portlet.JournalArticleAssetDisplayPageFriendlyURLResolver"

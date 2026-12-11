@@ -642,11 +642,17 @@ public class CommerceOrderServiceImpl extends CommerceOrderServiceBaseImpl {
 			long commerceOrderId, CommerceContext commerceContext)
 		throws PortalException {
 
+		CommerceOrder commerceOrder = commerceOrderPersistence.findByPrimaryKey(
+			commerceOrderId);
+
 		_commerceOrderModelResourcePermission.check(
-			getPermissionChecker(), commerceOrderId, ActionKeys.VIEW);
+			getPermissionChecker(), commerceOrder, ActionKeys.VIEW);
+
+		_checkPermissions(
+			commerceOrder.getAccountEntry(), commerceOrder.getGroupId());
 
 		return commerceOrderLocalService.reorderCommerceOrder(
-			getUserId(), commerceOrderId, commerceContext);
+			getUserId(), commerceOrder.getCommerceOrderId(), commerceContext);
 	}
 
 	@Override

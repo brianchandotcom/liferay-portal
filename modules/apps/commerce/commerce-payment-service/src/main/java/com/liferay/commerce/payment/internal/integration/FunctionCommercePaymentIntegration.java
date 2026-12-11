@@ -13,6 +13,7 @@ import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
+import com.liferay.osgi.util.configuration.ConfigurationFactoryUtil;
 import com.liferay.portal.catapult.PortalCatapult;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -23,12 +24,16 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.CompanyConstants;
+import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.ResourceBundleUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.vulcan.util.ObjectMapperUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,6 +43,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -143,6 +149,14 @@ public class FunctionCommercePaymentIntegration
 
 	@Activate
 	protected void activate(Map<String, Object> properties) {
+		if ((GetterUtil.getLong(properties.get("companyId")) > 0) ||
+			Validator.isNotNull(
+				properties.get("dxp.lxc.liferay.com.virtualInstanceId"))) {
+
+			_companyId = ConfigurationFactoryUtil.getCompanyId(
+				_companyLocalService, properties);
+		}
+
 		_functionCommercePaymentIntegrationConfiguration =
 			ConfigurableUtil.createConfigurable(
 				FunctionCommercePaymentIntegrationConfiguration.class,
@@ -165,7 +179,11 @@ public class FunctionCommercePaymentIntegration
 		for (CommercePaymentMethodGroupRel commercePaymentMethodGroupRel :
 				commercePaymentMethodGroupRels) {
 
-			if (!key.equals(
+			if (((_companyId != CompanyConstants.SYSTEM) &&
+				 (commercePaymentMethodGroupRel.getCompanyId() !=
+					 _companyId)) ||
+				!Objects.equals(
+					key,
 					commercePaymentMethodGroupRel.getPaymentIntegrationKey())) {
 
 				continue;
@@ -197,7 +215,11 @@ public class FunctionCommercePaymentIntegration
 
 			String key = (String)properties.get("key");
 
-			if (!key.equals(
+			if (((_companyId != CompanyConstants.SYSTEM) &&
+				 (commercePaymentMethodGroupRel.getCompanyId() !=
+					 _companyId)) ||
+				!Objects.equals(
+					key,
 					commercePaymentMethodGroupRel.getPaymentIntegrationKey())) {
 
 				continue;
@@ -344,6 +366,11 @@ public class FunctionCommercePaymentIntegration
 	@Reference
 	private CommercePaymentMethodGroupRelLocalService
 		_commercePaymentMethodGroupRelLocalService;
+
+	private long _companyId = CompanyConstants.SYSTEM;
+
+	@Reference
+	private CompanyLocalService _companyLocalService;
 
 	private volatile FunctionCommercePaymentIntegrationConfiguration
 		_functionCommercePaymentIntegrationConfiguration;

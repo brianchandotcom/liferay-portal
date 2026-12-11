@@ -9,14 +9,13 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
-import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.xml.Document;
 import com.liferay.portal.kernel.xml.Element;
 import com.liferay.portal.kernel.xml.UnsecureSAXReaderUtil;
 
 import com.thoughtworks.qdox.JavaDocBuilder;
-import com.thoughtworks.qdox.model.DocletTag;
+import com.thoughtworks.qdox.model.Annotation;
 import com.thoughtworks.qdox.model.JavaClass;
 import com.thoughtworks.qdox.model.JavaMethod;
 import com.thoughtworks.qdox.model.JavaPackage;
@@ -29,6 +28,7 @@ import java.io.IOException;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -114,13 +114,30 @@ public class InstanceWrapperBuilder {
 				methodName = "getWrappedInstance";
 			}
 
-			DocletTag[] docletTags = javaMethod.getTagsByName("deprecated");
+			for (Annotation annotation : javaMethod.getAnnotations()) {
+				Type type = annotation.getType();
 
-			if (ArrayUtil.isNotEmpty(docletTags)) {
-				sb.append("\t/**\n");
-				sb.append("\t * @deprecated\n");
-				sb.append("\t */\n");
-				sb.append("\t@Deprecated\n");
+				sb.append("\t@");
+				sb.append(type.getFullyQualifiedName());
+
+				Map<?, ?> namedParameterMap = annotation.getNamedParameterMap();
+
+				if (!namedParameterMap.isEmpty()) {
+					sb.append(StringPool.OPEN_PARENTHESIS);
+
+					for (Map.Entry<?, ?> entry : namedParameterMap.entrySet()) {
+						sb.append(entry.getKey());
+						sb.append(" = ");
+						sb.append(entry.getValue());
+						sb.append(", ");
+					}
+
+					sb.setIndex(sb.index() - 1);
+
+					sb.append(StringPool.CLOSE_PARENTHESIS);
+				}
+
+				sb.append("\n");
 			}
 
 			sb.append("public ");

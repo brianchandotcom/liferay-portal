@@ -101,6 +101,7 @@ public class DeleteContentItemCommentStrutsActionTest {
 	@Test
 	public void testExecute() throws Exception {
 		_testExecuteMigratesSubscriptionsWhenRootCommentWithSingleReplyIsDeleted();
+		_testExecuteMigratesSubscriptionsWhenRootCommentWithTwoRepliesIsDeleted();
 		_testExecuteWithCMSObjectDefinition();
 		_testExecuteWithCompanyScopedObjectDefinition();
 	}
@@ -241,6 +242,74 @@ public class DeleteContentItemCommentStrutsActionTest {
 			_subscriptionLocalService.fetchSubscription(
 				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
 				Comment.class.getName(), replyCommentId));
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteMigratesSubscriptionsWhenRootCommentWithTwoRepliesIsDeleted()
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		JSONObject jsonObject = _execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"body", RandomTestUtil.randomString()
+			).build(),
+			_addContentItemCommentStrutsAction);
+
+		long rootCommentId = jsonObject.getLong("commentId");
+
+		JSONObject reply1JSONObject = _execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"body", RandomTestUtil.randomString()
+			).put(
+				"parentCommentId", jsonObject.getString("commentId")
+			).build(),
+			_addContentItemCommentStrutsAction);
+
+		long reply1CommentId = reply1JSONObject.getLong("commentId");
+
+		JSONObject reply2JSONObject = _execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"body", RandomTestUtil.randomString()
+			).put(
+				"parentCommentId", jsonObject.getString("commentId")
+			).build(),
+			_addContentItemCommentStrutsAction);
+
+		long reply2CommentId = reply2JSONObject.getLong("commentId");
+
+		_execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"commentId", jsonObject.getString("commentId")
+			).build(),
+			_deleteContentItemCommentStrutsAction);
+
+		Assert.assertNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), rootCommentId));
+		Assert.assertNotNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), reply1CommentId));
+		Assert.assertNotNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), reply2CommentId));
 
 		_layoutLocalService.deleteLayout(layout);
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);

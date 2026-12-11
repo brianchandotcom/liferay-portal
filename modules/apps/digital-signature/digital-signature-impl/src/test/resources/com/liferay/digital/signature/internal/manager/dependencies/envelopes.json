@@ -1,0 +1,111 @@
+{
+	"endPosition": "3",
+	"envelopes": [
+		{
+			"createdDateTime": "2026-12-01T10:15:30.1230000Z",
+			"customFields": {
+				"listCustomFields": [
+				],
+				"textCustomFields": [
+					{
+						"fieldId": "10661380",
+						"name": "envelopeName",
+						"required": "false",
+						"show": "true",
+						"value": "Contract A"
+					},
+					{
+						"fieldId": "10661381",
+						"name": "envelopeSenderEmailAddress",
+						"required": "false",
+						"show": "true",
+						"value": "sender.a@liferay.com"
+					}
+				]
+			},
+			"emailBlurb": "Please sign contract A.",
+			"emailSubject": "Contract A subject",
+			"envelopeDocuments": [
+				{
+					"documentId": "1",
+					"fileExtension": "pdf",
+					"name": "Contract A.pdf",
+					"uri": "/envelopes/3f2e5a3c-6c1d-4b8e-9a8b-1c2d3e4f5a6b/documents/1"
+				}
+			],
+			"envelopeId": "3f2e5a3c-6c1d-4b8e-9a8b-1c2d3e4f5a6b",
+			"expireDateTime": "2027-03-01T10:15:30.1230000Z",
+			"recipients": {
+				"signers": [
+					{
+						"clientUserId": "",
+						"email": "recipient.a@liferay.com",
+						"name": "Recipient A",
+						"recipientId": "1",
+						"routingOrder": "1",
+						"sentDateTime": "2026-12-01T10:15:31.4560000Z",
+						"status": "sent"
+					}
+				]
+			},
+			"status": "sent",
+			"statusChangedDateTime": "2026-12-01T10:15:31.4560000Z"
+		},
+		{
+			"createdDateTime": "2026-12-02T11:20:40.7890000Z",
+			"customFields": {
+				"listCustomFields": [
+				],
+				"textCustomFields": [
+					{
+						"fieldId": "10661382",
+						"name": "envelopeName",
+						"required": "false",
+						"show": "true",
+						"value": "Contract B"
+					},
+					{
+						"fieldId": "10661383",
+						"name": "envelopeSenderEmailAddress",
+						"required": "false",
+						"show": "true",
+						"value": "sender.b@liferay.com"
+					}
+				]
+			},
+			"emailBlurb": "Please sign contract B.",
+			"emailSubject": "Contract B subject",
+			"envelopeDocuments": [
+				{
+					"documentId": "1",
+					"fileExtension": "pdf",
+					"name": "Contract B.pdf",
+					"uri": "/envelopes/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d/documents/1"
+				}
+			],
+			"envelopeId": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
+			"expireDateTime": "2027-03-02T11:20:40.7890000Z",
+			"recipients": {
+				"signers": [
+					{
+						"clientUserId": "",
+						"declinedDateTime": "2026-12-03T09:00:00.0000000Z",
+						"email": "recipient.b@liferay.com",
+						"name": "Recipient B",
+						"recipientId": "1",
+						"routingOrder": "1",
+						"sentDateTime": "2026-12-02T11:20:41.0000000Z",
+						"status": "declined"
+					}
+				]
+			},
+			"status": "declined",
+			"statusChangedDateTime": "2026-12-03T09:00:00.0000000Z"
+		}
+	],
+	"nextUri": "/accounts/12345678/envelopes?count=2&start_position=4",
+	"previousUri": "/accounts/12345678/envelopes?count=2&start_position=0",
+	"resultSetSize": "2",
+	"startPosition": "2",
+	"totalSetSize": "5"
+}

@@ -273,21 +273,6 @@ public class StyleBookEntryLocalServiceImpl
 	}
 
 	@Override
-	public StyleBookEntry fetchStyleBookEntryByUuidAndGroupId(
-		String uuid, long groupId) {
-
-		StyleBookEntry styleBookEntry =
-			styleBookEntryPersistence.fetchByUUID_G_Head(uuid, groupId, true);
-
-		if (styleBookEntry != null) {
-			return styleBookEntry;
-		}
-
-		return styleBookEntryPersistence.fetchByUUID_G_Head(
-			uuid, groupId, false);
-	}
-
-	@Override
 	public String generateStyleBookEntryKey(long groupId, String name) {
 		String styleBookEntryKey = _getStyleBookEntryKey(name);
 
@@ -308,11 +293,6 @@ public class StyleBookEntryLocalServiceImpl
 
 			curStyleBookEntryKey = styleBookEntryKey + CharPool.DASH + count++;
 		}
-	}
-
-	@Override
-	public String generateStyleBookEntryName(long groupId, String name) {
-		return generateStyleBookEntryName(groupId, name, 0);
 	}
 
 	@Override
@@ -438,13 +418,6 @@ public class StyleBookEntryLocalServiceImpl
 			groupIds,
 			_customSQL.keywords(name, false, WildcardMode.SURROUND)[0], themeId,
 			true, start, end, orderByComparator);
-	}
-
-	@Override
-	public List<StyleBookEntry> getStyleBookEntriesByUuidAndCompanyId(
-		String uuid, long companyId) {
-
-		return styleBookEntryPersistence.findByUuid_C(uuid, companyId);
 	}
 
 	@Override

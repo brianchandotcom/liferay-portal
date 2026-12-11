@@ -62,28 +62,14 @@ public class JAXRSExtensionPublisherFactory {
 					cachingServiceReference);
 			}
 
-			Object applicationSelect = cachingServiceReference.getProperty(
-				JaxrsWhiteboardConstants.JAX_RS_APPLICATION_SELECT);
-
-			if (applicationSelect == null) {
-				OSGi<CxfJaxrsServiceRegistrator> osgi = registry.waitForService(
-					"(osgi.jaxrs.name=.default)");
-
-				OSGiResult osgiResult = osgi.run(
-					bundleContext,
-					cxfJaxrsServiceRegistrator -> _bind(
-						ariesJaxrsServiceRuntime, bundleContext,
-						cachingServiceReference, cxfJaxrsServiceRegistrator,
-						serviceReference));
-
-				return osgiResult::close;
-			}
-
 			ariesJaxrsServiceRuntime.addApplicationDependentExtension(
 				cachingServiceReference);
 
 			OSGi<CxfJaxrsServiceRegistrator> osgi = registry.waitForService(
-				applicationSelect.toString());
+				GetterUtil.getString(
+					cachingServiceReference.getProperty(
+						JaxrsWhiteboardConstants.JAX_RS_APPLICATION_SELECT),
+					"(osgi.jaxrs.name=.default)"));
 
 			AtomicInteger count = new AtomicInteger();
 
@@ -96,13 +82,15 @@ public class JAXRSExtensionPublisherFactory {
 								cachingServiceReference);
 					}
 
-					OSGiResult bindingOSGiResult = _bind(
+					Binding binding = new Binding(
 						ariesJaxrsServiceRuntime, bundleContext,
 						cachingServiceReference, cxfJaxrsServiceRegistrator,
 						serviceReference);
 
+					binding._open();
+
 					return () -> {
-						bindingOSGiResult.close();
+						binding._close();
 
 						if (count.decrementAndGet() == 0) {
 							ariesJaxrsServiceRuntime.
@@ -119,22 +107,6 @@ public class JAXRSExtensionPublisherFactory {
 					cachingServiceReference);
 			};
 		};
-	}
-
-	private static OSGiResult _bind(
-		AriesJaxrsServiceRuntime ariesJaxrsServiceRuntime,
-		BundleContext bundleContext,
-		CachingServiceReference<Object> cachingServiceReference,
-		CxfJaxrsServiceRegistrator cxfJaxrsServiceRegistrator,
-		ServiceReference<JaxrsServiceRuntime> serviceReference) {
-
-		Binding binding = new Binding(
-			ariesJaxrsServiceRuntime, bundleContext, cachingServiceReference,
-			cxfJaxrsServiceRegistrator, serviceReference);
-
-		binding._open();
-
-		return binding::_close;
 	}
 
 	private static boolean _isFilter(Object value) {

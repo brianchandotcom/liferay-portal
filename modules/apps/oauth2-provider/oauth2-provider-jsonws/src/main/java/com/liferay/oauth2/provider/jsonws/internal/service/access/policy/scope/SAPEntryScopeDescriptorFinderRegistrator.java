@@ -19,8 +19,6 @@ import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.ModelListener;
-import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
@@ -177,10 +175,6 @@ public class SAPEntryScopeDescriptorFinderRegistrator {
 		_sapEntryOAuth2Prefix =
 			oAuth2JSONWSConfiguration.sapEntryOAuth2Prefix();
 
-		_companyLocalService.forEachCompanyId(
-			companyId -> register(companyId),
-			ArrayUtil.toLongArray(_scopeFinderServiceRegistrations.keySet()));
-
 		_activationScope.add(
 			bundleContext.registerService(
 				ModelListener.class, new SAPEntryModelListener(this), null));
@@ -282,9 +276,6 @@ public class SAPEntryScopeDescriptorFinderRegistrator {
 
 	private final ActivationScope _activationScope = new ActivationScope();
 	private BundleContext _bundleContext;
-
-	@Reference
-	private CompanyLocalService _companyLocalService;
 
 	@Reference(target = "(default=true)")
 	private ScopeDescriptor _defaultScopeDescriptor;

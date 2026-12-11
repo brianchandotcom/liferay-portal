@@ -101,6 +101,15 @@ public class CDNCacheTagLayoutResponseHeaderContributor
 		if (masterLayoutPlid > 0) {
 			cdnCacheTagBuilderImpl.add(
 				Layout.class.getName(), masterLayoutPlid);
+
+			for (LayoutClassedModelUsage layoutClassedModelUsage :
+					_layoutClassedModelUsageLocalService.
+						getLayoutClassedModelUsagesByPlid(masterLayoutPlid)) {
+
+				cdnCacheTagBuilderImpl.add(
+					layoutClassedModelUsage.getClassName(),
+					layoutClassedModelUsage.getClassPK());
+			}
 		}
 
 		for (LayoutClassedModelUsage layoutClassedModelUsage :

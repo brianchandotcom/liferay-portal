@@ -117,7 +117,7 @@ public class AddContentItemCommentStrutsAction implements StrutsAction {
 
 		Comment rootComment = comment;
 
-		while (!rootComment.isRoot()) {
+		while (true) {
 			Comment parentComment = _commentManager.fetchComment(
 				rootComment.getParentCommentId());
 
@@ -125,6 +125,10 @@ public class AddContentItemCommentStrutsAction implements StrutsAction {
 				throw new PortalException(
 					"No comment exists with the primary key " +
 						rootComment.getParentCommentId());
+			}
+
+			if (parentComment.isRoot()) {
+				break;
 			}
 
 			rootComment = parentComment;

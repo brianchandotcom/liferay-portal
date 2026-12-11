@@ -215,6 +215,10 @@ public class LayoutCDNCacheTagsContributor
 
 		Layout draftLayout = layout.fetchDraftLayout();
 
+		if (draftLayout == null) {
+			return true;
+		}
+
 		return GetterUtil.getBoolean(
 			draftLayout.getTypeSettingsProperty(
 				LayoutTypeSettingsConstants.KEY_PUBLISHED));

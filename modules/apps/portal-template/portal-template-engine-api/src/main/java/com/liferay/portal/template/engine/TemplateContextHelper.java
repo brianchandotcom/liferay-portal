@@ -589,7 +589,9 @@ public class TemplateContextHelper {
 		}
 
 		try {
-			variables.put("portletProviderAction", portletProviderActionMap);
+			variables.put(
+				"portletProviderAction",
+				Collections.unmodifiableMap(portletProviderActionMap));
 		}
 		catch (SecurityException securityException) {
 			_log.error(securityException);

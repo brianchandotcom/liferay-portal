@@ -42,7 +42,6 @@ import com.liferay.portal.search.searcher.SearchResponse;
 import com.liferay.portal.search.searcher.SearchResponseBuilder;
 import com.liferay.portal.search.sort.Sorts;
 import com.liferay.portal.search.test.util.DocumentsAssert;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.SearchMapUtil;
 import com.liferay.portal.search.test.util.document.DocumentTranslator;
 import com.liferay.portal.util.FastDateFormatFactoryImpl;
@@ -53,7 +52,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -175,18 +173,7 @@ public abstract class BaseIndexingTestCase {
 	protected void assertSearch(
 		Consumer<IndexingTestHelper> indexingTestHelperConsumer) {
 
-		try {
-			IdempotentRetryAssert.retryAssert(
-				10, TimeUnit.SECONDS,
-				() -> indexingTestHelperConsumer.accept(
-					new IndexingTestHelper()));
-		}
-		catch (RuntimeException runtimeException) {
-			throw runtimeException;
-		}
-		catch (Exception exception) {
-			throw new RuntimeException(exception);
-		}
+		indexingTestHelperConsumer.accept(new IndexingTestHelper());
 	}
 
 	protected abstract IndexingFixture createIndexingFixture() throws Exception;

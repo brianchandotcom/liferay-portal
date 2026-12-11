@@ -41,6 +41,7 @@ import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderPhon
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderRegionUtil;
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderWebsiteUtil;
 import com.liferay.headless.admin.user.internal.odata.entity.v1_0.OrganizationEntityModel;
+import com.liferay.headless.admin.user.internal.util.v1_0.OrganizationUtil;
 import com.liferay.headless.admin.user.internal.util.v1_0.ResourcePermissionUtil;
 import com.liferay.headless.admin.user.resource.v1_0.OrganizationResource;
 import com.liferay.headless.admin.user.resource.v1_0.RoleResource;
@@ -466,8 +467,8 @@ public class OrganizationResourceImpl
 		throws Exception {
 
 		com.liferay.portal.kernel.model.Organization
-			serviceBuilderOrganization =
-				_organizationResourceDTOConverter.getObject(organizationId);
+			serviceBuilderOrganization = OrganizationUtil.getOrganization(
+				_organizationResourceDTOConverter, organizationId);
 
 		long countryId = _getCountryId(
 			serviceBuilderOrganization.getCountryId(), organization);
@@ -684,8 +685,8 @@ public class OrganizationResourceImpl
 		}
 
 		com.liferay.portal.kernel.model.Organization
-			serviceBuilderOrganization =
-				_organizationResourceDTOConverter.getObject(organizationId);
+			serviceBuilderOrganization = OrganizationUtil.getOrganization(
+				_organizationResourceDTOConverter, organizationId);
 		long countryId = _getCountryId(0, organization);
 		Group group = serviceBuilderOrganization.getGroup();
 
@@ -1231,8 +1232,11 @@ public class OrganizationResourceImpl
 			return 0;
 		}
 
-		return DTOConverterUtil.getModelPrimaryKey(
-			_organizationResourceDTOConverter, organizationId);
+		com.liferay.portal.kernel.model.Organization
+			serviceBuilderOrganization = OrganizationUtil.getOrganization(
+				_organizationResourceDTOConverter, organizationId);
+
+		return serviceBuilderOrganization.getOrganizationId();
 	}
 
 	private List<Website> _getWebsites(
@@ -1409,7 +1413,9 @@ public class OrganizationResourceImpl
 		}
 
 		return _organizationResourceDTOConverter.toDTO(
-			_getDTOConverterContext(organizationId));
+			_getDTOConverterContext(organizationId),
+			OrganizationUtil.getOrganization(
+				_organizationResourceDTOConverter, organizationId));
 	}
 
 	private int _toTime(String timeString) {

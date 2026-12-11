@@ -485,7 +485,8 @@ public class AccountGroupResourceImpl
 		throws Exception {
 
 		return _accountGroupResourceDTOConverter.toDTO(
-			_getDTOConverterContext(accountGroup.getAccountGroupId()));
+			_getDTOConverterContext(accountGroup.getAccountGroupId()),
+			accountGroup);
 	}
 
 	private AccountGroup _updateAccountGroup(

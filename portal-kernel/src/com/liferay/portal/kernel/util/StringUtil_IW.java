@@ -334,25 +334,30 @@ public class StringUtil_IW {
 		return StringUtil.randomString(length);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public java.lang.String read(java.lang.Class<?> clazz, java.lang.String name) {
 		return StringUtil.read(clazz, name);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public java.lang.String read(java.lang.ClassLoader classLoader,
 		java.lang.String name) throws java.io.IOException {
 		return StringUtil.read(classLoader, name);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public java.lang.String read(java.lang.ClassLoader classLoader,
 		java.lang.String name, boolean all) throws java.io.IOException {
 		return StringUtil.read(classLoader, name, all);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public java.lang.String read(java.io.InputStream inputStream)
 		throws java.io.IOException {
 		return StringUtil.read(inputStream);
 	}
 
+	@com.liferay.portal.kernel.template.TemplateRestricted
 	public void readLines(java.io.InputStream inputStream,
 		java.util.Collection<java.lang.String> lines)
 		throws java.io.IOException {

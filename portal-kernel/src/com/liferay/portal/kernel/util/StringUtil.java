@@ -9,6 +9,7 @@ import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.template.TemplateRestricted;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -2251,6 +2252,7 @@ public class StringUtil {
 		return new String(chars);
 	}
 
+	@TemplateRestricted
 	public static String read(Class<?> clazz, String name) {
 		try (InputStream inputStream = clazz.getResourceAsStream(name)) {
 			return read(inputStream);
@@ -2260,12 +2262,14 @@ public class StringUtil {
 		}
 	}
 
+	@TemplateRestricted
 	public static String read(ClassLoader classLoader, String name)
 		throws IOException {
 
 		return read(classLoader, name, false);
 	}
 
+	@TemplateRestricted
 	public static String read(ClassLoader classLoader, String name, boolean all)
 		throws IOException {
 
@@ -2304,6 +2308,7 @@ public class StringUtil {
 		}
 	}
 
+	@TemplateRestricted
 	public static String read(InputStream inputStream) throws IOException {
 		String s = _read(inputStream);
 
@@ -2314,6 +2319,7 @@ public class StringUtil {
 		return s.trim();
 	}
 
+	@TemplateRestricted
 	public static void readLines(
 			InputStream inputStream, Collection<String> lines)
 		throws IOException {

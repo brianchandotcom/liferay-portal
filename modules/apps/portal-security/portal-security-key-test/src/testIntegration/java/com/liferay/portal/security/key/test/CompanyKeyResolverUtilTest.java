@@ -12,16 +12,22 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.ConfigurationTemporarySwapper;
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
 import com.liferay.portal.kernel.dao.orm.EntityCacheUtil;
+import com.liferay.portal.kernel.dao.orm.Session;
 import com.liferay.portal.kernel.encryptor.CompanyKeyResolverUtil;
 import com.liferay.portal.kernel.encryptor.EncryptorUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.CompanyInfo;
 import com.liferay.portal.kernel.service.CompanyInfoLocalServiceUtil;
 import com.liferay.portal.kernel.service.CompanyLocalServiceUtil;
+import com.liferay.portal.kernel.service.persistence.CompanyPersistence;
+import com.liferay.portal.kernel.service.persistence.CompanyUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.PropsValuesTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.transaction.Propagation;
+import com.liferay.portal.kernel.transaction.TransactionConfig;
+import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.security.key.spi.crypto.CryptoProvider;
 import com.liferay.portal.security.key.test.util.TestCompanyCryptoProvider;
@@ -94,7 +100,7 @@ public class CompanyKeyResolverUtilTest {
 	}
 
 	@Test
-	public void testRotateKey() throws Exception {
+	public void testRotateKey() throws Throwable {
 		Company company = _addCompany();
 
 		String keyString = company.getKey();
@@ -191,7 +197,7 @@ public class CompanyKeyResolverUtilTest {
 	}
 
 	@Test
-	public void testWrapKey() throws Exception {
+	public void testWrapKey() throws Throwable {
 		Company company = _addCompany();
 
 		Assert.assertTrue(
@@ -229,13 +235,25 @@ public class CompanyKeyResolverUtilTest {
 			legacyCompany.getKeyObj());
 	}
 
-	private Company _addCompany() throws Exception {
+	private Company _addCompany() throws Throwable {
 		Company company = CompanyLocalServiceUtil.createCompany(
 			CounterLocalServiceUtil.increment());
 
 		company.setWebId(RandomTestUtil.randomString());
 
-		company = CompanyLocalServiceUtil.updateCompany(company);
+		TransactionInvokerUtil.invoke(
+			TransactionConfig.Factory.create(
+				Propagation.REQUIRED, new Class<?>[] {Exception.class}),
+			() -> {
+				CompanyPersistence companyPersistence =
+					CompanyUtil.getPersistence();
+
+				Session session = companyPersistence.getCurrentSession();
+
+				session.save(company);
+
+				return null;
+			});
 
 		_companies.add(company);
 

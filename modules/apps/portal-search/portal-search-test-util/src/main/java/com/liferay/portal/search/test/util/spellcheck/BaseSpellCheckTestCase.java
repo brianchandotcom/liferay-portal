@@ -6,17 +6,15 @@
 package com.liferay.portal.search.test.util.spellcheck;
 
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.search.IndexWriter;
 import com.liferay.portal.kernel.search.SearchContext;
 import com.liferay.portal.kernel.search.SearchException;
 import com.liferay.portal.kernel.search.suggest.QuerySuggester;
-import com.liferay.portal.kernel.search.suggest.SpellCheckIndexWriter;
 import com.liferay.portal.kernel.search.suggest.SuggestionConstants;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -139,30 +137,17 @@ public abstract class BaseSpellCheckTestCase extends BaseIndexingTestCase {
 	protected void assertSpellCheck(String expectedSpelling, String keywords)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				Assert.assertEquals(
-					expectedSpelling,
-					spellCheckKeywords(createSearchContext(keywords)));
-
-				return null;
-			});
+		Assert.assertEquals(
+			expectedSpelling,
+			spellCheckKeywords(createSearchContext(keywords)));
 	}
 
 	protected void assertSpellCheckMap(
 			String expectedMapString, String keywords)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				Assert.assertEquals(
-					expectedMapString,
-					String.valueOf(spellCheckKeywords(keywords)));
-
-				return null;
-			});
+		Assert.assertEquals(
+			expectedMapString, String.valueOf(spellCheckKeywords(keywords)));
 	}
 
 	protected SearchContext createSearchContext(String keywords) {
@@ -180,11 +165,13 @@ public abstract class BaseSpellCheckTestCase extends BaseIndexingTestCase {
 	protected void indexSpellCheckWord(String value, float weight)
 		throws SearchException {
 
-		SpellCheckIndexWriter spellCheckIndexWriter = getIndexWriter();
+		IndexWriter indexWriter = getIndexWriter();
+		SearchContext searchContext = createSearchContext(value);
 
-		spellCheckIndexWriter.indexKeyword(
-			createSearchContext(value), weight,
-			SuggestionConstants.TYPE_SPELL_CHECKER);
+		indexWriter.indexKeyword(
+			searchContext, weight, SuggestionConstants.TYPE_SPELL_CHECKER);
+
+		indexWriter.commit(searchContext);
 	}
 
 	protected String spellCheckKeywords(SearchContext searchContext)

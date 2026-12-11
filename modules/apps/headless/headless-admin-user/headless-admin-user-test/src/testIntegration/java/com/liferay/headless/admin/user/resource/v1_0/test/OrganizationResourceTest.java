@@ -168,6 +168,24 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 
 	@Override
 	@Test
+	public void testDeleteOrganization() throws Exception {
+		super.testDeleteOrganization();
+
+		_testDeleteOrganizationWithNumericExternalReferenceCode();
+	}
+
+	@Override
+	@Test
+	public void testDeleteOrganizationByExternalReferenceCode()
+		throws Exception {
+
+		super.testDeleteOrganizationByExternalReferenceCode();
+
+		_testDeleteOrganizationByExternalReferenceCodeWithNumericExternalReferenceCode();
+	}
+
+	@Override
+	@Test
 	public void testDeleteOrganizationByExternalReferenceCodeUserAccountByEmailAddress()
 		throws Exception {
 
@@ -300,6 +318,23 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 		super.testGetOrganization();
 
 		_testGetOrganizationWithNestedFields();
+		_testGetOrganizationWithNumericExternalReferenceCode();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationChildOrganizationsPage() throws Exception {
+		super.testGetOrganizationChildOrganizationsPage();
+
+		_testGetOrganizationChildOrganizationsPageWithNumericExternalReferenceCode();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationOrganizationsPage() throws Exception {
+		super.testGetOrganizationOrganizationsPage();
+
+		_testGetOrganizationOrganizationsPageWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -392,6 +427,7 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 
 		_testPatchOrganizationWithImageExternalReferenceCode();
 		_testPatchOrganizationWithKeywords();
+		_testPatchOrganizationWithNumericExternalReferenceCode();
 		_testPatchOrganizationWithRoleBriefs();
 	}
 
@@ -551,6 +587,7 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 		super.testPutOrganization();
 
 		_testPutOrganizationWithImageExternalReferenceCode();
+		_testPutOrganizationWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -1010,6 +1047,16 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 		return organizationResource.postOrganization(organization);
 	}
 
+	private Organization _addOrganization(String externalReferenceCode)
+		throws Exception {
+
+		Organization organization = randomOrganization();
+
+		organization.setExternalReferenceCode(externalReferenceCode);
+
+		return organizationResource.postOrganization(organization);
+	}
+
 	private void _addRoleUsers(Role role, User user, String... actionIds)
 		throws Exception {
 
@@ -1226,6 +1273,84 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 			String.valueOf(serviceBuilderOrganization.getOrganizationId()));
 	}
 
+	private void _testDeleteOrganizationByExternalReferenceCodeWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Organization organization1 =
+			testDeleteOrganizationByExternalReferenceCode_addOrganization();
+
+		Organization organization2 = _addOrganization(organization1.getId());
+
+		organizationResource.deleteOrganizationByExternalReferenceCode(
+			organization1.getId());
+
+		assertEquals(
+			organization1,
+			organizationResource.getOrganization(organization1.getId()));
+
+		assertHttpResponseStatusCode(
+			404,
+			organizationResource.getOrganizationHttpResponse(
+				organization2.getId()));
+	}
+
+	private void _testDeleteOrganizationWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Organization organization1 = testDeleteOrganization_addOrganization();
+
+		Organization organization2 = _addOrganization(organization1.getId());
+
+		organizationResource.deleteOrganization(organization1.getId());
+
+		Assert.assertNull(
+			_organizationLocalService.fetchOrganization(
+				GetterUtil.getLong(organization1.getId())));
+
+		assertEquals(
+			organization2,
+			organizationResource.getOrganization(organization2.getId()));
+	}
+
+	private void _testGetOrganizationChildOrganizationsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationChildOrganizationsPage_getOrganizationId();
+
+		Organization organization =
+			testGetOrganizationChildOrganizationsPage_addOrganization(
+				organizationId, randomOrganization());
+
+		_addOrganization(organizationId);
+
+		Page<Organization> page =
+			organizationResource.getOrganizationChildOrganizationsPage(
+				organizationId, null, null, null, Pagination.of(1, 10), null);
+
+		assertContains(organization, (List<Organization>)page.getItems());
+	}
+
+	private void _testGetOrganizationOrganizationsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String parentOrganizationId =
+			testGetOrganizationOrganizationsPage_getParentOrganizationId();
+
+		Organization organization =
+			testGetOrganizationOrganizationsPage_addOrganization(
+				parentOrganizationId, randomOrganization());
+
+		_addOrganization(parentOrganizationId);
+
+		Page<Organization> page =
+			organizationResource.getOrganizationOrganizationsPage(
+				parentOrganizationId, null, null, null, Pagination.of(1, 10),
+				null);
+
+		assertContains(organization, (List<Organization>)page.getItems());
+	}
+
 	private void _testGetOrganizationWithNestedFields() throws Exception {
 		Organization postOrganization = randomOrganization();
 
@@ -1384,6 +1509,18 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 					userAccountBrief.getId() == user2.getUserId()));
 	}
 
+	private void _testGetOrganizationWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Organization organization = testGetOrganization_addOrganization();
+
+		_addOrganization(organization.getId());
+
+		assertEquals(
+			organization,
+			organizationResource.getOrganization(organization.getId()));
+	}
+
 	private void _testGetOrganizationsPageWithFilter() throws Exception {
 		Page<Organization> page = organizationResource.getOrganizationsPage(
 			null, null, null, Pagination.of(1, 10), null);
@@ -1516,6 +1653,24 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 
 		Assert.assertTrue(
 			ArrayUtil.containsAll(patchOrganization.getKeywords(), keywords));
+	}
+
+	private void _testPatchOrganizationWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Organization postOrganization = testPatchOrganization_addOrganization();
+
+		Organization organization = _addOrganization(postOrganization.getId());
+
+		Organization patchOrganization = organizationResource.patchOrganization(
+			postOrganization.getId(), randomPatchOrganization());
+
+		Assert.assertEquals(
+			postOrganization.getId(), patchOrganization.getId());
+
+		assertEquals(
+			organization,
+			organizationResource.getOrganization(organization.getId()));
 	}
 
 	private void _testPatchOrganizationWithRoleBriefs() throws Exception {
@@ -2136,6 +2291,23 @@ public class OrganizationResourceTest extends BaseOrganizationResourceTestCase {
 			postOrganization.getId(), randomPutOrganization);
 
 		Assert.assertTrue(putOrganization.getImageId() > 0);
+	}
+
+	private void _testPutOrganizationWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Organization postOrganization = testPutOrganization_addOrganization();
+
+		Organization organization = _addOrganization(postOrganization.getId());
+
+		Organization putOrganization = organizationResource.putOrganization(
+			postOrganization.getId(), randomOrganization());
+
+		Assert.assertEquals(postOrganization.getId(), putOrganization.getId());
+
+		assertEquals(
+			organization,
+			organizationResource.getOrganization(organization.getId()));
 	}
 
 	private String[] _toEmailAddresses(List<User> users) {

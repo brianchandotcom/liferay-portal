@@ -391,6 +391,14 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 
 	@Override
 	@Test
+	public void testGetOrganizationUserAccountsPage() throws Exception {
+		super.testGetOrganizationUserAccountsPage();
+
+		_testGetOrganizationUserAccountsPageWithNumericExternalReferenceCode();
+	}
+
+	@Override
+	@Test
 	public void testGetSiteAccountUserAccountSelected() throws Exception {
 		AccountEntry accountEntry1 = _addAccountEntry();
 		User user = UserTestUtil.addUser();
@@ -759,6 +767,7 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 		_testGetUserAccountsPagePastLastPage();
 		_testGetUserAccountsPageWithBirthDateFilter();
 		_testGetUserAccountsPageWithCustomFields();
+		_testGetUserAccountsPageWithNumericExternalReferenceCode();
 		_testGetUserAccountsPageWithSortCustomField();
 		_testGetUserAccountsPageWithSortFullName();
 		_testGetUserAccountsPageWithSortId();
@@ -2239,6 +2248,29 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 		).build();
 	}
 
+	private void _testGetOrganizationUserAccountsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationUserAccountsPage_getOrganizationId();
+
+		UserAccount userAccount =
+			testGetOrganizationUserAccountsPage_addUserAccount(
+				organizationId, randomUserAccount());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<UserAccount> page =
+			userAccountResource.getOrganizationUserAccountsPage(
+				organizationId, null, null, Pagination.of(1, 10), null);
+
+		assertContains(userAccount, (List<UserAccount>)page.getItems());
+	}
+
 	private void _testGetUserAccountWithCustomObjectField() throws Exception {
 		ObjectDefinition objectDefinition =
 			_objectDefinitionLocalService.
@@ -2813,6 +2845,23 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 					"(customFields/", expandoColumn.getName(), " eq ",
 					filterString, ")"));
 		}
+	}
+
+	private void _testGetUserAccountsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		UserAccount userAccount1 = randomUserAccount();
+
+		UserAccount userAccount2 = testGetUserAccountsPage_addUserAccount(
+			randomUserAccount());
+
+		userAccount1.setExternalReferenceCode(
+			String.valueOf(userAccount2.getId()));
+
+		testGetUserAccountsPage_addUserAccount(userAccount1);
+
+		_testGetUserAccountsPage(
+			String.format("id in ('%s')", userAccount2.getId()), userAccount2);
 	}
 
 	private void _testGetUserAccountsPageWithSortCustomField()

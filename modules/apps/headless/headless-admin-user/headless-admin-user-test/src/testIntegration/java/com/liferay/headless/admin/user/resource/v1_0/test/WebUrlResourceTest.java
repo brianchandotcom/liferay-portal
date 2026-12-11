@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.model.Organization;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.Website;
 import com.liferay.portal.kernel.service.ListTypeServiceUtil;
+import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.WebsiteLocalServiceUtil;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -78,6 +79,14 @@ public class WebUrlResourceTest extends BaseWebUrlResourceTestCase {
 		super.testDeleteWebUrl();
 
 		_testDeletePrimaryWebUrl();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationWebUrlsPage() throws Exception {
+		super.testGetOrganizationWebUrlsPage();
+
+		_testGetOrganizationWebUrlsPageWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -304,6 +313,27 @@ public class WebUrlResourceTest extends BaseWebUrlResourceTestCase {
 		Assert.assertTrue(webUrl2.getPrimary());
 	}
 
+	private void _testGetOrganizationWebUrlsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationWebUrlsPage_getOrganizationId();
+
+		WebUrl webUrl = testGetOrganizationWebUrlsPage_addWebUrl(
+			organizationId, randomWebUrl());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<WebUrl> page = webUrlResource.getOrganizationWebUrlsPage(
+			organizationId);
+
+		assertContains(webUrl, (List<WebUrl>)page.getItems());
+	}
+
 	private void _testPatchWebUrlNotPrimary() throws Exception {
 		WebUrl randomWebUrl = randomWebUrl();
 
@@ -350,6 +380,9 @@ public class WebUrlResourceTest extends BaseWebUrlResourceTestCase {
 
 	@DeleteAfterTestRun
 	private Organization _organization;
+
+	@Inject
+	private OrganizationLocalService _organizationLocalService;
 
 	@DeleteAfterTestRun
 	private User _user;

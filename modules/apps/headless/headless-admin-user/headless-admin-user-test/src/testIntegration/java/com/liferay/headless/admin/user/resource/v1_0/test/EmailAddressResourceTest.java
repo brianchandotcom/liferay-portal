@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.model.Organization;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.EmailAddressLocalServiceUtil;
 import com.liferay.portal.kernel.service.ListTypeServiceUtil;
+import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
@@ -77,6 +78,14 @@ public class EmailAddressResourceTest extends BaseEmailAddressResourceTestCase {
 		super.testDeleteEmailAddress();
 
 		_testDeletePrimaryEmailAddress();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationEmailAddressesPage() throws Exception {
+		super.testGetOrganizationEmailAddressesPage();
+
+		_testGetOrganizationEmailAddressesPageWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -321,6 +330,29 @@ public class EmailAddressResourceTest extends BaseEmailAddressResourceTestCase {
 		Assert.assertTrue(emailAddress2.getPrimary());
 	}
 
+	private void _testGetOrganizationEmailAddressesPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationEmailAddressesPage_getOrganizationId();
+
+		EmailAddress emailAddress =
+			testGetOrganizationEmailAddressesPage_addEmailAddress(
+				organizationId, randomEmailAddress());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<EmailAddress> page =
+			emailAddressResource.getOrganizationEmailAddressesPage(
+				organizationId);
+
+		assertContains(emailAddress, (List<EmailAddress>)page.getItems());
+	}
+
 	private void _testPatchEmailAddressNotPrimary() throws Exception {
 		EmailAddress randomEmailAddress = randomEmailAddress();
 
@@ -373,6 +405,9 @@ public class EmailAddressResourceTest extends BaseEmailAddressResourceTestCase {
 
 	@DeleteAfterTestRun
 	private Organization _organization;
+
+	@Inject
+	private OrganizationLocalService _organizationLocalService;
 
 	@DeleteAfterTestRun
 	private User _user;

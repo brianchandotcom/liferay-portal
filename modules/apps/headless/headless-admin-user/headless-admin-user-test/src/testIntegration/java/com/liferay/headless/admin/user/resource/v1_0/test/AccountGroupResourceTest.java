@@ -116,6 +116,7 @@ public class AccountGroupResourceTest extends BaseAccountGroupResourceTestCase {
 		super.testGetAccountGroup();
 
 		_testGetAccountGroupWithNestedFields();
+		_testGetAccountGroupWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -445,6 +446,23 @@ public class AccountGroupResourceTest extends BaseAccountGroupResourceTestCase {
 					Objects.equals(permission.getRoleName(), role.getName()) &&
 					(permission.getActionIds().length == 1) &&
 					Objects.equals(permission.getActionIds()[0], "DELETE")));
+	}
+
+	private void _testGetAccountGroupWithNumericExternalReferenceCode()
+		throws Exception {
+
+		AccountGroup accountGroup = testGetAccountGroup_addAccountGroup();
+
+		AccountGroup randomAccountGroup = randomAccountGroup();
+
+		randomAccountGroup.setExternalReferenceCode(
+			String.valueOf(accountGroup.getId()));
+
+		_postAccountGroup(randomAccountGroup);
+
+		assertEquals(
+			accountGroup,
+			accountGroupResource.getAccountGroup(accountGroup.getId()));
 	}
 
 	private void _testGetAccountGroupsPageWithCustomFields() throws Exception {

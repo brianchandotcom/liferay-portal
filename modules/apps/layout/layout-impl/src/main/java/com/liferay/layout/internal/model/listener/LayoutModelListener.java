@@ -104,7 +104,7 @@ public class LayoutModelListener extends BaseModelListener<Layout> {
 		}
 
 		try {
-			Indexer<Layout> indexer = IndexerRegistryUtil.getIndexer(
+			Indexer<Layout> indexer = IndexerRegistryUtil.nullSafeGetIndexer(
 				Layout.class);
 
 			indexer.reindex(layout);

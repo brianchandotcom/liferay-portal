@@ -10,15 +10,13 @@ import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountRole;
 import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
 import com.liferay.portal.kernel.dao.orm.EntityCacheUtil;
-import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
-import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -47,20 +45,22 @@ public class CommerceAccountRoleUpgradeProcessTest {
 
 	@Test
 	public void testUpdateRoleClassNameId() throws Exception {
-		Group group = GroupTestUtil.addGroup();
-
-		group.setClassNameId(
-			_classNameLocalService.getClassNameId(AccountEntry.class));
-
-		group = _groupLocalService.updateGroup(group);
+		AccountEntry accountEntry =
+			CommerceAccountTestUtil.addBusinessAccountEntry(
+				TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString() + "@liferay.com",
+				ServiceContextTestUtil.getServiceContext());
 
 		Role role = _roleLocalService.addRole(
 			RandomTestUtil.randomString(), TestPropsValues.getUserId(), null, 0,
 			RandomTestUtil.randomString(), null, null, RoleConstants.TYPE_SITE,
-			null, ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+			null,
+			ServiceContextTestUtil.getServiceContext(
+				accountEntry.getAccountEntryGroupId()));
 
 		_userGroupRoleLocalService.addUserGroupRole(
-			TestPropsValues.getUserId(), group.getGroupId(), role.getRoleId());
+			TestPropsValues.getUserId(), accountEntry.getAccountEntryGroupId(),
+			role.getRoleId());
 
 		_runUpgrade();
 
@@ -100,9 +100,6 @@ public class CommerceAccountRoleUpgradeProcessTest {
 
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
-
-	@Inject
-	private GroupLocalService _groupLocalService;
 
 	@Inject
 	private RoleLocalService _roleLocalService;

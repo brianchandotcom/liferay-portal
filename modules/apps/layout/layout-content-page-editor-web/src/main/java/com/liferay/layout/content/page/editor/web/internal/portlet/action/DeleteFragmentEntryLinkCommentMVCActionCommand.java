@@ -5,11 +5,14 @@
 
 package com.liferay.layout.content.page.editor.web.internal.portlet.action;
 
+import com.liferay.fragment.model.FragmentEntryLink;
+import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.content.page.editor.constants.ContentPageEditorPortletKeys;
 import com.liferay.layout.content.page.editor.web.internal.workflow.WorkflowUtil;
 import com.liferay.portal.kernel.comment.Comment;
 import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.exception.NoSuchModelException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -26,6 +29,7 @@ import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -59,9 +63,25 @@ public class DeleteFragmentEntryLinkCommentMVCActionCommand
 
 		Comment comment = _commentManager.fetchComment(commentId);
 
-		if ((comment == null) ||
-			(comment.getUserId() != themeDisplay.getUserId())) {
+		FragmentEntryLink fragmentEntryLink = null;
 
+		if ((comment != null) &&
+			Objects.equals(
+				comment.getClassName(), FragmentEntryLink.class.getName())) {
+
+			fragmentEntryLink =
+				_fragmentEntryLinkLocalService.fetchFragmentEntryLink(
+					comment.getClassPK());
+		}
+
+		if ((fragmentEntryLink == null) ||
+			(fragmentEntryLink.getPlid() != themeDisplay.getPlid())) {
+
+			throw new NoSuchModelException(
+				"No comment exists with the primary key " + commentId);
+		}
+
+		if (comment.getUserId() != themeDisplay.getUserId()) {
 			throw new PrincipalException.MustHavePermission(
 				themeDisplay.getPermissionChecker(), Comment.class.getName(),
 				commentId, ActionKeys.DELETE);
@@ -86,5 +106,8 @@ public class DeleteFragmentEntryLinkCommentMVCActionCommand
 
 	@Reference
 	private CommentManager _commentManager;
+
+	@Reference
+	private FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;
 
 }

@@ -158,14 +158,6 @@ public class AssetListEntryAssetEntryRelLocalServiceUtil {
 	}
 
 	public static AssetListEntryAssetEntryRel deleteAssetListEntryAssetEntryRel(
-			long assetListEntryId, long segmentsEntryId, int position)
-		throws PortalException {
-
-		return getService().deleteAssetListEntryAssetEntryRel(
-			assetListEntryId, segmentsEntryId, position);
-	}
-
-	public static AssetListEntryAssetEntryRel deleteAssetListEntryAssetEntryRel(
 			long assetListEntryId, String audienceEntryERC,
 			long segmentsEntryId, int position)
 		throws PortalException {
@@ -439,13 +431,6 @@ public class AssetListEntryAssetEntryRelLocalServiceUtil {
 	}
 
 	public static int getAssetListEntryAssetEntryRelsCount(
-		long assetListEntryId) {
-
-		return getService().getAssetListEntryAssetEntryRelsCount(
-			assetListEntryId);
-	}
-
-	public static int getAssetListEntryAssetEntryRelsCount(
 		long assetListEntryId, String audienceEntryERC, long segmentsEntryId) {
 
 		return getService().getAssetListEntryAssetEntryRelsCount(
@@ -486,15 +471,6 @@ public class AssetListEntryAssetEntryRelLocalServiceUtil {
 	}
 
 	public static AssetListEntryAssetEntryRel moveAssetListEntryAssetEntryRel(
-			long assetListEntryId, long segmentsEntryId, int position,
-			int newPosition)
-		throws PortalException {
-
-		return getService().moveAssetListEntryAssetEntryRel(
-			assetListEntryId, segmentsEntryId, position, newPosition);
-	}
-
-	public static AssetListEntryAssetEntryRel moveAssetListEntryAssetEntryRel(
 			long assetListEntryId, String audienceEntryERC,
 			long segmentsEntryId, int position, int newPosition)
 		throws PortalException {
@@ -523,16 +499,6 @@ public class AssetListEntryAssetEntryRelLocalServiceUtil {
 
 	public static AssetListEntryAssetEntryRel updateAssetListEntryAssetEntryRel(
 			long assetListEntryAssetEntryRelId, long assetListEntryId,
-			long assetEntryId, long segmentsEntryId, int position)
-		throws PortalException {
-
-		return getService().updateAssetListEntryAssetEntryRel(
-			assetListEntryAssetEntryRelId, assetListEntryId, assetEntryId,
-			segmentsEntryId, position);
-	}
-
-	public static AssetListEntryAssetEntryRel updateAssetListEntryAssetEntryRel(
-			long assetListEntryAssetEntryRelId, long assetListEntryId,
 			long assetEntryId, String audienceEntryERC, long segmentsEntryId,
 			int position)
 		throws PortalException {
@@ -552,4 +518,4 @@ public class AssetListEntryAssetEntryRelLocalServiceUtil {
 			AssetListEntryAssetEntryRelLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:944085725
+// LIFERAY-SERVICE-BUILDER-HASH:-1147083857

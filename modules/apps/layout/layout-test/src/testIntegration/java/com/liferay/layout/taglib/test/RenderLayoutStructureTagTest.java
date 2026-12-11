@@ -324,6 +324,7 @@ public class RenderLayoutStructureTagTest {
 		_testRenderFormWithInfoFormException();
 		_testRenderFormWithInfoFormValidationException();
 		_testRenderFormWithSuccessMessage();
+		_testRenderFormWithSuccessMessageDisplayPage();
 		_testRenderFormWithoutErrors();
 		_testRenderFragmentEntryLinkWithImageLinkToURL();
 		_testRenderFragmentEntryLinkWithItemSelectorWithERCInfoItemIdentifier();
@@ -4204,6 +4205,76 @@ public class RenderLayoutStructureTagTest {
 			_assertFormSuccessMessage(
 				HtmlUtil.escape(message), formItemId, group, infoField, layout);
 		}
+	}
+
+	private void _testRenderFormWithSuccessMessageDisplayPage()
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				ListUtil.fromArray(
+					ObjectFieldUtil.createObjectField(
+						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
+						ObjectFieldConstants.DB_TYPE_STRING,
+						RandomTestUtil.randomString(), "text")),
+				ObjectDefinitionConstants.SCOPE_SITE);
+
+		Group group = GroupTestUtil.addGroup();
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(group);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		long segmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid());
+
+		List<InfoField<?>> editableInfoFields = _getEditableInfoFields(
+			objectDefinition.getClassName(), group);
+
+		ContentLayoutTestUtil.addFormToLayout(
+			false,
+			String.valueOf(
+				_portal.getClassNameId(objectDefinition.getClassName())),
+			"0", draftLayout, _layoutStructureProvider, segmentsExperienceId,
+			editableInfoFields.toArray(new InfoField<?>[0]));
+
+		LayoutStructure layoutStructure =
+			_layoutStructureProvider.getLayoutStructure(
+				draftLayout.getPlid(), segmentsExperienceId);
+
+		List<FormStyledLayoutStructureItem> formStyledLayoutStructureItems =
+			layoutStructure.getFormStyledLayoutStructureItems();
+
+		FormStyledLayoutStructureItem formStyledLayoutStructureItem =
+			formStyledLayoutStructureItems.get(0);
+
+		String displayPage =
+			"\"><b>" + RandomTestUtil.randomString() + "</b><input value=\"";
+
+		formStyledLayoutStructureItem.setSuccessMessageJSONObject(
+			JSONUtil.put(
+				"displayPage", displayPage
+			).put(
+				"type", "displayPage"
+			));
+
+		_layoutPageTemplateStructureLocalService.
+			updateLayoutPageTemplateStructureData(
+				TestPropsValues.getUserId(), group.getGroupId(),
+				draftLayout.getPlid(), segmentsExperienceId,
+				layoutStructure.toString());
+
+		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
+
+		MockHttpServletResponse mockHttpServletResponse = _renderLayout(
+			layout, _getMockHttpServletRequest(group, layout));
+
+		String content = mockHttpServletResponse.getContentAsString();
+
+		Assert.assertFalse(content, content.contains(displayPage));
+		Assert.assertTrue(
+			content, content.contains(HtmlUtil.escape(displayPage)));
 	}
 
 	private void _testRenderFormWithoutErrors() throws Exception {

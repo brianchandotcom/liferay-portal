@@ -49,10 +49,7 @@ public class SearchRequestBuilder {
 	}
 
 	public SearchRequestBuilder(SearchRequest searchRequest) {
-		this(
-			new SearchRequest(
-				searchRequest
-			).getSearchContext());
+		this(searchRequest.getSearchContext());
 	}
 
 	public SearchRequestBuilder addAggregation(Aggregation aggregation) {

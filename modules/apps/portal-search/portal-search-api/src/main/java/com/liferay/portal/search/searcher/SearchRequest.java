@@ -51,38 +51,6 @@ public class SearchRequest implements Serializable {
 		_searchContext = searchContext;
 	}
 
-	public SearchRequest(SearchRequest searchRequest) {
-		_aggregationsMap.putAll(searchRequest._aggregationsMap);
-		_basicFacetSelection = searchRequest._basicFacetSelection;
-		_collapse = searchRequest._collapse;
-		_complexQueryParts.addAll(searchRequest._complexQueryParts);
-		_connectionId = searchRequest._connectionId;
-		_emptySearchEnabled = searchRequest._emptySearchEnabled;
-		_excludeContributors.addAll(searchRequest._excludeContributors);
-		_explain = searchRequest._explain;
-		_facetSampleSize = searchRequest._facetSampleSize;
-		_federatedSearchKey = searchRequest._federatedSearchKey;
-		_federatedSearchRequestsMap.putAll(
-			searchRequest._federatedSearchRequestsMap);
-		_groupByRequests.addAll(searchRequest._groupByRequests);
-		_highlight = searchRequest._highlight;
-		_includeContributors.addAll(searchRequest._includeContributors);
-		_includeResponseString = searchRequest._includeResponseString;
-		_modelIndexerClassNames.addAll(searchRequest._modelIndexerClassNames);
-		_pipelineAggregationsMap.putAll(searchRequest._pipelineAggregationsMap);
-		_postFilterComplexQueryParts.addAll(
-			searchRequest._postFilterComplexQueryParts);
-		_postFilterQuery = searchRequest._postFilterQuery;
-		_query = searchRequest._query;
-		_rescoreQuery = searchRequest._rescoreQuery;
-		_rescores.addAll(searchRequest._rescores);
-		_retainFacetSelections = searchRequest._retainFacetSelections;
-		_searchContext = searchRequest._searchContext;
-		_sorts.addAll(searchRequest._sorts);
-		_statsRequests.addAll(searchRequest._statsRequests);
-		_trackTotalHitsLimit = searchRequest._trackTotalHitsLimit;
-	}
-
 	public void addAggregation(Aggregation aggregation) {
 		_aggregationsMap.put(aggregation.getName(), aggregation);
 	}

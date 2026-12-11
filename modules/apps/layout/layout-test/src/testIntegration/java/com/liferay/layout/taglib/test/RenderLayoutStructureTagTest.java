@@ -296,6 +296,7 @@ public class RenderLayoutStructureTagTest {
 		_testRenderCollectionStyledLayoutStructureItemWithAssetListEntryItemClassChanged();
 		_testRenderCollectionStyledLayoutStructureItemWithAssetListEntryReferencedByExternalReferenceCode();
 		_testRenderCollectionStyledLayoutStructureItemWithCollectionProviderItemClassChanged();
+		_testRenderCollectionStyledLayoutStructureItemWithEmptyCollectionOptions();
 		_testRenderCollectionStyledLayoutStructureItemWithInfoListRenderer();
 		_testRenderCollectionStyledLayoutStructureItemWithLocalizedObjectField();
 		_testRenderCollectionStyledLayoutStructureItemWithPagination();
@@ -2140,6 +2141,57 @@ public class RenderLayoutStructureTagTest {
 				serviceRegistration.unregister();
 			}
 		}
+	}
+
+	private void _testRenderCollectionStyledLayoutStructureItemWithEmptyCollectionOptions()
+		throws Exception {
+
+		Group group = GroupTestUtil.addGroup();
+
+		AssetListEntry assetListEntry =
+			_assetListEntryLocalService.addAssetListEntry(
+				null, TestPropsValues.getUserId(), group.getGroupId(),
+				RandomTestUtil.randomString(),
+				AssetListEntryTypeConstants.TYPE_DYNAMIC, _serviceContext);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(group);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		long segmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid());
+
+		String message = "<b>" + RandomTestUtil.randomString() + "</b>";
+
+		_addCollectionStyledLayoutStructureItem(
+			JSONUtil.put(
+				"classNameId", _portal.getClassNameId(AssetListEntry.class)
+			).put(
+				"classPK", assetListEntry.getAssetListEntryId()
+			).put(
+				"itemType", JournalArticle.class.getName()
+			).put(
+				"type", InfoListItemSelectorReturnType.class.getName()
+			),
+			JSONUtil.put(
+				"emptyCollectionOptions",
+				JSONUtil.put(
+					"displayMessage", true
+				).put(
+					"message",
+					JSONUtil.put(
+						String.valueOf(_portal.getSiteDefaultLocale(group)),
+						message)
+				)),
+			group, layout, null, segmentsExperienceId);
+
+		String content = _getContent(
+			layout, _getMockHttpServletRequest(group, layout),
+			segmentsExperienceId);
+
+		Assert.assertFalse(content, content.contains(message));
+		Assert.assertTrue(content, content.contains(HtmlUtil.escape(message)));
 	}
 
 	private void _testRenderCollectionStyledLayoutStructureItemWithInfoListRenderer()

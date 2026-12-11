@@ -139,24 +139,18 @@ public class JAXRSExtensionPublisherFactory {
 			return false;
 		}
 
-		Object name = cachingServiceReference.getProperty(
-			JaxrsWhiteboardConstants.JAX_RS_NAME);
+		String name = GetterUtil.getString(
+			cachingServiceReference.getProperty(
+				JaxrsWhiteboardConstants.JAX_RS_NAME));
 
-		if (name != null) {
-			String nameString = name.toString();
-
-			if (nameString.startsWith(".") &&
-				!nameString.equals(
-					JaxrsWhiteboardConstants.JAX_RS_DEFAULT_APPLICATION)) {
-
-				if (_log.isWarnEnabled()) {
-					_log.warn(
-						JaxrsWhiteboardConstants.JAX_RS_NAME +
-							" is invalid in " + cachingServiceReference);
-				}
-
-				return false;
+		if (name.startsWith(".")) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					JaxrsWhiteboardConstants.JAX_RS_NAME + " is invalid in " +
+						cachingServiceReference);
 			}
+
+			return false;
 		}
 
 		Object applicationSelect = cachingServiceReference.getProperty(

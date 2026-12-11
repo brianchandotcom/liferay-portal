@@ -350,7 +350,7 @@ test('can send notification email via download action', async ({
 	await viewObjectEntriesPage.goto(objectDefinition.className);
 
 	await page
-		.getByRole('button', {name: 'Search'})
+		.getByRole('button', {exact: true, name: 'Search'})
 		.waitFor({state: 'visible'});
 
 	const downloadPromise = page.waitForEvent('download');

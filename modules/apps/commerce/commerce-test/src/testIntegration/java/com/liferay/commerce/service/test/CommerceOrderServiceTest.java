@@ -16,6 +16,7 @@ import com.liferay.commerce.constants.CommerceAddressConstants;
 import com.liferay.commerce.constants.CommerceOrderActionKeys;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.constants.CommerceOrderPaymentConstants;
+import com.liferay.commerce.context.CommerceContext;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.exception.CommerceOrderPaymentMethodException;
@@ -31,6 +32,7 @@ import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceOrderService;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.commerce.test.util.context.TestCommerceContext;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -518,6 +520,90 @@ public class CommerceOrderServiceTest {
 					_commerceChannel.getGroupId(),
 					commerceOrder.getCommerceAccountId(), StringPool.BLANK,
 					QueryUtil.ALL_POS, QueryUtil.ALL_POS));
+		}
+	}
+
+	@Test
+	@TestInfo("LPD-119800")
+	public void testReorderCommerceOrder() throws Exception {
+		CommerceOrder commerceOrder1 = _addCommerceOrder(
+			StringPool.BLANK, CommerceOrderConstants.ORDER_STATUS_PENDING);
+		User user = UserTestUtil.addUser();
+
+		CommerceContext commerceContext = new TestCommerceContext(
+			commerceOrder1.getAccountEntry(), _commerceCurrency,
+			_commerceChannel, user, null, null);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_commerceOrderService.reorderCommerceOrder(
+				commerceOrder1.getCommerceOrderId(), commerceContext);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertMessage(
+				ActionKeys.VIEW, principalException.getMessage(),
+				user.getUserId());
+		}
+
+		Role role = RoleTestUtil.addRole(
+			RandomTestUtil.randomString(), RoleConstants.TYPE_REGULAR);
+
+		RoleTestUtil.addResourcePermission(
+			role, CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()),
+			CommerceOrderActionKeys.VIEW_COMMERCE_ORDERS);
+
+		_roleLocalService.addUserRole(user.getUserId(), role);
+
+		int count =
+			_commerceOrderLocalService.
+				getCommerceOrdersCountByCommerceAccountId(
+					commerceOrder1.getCommerceAccountId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_commerceOrderService.reorderCommerceOrder(
+				commerceOrder1.getCommerceOrderId(), commerceContext);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertMessage(
+				CommerceOrderActionKeys.ADD_COMMERCE_ORDER,
+				principalException.getMessage(), user.getUserId());
+		}
+
+		Assert.assertEquals(
+			count,
+			_commerceOrderLocalService.
+				getCommerceOrdersCountByCommerceAccountId(
+					commerceOrder1.getCommerceAccountId()));
+
+		RoleTestUtil.addResourcePermission(
+			role, CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()),
+			CommerceOrderActionKeys.ADD_COMMERCE_ORDER);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			CommerceOrder commerceOrder2 =
+				_commerceOrderService.reorderCommerceOrder(
+					commerceOrder1.getCommerceOrderId(), commerceContext);
+
+			Assert.assertEquals(
+				commerceOrder1.getCommerceAccountId(),
+				commerceOrder2.getCommerceAccountId());
+			Assert.assertEquals(
+				CommerceOrderConstants.ORDER_STATUS_OPEN,
+				commerceOrder2.getOrderStatus());
+			Assert.assertEquals(user.getUserId(), commerceOrder2.getUserId());
 		}
 	}
 

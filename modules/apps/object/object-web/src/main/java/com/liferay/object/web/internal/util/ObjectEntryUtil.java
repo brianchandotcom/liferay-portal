@@ -864,18 +864,9 @@ public class ObjectEntryUtil {
 				objectRelationship.getType());
 
 		for (long missingPrimaryKey : missingPrimaryKeys) {
-			try {
-				objectRelatedModelsProvider.disassociateRelatedModels(
-					userId, objectRelationship.getObjectRelationshipId(),
-					primaryKey, missingPrimaryKey);
-			}
-			catch (NoSuchModelException | PrincipalException exception) {
-				throw new ObjectEntryValuesException.InvalidValue(
-					exception.getMessage(),
-					ObjectRelationshipConstants.
-						OBJECT_RELATIONSHIP_FIELD_NAME_PREFIX +
-							objectRelationship.getName());
-			}
+			objectRelatedModelsProvider.disassociateRelatedModels(
+				userId, objectRelationship.getObjectRelationshipId(),
+				primaryKey, missingPrimaryKey);
 		}
 
 		for (String relatedObjectEntryId : relatedObjectEntryIds) {

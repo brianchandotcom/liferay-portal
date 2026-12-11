@@ -171,16 +171,6 @@ public class AssetListEntryAssetEntryRelLocalServiceWrapper
 
 	@Override
 	public AssetListEntryAssetEntryRel deleteAssetListEntryAssetEntryRel(
-			long assetListEntryId, long segmentsEntryId, int position)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _assetListEntryAssetEntryRelLocalService.
-			deleteAssetListEntryAssetEntryRel(
-				assetListEntryId, segmentsEntryId, position);
-	}
-
-	@Override
-	public AssetListEntryAssetEntryRel deleteAssetListEntryAssetEntryRel(
 			long assetListEntryId, String audienceEntryERC,
 			long segmentsEntryId, int position)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -502,12 +492,6 @@ public class AssetListEntryAssetEntryRelLocalServiceWrapper
 	}
 
 	@Override
-	public int getAssetListEntryAssetEntryRelsCount(long assetListEntryId) {
-		return _assetListEntryAssetEntryRelLocalService.
-			getAssetListEntryAssetEntryRelsCount(assetListEntryId);
-	}
-
-	@Override
 	public int getAssetListEntryAssetEntryRelsCount(
 		long assetListEntryId, String audienceEntryERC, long segmentsEntryId) {
 
@@ -559,17 +543,6 @@ public class AssetListEntryAssetEntryRelLocalServiceWrapper
 
 	@Override
 	public AssetListEntryAssetEntryRel moveAssetListEntryAssetEntryRel(
-			long assetListEntryId, long segmentsEntryId, int position,
-			int newPosition)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _assetListEntryAssetEntryRelLocalService.
-			moveAssetListEntryAssetEntryRel(
-				assetListEntryId, segmentsEntryId, position, newPosition);
-	}
-
-	@Override
-	public AssetListEntryAssetEntryRel moveAssetListEntryAssetEntryRel(
 			long assetListEntryId, String audienceEntryERC,
 			long segmentsEntryId, int position, int newPosition)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -596,18 +569,6 @@ public class AssetListEntryAssetEntryRelLocalServiceWrapper
 
 		return _assetListEntryAssetEntryRelLocalService.
 			updateAssetListEntryAssetEntryRel(assetListEntryAssetEntryRel);
-	}
-
-	@Override
-	public AssetListEntryAssetEntryRel updateAssetListEntryAssetEntryRel(
-			long assetListEntryAssetEntryRelId, long assetListEntryId,
-			long assetEntryId, long segmentsEntryId, int position)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _assetListEntryAssetEntryRelLocalService.
-			updateAssetListEntryAssetEntryRel(
-				assetListEntryAssetEntryRelId, assetListEntryId, assetEntryId,
-				segmentsEntryId, position);
 	}
 
 	@Override
@@ -666,4 +627,4 @@ public class AssetListEntryAssetEntryRelLocalServiceWrapper
 		_assetListEntryAssetEntryRelLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1684679299
+// LIFERAY-SERVICE-BUILDER-HASH:508677681

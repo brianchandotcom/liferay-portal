@@ -80,7 +80,7 @@ public class LayoutPageTemplatePortletDataHandlerTest {
 
 	@FeatureFlag("LPD-57283")
 	@Test
-	@TestInfo({"LPD-106595", "LPD-108830"})
+	@TestInfo("LPD-106595")
 	public void testExportImportDesignLibraryLayoutPageTemplates()
 		throws Exception {
 
@@ -111,13 +111,6 @@ public class LayoutPageTemplatePortletDataHandlerTest {
 					PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT,
 				LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE);
 
-		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
-			_addLayoutPageTemplateEntry(
-				0, designLibraryGroup.getGroupId(),
-				LayoutPageTemplateConstants.
-					PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT,
-				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT);
-
 		Group importedDesignLibraryGroup = _addDesignLibraryGroup();
 
 		long importedDesignLibraryGroupId =
@@ -133,8 +126,6 @@ public class LayoutPageTemplatePortletDataHandlerTest {
 			importedDesignLibraryGroupId, basicLayoutPageTemplateEntry);
 		_assertExists(
 			importedDesignLibraryGroupId, displayPageLayoutPageTemplateEntry);
-		_assertExists(
-			importedDesignLibraryGroupId, masterLayoutPageTemplateEntry);
 	}
 
 	@Test

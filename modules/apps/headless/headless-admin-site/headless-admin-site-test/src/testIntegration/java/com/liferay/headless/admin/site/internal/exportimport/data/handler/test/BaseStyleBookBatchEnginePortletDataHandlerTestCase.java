@@ -8,7 +8,9 @@ package com.liferay.headless.admin.site.internal.exportimport.data.handler.test;
 import com.liferay.client.extension.constants.ClientExtensionEntryConstants;
 import com.liferay.client.extension.model.ClientExtensionEntry;
 import com.liferay.client.extension.service.ClientExtensionEntryLocalService;
+import com.liferay.exportimport.kernel.lar.ExportImportDateUtil;
 import com.liferay.exportimport.kernel.lar.ExportImportHelperUtil;
+import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.report.constants.ExportImportReportEntryConstants;
 import com.liferay.exportimport.report.model.ExportImportReportEntry;
 import com.liferay.exportimport.report.service.ExportImportReportEntryLocalService;
@@ -33,6 +35,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.FileUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -79,7 +82,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			ServiceContextTestUtil.getServiceContext(
 				group.getGroupId(), TestPropsValues.getUserId()));
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -105,7 +108,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			FileUtil.getBytes(inputStream),
 			FileUtil.getBytes(importedInputStream));
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry2 = _getStyleBookEntry(
 			externalReferenceCode, targetGroup.getGroupId());
@@ -133,7 +136,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(), name, styleBookEntryKey,
 			_THEME_ID_CLASSIC);
 
-		exportImport();
+		_exportImport();
 
 		Assert.assertEquals(
 			Collections.emptyList(),
@@ -169,7 +172,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(),
 			new Date(System.currentTimeMillis() - Time.DAY));
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry styleBookEntry1 = _getStyleBookEntry(
 			externalReferenceCode, group.getGroupId());
@@ -190,7 +193,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(),
 			new Date(System.currentTimeMillis() - Time.HOUR));
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry styleBookEntry2 = _getStyleBookEntry(
 			externalReferenceCode, group.getGroupId());
@@ -220,7 +223,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			RandomTestUtil.randomString(), group.getGroupId(), name,
 			StringPool.BLANK, _THEME_ID_CLASSIC);
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry1 = _getStyleBookEntry(
 			styleBookEntry.getExternalReferenceCode(),
@@ -230,7 +233,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 
 		_updateStyleBookEntry(newName, styleBookEntry);
 
-		exportImport();
+		_exportImport();
 
 		Assert.assertEquals(
 			Collections.emptyList(),
@@ -257,7 +260,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(),
 			RandomTestUtil.randomString(), StringPool.BLANK, _THEME_ID_CLASSIC);
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -273,7 +276,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			ServiceContextTestUtil.getServiceContext(
 				targetGroup.getGroupId(), TestPropsValues.getUserId()));
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry2 = _getStyleBookEntry(
 			externalReferenceCode, targetGroup.getGroupId());
@@ -299,7 +302,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(), name, StringPool.BLANK,
 			RandomTestUtil.randomString());
 
-		exportImport();
+		_exportImport();
 
 		ExportImportReportEntry exportImportReportEntry =
 			_getWarningExportImportReportEntry(
@@ -345,7 +348,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 					"BatchEngineImportTaskExecutorImpl",
 				LoggerTestUtil.ERROR)) {
 
-			exportImport();
+			_exportImport();
 		}
 
 		Assert.assertFalse(
@@ -389,7 +392,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(), name, StringPool.BLANK,
 			_THEME_ID_CLASSIC);
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry1 = _getStyleBookEntry(
 			externalReferenceCode, targetGroup.getGroupId());
@@ -407,7 +410,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			_getRenamedWarningMessage(name, importedStyleBookEntry1.getName()),
 			exportImportReportEntry.getErrorMessage());
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry2 = _getStyleBookEntry(
 			externalReferenceCode, targetGroup.getGroupId());
@@ -435,7 +438,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			RandomTestUtil.randomString(), group.getGroupId(),
 			RandomTestUtil.randomString(), StringPool.BLANK, _THEME_ID_CLASSIC);
 
-		exportImport();
+		_exportImport();
 
 		String name = RandomTestUtil.randomString();
 		Group targetGroup = getTargetGroup();
@@ -446,7 +449,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 
 		_updateStyleBookEntry(name, styleBookEntry);
 
-		exportImport();
+		_exportImport();
 
 		StyleBookEntry importedStyleBookEntry = _getStyleBookEntry(
 			styleBookEntry.getExternalReferenceCode(),
@@ -495,7 +498,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 				ServiceContextTestUtil.getServiceContext(
 					group.getGroupId(), TestPropsValues.getUserId()));
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -536,7 +539,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(), name, StringPool.BLANK,
 			"admin_WAR_admintheme");
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -561,7 +564,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			externalReferenceCode, group.getGroupId(), name, StringPool.BLANK,
 			RandomTestUtil.randomString());
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -593,7 +596,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 				ServiceContextTestUtil.getServiceContext(
 					group.getGroupId(), TestPropsValues.getUserId()));
 
-		exportImport();
+		_exportImport();
 
 		Group targetGroup = getTargetGroup();
 
@@ -635,7 +638,7 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 				RandomTestUtil.randomString(), StringPool.BLANK,
 				clientExtensionEntry.getExternalReferenceCode());
 
-			exportImport();
+			_exportImport();
 
 			Group targetGroup = getTargetGroup();
 
@@ -796,6 +799,26 @@ public abstract class BaseStyleBookBatchEnginePortletDataHandlerTestCase
 			themeId,
 			ServiceContextTestUtil.getServiceContext(
 				groupId, TestPropsValues.getUserId()));
+	}
+
+	private void _exportImport() throws Exception {
+		exportImport(
+			null,
+			HashMapBuilder.put(
+				ExportImportDateUtil.RANGE,
+				new String[] {ExportImportDateUtil.RANGE_ALL}
+			).put(
+				PortletDataHandlerKeys.DATA_STRATEGY,
+				new String[] {PortletDataHandlerKeys.DATA_STRATEGY_MIRROR}
+			).put(
+				PortletDataHandlerKeys.PORTLET_DATA,
+				new String[] {Boolean.TRUE.toString()}
+			).put(
+				PortletDataHandlerKeys.PORTLET_DATA + StringPool.UNDERLINE +
+					portletId,
+				new String[] {Boolean.TRUE.toString()}
+			).build(),
+			null);
 	}
 
 	private List<ExportImportReportEntry> _getExportImportReportEntries(

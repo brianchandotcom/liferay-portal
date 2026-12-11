@@ -10,7 +10,6 @@ import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 
 import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author André de Oliveira
@@ -21,12 +20,7 @@ public class SearchRequestBuilderFactoryImpl
 
 	@Override
 	public SearchRequestBuilder builder(SearchContext searchContext) {
-		return new SearchRequestBuilderImpl(
-			_searchRequestBuilderFactory, searchContext);
+		return new SearchRequestBuilderImpl(searchContext);
 	}
-
-	@Reference
-	private com.liferay.portal.search.searcher.SearchRequestBuilderFactory
-		_searchRequestBuilderFactory;
 
 }

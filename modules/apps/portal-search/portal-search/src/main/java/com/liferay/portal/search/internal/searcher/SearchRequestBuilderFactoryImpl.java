@@ -21,12 +21,12 @@ public class SearchRequestBuilderFactoryImpl
 
 	@Override
 	public SearchRequestBuilder builder() {
-		return new SearchRequestBuilderImpl(this);
+		return new SearchRequestBuilderImpl();
 	}
 
 	@Override
 	public SearchRequestBuilder builder(SearchRequest searchRequest) {
-		return new SearchRequestBuilderImpl(this, searchRequest);
+		return new SearchRequestBuilderImpl(searchRequest);
 	}
 
 }

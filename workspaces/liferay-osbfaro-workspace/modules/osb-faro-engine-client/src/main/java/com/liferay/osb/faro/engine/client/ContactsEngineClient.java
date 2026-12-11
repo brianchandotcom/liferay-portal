@@ -86,6 +86,11 @@ public interface ContactsEngineClient {
 		FaroProject faroProject, AccountLifecycle accountLifecycle,
 		String channelId, long userId);
 
+	public AccountLifecycleMetricDefinition addAccountLifecycleMetricDefinition(
+		FaroProject faroProject,
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition,
+		String channelId, long userId);
+
 	public Results<BlockedKeyword> addBlockedKeywords(
 		FaroProject faroProject, List<String> keywords);
 

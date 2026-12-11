@@ -5,9 +5,9 @@
 
 package com.liferay.portal.xml;
 
-import org.dom4j.XPath;
+import com.liferay.portal.xml.xpath.LiferayFunctionContext;
 
-import org.jaxen.XPathFunctionContext;
+import org.dom4j.XPath;
 
 /**
  * @author Jorge Díaz
@@ -22,7 +22,7 @@ public class DocumentFactory extends org.dom4j.DocumentFactory {
 	public XPath createXPath(String xPathExpression) {
 		XPath xPath = super.createXPath(xPathExpression);
 
-		xPath.setFunctionContext(XPathFunctionContext.getInstance());
+		xPath.setFunctionContext(LiferayFunctionContext.getInstance());
 
 		return xPath;
 	}

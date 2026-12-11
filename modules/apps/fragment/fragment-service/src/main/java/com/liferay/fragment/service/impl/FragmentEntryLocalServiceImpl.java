@@ -923,7 +923,7 @@ public class FragmentEntryLocalServiceImpl
 			FileEntry fileEntry = entry.getValue();
 
 			_portletFileRepository.addPortletFileEntry(
-				null, serviceContext.getScopeGroupId(),
+				null, targetFragmentCollection.getGroupId(),
 				serviceContext.getUserId(), FragmentCollection.class.getName(),
 				targetFragmentCollection.getFragmentCollectionId(),
 				FragmentPortletKeys.FRAGMENT, folderId,

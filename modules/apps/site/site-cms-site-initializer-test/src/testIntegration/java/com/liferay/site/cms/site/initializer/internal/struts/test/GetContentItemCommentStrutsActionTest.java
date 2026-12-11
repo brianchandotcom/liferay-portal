@@ -23,7 +23,6 @@ import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
-import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
@@ -141,7 +140,7 @@ public class GetContentItemCommentStrutsActionTest {
 	@Test
 	public void testExecuteWithoutComments() throws Exception {
 		Assert.assertEquals(
-			JSONUtil.toString(_jsonFactory.createJSONArray()),
+			"[]",
 			_execute(
 				_addLayout(), _addObjectEntry(_addDepotEntry()),
 				TestPropsValues.getUser()));

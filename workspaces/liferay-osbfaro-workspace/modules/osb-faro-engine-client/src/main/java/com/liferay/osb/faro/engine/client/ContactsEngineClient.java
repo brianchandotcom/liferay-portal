@@ -156,6 +156,11 @@ public interface ContactsEngineClient {
 	public void deleteAccountLifecycle(FaroProject faroProject, String id)
 		throws FaroEngineClientException;
 
+	public void deleteAccountLifecycleMetricDefinition(
+			FaroProject faroProject, String id,
+			String replacementAccountLifecycleMetricId)
+		throws FaroEngineClientException;
+
 	public void deleteBlockedKeywords(FaroProject faroProject, List<String> ids)
 		throws FaroEngineClientException;
 

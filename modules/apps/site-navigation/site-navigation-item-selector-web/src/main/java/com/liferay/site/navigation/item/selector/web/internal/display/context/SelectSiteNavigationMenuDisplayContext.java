@@ -17,7 +17,7 @@ import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
 import com.liferay.portal.kernel.portlet.PortletURLUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
-import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
+import com.liferay.portal.kernel.service.LayoutServiceUtil;
 import com.liferay.portal.kernel.servlet.taglib.ui.BreadcrumbEntry;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -111,7 +111,7 @@ public class SelectSiteNavigationMenuDisplayContext {
 		).build();
 	}
 
-	public String getCurrentLevelTitle() {
+	public String getCurrentLevelTitle() throws PortalException {
 		long siteNavigationMenuId = getSiteNavigationMenuId();
 		long parentSiteNavigationMenuItemId =
 			getParentSiteNavigationMenuItemId();
@@ -121,10 +121,9 @@ public class SelectSiteNavigationMenuDisplayContext {
 				return LanguageUtil.get(_themeDisplay.getLocale(), _getKey());
 			}
 
-			Layout layout = LayoutLocalServiceUtil.fetchLayout(
-				getParentSiteNavigationMenuItemId());
+			Layout parentLayout = _getParentLayout();
 
-			return layout.getName(_themeDisplay.getLocale());
+			return parentLayout.getName(_themeDisplay.getLocale());
 		}
 
 		if (parentSiteNavigationMenuItemId == 0) {
@@ -417,44 +416,46 @@ public class SelectSiteNavigationMenuDisplayContext {
 		).addAll(
 			() -> getParentSiteNavigationMenuItemId() != 0,
 			() -> {
-				Layout layout = LayoutLocalServiceUtil.fetchLayout(
-					getParentSiteNavigationMenuItemId());
+				Layout parentLayout = _getParentLayout();
 
-				List<Layout> ancestors = layout.getAncestors();
+				List<Layout> ancestorLayouts =
+					LayoutServiceUtil.getAncestorLayouts(
+						parentLayout.getPlid());
 
-				if (ListUtil.isEmpty(ancestors)) {
-					ancestors = new ArrayList<>();
+				if (ListUtil.isEmpty(ancestorLayouts)) {
+					ancestorLayouts = new ArrayList<>();
 				}
 				else {
-					Collections.reverse(ancestors);
+					Collections.reverse(ancestorLayouts);
 				}
 
-				ancestors.add(layout);
+				ancestorLayouts.add(parentLayout);
 
 				return TransformUtil.transform(
-					ancestors,
-					ancestor -> BreadcrumbEntryBuilder.setTitle(
-						ancestor.getName(_themeDisplay.getLocale())
+					ancestorLayouts,
+					ancestorLayout -> BreadcrumbEntryBuilder.setTitle(
+						ancestorLayout.getName(_themeDisplay.getLocale())
 					).setURL(
 						_getSelectSiteNavigationMenuLevelURL(
-							getSiteNavigationMenuId(), ancestor.getPlid())
+							getSiteNavigationMenuId(), ancestorLayout.getPlid())
 					).build());
 			}
 		).build();
 	}
 
-	private List<Layout> _getLayouts() {
+	private List<Layout> _getLayouts() throws PortalException {
 		long parentSiteNavigationMenuItemId =
 			getParentSiteNavigationMenuItemId();
 
 		if (parentSiteNavigationMenuItemId > 0) {
-			Layout layout = LayoutLocalServiceUtil.fetchLayout(
-				getParentSiteNavigationMenuItemId());
+			Layout parentLayout = _getParentLayout();
 
-			return layout.getChildren();
+			return LayoutServiceUtil.getLayouts(
+				parentLayout.getGroupId(), parentLayout.isPrivateLayout(),
+				parentLayout.getLayoutId());
 		}
 
-		return LayoutLocalServiceUtil.getLayouts(
+		return LayoutServiceUtil.getLayouts(
 			_themeDisplay.getScopeGroupId(), isPrivateLayout(),
 			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID);
 	}
@@ -470,6 +471,17 @@ public class SelectSiteNavigationMenuDisplayContext {
 			SiteNavigationConstants.TYPE_PUBLIC_PAGES_HIERARCHY);
 
 		return siteNavigationMenu;
+	}
+
+	private Layout _getParentLayout() throws PortalException {
+		if (_parentLayout != null) {
+			return _parentLayout;
+		}
+
+		_parentLayout = LayoutServiceUtil.getLayout(
+			getParentSiteNavigationMenuItemId());
+
+		return _parentLayout;
 	}
 
 	private PortletRequest _getPortletRequest() {
@@ -597,6 +609,7 @@ public class SelectSiteNavigationMenuDisplayContext {
 	private String _backURL;
 	private final HttpServletRequest _httpServletRequest;
 	private final String _itemSelectedEventName;
+	private Layout _parentLayout;
 	private Long _parentSiteNavigationMenuItemId;
 	private final PortletURL _portletURL;
 	private Boolean _privateLayout;

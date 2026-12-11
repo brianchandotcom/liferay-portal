@@ -20,6 +20,7 @@ import org.mockito.Mockito;
 
 import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch._types.Refresh;
 import org.opensearch.client.opensearch.core.IndexRequest;
 
 /**
@@ -73,6 +74,8 @@ public class LiferayIndexFixture {
 						JsonData.of(map)
 					).index(
 						_indexName.getName()
+					).refresh(
+						Refresh.True
 					)));
 		}
 		catch (IOException ioException) {

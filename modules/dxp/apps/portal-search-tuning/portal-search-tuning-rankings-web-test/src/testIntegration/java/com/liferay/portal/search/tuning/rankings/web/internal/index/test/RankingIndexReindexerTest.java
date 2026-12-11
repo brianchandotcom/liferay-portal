@@ -61,9 +61,7 @@ public class RankingIndexReindexerTest {
 	@Inject
 	private RankingIndexNameBuilder _rankingIndexNameBuilder;
 
-	@Inject(
-		filter = "|(search.engine.impl=Elasticsearch)(search.engine.impl=OpenSearch)"
-	)
+	@Inject
 	private SearchEngineAdapter _searchEngineAdapter;
 
 }

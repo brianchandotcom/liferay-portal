@@ -154,9 +154,7 @@ public class MostViewedContentRecommendationIndexReindexerTest {
 	private MostViewedContentRecommendationManager
 		_mostViewedContentRecommendationManager;
 
-	@Inject(
-		filter = "|(search.engine.impl=Elasticsearch)(search.engine.impl=OpenSearch)"
-	)
+	@Inject
 	private SearchEngineAdapter _searchEngineAdapter;
 
 }

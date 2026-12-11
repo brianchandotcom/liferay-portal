@@ -274,17 +274,6 @@ const EditFolder: React.FC<EditFolderProps> = ({backURL, folderId}) => {
 	);
 };
 
-function getDefaultLanguageId(space: FolderData['space']) {
-	if (
-		space.settings?.useCustomLanguages &&
-		space.settings.defaultLanguageId
-	) {
-		return space.settings.defaultLanguageId as Liferay.Language.Locale;
-	}
-
-	return Liferay.ThemeDisplay.getDefaultLanguageId();
-}
-
 export function getFolderName({label_i18n, title}: FolderData): FolderName {
 	return {
 		[Liferay.ThemeDisplay.getDefaultLanguageId()]: title,
@@ -310,18 +299,29 @@ export function getFolderTitle(name: FolderName, space: FolderData['space']) {
 	);
 }
 
+export function validateFolderName(name: FolderName) {
+	if (!name[Liferay.ThemeDisplay.getDefaultLanguageId()]?.trim()) {
+		return Liferay.Language.get('this-field-is-required');
+	}
+}
+
+function getDefaultLanguageId(space: FolderData['space']) {
+	if (
+		space.settings?.useCustomLanguages &&
+		space.settings.defaultLanguageId
+	) {
+		return space.settings.defaultLanguageId as Liferay.Language.Locale;
+	}
+
+	return Liferay.ThemeDisplay.getDefaultLanguageId();
+}
+
 function getFormValues(folderData: FolderData) {
 	return {
 		folderDescription: folderData.description,
 		folderName: getFolderName(folderData),
 		folderSpace: folderData.space,
 	};
-}
-
-export function validateFolderName(name: FolderName) {
-	if (!name[Liferay.ThemeDisplay.getDefaultLanguageId()]?.trim()) {
-		return Liferay.Language.get('this-field-is-required');
-	}
 }
 
 export default EditFolder;

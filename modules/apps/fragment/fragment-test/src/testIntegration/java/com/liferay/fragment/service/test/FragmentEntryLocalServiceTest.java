@@ -18,6 +18,7 @@ import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.fragment.configuration.FragmentEntryVersionConfiguration;
 import com.liferay.fragment.configuration.FragmentServiceConfiguration;
 import com.liferay.fragment.constants.FragmentConstants;
+import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.fragment.exception.DuplicateFragmentEntryExternalReferenceCodeException;
 import com.liferay.fragment.exception.FragmentEntryPreviewFileEntryIdException;
 import com.liferay.fragment.exception.NoSuchEntryException;
@@ -49,6 +50,7 @@ import com.liferay.portal.kernel.portletfilerepository.PortletFileRepositoryUtil
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -58,6 +60,7 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
@@ -131,6 +134,7 @@ public class FragmentEntryLocalServiceTest {
 	public void testCopyFragmentEntry() throws Exception {
 		_testCopyFragmentEntry();
 		_testCopyFragmentEntryToDifferentCollection();
+		_testCopyFragmentEntryWithFragmentCollectionResourcesFromDifferentGroup();
 		_testCopyFragmentEntryWithInputType();
 	}
 
@@ -810,6 +814,54 @@ public class FragmentEntryLocalServiceTest {
 		Assert.assertEquals(
 			targetFragmentCollection.getFragmentCollectionId(),
 			copyFragmentEntry.getFragmentCollectionId());
+	}
+
+	private void _testCopyFragmentEntryWithFragmentCollectionResourcesFromDifferentGroup()
+		throws Exception {
+
+		String fileName = RandomTestUtil.randomString() + ".txt";
+
+		PortletFileRepositoryUtil.addPortletFileEntry(
+			_group.getGroupId(), TestPropsValues.getUserId(),
+			FragmentCollection.class.getName(),
+			_fragmentCollection.getFragmentCollectionId(),
+			FragmentPortletKeys.FRAGMENT,
+			_fragmentCollection.getResourcesFolderId(),
+			RandomTestUtil.randomBytes(), fileName, ContentTypes.TEXT_PLAIN,
+			false);
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId());
+
+		FragmentEntry fragmentEntry =
+			_fragmentEntryLocalService.addFragmentEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				_fragmentCollection.getFragmentCollectionId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(),
+				"<img src=\"[resources:" + fileName + "]\" />",
+				RandomTestUtil.randomString(), false, StringPool.BLANK, null, 0,
+				false, false, FragmentConstants.TYPE_COMPONENT, null,
+				WorkflowConstants.STATUS_APPROVED, serviceContext);
+
+		Group group = GroupTestUtil.addGroup();
+
+		FragmentCollection targetFragmentCollection =
+			FragmentTestUtil.addFragmentCollection(group.getGroupId());
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		_fragmentEntryLocalService.copyFragmentEntry(
+			TestPropsValues.getUserId(), group.getGroupId(),
+			fragmentEntry.getFragmentEntryId(),
+			targetFragmentCollection.getFragmentCollectionId(), serviceContext);
+
+		ServiceContextThreadLocal.popServiceContext();
+
+		FileEntry fileEntry = targetFragmentCollection.getResource(fileName);
+
+		Assert.assertEquals(group.getGroupId(), fileEntry.getGroupId());
 	}
 
 	private void _testCopyFragmentEntryWithInputType() throws Exception {

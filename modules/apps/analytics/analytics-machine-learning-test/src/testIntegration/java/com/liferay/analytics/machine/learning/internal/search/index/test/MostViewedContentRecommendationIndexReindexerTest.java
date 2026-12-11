@@ -15,14 +15,12 @@ import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.engine.adapter.index.DeleteIndexRequest;
 import com.liferay.portal.search.engine.adapter.index.IndicesExistsIndexRequest;
 import com.liferay.portal.search.engine.adapter.index.IndicesExistsIndexResponse;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
 import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.search.spi.reindexer.IndexReindexer;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
-
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -128,18 +126,17 @@ public class MostViewedContentRecommendationIndexReindexerTest {
 		_mostViewedContentRecommendationManager.
 			addMostViewedContentRecommendation(mostViewedContentRecommendation);
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				Assert.assertEquals(
-					count + 1,
-					_mostViewedContentRecommendationManager.
-						getMostViewedContentRecommendationsCount(
-							null, TestPropsValues.getCompanyId(),
-							TestPropsValues.getUserId()));
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(TestPropsValues.getCompanyId()) +
+					"-most-viewed-content-recommendation"));
 
-				return null;
-			});
+		Assert.assertEquals(
+			count + 1,
+			_mostViewedContentRecommendationManager.
+				getMostViewedContentRecommendationsCount(
+					null, TestPropsValues.getCompanyId(),
+					TestPropsValues.getUserId()));
 	}
 
 	@Inject

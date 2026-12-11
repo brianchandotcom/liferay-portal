@@ -26,12 +26,12 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
+import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
+import com.liferay.portal.search.engine.adapter.index.RefreshIndexRequest;
+import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
-
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -91,17 +91,12 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 
 			Assert.assertNotNull(infoCollectionProvider);
 
-			IdempotentRetryAssert.retryAssert(
-				3, TimeUnit.SECONDS,
-				() -> {
-					InfoPage<AssetEntry> infoPage =
-						infoCollectionProvider.getCollectionInfoPage(
-							new CollectionQuery());
+			InfoPage<AssetEntry> infoPage =
+				infoCollectionProvider.getCollectionInfoPage(
+					new CollectionQuery());
 
-					Assert.assertEquals(
-						_initialTotalCount + _ENTRIES_COUNT,
-						infoPage.getTotalCount());
-				});
+			Assert.assertEquals(
+				_initialTotalCount + _ENTRIES_COUNT, infoPage.getTotalCount());
 		}
 	}
 
@@ -119,6 +114,11 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 				_createUserContentRecommendation(
 					journalArticle.getResourcePrimKey(), score));
 		}
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(_group.getCompanyId()) +
+					"-user-content-recommendation"));
 	}
 
 	private UserContentRecommendation _createUserContentRecommendation(
@@ -143,9 +143,15 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 	private Group _group;
 
 	@Inject
+	private IndexNameBuilder _indexNameBuilder;
+
+	@Inject
 	private InfoItemServiceRegistry _infoItemServiceRegistry;
 
 	private long _initialTotalCount;
+
+	@Inject
+	private SearchEngineAdapter _searchEngineAdapter;
 
 	@Inject
 	private UserContentRecommendationManager _userContentRecommendationManager;

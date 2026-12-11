@@ -154,6 +154,29 @@ public class ContactsEngineClientImpl
 	}
 
 	@Override
+	public AccountLifecycleMetricDefinition addAccountLifecycleMetricDefinition(
+		FaroProject faroProject,
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition,
+		String channelId, long userId) {
+
+		Author author = getAuthor(userId);
+
+		if (author != null) {
+			accountLifecycleMetricDefinition.setAuthorId(author.getId());
+			accountLifecycleMetricDefinition.setAuthorName(author.getName());
+		}
+
+		Map<String, Object> uriVariables = getUriVariables(faroProject);
+
+		uriVariables.put("channelId", channelId);
+
+		return post(
+			faroProject, Rels.ACCOUNT_LIFECYCLE_METRICS,
+			accountLifecycleMetricDefinition,
+			AccountLifecycleMetricDefinition.class, uriVariables);
+	}
+
+	@Override
 	public Results<BlockedKeyword> addBlockedKeywords(
 		FaroProject faroProject, List<String> keywords) {
 

@@ -510,6 +510,21 @@ public class ContactsEngineClientImpl
 	}
 
 	@Override
+	public void deleteAccountLifecycleMetricDefinition(
+			FaroProject faroProject, String id,
+			String replacementAccountLifecycleMetricId)
+		throws FaroEngineClientException {
+
+		Map<String, Object> uriVariables = getUriVariables(faroProject, id);
+
+		uriVariables.put(
+			"replacementAccountLifecycleMetricId",
+			replacementAccountLifecycleMetricId);
+
+		delete(faroProject, Rels.ACCOUNT_LIFECYCLE_METRIC, uriVariables);
+	}
+
+	@Override
 	public void deleteBlockedKeywords(FaroProject faroProject, List<String> ids)
 		throws FaroEngineClientException {
 

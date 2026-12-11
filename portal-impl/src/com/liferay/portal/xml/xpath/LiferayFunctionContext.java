@@ -6,6 +6,11 @@
 package com.liferay.portal.xml.xpath;
 
 import org.jaxen.XPathFunctionContext;
+import org.jaxen.function.ext.EndsWithFunction;
+import org.jaxen.function.ext.EvaluateFunction;
+import org.jaxen.function.ext.LowerFunction;
+import org.jaxen.function.ext.UpperFunction;
+import org.jaxen.function.xslt.DocumentFunction;
 
 /**
  * @author Raymond Augé
@@ -17,7 +22,19 @@ public class LiferayFunctionContext extends XPathFunctionContext {
 	}
 
 	public LiferayFunctionContext() {
-		super(true);
+		super(false);
+
+		// extension functions defined in XSLT
+
+		registerFunction(null, "document", new DocumentFunction());
+
+		// extension functions should go into a namespace, but which one?
+		// for now, keep them in default namespace to not break any code
+
+		registerFunction(null, "evaluate", new EvaluateFunction());
+		registerFunction(null, "lower-case", new LowerFunction());
+		registerFunction(null, "upper-case", new UpperFunction());
+		registerFunction(null, "ends-with", new EndsWithFunction());
 
 		registerFunction(null, "matches", new MatchesFunction());
 	}

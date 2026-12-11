@@ -62,7 +62,8 @@ public class GetContentItemCommentStrutsAction implements StrutsAction {
 
 		if (!_commentManager.hasDiscussion(className1, classPK)) {
 			ServletResponseUtil.write(
-				httpServletResponse, JSONUtil.putAll(
+				httpServletResponse,
+				JSONUtil.putAll(
 				).toString());
 
 			return null;

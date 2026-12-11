@@ -8,6 +8,7 @@ package com.liferay.account.service.test;
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryService;
 import com.liferay.account.service.test.util.AccountEntryArgs;
 import com.liferay.account.service.test.util.AccountEntryTestUtil;
@@ -18,22 +19,32 @@ import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ListTypeConstants;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.AddressLocalService;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ListTypeLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -50,6 +61,102 @@ public class AccountEntryServiceTest {
 	@Rule
 	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
 		new LiferayIntegrationTestRule();
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+
+		_companyAdminUser = UserTestUtil.addCompanyAdminUser(_company);
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
+
+	@Test
+	public void testAddAccountEntry() throws Exception {
+		User user = UserTestUtil.addUser();
+
+		UserRoleTestUtil.addResourcePermission(
+			AccountActionKeys.ADD_ACCOUNT_ENTRY, PortletKeys.PORTAL,
+			user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			AccountEntry accountEntry = _addAccountEntry(
+				RandomTestUtil.randomString(), _companyAdminUser.getUserId());
+
+			Assert.assertEquals(
+				user.getCompanyId(), accountEntry.getCompanyId());
+			Assert.assertEquals(user.getUserId(), accountEntry.getUserId());
+		}
+	}
+
+	@Test
+	public void testAddOrUpdateAccountEntry() throws Exception {
+		AccountEntry accountEntry1 = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.withExternalReferenceCode(
+				RandomTestUtil.randomString()),
+			AccountEntryArgs.withOwner(_companyAdminUser));
+
+		User user = UserTestUtil.addUser();
+
+		UserRoleTestUtil.addResourcePermission(
+			AccountActionKeys.ADD_ACCOUNT_ENTRY, PortletKeys.PORTAL,
+			user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			AccountEntry accountEntry2 = _addOrUpdateAccountEntry(
+				accountEntry1.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), _companyAdminUser.getUserId());
+
+			Assert.assertNotEquals(
+				accountEntry1.getAccountEntryId(),
+				accountEntry2.getAccountEntryId());
+			Assert.assertEquals(
+				user.getCompanyId(), accountEntry2.getCompanyId());
+			Assert.assertEquals(user.getUserId(), accountEntry2.getUserId());
+		}
+
+		AccountEntry accountEntry3 = _accountEntryLocalService.getAccountEntry(
+			accountEntry1.getAccountEntryId());
+
+		Assert.assertEquals(accountEntry1.getName(), accountEntry3.getName());
+
+		AccountEntry accountEntry4 = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.withExternalReferenceCode(
+				RandomTestUtil.randomString()));
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			accountEntry4.getCompanyId(), AccountEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(accountEntry4.getAccountEntryId()), role.getRoleId(),
+			new String[] {ActionKeys.UPDATE});
+
+		user = UserTestUtil.addUser();
+
+		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			String name = RandomTestUtil.randomString();
+
+			AccountEntry accountEntry5 = _addOrUpdateAccountEntry(
+				accountEntry4.getExternalReferenceCode(), name,
+				user.getUserId());
+
+			Assert.assertEquals(
+				accountEntry4.getAccountEntryId(),
+				accountEntry5.getAccountEntryId());
+			Assert.assertEquals(name, accountEntry5.getName());
+		}
+	}
 
 	@Test
 	public void testGetOrAddEmptyAccountEntry() throws Exception {
@@ -111,15 +218,12 @@ public class AccountEntryServiceTest {
 			RandomTestUtil.randomString(), null, null, null, null, "1234567890",
 			ServiceContextTestUtil.getServiceContext());
 
-		Company company = CompanyTestUtil.addCompany();
-
-		User user = UserTestUtil.addCompanyAdminUser(company);
-
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
-				user, PermissionCheckerFactoryUtil.create(user))) {
+				_companyAdminUser,
+				PermissionCheckerFactoryUtil.create(_companyAdminUser))) {
 
 			AccountEntry accountEntry2 = AccountEntryTestUtil.addAccountEntry(
-				AccountEntryArgs.withOwner(user));
+				AccountEntryArgs.withOwner(_companyAdminUser));
 
 			accountEntry2.setDefaultBillingAddressId(address.getAddressId());
 			accountEntry2.setDefaultShippingAddressId(address.getAddressId());
@@ -133,12 +237,47 @@ public class AccountEntryServiceTest {
 
 			Assert.assertTrue(
 				message.contains(
-					"User " + user.getUserId() + " must have VIEW permission"));
-		}
-		finally {
-			_companyLocalService.deleteCompany(company);
+					"User " + _companyAdminUser.getUserId() +
+						" must have VIEW permission"));
 		}
 	}
+
+	private AccountEntry _addAccountEntry(
+			String externalReferenceCode, long userId)
+		throws Exception {
+
+		return _accountEntryService.addAccountEntry(
+			externalReferenceCode, userId,
+			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
+			null, null, RandomTestUtil.randomString(),
+			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
+			WorkflowConstants.STATUS_APPROVED,
+			ServiceContextTestUtil.getServiceContext());
+	}
+
+	private AccountEntry _addOrUpdateAccountEntry(
+			String externalReferenceCode, String name, long userId)
+		throws Exception {
+
+		return _accountEntryService.addOrUpdateAccountEntry(
+			externalReferenceCode, userId,
+			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT, name,
+			RandomTestUtil.randomString(), null, null, null,
+			RandomTestUtil.randomString(),
+			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
+			WorkflowConstants.STATUS_APPROVED,
+			ServiceContextTestUtil.getServiceContext());
+	}
+
+	private static Company _company;
+	private static User _companyAdminUser;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
+	@Inject
+	private AccountEntryLocalService _accountEntryLocalService;
 
 	@Inject
 	private AccountEntryService _accountEntryService;
@@ -147,9 +286,12 @@ public class AccountEntryServiceTest {
 	private AddressLocalService _addressLocalService;
 
 	@Inject
-	private CompanyLocalService _companyLocalService;
+	private ListTypeLocalService _listTypeLocalService;
 
 	@Inject
-	private ListTypeLocalService _listTypeLocalService;
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

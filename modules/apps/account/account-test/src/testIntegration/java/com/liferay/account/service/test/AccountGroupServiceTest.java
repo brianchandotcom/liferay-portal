@@ -16,13 +16,16 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -32,7 +35,9 @@ import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.util.List;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -50,6 +55,18 @@ public class AccountGroupServiceTest {
 	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
 		new LiferayIntegrationTestRule();
 
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+
+		_companyAdminUser = UserTestUtil.addCompanyAdminUser(_company);
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
+
 	@Test
 	public void testAddAccountGroup() throws Exception {
 
@@ -65,11 +82,13 @@ public class AccountGroupServiceTest {
 				user, PermissionCheckerFactoryUtil.create(user))) {
 
 			AccountGroup accountGroup = _accountGroupService.addAccountGroup(
-				StringPool.BLANK, user.getUserId(),
+				StringPool.BLANK, _companyAdminUser.getUserId(),
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 				new ServiceContext());
 
-			Assert.assertNotNull(accountGroup);
+			Assert.assertEquals(
+				user.getCompanyId(), accountGroup.getCompanyId());
+			Assert.assertEquals(user.getUserId(), accountGroup.getUserId());
 		}
 
 		// Without permissions
@@ -287,6 +306,12 @@ public class AccountGroupServiceTest {
 			Assert.assertNotNull(principalException);
 		}
 	}
+
+	private static Company _company;
+	private static User _companyAdminUser;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	@Inject
 	private AccountGroupLocalService _accountGroupLocalService;

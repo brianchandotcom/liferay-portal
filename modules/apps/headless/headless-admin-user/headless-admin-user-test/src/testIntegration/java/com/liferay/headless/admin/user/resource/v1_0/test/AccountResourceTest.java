@@ -371,6 +371,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		super.testPatchAccount();
 
 		_testPatchAccountWithContactInformation();
+		_testPatchAccountWithDefaultAddresses();
 		_testPatchAccountWithEmptyOrganizationExternalReferenceCodes();
 		_testPatchAccountWithEmptyOrganizationIds();
 		_testPatchAccountWithMoreExternalReferenceCodes();
@@ -457,6 +458,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		_testPostAccountBatch();
 		_testPostAccountDuplicateExternalReferenceCode();
 		_testPostAccountWithContactInformation();
+		_testPostAccountWithDefaultAddresses();
 		_testPostAccountWithLogo();
 		_testPostAccountWithMoreExternalReferenceCodes();
 		_testPostAccountWithPostalAddressPhoneNumber();
@@ -587,8 +589,10 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		Account account = super.randomAccount();
 
 		account.setDefaultBillingAddressExternalReferenceCode(StringPool.BLANK);
+		account.setDefaultBillingAddressId(0L);
 		account.setDefaultShippingAddressExternalReferenceCode(
 			StringPool.BLANK);
+		account.setDefaultShippingAddressId(0L);
 		account.setId(0L);
 		account.setLogoBase64(StringPool.BLANK);
 		account.setLogoId(0L);
@@ -1885,6 +1889,62 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 			patchAccount.getAccountContactInformation());
 	}
 
+	private void _testPatchAccountWithDefaultAddresses() throws Exception {
+		AccountEntry accountEntry = _addAccountEntry(
+			RandomTestUtil.randomString());
+		User user = _addUser();
+
+		_addRoleUsers(accountEntry, user, ActionKeys.UPDATE, ActionKeys.VIEW);
+
+		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		Address address = OrganizationTestUtil.addAddress(organization);
+
+		Account account1 = new Account() {
+			{
+				defaultBillingAddressId = address.getAddressId();
+				defaultShippingAddressId = address.getAddressId();
+			}
+		};
+
+		_assertProblemException(
+			"NOT_FOUND",
+			() -> accountResource.patchAccount(
+				accountEntry.getAccountEntryId(), account1));
+
+		AccountEntry patchedAccountEntry =
+			_accountEntryLocalService.getAccountEntry(
+				accountEntry.getAccountEntryId());
+
+		Assert.assertEquals(
+			0, patchedAccountEntry.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			0, patchedAccountEntry.getDefaultShippingAddressId());
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), Organization.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(organization.getOrganizationId()), role.getRoleId(),
+			new String[] {ActionKeys.VIEW});
+
+		_userLocalService.addRoleUsers(
+			role.getRoleId(), new long[] {user.getUserId()});
+
+		Account account2 = accountResource.patchAccount(
+			accountEntry.getAccountEntryId(), account1);
+
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account2.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account2.getDefaultShippingAddressId());
+	}
+
 	private void _testPatchAccountWithEmptyOrganizationExternalReferenceCodes()
 		throws Exception {
 
@@ -2699,6 +2759,79 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		_assertEquals(
 			accountContactInformation,
 			postAccount.getAccountContactInformation());
+	}
+
+	private void _testPostAccountWithDefaultAddresses() throws Exception {
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), PortletKeys.PORTAL,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
+			new String[] {AccountActionKeys.ADD_ACCOUNT_ENTRY});
+
+		User user = _addUser();
+
+		_userLocalService.addRoleUsers(
+			role.getRoleId(), new long[] {user.getUserId()});
+
+		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		Address address = OrganizationTestUtil.addAddress(organization);
+
+		Account account1 = randomAccount();
+
+		account1.setDefaultBillingAddressId(address.getAddressId());
+		account1.setDefaultShippingAddressId(address.getAddressId());
+
+		_assertProblemException(
+			"NOT_FOUND", () -> accountResource.postAccount(account1));
+
+		Assert.assertNull(
+			_accountEntryLocalService.fetchAccountEntryByExternalReferenceCode(
+				account1.getExternalReferenceCode(),
+				TestPropsValues.getCompanyId()));
+
+		Account account2 = randomAccount();
+
+		account2.setDefaultBillingAddressExternalReferenceCode(
+			address.getExternalReferenceCode());
+		account2.setDefaultShippingAddressExternalReferenceCode(
+			address.getExternalReferenceCode());
+
+		_assertProblemException(
+			"NOT_FOUND", () -> accountResource.postAccount(account2));
+
+		Assert.assertNull(
+			_accountEntryLocalService.fetchAccountEntryByExternalReferenceCode(
+				account2.getExternalReferenceCode(),
+				TestPropsValues.getCompanyId()));
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), Organization.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(organization.getOrganizationId()), role.getRoleId(),
+			new String[] {ActionKeys.VIEW});
+
+		Account account3 = accountResource.postAccount(account1);
+
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account3.getDefaultShippingAddressId());
+
+		Account account4 = accountResource.postAccount(account2);
+
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account4.getDefaultBillingAddressId());
+		Assert.assertEquals(
+			Long.valueOf(address.getAddressId()),
+			account4.getDefaultShippingAddressId());
 	}
 
 	private void _testPostAccountWithLogo() throws Exception {

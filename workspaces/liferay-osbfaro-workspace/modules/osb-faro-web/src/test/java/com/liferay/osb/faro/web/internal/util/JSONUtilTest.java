@@ -6,6 +6,8 @@
 package com.liferay.osb.faro.web.internal.util;
 
 import com.liferay.osb.faro.engine.client.model.AccountLifecycle;
+import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetricDefinition;
+import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetricSource;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStage;
 import com.liferay.osb.faro.engine.client.model.Metric;
 import com.liferay.osb.faro.engine.client.model.Trend;
@@ -16,7 +18,10 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import java.math.BigDecimal;
 
 import java.util.Collections;
+import java.util.Date;
+import java.util.List;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -33,6 +38,40 @@ public class JSONUtilTest {
 		JSONFactoryUtil jsonFactoryUtil = new JSONFactoryUtil();
 
 		jsonFactoryUtil.setJSONFactory(new JSONFactoryImpl());
+	}
+
+	@Test
+	public void testReadValueWithAccountLifecycleMetrics() throws Exception {
+		String id = RandomTestUtil.randomString();
+		String name = RandomTestUtil.randomString();
+
+		AccountLifecycle accountLifecycle = JSONUtil.readValue(
+			com.liferay.portal.kernel.json.JSONUtil.put(
+				"accountLifecycleMetrics",
+				com.liferay.portal.kernel.json.JSONUtil.putAll(
+					com.liferay.portal.kernel.json.JSONUtil.put("id", id),
+					com.liferay.portal.kernel.json.JSONUtil.put("name", name))
+			).toString(),
+			AccountLifecycle.class);
+
+		List<AccountLifecycleMetricDefinition>
+			accountLifecycleMetricDefinitions =
+				accountLifecycle.getAccountLifecycleMetricDefinitions();
+
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition1 =
+			accountLifecycleMetricDefinitions.get(0);
+
+		Assert.assertEquals(id, accountLifecycleMetricDefinition1.getId());
+
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition2 =
+			accountLifecycleMetricDefinitions.get(1);
+
+		Assert.assertNull(accountLifecycleMetricDefinition2.getId());
+		Assert.assertEquals(name, accountLifecycleMetricDefinition2.getName());
+
+		Assert.assertEquals(
+			accountLifecycleMetricDefinitions.toString(), 2,
+			accountLifecycleMetricDefinitions.size());
 	}
 
 	@Test
@@ -112,6 +151,70 @@ public class JSONUtilTest {
 				"valueKey", valueKey
 			).toString(),
 			JSONUtil.writeValueAsString(metric), JSONCompareMode.STRICT);
+	}
+
+	@Test
+	public void testWriteValueAsStringWithAccountLifecycleMetricDefinition()
+		throws Exception {
+
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition =
+			new AccountLifecycleMetricDefinition();
+
+		accountLifecycleMetricDefinition.setAccountLifecycleMetricSource(
+			AccountLifecycleMetricSource.CUSTOM);
+
+		AccountLifecycle accountLifecycle = new AccountLifecycle();
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		accountLifecycle.setExternalReferenceCode(externalReferenceCode);
+
+		accountLifecycleMetricDefinition.setAccountLifecycles(
+			Collections.singletonList(accountLifecycle));
+
+		Date createDate = RandomTestUtil.nextDate();
+
+		accountLifecycleMetricDefinition.setCreateDate(createDate);
+
+		JSONAssert.assertEquals(
+			com.liferay.portal.kernel.json.JSONUtil.put(
+				"createDate", createDate.getTime()
+			).put(
+				"lifecycles",
+				com.liferay.portal.kernel.json.JSONUtil.putAll(
+					com.liferay.portal.kernel.json.JSONUtil.put(
+						"externalReferenceCode", externalReferenceCode))
+			).put(
+				"source", "custom"
+			).toString(),
+			JSONUtil.writeValueAsString(accountLifecycleMetricDefinition),
+			JSONCompareMode.LENIENT);
+	}
+
+	@Test
+	public void testWriteValueAsStringWithAccountLifecycleMetrics()
+		throws Exception {
+
+		AccountLifecycle accountLifecycle = new AccountLifecycle();
+
+		AccountLifecycleMetricDefinition accountLifecycleMetricDefinition =
+			new AccountLifecycleMetricDefinition();
+
+		String id = RandomTestUtil.randomString();
+
+		accountLifecycleMetricDefinition.setId(id);
+
+		accountLifecycle.setAccountLifecycleMetricDefinitions(
+			Collections.singletonList(accountLifecycleMetricDefinition));
+
+		JSONAssert.assertEquals(
+			com.liferay.portal.kernel.json.JSONUtil.put(
+				"accountLifecycleMetrics",
+				com.liferay.portal.kernel.json.JSONUtil.putAll(
+					com.liferay.portal.kernel.json.JSONUtil.put("id", id))
+			).toString(),
+			JSONUtil.writeValueAsString(accountLifecycle),
+			JSONCompareMode.LENIENT);
 	}
 
 	@Test

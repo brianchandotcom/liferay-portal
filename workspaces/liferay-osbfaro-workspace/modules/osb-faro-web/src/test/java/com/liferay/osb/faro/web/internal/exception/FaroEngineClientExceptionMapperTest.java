@@ -9,6 +9,8 @@ import com.liferay.osb.faro.engine.client.exception.FaroEngineClientException;
 import com.liferay.osb.faro.engine.client.model.ErrorResponse;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -52,6 +54,27 @@ public class FaroEngineClientExceptionMapperTest {
 		Assert.assertEquals(
 			Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
 			errorResponse.getStatus());
+	}
+
+	@Test
+	public void testToResponseWhenNameIsAlreadyUsed() {
+		FaroEngineClientExceptionMapper faroEngineClientExceptionMapper =
+			new FaroEngineClientExceptionMapper();
+
+		Response response = faroEngineClientExceptionMapper.toResponse(
+			new FaroEngineClientException(
+				JSONUtil.put(
+					"message", RandomTestUtil.randomString()
+				).put(
+					"messageKey", "name-is-already-used"
+				).put(
+					"status", Response.Status.BAD_REQUEST.getStatusCode()
+				).toString()));
+
+		ErrorResponse errorResponse = (ErrorResponse)response.getEntity();
+
+		Assert.assertEquals(
+			"name-is-already-used", errorResponse.getMessageKey());
 	}
 
 }

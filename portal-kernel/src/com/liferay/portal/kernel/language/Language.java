@@ -8,6 +8,7 @@ package com.liferay.portal.kernel.language;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.resource.bundle.ResourceBundleLoader;
+import com.liferay.portal.kernel.template.TemplateRestricted;
 
 import jakarta.portlet.PortletRequest;
 
@@ -114,8 +115,10 @@ public interface Language {
 
 	public Map<String, Locale> getAvailableLocaleMap();
 
+	@TemplateRestricted
 	public Set<Locale> getAvailableLocales();
 
+	@TemplateRestricted
 	public Set<Locale> getAvailableLocales(long groupId);
 
 	public String getBCP47LangTag(Locale locale);
@@ -126,6 +129,7 @@ public interface Language {
 
 	public String getBCP47LanguageId(PortletRequest portletRequest);
 
+	@TemplateRestricted
 	public Set<Locale> getCompanyAvailableLocales(long companyId);
 
 	public String getLanguageId(HttpServletRequest httpServletRequest);
@@ -138,10 +142,13 @@ public interface Language {
 		return System.currentTimeMillis();
 	}
 
+	@TemplateRestricted
 	public Locale getLocale(long groupId, String languageCode);
 
+	@TemplateRestricted
 	public Locale getLocale(String languageCode);
 
+	@TemplateRestricted
 	public ResourceBundleLoader getResourceBundleLoader();
 
 	public Set<Locale> getSupportedLocales();
@@ -163,16 +170,21 @@ public interface Language {
 
 	public String getTimeDescription(Locale locale, Long milliseconds);
 
+	@TemplateRestricted
 	public void init();
 
 	public boolean isAvailableLanguageCode(String languageCode);
 
+	@TemplateRestricted
 	public boolean isAvailableLocale(Locale locale);
 
+	@TemplateRestricted
 	public boolean isAvailableLocale(long groupId, Locale locale);
 
+	@TemplateRestricted
 	public boolean isAvailableLocale(long groupId, String languageId);
 
+	@TemplateRestricted
 	public boolean isAvailableLocale(String languageId);
 
 	public boolean isBetaLocale(Locale locale);
@@ -185,14 +197,18 @@ public interface Language {
 
 	public boolean isSameLanguage(Locale locale1, Locale locale2);
 
+	@TemplateRestricted
 	public String process(
 		Supplier<ResourceBundle> resourceBundleSupplier, Locale locale,
 		String content);
 
+	@TemplateRestricted
 	public void resetAvailableGroupLocales(long groupId);
 
+	@TemplateRestricted
 	public void resetAvailableLocales(long companyId);
 
+	@TemplateRestricted
 	public void updateCookie(
 		HttpServletRequest httpServletRequest,
 		HttpServletResponse httpServletResponse, Locale locale);

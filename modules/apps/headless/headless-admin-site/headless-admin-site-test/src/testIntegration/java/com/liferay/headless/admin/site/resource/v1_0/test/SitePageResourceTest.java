@@ -96,9 +96,7 @@ import com.liferay.info.item.provider.InfoItemFormProvider;
 import com.liferay.layout.content.model.LayoutContentVersion;
 import com.liferay.layout.content.service.LayoutContentVersionLocalService;
 import com.liferay.layout.manager.LayoutLockManager;
-import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.test.util.LayoutPageTemplateTestUtil;
 import com.liferay.layout.provider.LayoutStructureProvider;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
@@ -1137,18 +1135,6 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 
 		Assert.assertEquals(
 			MapUtil.toString(map), expectedMap.size(), map.size());
-	}
-
-	private void _assertMasterLayoutPageTemplateEntry(
-		Group group, Layout layout,
-		LayoutPageTemplateEntry layoutPageTemplateEntry) {
-
-		Assert.assertEquals(
-			layoutPageTemplateEntry.getExternalReferenceCode(),
-			layout.getMasterLayoutPageTemplateEntryERC());
-		Assert.assertEquals(
-			group.getExternalReferenceCode(),
-			layout.getMasterLayoutPageTemplateEntryScopeERC());
 	}
 
 	private void _assertNestedFields(SitePage sitePage) throws Exception {
@@ -4305,41 +4291,35 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 	private void _testPostSiteSitePageWithMasterLayoutPageTemplateEntryScopeERC()
 		throws Exception {
 
-		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
-			testGroup.getGroupId(), false);
-
-		LayoutPageTemplateEntry layoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				designLibraryGroup.getGroupId(),
-				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
-				WorkflowConstants.STATUS_APPROVED);
-
 		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
-
-		Settings settings = new Settings();
-
-		settings.setMasterPageItemExternalReference(
-			() -> new ItemExternalReference() {
-				{
-					setExternalReferenceCode(
-						layoutPageTemplateEntry::getExternalReferenceCode);
-					setScope(
-						() -> new Scope() {
-							{
-								setExternalReferenceCode(
-									designLibraryGroup::
-										getExternalReferenceCode);
-							}
-						});
-				}
-			});
 
 		PageSpecification[] pageSpecifications =
 			PageSpecificationsTestUtil.getPageSpecifications(
 				sitePage.getExternalReferenceCode(), testGroup.getGroupId(),
 				SitePage.Type.CONTENT_PAGE);
 
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			testGroup.getGroupId(), false);
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				testGroup.getGroupId(), TestPropsValues.getUserId());
+
 		for (PageSpecification pageSpecification : pageSpecifications) {
+			Settings settings = SettingsTestUtil.getSettings(
+				FavIcon.FavIconType.CLIENT_EXTENSION, true, serviceContext);
+
+			ItemExternalReference itemExternalReference =
+				settings.getMasterPageItemExternalReference();
+
+			itemExternalReference.setScope(
+				() -> new Scope() {
+					{
+						setExternalReferenceCode(
+							designLibraryGroup::getExternalReferenceCode);
+						setType(Scope.Type.ASSET_LIBRARY);
+					}
+				});
+
 			ContentPageSpecification contentPageSpecification =
 				(ContentPageSpecification)pageSpecification;
 
@@ -4348,17 +4328,15 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 
 		sitePage.setPageSpecifications(pageSpecifications);
 
-		sitePageResource.postSiteSitePage(
+		SitePageResource sitePageResource = _getSitePageResource(
+			"pageSpecifications");
+
+		SitePage postSitePage = sitePageResource.postSiteSitePage(
 			testGroup.getExternalReferenceCode(), false, sitePage);
 
-		Layout layout = _layoutLocalService.getLayoutByExternalReferenceCode(
-			sitePage.getExternalReferenceCode(), testGroup.getGroupId());
-
-		_assertMasterLayoutPageTemplateEntry(
-			designLibraryGroup, layout, layoutPageTemplateEntry);
-		_assertMasterLayoutPageTemplateEntry(
-			designLibraryGroup, layout.fetchDraftLayout(),
-			layoutPageTemplateEntry);
+		_assertPageSpecifications(
+			(ContentPageSpecification)pageSpecifications[1],
+			(ContentPageSpecification)pageSpecifications[0], postSitePage);
 	}
 
 	private void _testPostSiteSitePageWithPageElements() throws Exception {

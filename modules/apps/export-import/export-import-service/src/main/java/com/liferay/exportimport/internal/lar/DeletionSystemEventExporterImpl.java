@@ -240,6 +240,17 @@ public class DeletionSystemEventExporterImpl
 
 				String className = stagedModelType.getClassName();
 
+				if (BatchEnginePortletDataHandlerRegistryUtil.hasByClassName(
+						className, portletDataContext.getCompanyId()) &&
+					!BatchEnginePortletDataHandlerRegistryUtil.
+						isCompanyGroupDeletionSystemEvents(
+							portletDataContext, className)) {
+
+					conjunction.add(
+						groupIdProperty.eq(
+							portletDataContext.getScopeGroupId()));
+				}
+
 				if (className.equals(Layout.class.getName())) {
 					Property extraDataProperty = PropertyFactoryUtil.forName(
 						"extraData");

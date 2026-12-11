@@ -12,10 +12,17 @@ import org.jaxen.XPathFunctionContext;
  */
 public class LiferayFunctionContext extends XPathFunctionContext {
 
+	public static LiferayFunctionContext getInstance() {
+		return _liferayFunctionContext;
+	}
+
 	public LiferayFunctionContext() {
 		super(true);
 
 		registerFunction(null, "matches", new MatchesFunction());
 	}
+
+	private static final LiferayFunctionContext _liferayFunctionContext =
+		new LiferayFunctionContext();
 
 }

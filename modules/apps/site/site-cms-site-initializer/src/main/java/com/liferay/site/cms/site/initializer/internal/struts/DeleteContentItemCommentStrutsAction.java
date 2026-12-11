@@ -25,6 +25,7 @@ import com.liferay.subscription.service.SubscriptionLocalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
@@ -96,30 +97,27 @@ public class DeleteContentItemCommentStrutsAction implements StrutsAction {
 			_subscriptionLocalService.getSubscriptions(
 				comment.getCompanyId(), Comment.class.getName(), commentId);
 
-		Comment promotedComment = null;
+		List<Comment> promotedComments = Collections.emptyList();
 
 		if (!subscriptions.isEmpty()) {
 			int childCommentsCount = _commentManager.getChildCommentsCount(
 				commentId, WorkflowConstants.STATUS_ANY);
 
-			if (childCommentsCount == 1) {
-				List<Comment> childComments = _commentManager.getChildComments(
-					commentId, WorkflowConstants.STATUS_ANY, 0, 1);
-
-				promotedComment = childComments.get(0);
+			if (childCommentsCount > 0) {
+				promotedComments = _commentManager.getChildComments(
+					commentId, WorkflowConstants.STATUS_ANY, 0,
+					childCommentsCount);
 			}
 		}
 
 		_commentManager.deleteComment(commentId);
 
-		if (promotedComment == null) {
-			return;
-		}
-
-		for (Subscription subscription : subscriptions) {
-			_subscriptionLocalService.addSubscription(
-				subscription.getUserId(), subscription.getGroupId(),
-				Comment.class.getName(), promotedComment.getCommentId());
+		for (Comment promotedComment : promotedComments) {
+			for (Subscription subscription : subscriptions) {
+				_subscriptionLocalService.addSubscription(
+					subscription.getUserId(), subscription.getGroupId(),
+					Comment.class.getName(), promotedComment.getCommentId());
+			}
 		}
 	}
 

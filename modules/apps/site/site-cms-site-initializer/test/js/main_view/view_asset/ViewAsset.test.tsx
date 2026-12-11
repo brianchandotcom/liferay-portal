@@ -219,10 +219,6 @@ describe('ViewAsset', () => {
 			title: 'Transformed Item Title',
 		};
 
-		jest.spyOn(CommentService, 'getComments').mockResolvedValue({
-			data: [],
-		} as any);
-
 		jest.spyOn(ObjectEntryService, 'getObjectEntry').mockResolvedValue({
 			data: itemWithoutEmbedded,
 		} as any);

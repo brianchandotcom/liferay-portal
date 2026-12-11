@@ -168,23 +168,23 @@ describe('CommentsPanel', () => {
 	it('tells that there are no comments with the description given by the caller', () => {
 		renderComponent('', true, [], 'Comments are closed.');
 
+		expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
 		expect(
 			screen.getByText('there-are-no-comments-yet')
 		).toBeInTheDocument();
-		expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
 	});
 
 	it('tells only that there are no comments when read only without a description', () => {
 		renderComponent('', true, []);
 
 		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
+		expect(
 			screen.getByText('there-are-no-comments-yet')
 		).toBeInTheDocument();
 		expect(
 			screen.queryByText('you-do-not-have-permission-to-add-comments')
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByText('Sorry, there are no results found')
 		).not.toBeInTheDocument();
 	});
 
@@ -193,13 +193,13 @@ describe('CommentsPanel', () => {
 
 		expect(screen.getByText('add-comment')).toBeInTheDocument();
 		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
+		expect(
 			screen.getByText('there-are-no-comments-yet')
 		).toBeInTheDocument();
 		expect(
 			screen.queryByText('you-do-not-have-permission-to-add-comments')
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByText('Sorry, there are no results found')
 		).not.toBeInTheDocument();
 	});
 

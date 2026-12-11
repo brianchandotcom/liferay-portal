@@ -272,6 +272,32 @@ describe('CommentsPanel', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('does not show the comments of the previous item while the comments of another item are loading', async () => {
+		(CommentService.getComments as jest.Mock).mockImplementation(
+			({url}: {url: string}) =>
+				url === 'getCommentsURL1'
+					? Promise.resolve({data: initialComments})
+					: new Promise(() => {})
+		);
+
+		const props = {
+			addCommentURL: 'addCommentURL',
+			deleteCommentURL: 'deleteCommentURL',
+			editCommentURL: 'editCommentURL',
+			editorConfig: {},
+		};
+
+		const {rerender} = render(
+			<CommentsPanel {...props} getCommentsURL="getCommentsURL1" />
+		);
+
+		expect(await screen.findByText('Parent comment')).toBeInTheDocument();
+
+		rerender(<CommentsPanel {...props} getCommentsURL="getCommentsURL2" />);
+
+		expect(screen.queryByText('Parent comment')).not.toBeInTheDocument();
+	});
+
 	it('does not tell that there are no comments when they cannot be loaded', async () => {
 		const error = 'Unexpected error loading the comments';
 

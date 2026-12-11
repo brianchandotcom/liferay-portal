@@ -36,6 +36,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.Region;
 import com.liferay.portal.kernel.model.User;
@@ -43,6 +44,7 @@ import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.service.AddressService;
 import com.liferay.portal.kernel.service.CountryService;
 import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.RegionLocalService;
@@ -235,15 +237,21 @@ public class AccountResourceImpl extends BaseAccountResourceImpl {
 				_serviceContextHelper.getServiceContext());
 
 		if (_isValidId(account.getDefaultBillingAccountAddressId())) {
+			Address defaultBillingAccountAddress = _addressService.getAddress(
+				account.getDefaultBillingAccountAddressId());
+
 			_accountEntryLocalService.updateDefaultBillingAddressId(
 				accountEntry.getAccountEntryId(),
-				account.getDefaultBillingAccountAddressId());
+				defaultBillingAccountAddress.getAddressId());
 		}
 
 		if (_isValidId(account.getDefaultShippingAccountAddressId())) {
+			Address defaultShippingAccountAddress = _addressService.getAddress(
+				account.getDefaultShippingAccountAddressId());
+
 			_accountEntryLocalService.updateDefaultShippingAddressId(
 				accountEntry.getAccountEntryId(),
-				account.getDefaultShippingAccountAddressId());
+				defaultShippingAccountAddress.getAddressId());
 		}
 
 		// Expando
@@ -694,6 +702,9 @@ public class AccountResourceImpl extends BaseAccountResourceImpl {
 
 	@Reference
 	private AccountGroupService _accountGroupService;
+
+	@Reference
+	private AddressService _addressService;
 
 	@Reference
 	private CommerceAccountHelper _commerceAccountHelper;

@@ -27,6 +27,7 @@ import com.liferay.headless.commerce.delivery.catalog.resource.v1_0.AccountResou
 import com.liferay.headless.common.spi.service.context.ServiceContextBuilder;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
@@ -40,6 +41,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.service.AddressService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
@@ -188,15 +190,21 @@ public class AccountResourceImpl extends BaseAccountResourceImpl {
 		}
 
 		if (_isValidId(account.getDefaultBillingAddressId())) {
+			Address defaultBillingAddress = _addressService.getAddress(
+				account.getDefaultBillingAddressId());
+
 			_accountEntryLocalService.updateDefaultBillingAddressId(
 				accountEntry.getAccountEntryId(),
-				account.getDefaultBillingAddressId());
+				defaultBillingAddress.getAddressId());
 		}
 
 		if (_isValidId(account.getDefaultShippingAddressId())) {
+			Address defaultShippingAddress = _addressService.getAddress(
+				account.getDefaultShippingAddressId());
+
 			_accountEntryLocalService.updateDefaultShippingAddressId(
 				accountEntry.getAccountEntryId(),
-				account.getDefaultShippingAddressId());
+				defaultShippingAddress.getAddressId());
 		}
 
 		_accountEntryOrganizationRelLocalService.
@@ -382,6 +390,9 @@ public class AccountResourceImpl extends BaseAccountResourceImpl {
 
 	@Reference
 	private AccountEntryService _accountEntryService;
+
+	@Reference
+	private AddressService _addressService;
 
 	@Reference
 	private CommerceChannelAccountEntryRelLocalService

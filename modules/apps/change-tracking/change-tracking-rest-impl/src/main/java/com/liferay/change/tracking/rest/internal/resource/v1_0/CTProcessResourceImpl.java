@@ -65,7 +65,16 @@ public class CTProcessResourceImpl extends BaseCTProcessResourceImpl {
 
 	@Override
 	public CTProcess getCTProcess(Long ctProcessId) throws Exception {
-		return _toCTProcess(ctProcessId);
+		com.liferay.change.tracking.model.CTProcess serviceBuilderCTProcess =
+			_ctProcessLocalService.getCTProcess(ctProcessId);
+
+		_ctCollectionModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(),
+			serviceBuilderCTProcess.getCtCollectionId(), ActionKeys.VIEW);
+
+		return _ctProcessDTOConverter.toDTO(
+			_getDTOConverterContext(serviceBuilderCTProcess),
+			serviceBuilderCTProcess);
 	}
 
 	@Override

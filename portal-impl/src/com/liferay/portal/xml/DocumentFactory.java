@@ -5,6 +5,10 @@
 
 package com.liferay.portal.xml;
 
+import org.dom4j.XPath;
+
+import org.jaxen.XPathFunctionContext;
+
 /**
  * @author Jorge Díaz
  */
@@ -12,6 +16,15 @@ public class DocumentFactory extends org.dom4j.DocumentFactory {
 
 	public static DocumentFactory getInstance() {
 		return _documentFactory;
+	}
+
+	@Override
+	public XPath createXPath(String xPathExpression) {
+		XPath xPath = super.createXPath(xPathExpression);
+
+		xPath.setFunctionContext(XPathFunctionContext.getInstance());
+
+		return xPath;
 	}
 
 	@Override

@@ -15,6 +15,7 @@ import com.liferay.exportimport.changeset.constants.ChangesetPortletKeys;
 import com.liferay.exportimport.configuration.ExportImportServiceConfiguration;
 import com.liferay.exportimport.constants.ExportImportConstants;
 import com.liferay.exportimport.controller.PortletImportController;
+import com.liferay.exportimport.internal.lar.DeletionSystemEventImporter;
 import com.liferay.exportimport.internal.lar.PortletDataContextThreadLocal;
 import com.liferay.exportimport.internal.lar.PortletLayoutListenerHelper;
 import com.liferay.exportimport.kernel.controller.ExportImportController;
@@ -43,7 +44,6 @@ import com.liferay.exportimport.kernel.lifecycle.constants.ExportImportLifecycle
 import com.liferay.exportimport.kernel.model.ExportImportConfiguration;
 import com.liferay.exportimport.kernel.staging.MergeLayoutPrototypesThreadLocal;
 import com.liferay.exportimport.kernel.staging.Staging;
-import com.liferay.exportimport.lar.DeletionSystemEventImporter;
 import com.liferay.exportimport.lar.PermissionImporter;
 import com.liferay.exportimport.portlet.data.handler.provider.PortletDataHandlerProvider;
 import com.liferay.exportimport.portlet.element.handler.PortletElementHandler;
@@ -265,7 +265,12 @@ public class PortletImportControllerImpl implements PortletImportController {
 
 				populateDeletionStagedModelTypes(portletDataContext);
 
-				_deletionSystemEventImporter.importDeletionSystemEvents(
+				DeletionSystemEventImporter deletionSystemEventImporter =
+					new DeletionSystemEventImporter(
+						_portletDataHandlerProvider,
+						_portletElementHandlerFactory);
+
+				deletionSystemEventImporter.importDeletionSystemEvents(
 					portletDataContext);
 			}
 		}
@@ -1418,7 +1423,11 @@ public class PortletImportControllerImpl implements PortletImportController {
 
 		// Deletion system events
 
-		_deletionSystemEventImporter.importDeletionSystemEvents(
+		DeletionSystemEventImporter deletionSystemEventImporter =
+			new DeletionSystemEventImporter(
+				_portletDataHandlerProvider, _portletElementHandlerFactory);
+
+		deletionSystemEventImporter.importDeletionSystemEvents(
 			portletDataContext);
 
 		if (_log.isInfoEnabled()) {
@@ -1539,9 +1548,6 @@ public class PortletImportControllerImpl implements PortletImportController {
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;
-
-	@Reference
-	private DeletionSystemEventImporter _deletionSystemEventImporter;
 
 	@Reference
 	private ExpandoColumnLocalService _expandoColumnLocalService;

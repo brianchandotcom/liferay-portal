@@ -13,7 +13,6 @@ import com.liferay.exportimport.kernel.lar.PortletDataHandler;
 import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.kernel.lar.StagedModelDataHandlerUtil;
 import com.liferay.exportimport.kernel.lar.StagedModelType;
-import com.liferay.exportimport.lar.DeletionSystemEventImporter;
 import com.liferay.exportimport.portlet.data.handler.provider.PortletDataHandlerProvider;
 import com.liferay.exportimport.portlet.element.handler.PortletElementHandler;
 import com.liferay.exportimport.portlet.element.handler.PortletElementHandlerFactory;
@@ -31,18 +30,21 @@ import java.io.StringReader;
 
 import java.util.Set;
 
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
-
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
 /**
  * @author Zsolt Berentey
  */
-@Component(service = DeletionSystemEventImporter.class)
-public class DeletionSystemEventImporterImpl
-	implements DeletionSystemEventImporter {
+public class DeletionSystemEventImporter {
+
+	public DeletionSystemEventImporter(
+		PortletDataHandlerProvider portletDataHandlerProvider,
+		PortletElementHandlerFactory portletElementHandlerFactory) {
+
+		_portletDataHandlerProvider = portletDataHandlerProvider;
+		_portletElementHandlerFactory = portletElementHandlerFactory;
+	}
 
 	public void importDeletionSystemEvents(
 			final PortletDataContext portletDataContext)
@@ -189,12 +191,9 @@ public class DeletionSystemEventImporterImpl
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
-		DeletionSystemEventImporterImpl.class);
+		DeletionSystemEventImporter.class);
 
-	@Reference
-	private PortletDataHandlerProvider _portletDataHandlerProvider;
-
-	@Reference
-	private PortletElementHandlerFactory _portletElementHandlerFactory;
+	private final PortletDataHandlerProvider _portletDataHandlerProvider;
+	private final PortletElementHandlerFactory _portletElementHandlerFactory;
 
 }

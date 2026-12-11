@@ -126,7 +126,7 @@ public class InstanceWorkflowMetricsIndexerTest
 		String indexName = _indexNameBuilder.getIndexName(
 			workflowDefinition.getCompanyId());
 
-		retryAssertCount(
+		assertCount(
 			booleanQuery -> booleanQuery.addMustQueryClauses(
 				QueriesUtil.nested(
 					"tasks",
@@ -150,7 +150,7 @@ public class InstanceWorkflowMetricsIndexerTest
 
 		assignKaleoTaskInstanceToken(kaleoInstance, user.getUserId());
 
-		retryAssertCount(
+		assertCount(
 			booleanQuery -> booleanQuery.addMustQueryClauses(
 				QueriesUtil.nested(
 					"tasks",

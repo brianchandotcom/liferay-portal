@@ -19,6 +19,6 @@
 			geolocation=true
 			latitude=latitude
 			longitude=longitude
-			name="${encodedName}${r"${random.nextInt()}"}"
+			name="${encodedName}${r"${stringUtil.randomId()}"}"
 		/>
 	${r"</#if>"}

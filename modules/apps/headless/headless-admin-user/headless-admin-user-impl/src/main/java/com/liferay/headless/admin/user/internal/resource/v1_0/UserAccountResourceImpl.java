@@ -37,6 +37,7 @@ import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderList
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderPhoneUtil;
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderWebsiteUtil;
 import com.liferay.headless.admin.user.internal.odata.entity.v1_0.UserAccountEntityModel;
+import com.liferay.headless.admin.user.internal.util.v1_0.OrganizationUtil;
 import com.liferay.headless.admin.user.resource.v1_0.AccountRoleResource;
 import com.liferay.headless.admin.user.resource.v1_0.UserAccountResource;
 import com.liferay.headless.common.spi.odata.entity.EntityFieldsUtil;
@@ -395,13 +396,15 @@ public class UserAccountResourceImpl extends BaseUserAccountResourceImpl {
 			Filter filter, Pagination pagination, Sort[] sorts)
 		throws Exception {
 
+		Organization organization = OrganizationUtil.getOrganization(
+			_organizationResourceDTOConverter, organizationId);
+
 		return _getUserAccountsPage(
 			_getModelActions(
 				Collections.singletonMap(
 					ActionKeys.MANAGE_USERS,
 					new String[] {"getOrganizationUserAccountsPage"}),
-				DTOConverterUtil.getModelPrimaryKey(
-					_organizationOrganizationDTOConverter, organizationId),
+				organization.getOrganizationId(),
 				_organizationModelResourcePermission),
 			booleanQuery -> {
 				BooleanFilter booleanFilter =
@@ -410,10 +413,7 @@ public class UserAccountResourceImpl extends BaseUserAccountResourceImpl {
 				booleanFilter.add(
 					new TermFilter(
 						"organizationIds",
-						String.valueOf(
-							DTOConverterUtil.getModelPrimaryKey(
-								_organizationOrganizationDTOConverter,
-								organizationId))),
+						String.valueOf(organization.getOrganizationId())),
 					BooleanClauseOccur.MUST);
 			},
 			filter, search, pagination, sorts, null);
@@ -1840,7 +1840,8 @@ public class UserAccountResourceImpl extends BaseUserAccountResourceImpl {
 				contextAcceptLanguage.isAcceptAllLanguages(), actionsMap,
 				_dtoConverterRegistry, userId,
 				contextAcceptLanguage.getPreferredLocale(), contextUriInfo,
-				contextUser));
+				contextUser),
+			_userLocalService.getUser(userId));
 	}
 
 	private UserAccount _toUserAccount(User user) throws Exception {
@@ -1994,7 +1995,7 @@ public class UserAccountResourceImpl extends BaseUserAccountResourceImpl {
 	)
 	private DTOConverter
 		<Organization, com.liferay.headless.admin.user.dto.v1_0.Organization>
-			_organizationOrganizationDTOConverter;
+			_organizationResourceDTOConverter;
 
 	@Reference
 	private OrganizationService _organizationService;

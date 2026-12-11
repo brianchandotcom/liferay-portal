@@ -12,6 +12,7 @@ import com.liferay.headless.admin.user.dto.v1_0.UserAccount;
 import com.liferay.headless.admin.user.dto.v1_0.WebUrl;
 import com.liferay.headless.admin.user.internal.dto.v1_0.converter.constants.DTOConverterConstants;
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.WebUrlUtil;
+import com.liferay.headless.admin.user.internal.util.v1_0.OrganizationUtil;
 import com.liferay.headless.admin.user.resource.v1_0.WebUrlResource;
 import com.liferay.portal.kernel.exception.NoSuchWebsiteException;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -112,8 +113,8 @@ public class WebUrlResourceImpl extends BaseWebUrlResourceImpl {
 	public Page<WebUrl> getOrganizationWebUrlsPage(String organizationId)
 		throws Exception {
 
-		Organization organization = _organizationResourceDTOConverter.getObject(
-			organizationId);
+		Organization organization = OrganizationUtil.getOrganization(
+			_organizationResourceDTOConverter, organizationId);
 
 		return Page.of(
 			transform(

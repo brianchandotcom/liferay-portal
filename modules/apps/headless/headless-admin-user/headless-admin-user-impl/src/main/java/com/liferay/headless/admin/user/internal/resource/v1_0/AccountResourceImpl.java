@@ -43,6 +43,7 @@ import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderEmai
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderPhoneUtil;
 import com.liferay.headless.admin.user.internal.dto.v1_0.util.ServiceBuilderWebsiteUtil;
 import com.liferay.headless.admin.user.internal.odata.entity.v1_0.AccountEntityModel;
+import com.liferay.headless.admin.user.internal.util.v1_0.OrganizationUtil;
 import com.liferay.headless.admin.user.internal.util.v1_0.ResourcePermissionUtil;
 import com.liferay.headless.admin.user.resource.v1_0.AccountResource;
 import com.liferay.headless.common.spi.odata.entity.EntityFieldsUtil;
@@ -372,6 +373,10 @@ public class AccountResourceImpl
 			Filter filter, Pagination pagination, Sort[] sorts)
 		throws Exception {
 
+		com.liferay.portal.kernel.model.Organization
+			serviceBuilderOrganization = OrganizationUtil.getOrganization(
+				_organizationResourceDTOConverter, organizationId);
+
 		return _getOrganizationAccountsPage(
 			Collections.emptyMap(),
 			booleanQuery -> {
@@ -382,9 +387,7 @@ public class AccountResourceImpl
 					new TermFilter(
 						"organizationIds",
 						String.valueOf(
-							DTOConverterUtil.getModelPrimaryKey(
-								_organizationResourceDTOConverter,
-								organizationId))),
+							serviceBuilderOrganization.getOrganizationId())),
 					BooleanClauseOccur.MUST);
 			},
 			search, filter, pagination, sorts);
@@ -1290,7 +1293,8 @@ public class AccountResourceImpl
 
 	private Account _toAccount(AccountEntry accountEntry) throws Exception {
 		return _accountResourceDTOConverter.toDTO(
-			_getDTOConverterContext(accountEntry.getAccountEntryId()));
+			_getDTOConverterContext(accountEntry.getAccountEntryId()),
+			accountEntry);
 	}
 
 	private Account _toAccount(
@@ -1313,7 +1317,8 @@ public class AccountResourceImpl
 				contextAcceptLanguage.isAcceptAllLanguages(), actionsMap,
 				_dtoConverterRegistry, accountId,
 				contextAcceptLanguage.getPreferredLocale(), contextUriInfo,
-				contextUser));
+				contextUser),
+			_accountEntryLocalService.getAccountEntry(accountId));
 	}
 
 	private AccountEntry _updateNestedResources(

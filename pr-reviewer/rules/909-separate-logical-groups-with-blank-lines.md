@@ -4,9 +4,27 @@ A blank line marks the boundary of a logical group; the statements inside a grou
 
 This rule and rule 203 divide the work: rule 203 sets a declaration off from the statement that consumes it with a blank line, so the declaration and its use form two short paragraphs, while this rule keeps sibling statements of the same kind together inside one paragraph. Two parallel declarations are therefore adjacent, and the blank line comes after the pair, before the first statement that uses either of them. Where the source formatter's own blank line checks disagree with either rule, the formatter wins.
 
+The formatter requires one blank line this rule would otherwise remove. Checkstyle's `MissingEmptyLineCheck` demands a blank line after the statement that references a local variable for the last time ("There should be an empty line before line N, as we finished referencing variable X"), so two sibling assertions, setter calls, or declarations stay apart when the first one holds the last reference to a local.
+
 **Rationale:** Blank lines are the only paragraph marks Java gives a method body. Used consistently they let a reader see the shape of the method (setup, action, assertions) before reading a word of it, and they encode which statements belong together. A blank line inside a pair that reads as one step breaks the pair into two unrelated thoughts; a missing blank line between two setup blocks runs two thoughts together.
 
-A violation is a blank line between two statements that form one step (paired declarations, paired assertions on parallel values, consecutive setter calls on one object), the absence of a blank line where one logical setup block ends and the next begins, or a group of unrelated statements packed together in no order the reader can verify. Do not flag a blank line between a declaration and its first use, which rule 203 requires, or spacing the source formatter produced.
+A violation is a blank line between two statements that form one step (paired declarations, paired assertions on parallel values, consecutive setter calls on one object), the absence of a blank line where one logical setup block ends and the next begins, or a group of unrelated statements packed together in no order the reader can verify. Never flag a blank line that follows a statement holding the last reference to any local variable, even between two parallel assertions or setter calls: the source formatter fails the build without it. In the example below, `Assert.assertEquals(sourceFileEntry.getTitle(), targetFileEntry.getTitle())` is the last statement that references `sourceFileEntry`, so the blank line before `_assertStatus(targetFileEntry, ...)` is required. The same holds between parallel declarations: below, `objectEntryAA2` holds the last reference to `objectFieldName`, so `objectEntryAA3` stays apart from the pair. Do not flag a blank line between a declaration and its first use, which rule 203 requires, a blank line after a wrapper declaration (rule 203), which includes a local declared with a default value that a later `if` reassigns, such as `String key = "x";` followed by `int status = ...;` and an `if (status ...)` that sets `key`, or spacing the source formatter produced.
+
+```java
+_assertStatus(sourceFileEntry, WorkflowConstants.STATUS_DRAFT);
+Assert.assertEquals(sourceFileEntry.getTitle(), targetFileEntry.getTitle());
+
+_assertStatus(targetFileEntry, WorkflowConstants.STATUS_APPROVED);
+```
+
+```java
+ObjectEntry objectEntryAA1 = _addObjectEntry(
+	objectDefinitionAA, Map.of(objectFieldName, objectEntryA1.getObjectEntryId()));
+ObjectEntry objectEntryAA2 = _addObjectEntry(
+	objectDefinitionAA, Map.of(objectFieldName, objectEntryA2.getObjectEntryId()));
+
+ObjectEntry objectEntryAA3 = _addObjectEntry(objectDefinitionAA, Map.of());
+```
 
 **Example:** `Foo first = create("first");` and `Foo second = create("second");` lost the blank line between them, two `Assert.assertEquals` calls on `alpha` and `beta` did the same, and a blank line was added between the last setter on `foo` and the `Bar` declaration that starts the next block, while the blank line between `Bar bar = new Bar();` and its first setter stays, per rule 203.
 
@@ -20,6 +38,17 @@ A violation is a blank line between two statements that form one step (paired de
  Assert.assertEquals("alpha", alpha.getName());
 -
  Assert.assertEquals("beta", beta.getName());
+```
+
+The blank line below stays, because the first assertion holds the last reference to `externalReferenceCode`:
+
+```java
+Assert.assertEquals(
+	externalReferenceCode,
+	LayoutPageTemplateEntryUtil.getScopeERC(_designLibraryGroup));
+
+Assert.assertEquals(
+	StringPool.BLANK, LayoutPageTemplateEntryUtil.getScopeERC(null));
 ```
 
 ```diff

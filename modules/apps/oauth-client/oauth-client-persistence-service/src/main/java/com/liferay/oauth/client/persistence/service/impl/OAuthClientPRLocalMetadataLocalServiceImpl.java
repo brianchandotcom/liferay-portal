@@ -9,6 +9,7 @@ import com.liferay.oauth.client.persistence.exception.DuplicateOAuthClientPRLoca
 import com.liferay.oauth.client.persistence.exception.OAuthClientPRLocalMetadataLocalWellKnownURIException;
 import com.liferay.oauth.client.persistence.exception.OAuthClientPRLocalMetadataMetadataJSONException;
 import com.liferay.oauth.client.persistence.exception.OAuthClientPRLocalMetadataProtectedResourceURIException;
+import com.liferay.oauth.client.persistence.internal.util.OAuthClientURLUtil;
 import com.liferay.oauth.client.persistence.model.OAuthClientPRLocalMetadata;
 import com.liferay.oauth.client.persistence.service.base.OAuthClientPRLocalMetadataLocalServiceBaseImpl;
 import com.liferay.petra.string.StringBundler;
@@ -28,7 +29,6 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.OrderByComparator;
-import com.liferay.portal.kernel.util.PortalRunMode;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.net.URI;
@@ -382,8 +382,8 @@ public class OAuthClientPRLocalMetadataLocalServiceImpl
 			}
 
 			if (Validator.isNotNull(uri.getFragment()) ||
-				(!Http.HTTPS.equalsIgnoreCase(scheme) &&
-				 !PortalRunMode.isTestMode())) {
+				!OAuthClientURLUtil.isHTTPSOrLoopbackHTTP(
+					scheme, uri.getHost())) {
 
 				return false;
 			}

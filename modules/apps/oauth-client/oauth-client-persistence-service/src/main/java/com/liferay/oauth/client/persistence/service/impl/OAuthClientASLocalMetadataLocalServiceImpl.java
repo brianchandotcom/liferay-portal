@@ -9,6 +9,7 @@ import com.liferay.oauth.client.persistence.exception.DuplicateOAuthClientASLoca
 import com.liferay.oauth.client.persistence.exception.OAuthClientASLocalMetadataIssuerException;
 import com.liferay.oauth.client.persistence.exception.OAuthClientASLocalMetadataLocalWellKnownURIException;
 import com.liferay.oauth.client.persistence.exception.OAuthClientASLocalMetadataMetadataJSONException;
+import com.liferay.oauth.client.persistence.internal.util.OAuthClientURLUtil;
 import com.liferay.oauth.client.persistence.model.OAuthClientASLocalMetadata;
 import com.liferay.oauth.client.persistence.service.base.OAuthClientASLocalMetadataLocalServiceBaseImpl;
 import com.liferay.petra.function.transform.TransformUtil;
@@ -27,9 +28,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.DigesterUtil;
-import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.OrderByComparator;
-import com.liferay.portal.kernel.util.PortalRunMode;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -660,8 +659,8 @@ public class OAuthClientASLocalMetadataLocalServiceImpl
 		try {
 			URL url = new URL(urlString);
 
-			if (!Http.HTTPS.equalsIgnoreCase(url.getProtocol()) &&
-				!PortalRunMode.isTestMode()) {
+			if (!OAuthClientURLUtil.isHTTPSOrLoopbackHTTP(
+					url.getProtocol(), url.getHost())) {
 
 				throw new OAuthClientASLocalMetadataLocalWellKnownURIException.
 					MustBeValidHTTPSURL(urlString);

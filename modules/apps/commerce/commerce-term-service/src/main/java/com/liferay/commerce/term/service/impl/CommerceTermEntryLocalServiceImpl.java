@@ -34,18 +34,8 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.search.BaseModelSearchResult;
-import com.liferay.portal.kernel.search.Document;
-import com.liferay.portal.kernel.search.Field;
-import com.liferay.portal.kernel.search.Hits;
 import com.liferay.portal.kernel.search.Indexable;
 import com.liferay.portal.kernel.search.IndexableType;
-import com.liferay.portal.kernel.search.Indexer;
-import com.liferay.portal.kernel.search.IndexerRegistryUtil;
-import com.liferay.portal.kernel.search.QueryConfig;
-import com.liferay.portal.kernel.search.SearchContext;
-import com.liferay.portal.kernel.search.SearchException;
-import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -54,8 +44,6 @@ import com.liferay.portal.kernel.service.WorkflowInstanceLinkLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.FriendlyURLNormalizerUtil;
-import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
@@ -358,18 +346,6 @@ public class CommerceTermEntryLocalServiceImpl
 		return count;
 	}
 
-	@Override
-	public BaseModelSearchResult<CommerceTermEntry> searchCommerceTermEntries(
-			long companyId, long accountEntryId, String type, String keywords,
-			int start, int end, Sort sort)
-		throws PortalException {
-
-		SearchContext searchContext = _buildSearchContext(
-			companyId, accountEntryId, type, keywords, start, end, sort);
-
-		return _searchCommerceTermEntries(searchContext);
-	}
-
 	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceTermEntry updateCommerceTermEntry(
@@ -567,41 +543,6 @@ public class CommerceTermEntryLocalServiceImpl
 		return cTermEntryLocalizationPersistence.update(cTermEntryLocalization);
 	}
 
-	private SearchContext _buildSearchContext(
-		long companyId, long accountEntryId, String type, String keywords,
-		int start, int end, Sort sort) {
-
-		SearchContext searchContext = new SearchContext();
-
-		searchContext.setAttributes(
-			HashMapBuilder.<String, Serializable>put(
-				Field.NAME, keywords
-			).put(
-				Field.TYPE, type
-			).put(
-				"accountEntryId", accountEntryId
-			).build());
-		searchContext.setCompanyId(companyId);
-		searchContext.setEnd(end);
-
-		if (Validator.isNotNull(keywords)) {
-			searchContext.setKeywords(keywords);
-		}
-
-		if (sort != null) {
-			searchContext.setSorts(sort);
-		}
-
-		searchContext.setStart(start);
-
-		QueryConfig queryConfig = searchContext.getQueryConfig();
-
-		queryConfig.setHighlightEnabled(false);
-		queryConfig.setScoreEnabled(false);
-
-		return searchContext;
-	}
-
 	private void _checkCommerceTermEntriesByDisplayDate()
 		throws PortalException {
 
@@ -650,40 +591,6 @@ public class CommerceTermEntryLocalServiceImpl
 				userId, commerceTermEntry.getCommerceTermEntryId(),
 				WorkflowConstants.STATUS_EXPIRED, serviceContext);
 		}
-	}
-
-	private List<CommerceTermEntry> _getCommerceTermEntries(Hits hits)
-		throws PortalException {
-
-		List<Document> documents = hits.toList();
-
-		List<CommerceTermEntry> commerceTermEntries = new ArrayList<>(
-			documents.size());
-
-		for (Document document : documents) {
-			long commerceTermEntryId = GetterUtil.getLong(
-				document.get(Field.ENTRY_CLASS_PK));
-
-			CommerceTermEntry commerceTermEntry = fetchCommerceTermEntry(
-				commerceTermEntryId);
-
-			if (commerceTermEntry == null) {
-				commerceTermEntries = null;
-
-				Indexer<CommerceTermEntry> indexer =
-					IndexerRegistryUtil.getIndexer(CommerceTermEntry.class);
-
-				long companyId = GetterUtil.getLong(
-					document.get(Field.COMPANY_ID));
-
-				indexer.delete(companyId, document.getUID());
-			}
-			else if (commerceTermEntries != null) {
-				commerceTermEntries.add(commerceTermEntry);
-			}
-		}
-
-		return commerceTermEntries;
 	}
 
 	private GroupByStep _getDeliveryTermsEntryGroupByStep(
@@ -817,29 +724,6 @@ public class CommerceTermEntryLocalServiceImpl
 				));
 	}
 
-	private BaseModelSearchResult<CommerceTermEntry> _searchCommerceTermEntries(
-			SearchContext searchContext)
-		throws PortalException {
-
-		Indexer<CommerceTermEntry> indexer =
-			IndexerRegistryUtil.nullSafeGetIndexer(CommerceTermEntry.class);
-
-		for (int i = 0; i < 10; i++) {
-			Hits hits = indexer.search(searchContext, _SELECTED_FIELD_NAMES);
-
-			List<CommerceTermEntry> commerceTermEntries =
-				_getCommerceTermEntries(hits);
-
-			if (commerceTermEntries != null) {
-				return new BaseModelSearchResult<>(
-					commerceTermEntries, hits.getLength());
-			}
-		}
-
-		throw new SearchException(
-			"Unable to fix the search index after 10 attempts");
-	}
-
 	private CommerceTermEntry _startWorkflowInstance(
 			long userId, CommerceTermEntry commerceTermEntry,
 			ServiceContext serviceContext)
@@ -908,10 +792,6 @@ public class CommerceTermEntryLocalServiceImpl
 			throw new CommerceTermEntryPriorityException();
 		}
 	}
-
-	private static final String[] _SELECTED_FIELD_NAMES = {
-		Field.ENTRY_CLASS_PK, Field.COMPANY_ID
-	};
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		CommerceTermEntryLocalServiceImpl.class);

@@ -725,18 +725,6 @@ public class PageSpecificationResourceTest
 				pageSpecificationExternalReferenceCode));
 	}
 
-	private void _assertMasterLayoutPageTemplateEntry(
-		Layout layout, LayoutPageTemplateEntry layoutPageTemplateEntry,
-		String masterLayoutPageTemplateEntryScopeERC) {
-
-		Assert.assertEquals(
-			layoutPageTemplateEntry.getExternalReferenceCode(),
-			layout.getMasterLayoutPageTemplateEntryERC());
-		Assert.assertEquals(
-			masterLayoutPageTemplateEntryScopeERC,
-			layout.getMasterLayoutPageTemplateEntryScopeERC());
-	}
-
 	private void _assertPageElements(
 		PageElement[] expectedPageElements, PageElement[] actualPageElements) {
 
@@ -1868,6 +1856,7 @@ public class PageSpecificationResourceTest
 				{
 					setExternalReferenceCode(
 						designLibraryGroup.getExternalReferenceCode());
+					setType(Scope.Type.ASSET_LIBRARY);
 				}
 			});
 
@@ -1887,26 +1876,22 @@ public class PageSpecificationResourceTest
 
 		settings.setMasterPageItemExternalReference(itemExternalReference);
 
-		pageSpecificationResource.putSitePageSpecification(
-			testGroup.getExternalReferenceCode(),
-			draftLayout.getExternalReferenceCode(), pageSpecification);
-
-		_assertMasterLayoutPageTemplateEntry(
-			_layoutLocalService.getLayout(draftLayout.getPlid()),
-			layoutPageTemplateEntry,
-			designLibraryGroup.getExternalReferenceCode());
+		assertEquals(
+			pageSpecification,
+			pageSpecificationResource.putSitePageSpecification(
+				testGroup.getExternalReferenceCode(),
+				draftLayout.getExternalReferenceCode(), pageSpecification));
 
 		Scope scope = itemExternalReference.getScope();
 
 		scope.setExternalReferenceCode(RandomTestUtil.randomString());
+		scope.setType(Scope.Type.SITE);
 
-		pageSpecificationResource.putSitePageSpecification(
-			testGroup.getExternalReferenceCode(),
-			draftLayout.getExternalReferenceCode(), pageSpecification);
-
-		_assertMasterLayoutPageTemplateEntry(
-			_layoutLocalService.getLayout(draftLayout.getPlid()),
-			layoutPageTemplateEntry, scope.getExternalReferenceCode());
+		assertEquals(
+			pageSpecification,
+			pageSpecificationResource.putSitePageSpecification(
+				testGroup.getExternalReferenceCode(),
+				draftLayout.getExternalReferenceCode(), pageSpecification));
 	}
 
 	private void _testPutSitePageSpecificationWithStyleBookEntryScopeERC(

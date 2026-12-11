@@ -226,6 +226,7 @@ public class OpenSearchIndexWriterTest extends BaseIndexingTestCase {
 	private SearchContext _getSearchContext() {
 		SearchContext searchContext = new SearchContext();
 
+		searchContext.setCommitImmediately(true);
 		searchContext.setCompanyId(getCompanyId());
 
 		return searchContext;

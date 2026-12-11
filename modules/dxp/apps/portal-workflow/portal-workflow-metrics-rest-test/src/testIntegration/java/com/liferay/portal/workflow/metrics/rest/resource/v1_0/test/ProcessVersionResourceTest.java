@@ -10,7 +10,6 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.util.HashMapBuilder;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.Process;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.ProcessVersion;
@@ -20,7 +19,6 @@ import com.liferay.portal.workflow.metrics.rest.resource.v1_0.test.helper.Workfl
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -72,29 +70,23 @@ public class ProcessVersionResourceTest
 		_workflowMetricsRESTTestHelper.updateProcess(
 			testGroup.getCompanyId(), _process.getId(), "2.0");
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				Page<ProcessVersion> processVersionsPage =
-					processVersionResource.getProcessProcessVersionsPage(
-						_process.getId());
+		Page<ProcessVersion> processVersionsPage =
+			processVersionResource.getProcessProcessVersionsPage(
+				_process.getId());
 
-				assertEqualsIgnoringOrder(
-					Arrays.asList(
-						new ProcessVersion() {
-							{
-								name = "1.0";
-							}
-						},
-						new ProcessVersion() {
-							{
-								name = "2.0";
-							}
-						}),
-					(List<ProcessVersion>)processVersionsPage.getItems());
-
-				return null;
-			});
+		assertEqualsIgnoringOrder(
+			Arrays.asList(
+				new ProcessVersion() {
+					{
+						name = "1.0";
+					}
+				},
+				new ProcessVersion() {
+					{
+						name = "2.0";
+					}
+				}),
+			(List<ProcessVersion>)processVersionsPage.getItems());
 	}
 
 	@Test

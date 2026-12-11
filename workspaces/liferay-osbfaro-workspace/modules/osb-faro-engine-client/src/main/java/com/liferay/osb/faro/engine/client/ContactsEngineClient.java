@@ -10,6 +10,7 @@ import com.liferay.osb.faro.engine.client.model.Account;
 import com.liferay.osb.faro.engine.client.model.AccountDetails;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycle;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetric;
+import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetricDefinition;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageMetric;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageTransition;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStatus;
@@ -223,6 +224,12 @@ public interface ContactsEngineClient {
 	public Results<Account> getAccountLifecycleAccounts(
 			FaroProject faroProject, String filterString, String id,
 			String query, int cur, int delta, String sortString)
+		throws FaroEngineClientException;
+
+	public Results<AccountLifecycleMetricDefinition>
+			getAccountLifecycleMetricDefinitions(
+				FaroProject faroProject, Long channelId, String query,
+				String source, int cur, int delta)
 		throws FaroEngineClientException;
 
 	public List<AccountLifecycleMetric> getAccountLifecycleMetrics(

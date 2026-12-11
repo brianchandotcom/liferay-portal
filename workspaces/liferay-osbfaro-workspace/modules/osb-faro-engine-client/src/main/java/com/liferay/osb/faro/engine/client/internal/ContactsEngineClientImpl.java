@@ -18,6 +18,7 @@ import com.liferay.osb.faro.engine.client.model.Account;
 import com.liferay.osb.faro.engine.client.model.AccountDetails;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycle;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetric;
+import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetricDefinition;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageMetric;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageRule;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageTransition;
@@ -815,6 +816,38 @@ public class ContactsEngineClientImpl
 		PagedModel<?, Account> pagedModel = get(
 			faroProject, Rels.ACCOUNT_LIFECYCLE_ACCOUNTS,
 			new ParameterizedTypeReference<EntityModelPagedModel<Account>>() {
+			},
+			uriVariables);
+
+		return pagedModel.getResults();
+	}
+
+	@Override
+	public Results<AccountLifecycleMetricDefinition>
+			getAccountLifecycleMetricDefinitions(
+				FaroProject faroProject, Long channelId, String query,
+				String source, int cur, int delta)
+		throws FaroEngineClientException {
+
+		Map<String, Object> uriVariables = getUriVariables(
+			faroProject, cur, delta, null);
+
+		if (Validator.isNotNull(channelId)) {
+			uriVariables.put("channelId", channelId);
+		}
+
+		if (Validator.isNotNull(query)) {
+			uriVariables.put("query", query);
+		}
+
+		if (Validator.isNotNull(source)) {
+			uriVariables.put("source", StringUtil.toUpperCase(source));
+		}
+
+		PagedModel<?, AccountLifecycleMetricDefinition> pagedModel = get(
+			faroProject, Rels.ACCOUNT_LIFECYCLE_METRICS,
+			new ParameterizedTypeReference
+				<EntityModelPagedModel<AccountLifecycleMetricDefinition>>() {
 			},
 			uriVariables);
 

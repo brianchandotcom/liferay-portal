@@ -113,13 +113,10 @@ public class AccountLifecycleFaroControllerTest {
 				permissionThreadLocalMockedStatic = Mockito.mockStatic(
 					PermissionThreadLocal.class)) {
 
-			PermissionChecker permissionChecker = Mockito.mock(
-				PermissionChecker.class);
-
 			long userId = RandomTestUtil.randomLong();
 
 			Mockito.when(
-				permissionChecker.getUserId()
+				_permissionChecker.getUserId()
 			).thenReturn(
 				userId
 			);
@@ -127,7 +124,7 @@ public class AccountLifecycleFaroControllerTest {
 			permissionThreadLocalMockedStatic.when(
 				PermissionThreadLocal::getPermissionChecker
 			).thenReturn(
-				permissionChecker
+				_permissionChecker
 			);
 
 			AccountLifecycle accountLifecycle = new AccountLifecycle();
@@ -184,5 +181,7 @@ public class AccountLifecycleFaroControllerTest {
 	private final FaroProject _faroProject = Mockito.mock(FaroProject.class);
 	private final FaroProjectLocalService _faroProjectLocalService =
 		Mockito.mock(FaroProjectLocalService.class);
+	private final PermissionChecker _permissionChecker = Mockito.mock(
+		PermissionChecker.class);
 
 }

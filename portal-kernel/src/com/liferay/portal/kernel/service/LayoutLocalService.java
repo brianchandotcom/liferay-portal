@@ -1272,13 +1272,6 @@ public interface LayoutLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<Layout> search(
 			long groupId, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types, int start, int end,
-			OrderByComparator<Layout> orderByComparator)
-		throws PortalException;
-
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public List<Layout> search(
-			long groupId, boolean privateLayout, String keywords,
 			boolean searchOnlyByTitle, String[] types, int[] statuses,
 			int start, int end, OrderByComparator<Layout> orderByComparator)
 		throws PortalException;
@@ -1295,12 +1288,6 @@ public interface LayoutLocalService
 			long groupId, long userId, boolean privateLayout, String keywords,
 			boolean searchOnlyByTitle, String[] types, int[] statuses,
 			int start, int end, OrderByComparator<Layout> orderByComparator)
-		throws PortalException;
-
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public int searchCount(
-			Group group, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types)
 		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
@@ -1723,4 +1710,4 @@ public interface LayoutLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:813135917
+// LIFERAY-SERVICE-BUILDER-HASH:620491034

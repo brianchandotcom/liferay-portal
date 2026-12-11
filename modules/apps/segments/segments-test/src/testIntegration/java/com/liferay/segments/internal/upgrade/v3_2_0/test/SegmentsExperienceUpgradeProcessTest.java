@@ -106,8 +106,8 @@ public class SegmentsExperienceUpgradeProcessTest
 		_testUpgradeWithMultipleCTCollections();
 		_testUpgradeWithMultipleCTCollectionsWithoutProductionSegmentsExperiences();
 		_testUpgradeWithSegmentsExperienceWithoutLayout();
-		_testUpgradeWithoutCtCollectionIdAndSegmentsExperienceIdColumns();
-		_testUpgradeWithoutCtCollectionIdColumns();
+		_testUpgradeWithoutCTCollectionIdAndSegmentsExperienceIdColumns();
+		_testUpgradeWithoutCTCollectionIdColumns();
 	}
 
 	@Override
@@ -381,6 +381,29 @@ public class SegmentsExperienceUpgradeProcessTest
 		return publishedSegmentsExperience.getSegmentsExperienceId();
 	}
 
+	private void _testUpgradeWithClassPKColumns() throws Exception {
+		Layout layout = _addLayout();
+
+		_deleteSegmentsExperiences(layout);
+
+		try {
+			_db.alterColumnName(
+				_connection, "LayoutPageTemplateStructure", "plid", "classPK");
+			_db.alterColumnName(
+				_connection, "FragmentEntryLink", "plid", "plid2");
+
+			runUpgrade();
+		}
+		finally {
+			_db.alterColumnName(
+				_connection, "LayoutPageTemplateStructure", "classPK", "plid");
+			_db.alterColumnName(
+				_connection, "FragmentEntryLink", "plid2", "plid");
+		}
+
+		_assertSegmentsExperiences(1, layout);
+	}
+
 	private void _testUpgradeWithCTCollectionDraftLayout() throws Exception {
 		Layout layout = _addLayout();
 
@@ -405,29 +428,6 @@ public class SegmentsExperienceUpgradeProcessTest
 		_assertSegmentsExperiences(ctCollection, layout);
 
 		_ctCollectionLocalService.deleteCTCollection(ctCollection);
-	}
-
-	private void _testUpgradeWithClassPKColumns() throws Exception {
-		Layout layout = _addLayout();
-
-		_deleteSegmentsExperiences(layout);
-
-		try {
-			_db.alterColumnName(
-				_connection, "LayoutPageTemplateStructure", "plid", "classPK");
-			_db.alterColumnName(
-				_connection, "FragmentEntryLink", "plid", "plid2");
-
-			runUpgrade();
-		}
-		finally {
-			_db.alterColumnName(
-				_connection, "LayoutPageTemplateStructure", "classPK", "plid");
-			_db.alterColumnName(
-				_connection, "FragmentEntryLink", "plid2", "plid");
-		}
-
-		_assertSegmentsExperiences(1, layout);
 	}
 
 	private void _testUpgradeWithDraftLayoutSegmentsExperiences()
@@ -573,32 +573,7 @@ public class SegmentsExperienceUpgradeProcessTest
 		_ctCollectionLocalService.deleteCTCollection(ctCollection2);
 	}
 
-	private void _testUpgradeWithSegmentsExperienceWithoutLayout()
-		throws Exception {
-
-		Layout layout = _addLayout();
-
-		_deleteSegmentsExperiences(layout);
-
-		SegmentsExperience segmentsExperience =
-			_segmentsExperienceLocalService.addSegmentsExperience(
-				null, TestPropsValues.getUserId(), layout.getGroupId(), null,
-				null, SegmentsExperienceConstants.KEY_DEFAULT,
-				RandomTestUtil.randomLong(),
-				RandomTestUtil.randomLocaleStringMap(), 0, true,
-				new UnicodeProperties(true),
-				ServiceContextTestUtil.getServiceContext(layout.getGroupId()));
-
-		runUpgrade();
-
-		_assertSegmentsExperiences(1, layout);
-
-		Assert.assertNotNull(
-			_segmentsExperienceLocalService.getSegmentsExperience(
-				segmentsExperience.getSegmentsExperienceId()));
-	}
-
-	private void _testUpgradeWithoutCtCollectionIdAndSegmentsExperienceIdColumns()
+	private void _testUpgradeWithoutCTCollectionIdAndSegmentsExperienceIdColumns()
 		throws Exception {
 
 		Layout layout = _addLayout();
@@ -630,7 +605,7 @@ public class SegmentsExperienceUpgradeProcessTest
 		_assertSegmentsExperiences(0, layout);
 	}
 
-	private void _testUpgradeWithoutCtCollectionIdColumns() throws Exception {
+	private void _testUpgradeWithoutCTCollectionIdColumns() throws Exception {
 		Layout layout = _addLayout();
 
 		_deleteSegmentsExperiences(layout);
@@ -658,6 +633,31 @@ public class SegmentsExperienceUpgradeProcessTest
 		}
 
 		_assertSegmentsExperiences(1, layout);
+	}
+
+	private void _testUpgradeWithSegmentsExperienceWithoutLayout()
+		throws Exception {
+
+		Layout layout = _addLayout();
+
+		_deleteSegmentsExperiences(layout);
+
+		SegmentsExperience segmentsExperience =
+			_segmentsExperienceLocalService.addSegmentsExperience(
+				null, TestPropsValues.getUserId(), layout.getGroupId(), null,
+				null, SegmentsExperienceConstants.KEY_DEFAULT,
+				RandomTestUtil.randomLong(),
+				RandomTestUtil.randomLocaleStringMap(), 0, true,
+				new UnicodeProperties(true),
+				ServiceContextTestUtil.getServiceContext(layout.getGroupId()));
+
+		runUpgrade();
+
+		_assertSegmentsExperiences(1, layout);
+
+		Assert.assertNotNull(
+			_segmentsExperienceLocalService.getSegmentsExperience(
+				segmentsExperience.getSegmentsExperienceId()));
 	}
 
 	private void _updateCTModels(CTCollection ctCollection, Layout layout)

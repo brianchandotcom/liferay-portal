@@ -480,6 +480,10 @@ public abstract class BaseAssetDisplayPageFriendlyURLResolver
 		LayoutDisplayPageObjectProvider<?> layoutDisplayPageObjectProvider,
 		LayoutDisplayPageProvider<?> layoutDisplayPageProvider) {
 
+		if (DesignLibraryUtil.isDesignLibraryScope(groupId)) {
+			return null;
+		}
+
 		AssetDisplayPageEntry assetDisplayPageEntry = getAssetDisplayPageEntry(
 			groupId, layoutDisplayPageObjectProvider);
 

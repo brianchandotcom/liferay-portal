@@ -304,7 +304,8 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 									items={[
 										{
 											disabled:
-												!currentDefaultValues.length,
+												!currentDefaultValues.length ||
+												!defaultValues.entriesCount,
 											label: Liferay.Language.get(
 												'save-and-apply-to-items'
 											),

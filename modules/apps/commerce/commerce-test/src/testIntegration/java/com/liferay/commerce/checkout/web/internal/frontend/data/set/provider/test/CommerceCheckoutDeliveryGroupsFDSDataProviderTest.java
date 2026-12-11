@@ -5,7 +5,9 @@
 
 package com.liferay.commerce.checkout.web.internal.frontend.data.set.provider.test;
 
+import com.liferay.account.model.AccountEntry;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.constants.CommerceAddressConstants;
 import com.liferay.commerce.constants.CommercePortletKeys;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
@@ -15,19 +17,25 @@ import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceAddressLocalService;
 import com.liferay.commerce.service.CommerceOrderItemLocalService;
+import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
 import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.frontend.data.set.provider.FDSDataProvider;
 import com.liferay.frontend.data.set.provider.FDSDataProviderRegistry;
+import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.test.rule.Inject;
@@ -82,9 +90,22 @@ public class CommerceCheckoutDeliveryGroupsFDSDataProviderTest {
 			TestPropsValues.getUserId(), commerceChannel.getGroupId(),
 			commerceCurrency.getCommerceCurrencyId());
 
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(group.getGroupId());
+
+		Country country = CommerceInventoryTestUtil.addCountry(serviceContext);
+
 		CommerceAddress commerceAddress =
-			CommerceTestUtil.addUserCommerceAddress(
-				group.getGroupId(), TestPropsValues.getUserId());
+			_commerceAddressLocalService.addCommerceAddress(
+				StringPool.BLANK, AccountEntry.class.getName(),
+				commerceOrder.getCommerceAccountId(), country.getCountryId(), 0,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), StringPool.BLANK,
+				CommerceAddressConstants.ADDRESS_TYPE_BILLING_AND_SHIPPING,
+				RandomTestUtil.randomString(), serviceContext);
+
 		CommerceOrderItem commerceOrderItem =
 			CommerceTestUtil.addCommerceOrderItem(
 				commerceOrder.getCommerceOrderId(),
@@ -146,6 +167,9 @@ public class CommerceCheckoutDeliveryGroupsFDSDataProviderTest {
 			new String[] {ActionKeys.VIEW}, principalException.actionId);
 		Assert.assertEquals(_user.getUserId(), principalException.userId);
 	}
+
+	@Inject
+	private CommerceAddressLocalService _commerceAddressLocalService;
 
 	@Inject
 	private CommerceOrderItemLocalService _commerceOrderItemLocalService;

@@ -48,7 +48,6 @@ public class DocumentImplTest {
 		element.addAttribute("value", value);
 
 		File file = temporaryFolder.newFile();
-
 		String xml = document.asXML();
 
 		Files.write(file.toPath(), xml.getBytes(StandardCharsets.UTF_8));

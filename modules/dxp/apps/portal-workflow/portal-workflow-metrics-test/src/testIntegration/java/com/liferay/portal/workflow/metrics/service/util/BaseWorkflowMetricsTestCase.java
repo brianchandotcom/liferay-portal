@@ -278,10 +278,7 @@ public abstract class BaseWorkflowMetricsTestCase {
 			TestPropsValues.getUserId());
 	}
 
-	@Inject(
-		blocking = false,
-		filter = "|(search.engine.impl=Elasticsearch)(search.engine.impl=OpenSearch)"
-	)
+	@Inject(blocking = false)
 	protected SearchEngineAdapter searchEngineAdapter;
 
 	protected WorkflowDefinition workflowDefinition;

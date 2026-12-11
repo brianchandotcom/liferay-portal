@@ -1581,9 +1581,7 @@ public class WorkflowMetricsRESTTestHelper {
 	@Reference
 	private ProcessWorkflowMetricsIndexer _processWorkflowMetricsIndexer;
 
-	@Reference(
-		target = "(|(search.engine.impl=Elasticsearch)(search.engine.impl=OpenSearch))"
-	)
+	@Reference
 	private volatile SearchEngineAdapter _searchEngineAdapter;
 
 	@Reference

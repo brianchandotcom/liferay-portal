@@ -8,6 +8,7 @@ package com.liferay.osb.faro.web.internal.controller.contacts;
 import com.liferay.osb.faro.engine.client.model.Account;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycle;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetric;
+import com.liferay.osb.faro.engine.client.model.AccountLifecycleMetricDefinition;
 import com.liferay.osb.faro.engine.client.model.AccountLifecycleStageMetric;
 import com.liferay.osb.faro.engine.client.model.Results;
 import com.liferay.osb.faro.web.internal.controller.BaseFaroController;
@@ -168,13 +169,19 @@ public class AccountLifecycleFaroController extends BaseFaroController {
 	@RolesAllowed(RoleConstants.SITE_MEMBER)
 	public AccountLifecycle patchAccountLifecycle(
 			@PathParam("groupId") long groupId, @PathParam("id") String id,
+			@DefaultValue(StringPool.BLANK)
+			@FormParam("accountLifecycleMetrics")
+			FaroParam
+				<List<AccountLifecycleMetricDefinition>>
+					accountLifecycleMetricDefinitionsFaroParam,
 			@FormParam("defaultAccountLifecycle") Boolean
 				defaultAccountLifecycle)
 		throws Exception {
 
 		return contactsEngineClient.patchAccountLifecycle(
 			faroProjectLocalService.getFaroProjectByGroupId(groupId), id,
-			defaultAccountLifecycle);
+			accountLifecycleMetricDefinitionsFaroParam.getValue(),
+			defaultAccountLifecycle, getUserId());
 	}
 
 	@Path("/{id}")

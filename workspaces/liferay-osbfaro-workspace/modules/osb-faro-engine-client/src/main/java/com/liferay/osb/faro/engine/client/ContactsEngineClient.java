@@ -702,7 +702,10 @@ public interface ContactsEngineClient {
 		throws Exception;
 
 	public AccountLifecycle patchAccountLifecycle(
-		FaroProject faroProject, String id, Boolean defaultAccountLifecycle);
+		FaroProject faroProject, String id,
+		List<AccountLifecycleMetricDefinition>
+			accountLifecycleMetricDefinitions,
+		Boolean defaultAccountLifecycle, long userId);
 
 	public Channel patchChannel(
 		FaroProject faroProject, String id, String name);

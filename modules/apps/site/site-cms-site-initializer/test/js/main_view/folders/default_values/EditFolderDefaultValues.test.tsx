@@ -78,13 +78,14 @@ describe('EditFolderDefaultValues', () => {
 
 	const renderComponent = async (
 		skipFirstRender = false,
-		navigation = ''
+		navigation = '',
+		entriesCount = 5
 	) => {
 		const renderResult = render(
 			<EditFolderDefaultValues
 				backURL="/back"
 				defaultValues={{
-					entriesCount: 5,
+					entriesCount,
 					externalReferenceCode: 'defaultValuesERC',
 					folderExternalReferenceCode: 'folderERC',
 					groupId: 20121,
@@ -419,6 +420,20 @@ describe('EditFolderDefaultValues', () => {
 				'the-default-values-are-being-applied-to-the-items-inside-x',
 			type: 'info',
 		});
+	});
+
+	it('disables applying the default values without entries to apply them to', async () => {
+		await renderComponent(false, '', 0);
+
+		await userEvent.click(
+			screen.getByRole('button', {name: 'more-options'})
+		);
+
+		expect(
+			await screen.findByRole('menuitem', {
+				name: 'save-and-apply-to-items',
+			})
+		).toBeDisabled();
 	});
 
 	it('stays on the page when the default values cannot be applied', async () => {

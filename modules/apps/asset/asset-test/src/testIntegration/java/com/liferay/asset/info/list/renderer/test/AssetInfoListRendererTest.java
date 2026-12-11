@@ -31,6 +31,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.Inject;
@@ -75,6 +76,7 @@ public class AssetInfoListRendererTest {
 		_testRenderWithAssetEntryAbstractInfoItemRenderer(layout);
 		_testRenderWithAssetEntryFullContentInfoItemRenderer(layout);
 		_testRenderWithAssetEntryTitleInfoItemRenderer(layout);
+		_testRenderWithoutListItemRendererKey(layout);
 	}
 
 	private AssetEntry _addAssetEntry(long groupId, String title)
@@ -86,6 +88,19 @@ public class AssetInfoListRendererTest {
 
 		return _assetEntryLocalService.getEntry(
 			JournalArticle.class.getName(), article.getResourcePrimKey());
+	}
+
+	private void _assertContentTitleExists(
+		List<AssetEntry> assetEntries, String content) {
+
+		for (AssetEntry assetEntry : assetEntries) {
+			Assert.assertThat(
+				content,
+				CoreMatchers.containsString(
+					HtmlUtil.escape(
+						assetEntry.getTitle(
+							assetEntry.getDefaultLanguageId()))));
+		}
 	}
 
 	private HttpServletRequest _getHttpServletRequest(Layout layout)
@@ -209,19 +224,31 @@ public class AssetInfoListRendererTest {
 
 		List<AssetEntry> assetEntries = Arrays.asList(
 			_addAssetEntry(layout.getGroupId(), RandomTestUtil.randomString()),
-			_addAssetEntry(layout.getGroupId(), RandomTestUtil.randomString()));
+			_addAssetEntry(layout.getGroupId(), RandomTestUtil.randomString()),
+			_addAssetEntry(
+				layout.getGroupId(),
+				"<b>" + RandomTestUtil.randomString() + "</b>"));
 
-		String content = _render(
-			assetEntries, layout,
-			"com.liferay.asset.info.internal.item.renderer." +
-				"AssetEntryTitleInfoItemRenderer");
+		_assertContentTitleExists(
+			assetEntries,
+			_render(
+				assetEntries, layout,
+				"com.liferay.asset.info.internal.item.renderer." +
+					"AssetEntryTitleInfoItemRenderer"));
+	}
 
-		for (AssetEntry assetEntry : assetEntries) {
-			Assert.assertThat(
-				content,
-				CoreMatchers.containsString(
-					assetEntry.getTitle(assetEntry.getDefaultLanguageId())));
-		}
+	private void _testRenderWithoutListItemRendererKey(Layout layout)
+		throws Exception {
+
+		List<AssetEntry> assetEntries = Arrays.asList(
+			_addAssetEntry(layout.getGroupId(), RandomTestUtil.randomString()),
+			_addAssetEntry(layout.getGroupId(), RandomTestUtil.randomString()),
+			_addAssetEntry(
+				layout.getGroupId(),
+				"<b>" + RandomTestUtil.randomString() + "</b>"));
+
+		_assertContentTitleExists(
+			assetEntries, _render(assetEntries, layout, null));
 	}
 
 	@Inject

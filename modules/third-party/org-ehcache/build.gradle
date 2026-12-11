@@ -1,0 +1,24 @@
+import com.liferay.gradle.plugins.patcher.PatchTask
+
+apply plugin: "com.liferay.patcher"
+
+task patch(type: PatchTask)
+
+dependencies {
+	compileOnly classifier: "jakarta", group: "org.ehcache", name: "ehcache", transitive: false, version: "3.10.8"
+	compileOnly group: "org.slf4j", name: "slf4j-api", version: "1.7.26"
+}
+
+jarSources {
+	mustRunAfter patch
+}
+
+patch {
+	ext {
+		autoClean = false
+	}
+
+	fileNames "org/ehcache/impl/internal/classes/commonslang/reflect/ConstructorUtils.java"
+	fileNames "org/ehcache/impl/internal/spi/serialization/DefaultSerializationProvider.java"
+	originalLibModuleName = "ehcache"
+}

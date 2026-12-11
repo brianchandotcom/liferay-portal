@@ -1614,11 +1614,11 @@ public class LayoutLocalServiceTest {
 		Assert.assertEquals(
 			count,
 			_layoutLocalService.searchCount(
-				_group, false, keyword, searchOnlyByName,
+				_group.getGroupId(), 0, false, keyword, searchOnlyByName,
 				new String[] {LayoutConstants.TYPE_CONTENT}));
 
 		List<Layout> layouts = _layoutLocalService.search(
-			_group.getGroupId(), false, keyword, searchOnlyByName,
+			_group.getGroupId(), 0, false, keyword, searchOnlyByName,
 			new String[] {LayoutConstants.TYPE_CONTENT}, -1, -1, null);
 
 		if (count == 1) {

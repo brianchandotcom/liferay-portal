@@ -2774,18 +2774,6 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 	@Override
 	public List<Layout> search(
 			long groupId, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types, int start, int end,
-			OrderByComparator<Layout> orderByComparator)
-		throws PortalException {
-
-		return search(
-			groupId, 0, privateLayout, keywords, searchOnlyByTitle, types,
-			start, end, orderByComparator);
-	}
-
-	@Override
-	public List<Layout> search(
-			long groupId, boolean privateLayout, String keywords,
 			boolean searchOnlyByTitle, String[] types, int[] statuses,
 			int start, int end, OrderByComparator<Layout> orderByComparator)
 		throws PortalException {
@@ -2848,17 +2836,6 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 		}
 
 		return layouts;
-	}
-
-	@Override
-	public int searchCount(
-			Group group, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types)
-		throws PortalException {
-
-		return searchCount(
-			group.getGroupId(), 0, privateLayout, keywords, searchOnlyByTitle,
-			types);
 	}
 
 	@Override

@@ -6,6 +6,7 @@
 import ClayButton from '@clayui/button';
 import ClayDropDown from '@clayui/drop-down';
 import ClayIcon from '@clayui/icon';
+import ClayLabel from '@clayui/label';
 import classNames from 'classnames';
 import React, {useState} from 'react';
 
@@ -17,11 +18,29 @@ interface DraftLayout {
 	href?: string;
 	label: string;
 	launchSetId: number;
+	launchSetStatus: number;
 }
 
 interface Props {
 	draftLayouts: DraftLayout[];
 }
+
+const WORKFLOW_STATUS_DRAFT = 2;
+const WORKFLOW_STATUS_SCHEDULED = 7;
+
+const LAUNCH_SET_STATUSES: Record<
+	number,
+	{displayType: 'info' | 'secondary'; label: string} | undefined
+> = {
+	[WORKFLOW_STATUS_DRAFT]: {
+		displayType: 'secondary',
+		label: Liferay.Language.get('draft'),
+	},
+	[WORKFLOW_STATUS_SCHEDULED]: {
+		displayType: 'info',
+		label: Liferay.Language.get('scheduled'),
+	},
+};
 
 function DraftIcon({launchSetId}: {launchSetId: number}) {
 	const launch = launchSetId > 0;
@@ -34,6 +53,23 @@ function DraftIcon({launchSetId}: {launchSetId: number}) {
 			})}
 			symbol={launch ? 'arrow-split' : 'simple-circle'}
 		/>
+	);
+}
+
+function LaunchSetStatusLabel({launchSetStatus}: {launchSetStatus: number}) {
+	const launchSetStatusConfig = LAUNCH_SET_STATUSES[launchSetStatus];
+
+	if (!launchSetStatusConfig) {
+		return null;
+	}
+
+	return (
+		<ClayLabel
+			className="draft-layout-selector__status-label"
+			displayType={launchSetStatusConfig.displayType}
+		>
+			{launchSetStatusConfig.label}
+		</ClayLabel>
 	);
 }
 
@@ -78,7 +114,13 @@ export default function DraftLayoutSelector({draftLayouts}: Props) {
 						>
 							<DraftIcon launchSetId={draftLayout.launchSetId} />
 
-							{draftLayout.label}
+							<span className="text-truncate">
+								{draftLayout.label}
+							</span>
+
+							<LaunchSetStatusLabel
+								launchSetStatus={draftLayout.launchSetStatus}
+							/>
 						</ClayDropDown.Item>
 
 						{index === 0 && draftLayouts.length > 1 && (

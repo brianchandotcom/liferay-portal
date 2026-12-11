@@ -1,0 +1,73 @@
+diff --git a/org/ehcache/impl/internal/classes/commonslang/reflect/ConstructorUtils.java b/org/ehcache/impl/internal/classes/commonslang/reflect/ConstructorUtils.java
+index 25e11e82e920b..376a2f455efd9 100644
+--- a/org/ehcache/impl/internal/classes/commonslang/reflect/ConstructorUtils.java
++++ b/org/ehcache/impl/internal/classes/commonslang/reflect/ConstructorUtils.java
+@@ -27,6 +27,7 @@ import org.ehcache.impl.internal.classes.commonslang.ClassUtils;
+ import java.lang.reflect.Constructor;
+ import java.lang.reflect.InvocationTargetException;
+ import java.lang.reflect.Modifier;
++import java.util.Arrays;
+ import java.util.Objects;
+ 
+ /**
+@@ -156,11 +157,13 @@ public class ConstructorUtils {
+         Objects.requireNonNull(cls, "class cannot be null");
+         // see if we can find the constructor directly
+         // most of the time this works and it's much faster
+-        try {
+-            final Constructor<T> ctor = cls.getConstructor(parameterTypes);
+-            MemberUtils.setAccessibleWorkaround(ctor);
+-            return ctor;
+-        } catch (final NoSuchMethodException e) { // NOPMD - Swallow
++        for (final Constructor<?> ctor : cls.getConstructors()) {
++            if (Arrays.equals(ctor.getParameterTypes(), ArrayUtils.nullToEmpty(parameterTypes))) {
++                @SuppressWarnings("unchecked")
++                final Constructor<T> constructor = (Constructor<T>) ctor;
++                MemberUtils.setAccessibleWorkaround(constructor);
++                return constructor;
++            }
+         }
+         Constructor<T> result = null;
+         /*
+@@ -209,3 +212,4 @@ public class ConstructorUtils {
+     }
+ 
+ }
++/* @generated */
+\ No newline at end of file
+diff --git a/org/ehcache/impl/internal/spi/serialization/DefaultSerializationProvider.java b/org/ehcache/impl/internal/spi/serialization/DefaultSerializationProvider.java
+index e5bfa39a3a91b..491a465dab4bb 100644
+--- a/org/ehcache/impl/internal/spi/serialization/DefaultSerializationProvider.java
++++ b/org/ehcache/impl/internal/spi/serialization/DefaultSerializationProvider.java
+@@ -43,6 +43,7 @@ import java.io.IOException;
+ import java.io.Serializable;
+ import java.lang.reflect.Constructor;
+ import java.lang.reflect.InvocationTargetException;
++import java.util.Arrays;
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.LinkedHashMap;
+@@ -97,12 +98,11 @@ public class DefaultSerializationProvider implements SerializationProvider {
+   private <T> Serializer<T> createSerializer(Class<T> clazz, ClassLoader classLoader, DefaultSerializerConfiguration<T> config, ServiceConfiguration<?, ?>... configs) throws UnsupportedTypeException {
+     Class<? extends Serializer<T>> klazz = getSerializerClassFor(clazz, config);
+ 
+-    try {
+-      klazz.getConstructor(ClassLoader.class, FileBasedPersistenceContext.class);
+-      LOG.warn(klazz.getName() + " class has a constructor that takes in a FileBasedPersistenceContext. " +
+-                  "Support for this constructor has been removed since version 3.2. Consider removing it.");
+-    } catch (NoSuchMethodException e) {
+-      // Ideal
++    for (Constructor<?> constructor : klazz.getConstructors()) {
++      if (Arrays.equals(constructor.getParameterTypes(), new Class<?>[] {ClassLoader.class, FileBasedPersistenceContext.class})) {
++        LOG.warn(klazz.getName() + " class has a constructor that takes in a FileBasedPersistenceContext. " +
++                    "Support for this constructor has been removed since version 3.2. Consider removing it.");
++      }
+     }
+ 
+     try {
+@@ -226,3 +226,4 @@ public class DefaultSerializationProvider implements SerializationProvider {
+     return result;
+   }
+ }
++/* @generated */
+\ No newline at end of file

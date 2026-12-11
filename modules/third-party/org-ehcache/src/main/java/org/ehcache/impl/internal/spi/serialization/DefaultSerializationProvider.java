@@ -43,6 +43,7 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -97,12 +98,11 @@ public class DefaultSerializationProvider implements SerializationProvider {
   private <T> Serializer<T> createSerializer(Class<T> clazz, ClassLoader classLoader, DefaultSerializerConfiguration<T> config, ServiceConfiguration<?, ?>... configs) throws UnsupportedTypeException {
     Class<? extends Serializer<T>> klazz = getSerializerClassFor(clazz, config);
 
-    try {
-      klazz.getConstructor(ClassLoader.class, FileBasedPersistenceContext.class);
-      LOG.warn(klazz.getName() + " class has a constructor that takes in a FileBasedPersistenceContext. " +
-                  "Support for this constructor has been removed since version 3.2. Consider removing it.");
-    } catch (NoSuchMethodException e) {
-      // Ideal
+    for (Constructor<?> constructor : klazz.getConstructors()) {
+      if (Arrays.equals(constructor.getParameterTypes(), new Class<?>[] {ClassLoader.class, FileBasedPersistenceContext.class})) {
+        LOG.warn(klazz.getName() + " class has a constructor that takes in a FileBasedPersistenceContext. " +
+                    "Support for this constructor has been removed since version 3.2. Consider removing it.");
+      }
     }
 
     try {
@@ -226,3 +226,4 @@ public class DefaultSerializationProvider implements SerializationProvider {
     return result;
   }
 }
+/* @generated */

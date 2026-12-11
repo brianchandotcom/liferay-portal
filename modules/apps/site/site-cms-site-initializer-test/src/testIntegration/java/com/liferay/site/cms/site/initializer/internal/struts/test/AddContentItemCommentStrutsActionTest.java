@@ -96,6 +96,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * @author Mikel Lorza
+ * @author Jan Brychta
  */
 @FeatureFlag("LPD-104086")
 @RunWith(Arquillian.class)
@@ -116,6 +117,7 @@ public class AddContentItemCommentStrutsActionTest {
 		_testExecuteDoesNotSubscribeFolderSubscriberToCommentThread();
 		_testExecuteKeepsAssetAndCommentSubscriptionsIndependent();
 		_testExecuteSubscribesCommenterToCommentThread();
+		_testExecuteSubscribesEachThreadSeparately();
 		_testExecuteSubscribesReplierToCommentThread();
 		_testExecuteWithJSONContentType();
 		_testExecuteWithMentionedAuthor();
@@ -302,9 +304,15 @@ public class AddContentItemCommentStrutsActionTest {
 	private long _getRootCommentId(long commentId) {
 		Comment comment = _commentManager.fetchComment(commentId);
 
-		while (!comment.isRoot()) {
-			comment = _commentManager.fetchComment(
+		while (true) {
+			Comment parentComment = _commentManager.fetchComment(
 				comment.getParentCommentId());
+
+			if (parentComment.isRoot()) {
+				break;
+			}
+
+			comment = parentComment;
 		}
 
 		return comment.getCommentId();
@@ -510,6 +518,85 @@ public class AddContentItemCommentStrutsActionTest {
 
 		_layoutLocalService.deleteLayout(layout);
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
+	private void _testExecuteSubscribesEachThreadSeparately() throws Exception {
+		DepotEntry depotEntry = _addDepotEntry();
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			depotEntry, RandomTestUtil.randomString());
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		User user2 = UserTestUtil.addUser();
+
+		Role role2 = _addViewRole(objectEntry, user2);
+
+		RoleTestUtil.addResourcePermission(
+			role2, objectEntry.getModelClassName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(depotEntry.getGroupId()), ActionKeys.ADD_DISCUSSION);
+
+		User user3 = UserTestUtil.addUser();
+
+		Role role3 = _addViewRole(objectEntry, user3);
+
+		RoleTestUtil.addResourcePermission(
+			role3, objectEntry.getModelClassName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(depotEntry.getGroupId()), ActionKeys.ADD_DISCUSSION);
+
+		JSONObject threadAJSONObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		long threadACommentId = threadAJSONObject.getLong("commentId");
+
+		JSONObject threadBJSONObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry, user2);
+
+		long threadBCommentId = threadBJSONObject.getLong("commentId");
+
+		_execute(
+			RandomTestUtil.randomString(), layout, objectEntry, user3,
+			threadACommentId);
+
+		long rootThreadACommentId = _getRootCommentId(threadACommentId);
+		long rootThreadBCommentId = _getRootCommentId(threadBCommentId);
+
+		Assert.assertNotEquals(rootThreadACommentId, rootThreadBCommentId);
+
+		List<Subscription> threadASubscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				rootThreadACommentId);
+
+		Assert.assertEquals(
+			threadASubscriptions.toString(), 2, threadASubscriptions.size());
+
+		List<Subscription> threadBSubscriptions =
+			_subscriptionLocalService.getSubscriptions(
+				TestPropsValues.getCompanyId(), Comment.class.getName(),
+				rootThreadBCommentId);
+
+		Subscription threadBSubscription = threadBSubscriptions.get(0);
+
+		Assert.assertEquals(
+			threadBSubscriptions.toString(), user2.getUserId(),
+			threadBSubscription.getUserId());
+
+		Assert.assertEquals(
+			threadBSubscriptions.toString(), 1, threadBSubscriptions.size());
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry);
+		_layoutLocalService.deleteLayout(layout);
+		_objectEntryLocalService.deleteObjectEntry(objectEntry);
+		_roleLocalService.deleteRole(role2);
+		_roleLocalService.deleteRole(role3);
+		_userLocalService.deleteUser(user2);
+		_userLocalService.deleteUser(user3);
 	}
 
 	private void _testExecuteSubscribesReplierToCommentThread()

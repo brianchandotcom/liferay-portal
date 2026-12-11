@@ -637,7 +637,7 @@ public class CDNPurgeManagerImplTest {
 
 	@Test
 	@TestInfo("LPD-118900")
-	public void testPurgeCompany() throws Exception {
+	public void testPurgeByCompanyId() throws Exception {
 		Mockito.when(
 			_cdnProvider.purge(_COMPANY_ID)
 		).thenReturn(

@@ -199,8 +199,8 @@ public class DDMWebDAVImplTest {
 			).build(),
 			null, DDMTemplateConstants.TEMPLATE_TYPE_DISPLAY, null,
 			TemplateConstants.LANG_TYPE_FTL,
-			DDMTemplateTestUtil.getSampleTemplateVM(), false, false, null, null,
-			new ServiceContext());
+			DDMTemplateTestUtil.getSampleTemplateFTL(), false, false, null,
+			null, new ServiceContext());
 	}
 
 	private void _assertGetResource(

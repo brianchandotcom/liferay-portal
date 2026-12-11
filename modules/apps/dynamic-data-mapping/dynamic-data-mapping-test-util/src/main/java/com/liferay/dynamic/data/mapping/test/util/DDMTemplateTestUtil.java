@@ -141,8 +141,4 @@ public class DDMTemplateTestUtil {
 		return "${name.getData()}";
 	}
 
-	public static String getSampleTemplateVM() {
-		return "$name.getData()";
-	}
-
 }

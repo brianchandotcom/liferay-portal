@@ -70,9 +70,10 @@ public class CMSPageBarBackURLUpgradeProcess extends UpgradeProcess {
 			StringUtil.replace(
 				html, _SIDEBAR_TRIGGER_HTML,
 				StringBundler.concat(
-					_SIDEBAR_TRIGGER_HTML, "\n\t\t\t",
+					_SIDEBAR_TRIGGER_HTML, "\n\n\t\t\t",
 					StringUtil.read(
-						getClass(), "dependencies/page-bar-back-link.html"))));
+						getClass(), "dependencies/page-bar-back-link.html"),
+					"\n")));
 
 		fragmentEntry = _fragmentEntryLocalService.publishDraft(
 			_fragmentEntryLocalService.updateFragmentEntry(draftFragmentEntry));

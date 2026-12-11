@@ -70,7 +70,7 @@ public class CMSPageBarBackURLUpgradeProcessTest {
 
 		draftFragmentEntry.setHtml(
 			html.replaceFirst(
-				"\\n\\t*\\[#assign backURL[\\s\\S]*?\\[/#if\\]", ""));
+				"\\n\\n\\t*\\[#assign backURL[\\s\\S]*?\\[/#if\\]\\n", ""));
 
 		fragmentEntry = _fragmentEntryLocalService.publishDraft(
 			_fragmentEntryLocalService.updateFragmentEntry(draftFragmentEntry));

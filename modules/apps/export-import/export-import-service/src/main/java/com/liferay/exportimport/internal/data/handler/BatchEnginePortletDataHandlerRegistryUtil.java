@@ -5,6 +5,8 @@
 
 package com.liferay.exportimport.internal.data.handler;
 
+import com.liferay.exportimport.kernel.lar.PortletDataContext;
+
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -56,6 +58,23 @@ public class BatchEnginePortletDataHandlerRegistryUtil {
 		}
 
 		return _isAllowed(companyId, portletId);
+	}
+
+	public static boolean isCompanyGroupDeletionSystemEvents(
+		PortletDataContext portletDataContext, String className) {
+
+		BatchEnginePortletDataHandler batchEnginePortletDataHandler =
+			getByClassName(portletDataContext.getCompanyId(), className);
+
+		if (((batchEnginePortletDataHandler != null) &&
+			 batchEnginePortletDataHandler.isDataPortalLevel()) ||
+			(portletDataContext.getScopeGroupId() ==
+				portletDataContext.getCompanyGroupId())) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	protected static BatchEnginePortletDataHandler getByPortletId(

@@ -1252,15 +1252,9 @@ public class ExportImportHelperImpl implements ExportImportHelper {
 
 		Property groupIdProperty = PropertyFactoryUtil.forName("groupId");
 
-		BatchEnginePortletDataHandler batchEnginePortletDataHandler =
-			BatchEnginePortletDataHandlerRegistryUtil.getByClassName(
-				portletDataContext.getCompanyId(),
-				stagedModelType.getClassName());
-
-		if (((batchEnginePortletDataHandler != null) &&
-			 batchEnginePortletDataHandler.isDataPortalLevel()) ||
-			(portletDataContext.getScopeGroupId() ==
-				portletDataContext.getCompanyGroupId())) {
+		if (BatchEnginePortletDataHandlerRegistryUtil.
+				isCompanyGroupDeletionSystemEvents(
+					portletDataContext, stagedModelType.getClassName())) {
 
 			dynamicQuery.add(groupIdProperty.eq(0L));
 		}

@@ -16,7 +16,6 @@ import java.util.Map;
 import org.dom4j.Document;
 import org.dom4j.Element;
 
-import org.jaxen.FunctionContext;
 import org.jaxen.NamespaceContext;
 
 /**
@@ -29,7 +28,7 @@ public class XPathImpl implements XPath {
 
 		_xPath = xPath;
 
-		_xPath.setFunctionContext(_functionContext);
+		_xPath.setFunctionContext(LiferayFunctionContext.getInstance());
 
 		NamespaceContext namespaceContext = new LiferayNamespaceContext(
 			namespaceContextMap);
@@ -197,9 +196,6 @@ public class XPathImpl implements XPath {
 
 		return context;
 	}
-
-	private static final FunctionContext _functionContext =
-		new LiferayFunctionContext();
 
 	private final org.dom4j.XPath _xPath;
 

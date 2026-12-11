@@ -10,7 +10,6 @@ import org.jaxen.function.ext.EndsWithFunction;
 import org.jaxen.function.ext.EvaluateFunction;
 import org.jaxen.function.ext.LowerFunction;
 import org.jaxen.function.ext.UpperFunction;
-import org.jaxen.function.xslt.DocumentFunction;
 
 /**
  * @author Raymond Augé
@@ -24,7 +23,6 @@ public class LiferayFunctionContext extends XPathFunctionContext {
 	public LiferayFunctionContext() {
 		super(false);
 
-		registerFunction(null, "document", new DocumentFunction());
 		registerFunction(null, "ends-with", new EndsWithFunction());
 		registerFunction(null, "evaluate", new EvaluateFunction());
 		registerFunction(null, "lower-case", new LowerFunction());

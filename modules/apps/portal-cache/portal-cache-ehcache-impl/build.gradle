@@ -1,5 +1,5 @@
 dependencies {
-	compileInclude classifier: "jakarta", group: "org.ehcache", name: "ehcache", version: "3.10.8"
+	compileInclude group: "com.liferay", name: "org.ehcache", version: "3.10.8.LIFERAY-PATCHED-1"
 	compileOnly group: "com.liferay.portal", name: "com.liferay.portal.impl", version: "default"
 	compileOnly group: "com.liferay.portal", name: "com.liferay.portal.kernel", version: "default"
 	compileOnly group: "jakarta.xml.bind", name: "jakarta.xml.bind-api", version: "4.0.2"

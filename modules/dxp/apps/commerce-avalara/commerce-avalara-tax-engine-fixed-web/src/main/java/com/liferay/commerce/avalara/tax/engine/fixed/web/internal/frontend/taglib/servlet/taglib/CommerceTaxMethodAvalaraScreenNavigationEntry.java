@@ -18,7 +18,6 @@ import com.liferay.portal.configuration.module.configuration.ConfigurationProvid
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
 import com.liferay.portal.kernel.settings.ParameterMapSettingsLocator;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -91,9 +90,7 @@ public class CommerceTaxMethodAvalaraScreenNavigationEntry
 				CommerceAvalaraConnectorChannelConfiguration.class.getName(),
 				commerceAvalaraConnectorChannelConfiguration);
 
-			if (_verifyConnection(
-					httpServletRequest, commerceTaxMethod.getCompanyId())) {
-
+			if (_verifyConnection(commerceTaxMethod.getCompanyId())) {
 				httpServletRequest.setAttribute(
 					CommerceAvalaraWebKeys.CONNECTION_ESTABLISHED,
 					Boolean.TRUE);
@@ -153,20 +150,12 @@ public class CommerceTaxMethodAvalaraScreenNavigationEntry
 				commerceTaxMethod));
 	}
 
-	private boolean _verifyConnection(
-		HttpServletRequest httpServletRequest, long companyId) {
-
+	private boolean _verifyConnection(long companyId) {
 		try {
 			CommerceAvalaraConnectorConfiguration
 				commerceAvalaraConnectorConfiguration =
-					_configurationProvider.getConfiguration(
-						CommerceAvalaraConnectorConfiguration.class,
-						new ParameterMapSettingsLocator(
-							httpServletRequest.getParameterMap(),
-							new CompanyServiceSettingsLocator(
-								companyId,
-								CommerceAvalaraConnectorConfiguration.class.
-									getName())));
+					_configurationProvider.getCompanyConfiguration(
+						CommerceAvalaraConnectorConfiguration.class, companyId);
 
 			_commerceAvalaraConnector.verifyConnection(
 				commerceAvalaraConnectorConfiguration.accountNumber(),

@@ -116,7 +116,7 @@ public class SuggestionResourceTest extends BaseSuggestionResourceTestCase {
 			_serviceContext);
 	}
 
-	private void _assertForbidden(
+	private void _assertNotFound(
 			SuggestionResource suggestionResource, long plid)
 		throws Exception {
 
@@ -138,7 +138,7 @@ public class SuggestionResourceTest extends BaseSuggestionResourceTestCase {
 		catch (Problem.ProblemException problemException) {
 			Problem problem = problemException.getProblem();
 
-			Assert.assertEquals("FORBIDDEN", problem.getStatus());
+			Assert.assertEquals("NOT_FOUND", problem.getStatus());
 		}
 	}
 
@@ -683,8 +683,8 @@ public class SuggestionResourceTest extends BaseSuggestionResourceTestCase {
 
 		Layout layout = LayoutTestUtil.addTypePortletLayout(testGroup, true);
 
-		_assertForbidden(userSuggestionResource, RandomTestUtil.nextLong());
-		_assertForbidden(userSuggestionResource, layout.getPlid());
+		_assertNotFound(userSuggestionResource, RandomTestUtil.nextLong());
+		_assertNotFound(userSuggestionResource, layout.getPlid());
 	}
 
 	private void _testPostSuggestionsPageWithoutViewPermissionOnDestinationLayout()

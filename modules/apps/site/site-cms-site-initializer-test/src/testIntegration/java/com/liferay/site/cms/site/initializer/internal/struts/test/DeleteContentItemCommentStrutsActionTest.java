@@ -22,6 +22,7 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.object.test.util.ObjectEntryTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.comment.Comment;
 import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -64,6 +65,7 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.test.rule.SynchronousMailTestRule;
+import com.liferay.subscription.service.SubscriptionLocalService;
 
 import java.io.Serializable;
 
@@ -98,6 +100,7 @@ public class DeleteContentItemCommentStrutsActionTest {
 
 	@Test
 	public void testExecute() throws Exception {
+		_testExecuteMigratesSubscriptionsWhenRootCommentWithSingleReplyIsDeleted();
 		_testExecuteWithCMSObjectDefinition();
 		_testExecuteWithCompanyScopedObjectDefinition();
 	}
@@ -188,6 +191,59 @@ public class DeleteContentItemCommentStrutsActionTest {
 			ResourceConstants.SCOPE_INDIVIDUAL,
 			String.valueOf(objectEntry.getObjectEntryId()), role.getRoleId(),
 			new String[0]);
+	}
+
+	private void _testExecuteMigratesSubscriptionsWhenRootCommentWithSingleReplyIsDeleted()
+		throws Exception {
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		ObjectEntry objectEntry = ObjectEntryTestUtil.addObjectEntry(
+			objectDefinition);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		JSONObject jsonObject = _execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"body", RandomTestUtil.randomString()
+			).build(),
+			_addContentItemCommentStrutsAction);
+
+		long rootCommentId = jsonObject.getLong("commentId");
+
+		JSONObject replyJSONObject = _execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"body", RandomTestUtil.randomString()
+			).put(
+				"parentCommentId", jsonObject.getString("commentId")
+			).build(),
+			_addContentItemCommentStrutsAction);
+
+		long replyCommentId = replyJSONObject.getLong("commentId");
+
+		_execute(
+			layout, objectEntry,
+			HashMapBuilder.put(
+				"commentId", jsonObject.getString("commentId")
+			).build(),
+			_deleteContentItemCommentStrutsAction);
+
+		Assert.assertNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), rootCommentId));
+		Assert.assertNotNull(
+			_subscriptionLocalService.fetchSubscription(
+				TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+				Comment.class.getName(), replyCommentId));
+
+		_layoutLocalService.deleteLayout(layout);
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}
 
 	private void _testExecuteWithCMSObjectDefinition() throws Exception {
@@ -434,6 +490,9 @@ public class DeleteContentItemCommentStrutsActionTest {
 
 	@Inject
 	private RoleLocalService _roleLocalService;
+
+	@Inject
+	private SubscriptionLocalService _subscriptionLocalService;
 
 	@Inject
 	private UserLocalService _userLocalService;

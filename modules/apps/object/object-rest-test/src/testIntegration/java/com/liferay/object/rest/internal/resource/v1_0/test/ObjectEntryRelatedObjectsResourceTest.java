@@ -793,12 +793,54 @@ public class ObjectEntryRelatedObjectsResourceTest {
 
 		_assertRelatedObjectEntries(objectRelationship1);
 
+		// Many to many relationship with a system object definition
+
+		_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
+
+		User relatedUser = UserTestUtil.addUser();
+
+		_setResourcePermissions(relatedUser, role, ActionKeys.VIEW);
+
+		ObjectRelationship objectRelationship2 = _addObjectRelationship(
+			_objectDefinition1, _userSystemObjectDefinition,
+			_objectEntry1.getPrimaryKey(), relatedUser.getUserId(),
+			ObjectRelationshipConstants.TYPE_MANY_TO_MANY);
+
+		String endpoint = _getEndpoint(
+			objectRelationship2.getName(), relatedUser.getUserId());
+
+		_assertDeleteHttpCode(403, endpoint, user, password);
+
+		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
+
+		_setResourcePermissions(
+			_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
+
+		_assertDeleteHttpCode(403, endpoint, user, password);
+
+		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
+
+		_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
+		_setResourcePermissions(
+			relatedUser, role, ActionKeys.UPDATE, ActionKeys.VIEW);
+
+		_assertDeleteHttpCode(403, endpoint, user, password);
+
+		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
+
+		_setResourcePermissions(
+			_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
+
+		_assertDeleteHttpCode(204, endpoint, user, password);
+
+		_assertRelatedObjectEntries(objectRelationship2);
+
 		// One to many relationship
 
 		_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
 		_setResourcePermissions(_objectEntry3, role, ActionKeys.VIEW);
 
-		ObjectRelationship objectRelationship2 = _addObjectRelationship(
+		ObjectRelationship objectRelationship3 = _addObjectRelationship(
 			_objectDefinition1, _objectDefinition2,
 			_objectEntry1.getPrimaryKey(), _objectEntry3.getPrimaryKey(),
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
@@ -813,11 +855,11 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					HTTPTestUtil.invokeToHttpCode(
 						null,
 						_getEndpoint(
-							objectRelationship2.getName(),
+							objectRelationship3.getName(),
 							_objectEntry3.getPrimaryKey()),
 						Http.Method.DELETE));
 
-				_assertRelatedObjectEntries(objectRelationship2, _objectEntry3);
+				_assertRelatedObjectEntries(objectRelationship3, _objectEntry3);
 
 				_setResourcePermissions(
 					_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
@@ -827,11 +869,11 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					HTTPTestUtil.invokeToHttpCode(
 						null,
 						_getEndpoint(
-							objectRelationship2.getName(),
+							objectRelationship3.getName(),
 							_objectEntry3.getPrimaryKey()),
 						Http.Method.DELETE));
 
-				_assertRelatedObjectEntries(objectRelationship2, _objectEntry3);
+				_assertRelatedObjectEntries(objectRelationship3, _objectEntry3);
 
 				_setResourcePermissions(_objectEntry1, role, ActionKeys.VIEW);
 				_setResourcePermissions(
@@ -842,13 +884,13 @@ public class ObjectEntryRelatedObjectsResourceTest {
 					HTTPTestUtil.invokeToHttpCode(
 						null,
 						_getEndpoint(
-							objectRelationship2.getName(),
+							objectRelationship3.getName(),
 							_objectEntry3.getPrimaryKey()),
 						Http.Method.DELETE));
 			}
 		);
 
-		_assertRelatedObjectEntries(objectRelationship2);
+		_assertRelatedObjectEntries(objectRelationship3);
 	}
 
 	@Test
@@ -2920,6 +2962,21 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		return objectRelationship;
 	}
 
+	private void _assertDeleteHttpCode(
+			int httpCode, String endpoint, User user, String password)
+		throws Exception {
+
+		HTTPTestUtil.customize(
+		).withCredentials(
+			user.getEmailAddress(), password
+		).apply(
+			() -> Assert.assertEquals(
+				httpCode,
+				HTTPTestUtil.invokeToHttpCode(
+					null, endpoint, Http.Method.DELETE))
+		);
+	}
+
 	private <T> void _assertEquals(
 		BaseModel<T> baseModel, JSONArray jsonArray) {
 
@@ -3117,13 +3174,13 @@ public class ObjectEntryRelatedObjectsResourceTest {
 	}
 
 	private void _setResourcePermissions(
-			ObjectEntry objectEntry, Role role, String... actionIds)
+			BaseModel<?> baseModel, Role role, String... actionIds)
 		throws Exception {
 
 		ResourcePermissionLocalServiceUtil.setResourcePermissions(
-			TestPropsValues.getCompanyId(), objectEntry.getModelClassName(),
+			TestPropsValues.getCompanyId(), baseModel.getModelClassName(),
 			ResourceConstants.SCOPE_INDIVIDUAL,
-			String.valueOf(objectEntry.getPrimaryKey()), role.getRoleId(),
+			String.valueOf(baseModel.getPrimaryKeyObj()), role.getRoleId(),
 			actionIds);
 	}
 

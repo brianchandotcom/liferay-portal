@@ -668,6 +668,31 @@ public class TemplateContextHelper {
 		lazyContextFunctions.put(
 			"company", _getThemeDisplayFunction(ThemeDisplay::getCompany));
 		lazyContextFunctions.put(
+			"escapeRedirectFunction",
+			httpServletRequest ->
+				(Function<String, String>)PortalUtil::escapeRedirect);
+		lazyContextFunctions.put(
+			"getCanonicalURLFunction",
+			httpServletRequest ->
+				(UnsafeTriFunction
+					<String, ThemeDisplay, Layout, String, PortalException>)
+						PortalUtil::getCanonicalURL);
+		lazyContextFunctions.put(
+			"getLayoutSetDisplayURLFunction",
+			httpServletRequest ->
+				(UnsafeBiFunction<LayoutSet, Boolean, String, PortalException>)
+					PortalUtil::getLayoutSetDisplayURL);
+		lazyContextFunctions.put(
+			"getLayoutURLFunction",
+			httpServletRequest ->
+				(UnsafeBiFunction
+					<Layout, ThemeDisplay, String, PortalException>)
+						PortalUtil::getLayoutURL);
+		lazyContextFunctions.put(
+			"isSystemGroupFunction",
+			httpServletRequest ->
+				(Function<String, Boolean>)PortalUtil::isSystemGroup);
+		lazyContextFunctions.put(
 			"layout", _getThemeDisplayFunction(ThemeDisplay::getLayout));
 		lazyContextFunctions.put(
 			"layouts", _getThemeDisplayFunction(ThemeDisplay::getLayouts));
@@ -718,6 +743,11 @@ public class TemplateContextHelper {
 		lazyContextFunctions.put(
 			"scopeGroupId",
 			_getThemeDisplayFunction(ThemeDisplay::getScopeGroupId));
+		lazyContextFunctions.put(
+			"setPageTitleConsumer",
+			httpServletRequest ->
+				(BiConsumer<String, HttpServletRequest>)
+					PortalUtil::setPageTitle);
 		lazyContextFunctions.put(
 			"siteSpritemap",
 			_getThemeDisplayFunction(ThemeDisplay::getPathThemeSpritemap));
@@ -911,29 +941,6 @@ public class TemplateContextHelper {
 		catch (SecurityException securityException) {
 			_log.error(securityException);
 		}
-
-		variables.put(
-			"escapeRedirectFunction",
-			(Function<String, String>)PortalUtil::escapeRedirect);
-		variables.put(
-			"getCanonicalURLFunction",
-			(UnsafeTriFunction
-				<String, ThemeDisplay, Layout, String, PortalException>)
-					PortalUtil::getCanonicalURL);
-		variables.put(
-			"getLayoutSetDisplayURLFunction",
-			(UnsafeBiFunction<LayoutSet, Boolean, String, PortalException>)
-				PortalUtil::getLayoutSetDisplayURL);
-		variables.put(
-			"getLayoutURLFunction",
-			(UnsafeBiFunction<Layout, ThemeDisplay, String, PortalException>)
-				PortalUtil::getLayoutURL);
-		variables.put(
-			"isSystemGroupFunction",
-			(Function<String, Boolean>)PortalUtil::isSystemGroup);
-		variables.put(
-			"setPageTitleConsumer",
-			(BiConsumer<String, HttpServletRequest>)PortalUtil::setPageTitle);
 	}
 
 	private static final String _TEMPLATE_CONTEXT_KEYS =

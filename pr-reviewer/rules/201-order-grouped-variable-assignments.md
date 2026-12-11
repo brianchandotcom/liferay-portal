@@ -11,7 +11,12 @@ Two ordering principles apply:
 
 This rule applies only to assignments that are already grouped into a consecutive block. It does not require grouping assignments that are better declared at their first use, and it never overrides a necessary dependency order: when one assignment uses the value of another, the dependency wins over alphabetical order.
 
-A grouped block of Java local declarations sorts the same way, and this is where the rule meets rule 203. Since rule 203 declares each local as it is used, locals form a grouped block only when they are used together, as when they all feed one call; inside such a block this rule's alphabetical order wins, and between blocks rule 203's order of use wins.
+Java local declarations follow the same rule: sort a grouped block of independent declarations alphabetically, in place. A grouped block is either:
+
+- consecutive declarations with no blank line between them, even when some span several lines or feed different statements; or
+- declarations that all feed one later statement, even when blank lines separate them. Keep those blank lines.
+
+A wrapper that rule 203 declares first stays first. A blank line between independent declarations is not a violation.
 
 A violation is a block of consecutive, independent assignments left in an order that is not alphabetical, or a derived assignment sorted ahead of or interleaved with the variables it depends on instead of being grouped after them.
 

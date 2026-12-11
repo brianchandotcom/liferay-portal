@@ -1,0 +1,11 @@
+dependencies {
+	testIntegrationImplementation project(":apps:commerce:commerce-currency-api")
+	testIntegrationImplementation project(":apps:commerce:commerce-currency-test-util")
+	testIntegrationImplementation project(":apps:commerce:commerce-product-api")
+	testIntegrationImplementation project(":apps:commerce:commerce-tax-api")
+	testIntegrationImplementation project(":apps:commerce:commerce-test-util")
+	testIntegrationImplementation project(":apps:frontend-taglib:frontend-taglib")
+	testIntegrationImplementation project(":apps:portal-configuration:portal-configuration-test-util")
+	testIntegrationImplementation project(":dxp:apps:commerce-avalara:commerce-avalara-connector-api")
+	testIntegrationImplementation project(":test:arquillian-extension-junit-bridge")
+}

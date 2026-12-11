@@ -10,8 +10,8 @@ package com.liferay.osb.faro.engine.client.model;
  */
 public class AccountLifecycleMetric {
 
-	public String getMetricType() {
-		return _metricType;
+	public String getMetricId() {
+		return _metricId;
 	}
 
 	public Trend getTrend() {
@@ -22,8 +22,16 @@ public class AccountLifecycleMetric {
 		return _value;
 	}
 
-	public void setMetricType(String metricType) {
-		_metricType = metricType;
+	public boolean isError() {
+		return _error;
+	}
+
+	public void setError(boolean error) {
+		_error = error;
+	}
+
+	public void setMetricId(String metricId) {
+		_metricId = metricId;
 	}
 
 	public void setTrend(Trend trend) {
@@ -34,7 +42,8 @@ public class AccountLifecycleMetric {
 		_value = value;
 	}
 
-	private String _metricType;
+	private boolean _error;
+	private String _metricId;
 	private Trend _trend;
 	private Double _value;
 

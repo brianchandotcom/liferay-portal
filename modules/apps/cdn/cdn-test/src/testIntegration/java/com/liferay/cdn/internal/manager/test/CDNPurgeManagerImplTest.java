@@ -250,11 +250,21 @@ public class CDNPurgeManagerImplTest {
 	}
 
 	@Test
-	@TestInfo("LPD-120667")
+	@TestInfo({"LPD-120667", "LPD-120925"})
 	public void testPurgeOnLayoutDelete() throws Exception {
 		Group group = GroupTestUtil.addGroup();
 
 		String groupCacheTag = "group" + group.getGroupId();
+
+		Layout contentLayout = LayoutTestUtil.addTypeContentPublishedLayout(
+			group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		_pollBodies();
+
+		_layoutLocalService.deleteLayout(contentLayout);
+
+		_assertPurge(false, "layout" + contentLayout.getPlid(), groupCacheTag);
 
 		Layout layout = LayoutTestUtil.addTypePortletLayout(group);
 

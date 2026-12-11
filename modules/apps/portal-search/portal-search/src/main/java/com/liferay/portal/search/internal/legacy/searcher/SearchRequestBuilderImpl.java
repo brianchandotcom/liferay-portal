@@ -20,7 +20,6 @@ import com.liferay.portal.search.rescore.Rescore;
 import com.liferay.portal.search.searcher.FacetContext;
 import com.liferay.portal.search.searcher.SearchRequest;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
-import com.liferay.portal.search.searcher.SearchRequestBuilderFactory;
 import com.liferay.portal.search.sort.Sort;
 import com.liferay.portal.search.stats.StatsRequest;
 
@@ -41,28 +40,18 @@ import java.util.function.Function;
  */
 public class SearchRequestBuilderImpl implements SearchRequestBuilder {
 
-	public SearchRequestBuilderImpl(
-		SearchRequestBuilderFactory searchRequestBuilderFactory) {
-
-		this(searchRequestBuilderFactory, new SearchContext());
+	public SearchRequestBuilderImpl() {
+		this(new SearchContext());
 	}
 
-	public SearchRequestBuilderImpl(
-		SearchRequestBuilderFactory searchRequestBuilderFactory,
-		SearchContext searchContext) {
-
-		_searchRequestBuilderFactory = searchRequestBuilderFactory;
+	public SearchRequestBuilderImpl(SearchContext searchContext) {
 		_searchContext = searchContext;
 
 		_facetContext = new FacetContext(searchContext);
 	}
 
-	public SearchRequestBuilderImpl(
-		SearchRequestBuilderFactory searchRequestBuilderFactory,
-		SearchRequest searchRequest) {
-
+	public SearchRequestBuilderImpl(SearchRequest searchRequest) {
 		this(
-			searchRequestBuilderFactory,
 			new SearchRequestImpl(
 				(SearchRequestImpl)searchRequest
 			).getSearchContext());
@@ -624,8 +613,10 @@ public class SearchRequestBuilderImpl implements SearchRequestBuilder {
 	private SearchRequestBuilder _newFederatedSearchRequestBuilder(
 		String federatedSearchKey) {
 
-		return _searchRequestBuilderFactory.builder(
-		).federatedSearchKey(
+		SearchRequestBuilder searchRequestBuilder =
+			new SearchRequestBuilderImpl();
+
+		return searchRequestBuilder.federatedSearchKey(
 			federatedSearchKey
 		).withSearchContext(
 			searchContext -> {
@@ -662,6 +653,5 @@ public class SearchRequestBuilderImpl implements SearchRequestBuilder {
 	private final Map<String, SearchRequestBuilder>
 		_federatedSearchRequestBuildersMap = new LinkedHashMap<>();
 	private final SearchContext _searchContext;
-	private final SearchRequestBuilderFactory _searchRequestBuilderFactory;
 
 }

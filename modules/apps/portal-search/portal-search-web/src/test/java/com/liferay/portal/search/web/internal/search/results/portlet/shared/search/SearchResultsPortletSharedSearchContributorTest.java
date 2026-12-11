@@ -18,7 +18,6 @@ import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.search.constants.SearchContextAttributes;
 import com.liferay.portal.search.engine.SearchEngineInformation;
 import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderImpl;
-import com.liferay.portal.search.internal.searcher.SearchRequestBuilderFactoryImpl;
 import com.liferay.portal.search.searcher.SearchRequest;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.web.internal.search.results.configuration.SearchResultsPortletInstanceConfiguration;
@@ -413,8 +412,7 @@ public class SearchResultsPortletSharedSearchContributorTest {
 	}
 
 	private SearchRequestBuilder _createSearchRequestBuilder() {
-		return new SearchRequestBuilderImpl(
-			new SearchRequestBuilderFactoryImpl());
+		return new SearchRequestBuilderImpl();
 	}
 
 	private boolean _isLimitResultCountAccuracy(

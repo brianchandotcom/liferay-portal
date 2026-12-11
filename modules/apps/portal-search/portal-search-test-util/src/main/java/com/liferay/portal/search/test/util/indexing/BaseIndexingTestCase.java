@@ -294,7 +294,7 @@ public abstract class BaseIndexingTestCase {
 			_searchContext = createSearchContext();
 
 			_searchRequestBuilder = new SearchRequestBuilderImpl(
-				null, _searchContext);
+				_searchContext);
 		}
 
 		public void assertResultCount(int expected) {

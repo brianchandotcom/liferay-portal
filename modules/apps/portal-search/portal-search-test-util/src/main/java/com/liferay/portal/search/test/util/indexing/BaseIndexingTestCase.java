@@ -35,7 +35,6 @@ import com.liferay.portal.search.document.DocumentBuilder;
 import com.liferay.portal.search.document.DocumentBuilderFactory;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.internal.aggregation.AggregationsImpl;
-import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderImpl;
 import com.liferay.portal.search.internal.sort.SortsImpl;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.searcher.SearchResponse;
@@ -306,8 +305,7 @@ public abstract class BaseIndexingTestCase {
 		public IndexingTestHelper() {
 			_searchContext = createSearchContext();
 
-			_searchRequestBuilder = new SearchRequestBuilderImpl(
-				_searchContext);
+			_searchRequestBuilder = new SearchRequestBuilder(_searchContext);
 		}
 
 		public void assertResultCount(int expected) {

@@ -37,7 +37,6 @@ import com.liferay.portal.search.internal.facet.nested.NestedFacetFactoryImpl;
 import com.liferay.portal.search.internal.facet.nested.NestedFacetSearchContributorImpl;
 import com.liferay.portal.search.internal.facet.range.RangeFacetFactoryImpl;
 import com.liferay.portal.search.internal.facet.range.RangeFacetSearchContributorImpl;
-import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderImpl;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.web.portlet.shared.search.PortletSharedSearchSettings;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
@@ -532,8 +531,7 @@ public class CustomFacetPortletSharedSearchContributorTest {
 		PortletSharedSearchSettings portletSharedSearchSettings = Mockito.mock(
 			PortletSharedSearchSettings.class);
 
-		SearchRequestBuilder searchRequestBuilder =
-			new SearchRequestBuilderImpl();
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder();
 
 		Mockito.doReturn(
 			searchRequestBuilder

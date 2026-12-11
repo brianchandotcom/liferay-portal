@@ -108,6 +108,7 @@ public class LayoutUtilityPageEntryServiceTest {
 	@Test
 	public void testCopyLayoutUtilityPageEntry() throws Exception {
 		_testCopyLayoutUtilityPageEntry();
+		_testCopyLayoutUtilityPageEntryWithServiceContextFromDifferentGroup();
 		_testCopyLayoutUtilityPageEntryWithoutPermissions();
 	}
 
@@ -433,6 +434,32 @@ public class LayoutUtilityPageEntryServiceTest {
 		Assert.assertEquals(
 			layoutUtilityPageEntry.getType(),
 			copiedLayoutUtilityPageEntry.getType());
+	}
+
+	private void _testCopyLayoutUtilityPageEntryWithServiceContextFromDifferentGroup()
+		throws Exception {
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
+				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				null, _serviceContext);
+
+		Group group = GroupTestUtil.addGroup();
+
+		LayoutUtilityPageEntry copiedLayoutUtilityPageEntry =
+			_layoutUtilityPageEntryService.copyLayoutUtilityPageEntry(
+				_group.getGroupId(),
+				layoutUtilityPageEntry.getLayoutUtilityPageEntryId(),
+				ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+		Assert.assertEquals(
+			_group.getGroupId(), copiedLayoutUtilityPageEntry.getGroupId());
+
+		Layout layout = _layoutLocalService.getLayout(
+			copiedLayoutUtilityPageEntry.getPlid());
+
+		Assert.assertEquals(_group.getGroupId(), layout.getGroupId());
 	}
 
 	private void _testCopyLayoutUtilityPageEntryWithoutPermissions()

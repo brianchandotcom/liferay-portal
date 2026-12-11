@@ -30,6 +30,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.AddressLocalServiceUtil;
 import com.liferay.portal.kernel.service.CountryLocalService;
 import com.liferay.portal.kernel.service.ListTypeServiceUtil;
+import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.RegionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -106,6 +107,14 @@ public class PostalAddressResourceTest
 		super.testDeletePostalAddress();
 
 		_testDeletePrimaryPostalAddress();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationPostalAddressesPage() throws Exception {
+		super.testGetOrganizationPostalAddressesPage();
+
+		_testGetOrganizationPostalAddressesPageWithNumericExternalReferenceCode();
 	}
 
 	@Ignore
@@ -428,6 +437,29 @@ public class PostalAddressResourceTest
 		Assert.assertTrue(postalAddress2.getPrimary());
 	}
 
+	private void _testGetOrganizationPostalAddressesPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationPostalAddressesPage_getOrganizationId();
+
+		PostalAddress postalAddress =
+			testGetOrganizationPostalAddressesPage_addPostalAddress(
+				organizationId, randomPostalAddress());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<PostalAddress> page =
+			postalAddressResource.getOrganizationPostalAddressesPage(
+				organizationId);
+
+		assertContains(postalAddress, (List<PostalAddress>)page.getItems());
+	}
+
 	private void _testPatchPostalAddressNotPrimary() throws Exception {
 		PostalAddress randomPostalAddress = randomPostalAddress();
 
@@ -643,6 +675,9 @@ public class PostalAddressResourceTest
 
 	@DeleteAfterTestRun
 	private Organization _organization;
+
+	@Inject
+	private OrganizationLocalService _organizationLocalService;
 
 	@Inject
 	private RegionLocalService _regionLocalService;

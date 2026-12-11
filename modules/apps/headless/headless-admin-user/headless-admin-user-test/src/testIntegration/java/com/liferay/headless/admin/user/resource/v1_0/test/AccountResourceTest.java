@@ -279,6 +279,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		super.testGetAccount();
 
 		_testGetAccountWithNestedFields();
+		_testGetAccountWithNumericExternalReferenceCode();
 		_testGetAccountWithoutLogo();
 	}
 
@@ -309,6 +310,14 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		_testGetAccountsPageWithCustomFields();
 		_testGetAccountsPageWithExternalReferenceCodeFilter();
 		_testGetAccountsPageWithNestedFields();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationAccountsPage() throws Exception {
+		super.testGetOrganizationAccountsPage();
+
+		_testGetOrganizationAccountsPageWithNumericExternalReferenceCode();
 	}
 
 	@Ignore
@@ -1460,6 +1469,20 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 					assetCategory.getCategoryId())));
 	}
 
+	private void _testGetAccountWithNumericExternalReferenceCode()
+		throws Exception {
+
+		Account account = testGetAccount_addAccount();
+
+		Account randomAccount = randomAccount();
+
+		randomAccount.setExternalReferenceCode(String.valueOf(account.getId()));
+
+		_postAccount(randomAccount);
+
+		assertEquals(account, accountResource.getAccount(account.getId()));
+	}
+
 	private void _testGetAccountWithoutLogo() throws Exception {
 		Account postAccount = testGetAccount_addAccount();
 
@@ -1731,6 +1754,27 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 			ArrayUtil.exists(
 				account.getAccountUserAccounts(),
 				userAccount -> userAccount.getId() == user.getUserId()));
+	}
+
+	private void _testGetOrganizationAccountsPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationAccountsPage_getOrganizationId();
+
+		Account account = testGetOrganizationAccountsPage_addAccount(
+			organizationId, randomAccount());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<Account> page = accountResource.getOrganizationAccountsPage(
+			organizationId, null, null, Pagination.of(1, 10), null);
+
+		assertContains(account, (List<Account>)page.getItems());
 	}
 
 	private void _testPatchAccountByExternalReferenceCodeWithMoreExternalReferenceCodes()

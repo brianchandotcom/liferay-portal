@@ -19,6 +19,7 @@ import com.liferay.portal.kernel.model.ListTypeConstants;
 import com.liferay.portal.kernel.model.Organization;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ListTypeServiceUtil;
+import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.PhoneLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -77,6 +78,14 @@ public class PhoneResourceTest extends BasePhoneResourceTestCase {
 		super.testDeletePhone();
 
 		_testDeletePrimaryPhone();
+	}
+
+	@Override
+	@Test
+	public void testGetOrganizationPhonesPage() throws Exception {
+		super.testGetOrganizationPhonesPage();
+
+		_testGetOrganizationPhonesPageWithNumericExternalReferenceCode();
 	}
 
 	@Override
@@ -305,6 +314,27 @@ public class PhoneResourceTest extends BasePhoneResourceTestCase {
 		Assert.assertTrue(phone2.getPrimary());
 	}
 
+	private void _testGetOrganizationPhonesPageWithNumericExternalReferenceCode()
+		throws Exception {
+
+		String organizationId =
+			testGetOrganizationPhonesPage_getOrganizationId();
+
+		Phone phone = testGetOrganizationPhonesPage_addPhone(
+			organizationId, randomPhone());
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		organization.setExternalReferenceCode(organizationId);
+
+		_organizationLocalService.updateOrganization(organization);
+
+		Page<Phone> page = phoneResource.getOrganizationPhonesPage(
+			organizationId);
+
+		assertContains(phone, (List<Phone>)page.getItems());
+	}
+
 	private void _testPatchPhoneNotPrimary() throws Exception {
 		Phone randomPhone = randomPhone();
 
@@ -373,6 +403,9 @@ public class PhoneResourceTest extends BasePhoneResourceTestCase {
 
 	@DeleteAfterTestRun
 	private Organization _organization;
+
+	@Inject
+	private OrganizationLocalService _organizationLocalService;
 
 	@DeleteAfterTestRun
 	private User _user;

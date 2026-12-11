@@ -27,6 +27,7 @@ import org.ehcache.impl.internal.classes.commonslang.ClassUtils;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -156,11 +157,13 @@ public class ConstructorUtils {
         Objects.requireNonNull(cls, "class cannot be null");
         // see if we can find the constructor directly
         // most of the time this works and it's much faster
-        try {
-            final Constructor<T> ctor = cls.getConstructor(parameterTypes);
-            MemberUtils.setAccessibleWorkaround(ctor);
-            return ctor;
-        } catch (final NoSuchMethodException e) { // NOPMD - Swallow
+        for (final Constructor<?> ctor : cls.getConstructors()) {
+            if (Arrays.equals(ctor.getParameterTypes(), ArrayUtils.nullToEmpty(parameterTypes))) {
+                @SuppressWarnings("unchecked")
+                final Constructor<T> constructor = (Constructor<T>) ctor;
+                MemberUtils.setAccessibleWorkaround(constructor);
+                return constructor;
+            }
         }
         Constructor<T> result = null;
         /*
@@ -209,3 +212,4 @@ public class ConstructorUtils {
     }
 
 }
+/* @generated */

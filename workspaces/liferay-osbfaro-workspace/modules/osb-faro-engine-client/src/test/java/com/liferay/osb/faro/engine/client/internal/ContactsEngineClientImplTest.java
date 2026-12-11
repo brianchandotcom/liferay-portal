@@ -80,15 +80,16 @@ public class ContactsEngineClientImplTest {
 	@Test
 	public void testGetAccountLifecycleMetricDefinitions() throws Exception {
 		long channelId = RandomTestUtil.randomLong();
+		int delta = RandomTestUtil.randomInt();
 		String query = RandomTestUtil.randomString();
 
 		_contactsEngineClientImpl.getAccountLifecycleMetricDefinitions(
-			_faroProject, channelId, query, "custom", 3, 10);
+			_faroProject, channelId, query, "custom", 3, delta);
 
 		Assert.assertEquals(channelId, _uriVariables.get("channelId"));
 		Assert.assertEquals(2, _uriVariables.get("page"));
 		Assert.assertEquals(query, _uriVariables.get("query"));
-		Assert.assertEquals(10, _uriVariables.get("size"));
+		Assert.assertEquals(delta, _uriVariables.get("size"));
 		Assert.assertEquals("CUSTOM", _uriVariables.get("source"));
 
 		_contactsEngineClientImpl.getAccountLifecycleMetricDefinitions(

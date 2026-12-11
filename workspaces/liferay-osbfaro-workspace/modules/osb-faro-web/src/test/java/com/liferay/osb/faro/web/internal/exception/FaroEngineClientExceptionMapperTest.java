@@ -60,21 +60,21 @@ public class FaroEngineClientExceptionMapperTest {
 	public void testToResponseWhenNameIsAlreadyUsed() {
 		FaroEngineClientExceptionMapper faroEngineClientExceptionMapper =
 			new FaroEngineClientExceptionMapper();
+		String messageKey = RandomTestUtil.randomString();
 
 		Response response = faroEngineClientExceptionMapper.toResponse(
 			new FaroEngineClientException(
 				JSONUtil.put(
 					"message", RandomTestUtil.randomString()
 				).put(
-					"messageKey", "name-is-already-used"
+					"messageKey", messageKey
 				).put(
 					"status", Response.Status.BAD_REQUEST.getStatusCode()
 				).toString()));
 
 		ErrorResponse errorResponse = (ErrorResponse)response.getEntity();
 
-		Assert.assertEquals(
-			"name-is-already-used", errorResponse.getMessageKey());
+		Assert.assertEquals(messageKey, errorResponse.getMessageKey());
 	}
 
 }

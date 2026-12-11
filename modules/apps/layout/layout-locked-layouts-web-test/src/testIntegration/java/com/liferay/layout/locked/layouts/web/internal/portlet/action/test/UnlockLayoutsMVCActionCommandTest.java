@@ -8,6 +8,7 @@ package com.liferay.layout.locked.layouts.web.internal.portlet.action.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.layout.manager.LayoutLockManager;
 import com.liferay.layout.test.util.LayoutTestUtil;
+import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.lock.LockManager;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
@@ -65,6 +66,7 @@ public class UnlockLayoutsMVCActionCommandTest {
 	@Test
 	public void testDoProcessAction() throws Exception {
 		_testDoProcessAction();
+		_testDoProcessActionWithLayoutFromDifferentGroup();
 		_testDoProcessActionWithoutPermissions();
 	}
 
@@ -119,6 +121,33 @@ public class UnlockLayoutsMVCActionCommandTest {
 				"unlockLayoutsRequestProcessed"));
 	}
 
+	private void _testDoProcessActionWithLayoutFromDifferentGroup()
+		throws Exception {
+
+		_layoutLockManager.getLock(_layout, TestPropsValues.getUserId());
+
+		Layout layout = _addDraftLayout(GroupTestUtil.addGroup());
+
+		_layoutLockManager.getLock(layout, TestPropsValues.getUserId());
+
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+			_processAction(
+				"rowIds", String.valueOf(_layout.getPlid()),
+				String.valueOf(layout.getPlid()));
+
+		Assert.assertFalse(
+			_lockManager.isLocked(Layout.class.getName(), _layout.getPlid()));
+		Assert.assertTrue(
+			_lockManager.isLocked(Layout.class.getName(), layout.getPlid()));
+		Assert.assertEquals(
+			_language.format(
+				LocaleUtil.getSiteDefault(),
+				"x-pages-were-successfully-unlocked", new String[] {"1"}),
+			SessionMessages.get(
+				mockLiferayPortletActionRequest,
+				"unlockLayoutsRequestProcessed"));
+	}
+
 	private void _testDoProcessActionWithoutPermissions() throws Exception {
 		_layoutLockManager.getLock(_layout, TestPropsValues.getUserId());
 
@@ -141,6 +170,9 @@ public class UnlockLayoutsMVCActionCommandTest {
 	}
 
 	private Group _group;
+
+	@Inject
+	private Language _language;
 
 	private Layout _layout;
 

@@ -1530,17 +1530,6 @@ public class LayoutLocalServiceUtil {
 
 	public static List<Layout> search(
 			long groupId, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types, int start, int end,
-			OrderByComparator<Layout> orderByComparator)
-		throws PortalException {
-
-		return getService().search(
-			groupId, privateLayout, keywords, searchOnlyByTitle, types, start,
-			end, orderByComparator);
-	}
-
-	public static List<Layout> search(
-			long groupId, boolean privateLayout, String keywords,
 			boolean searchOnlyByTitle, String[] types, int[] statuses,
 			int start, int end, OrderByComparator<Layout> orderByComparator)
 		throws PortalException {
@@ -1570,15 +1559,6 @@ public class LayoutLocalServiceUtil {
 		return getService().search(
 			groupId, userId, privateLayout, keywords, searchOnlyByTitle, types,
 			statuses, start, end, orderByComparator);
-	}
-
-	public static int searchCount(
-			com.liferay.portal.kernel.model.Group group, boolean privateLayout,
-			String keywords, boolean searchOnlyByTitle, String[] types)
-		throws PortalException {
-
-		return getService().searchCount(
-			group, privateLayout, keywords, searchOnlyByTitle, types);
 	}
 
 	public static int searchCount(
@@ -2125,4 +2105,4 @@ public class LayoutLocalServiceUtil {
 	private static volatile LayoutLocalService _service;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-26902534
+// LIFERAY-SERVICE-BUILDER-HASH:-1699935088

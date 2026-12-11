@@ -1674,19 +1674,6 @@ public class LayoutLocalServiceWrapper
 	@Override
 	public java.util.List<Layout> search(
 			long groupId, boolean privateLayout, String keywords,
-			boolean searchOnlyByTitle, String[] types, int start, int end,
-			com.liferay.portal.kernel.util.OrderByComparator<Layout>
-				orderByComparator)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _layoutLocalService.search(
-			groupId, privateLayout, keywords, searchOnlyByTitle, types, start,
-			end, orderByComparator);
-	}
-
-	@Override
-	public java.util.List<Layout> search(
-			long groupId, boolean privateLayout, String keywords,
 			boolean searchOnlyByTitle, String[] types, int[] statuses,
 			int start, int end,
 			com.liferay.portal.kernel.util.OrderByComparator<Layout>
@@ -1723,16 +1710,6 @@ public class LayoutLocalServiceWrapper
 		return _layoutLocalService.search(
 			groupId, userId, privateLayout, keywords, searchOnlyByTitle, types,
 			statuses, start, end, orderByComparator);
-	}
-
-	@Override
-	public int searchCount(
-			com.liferay.portal.kernel.model.Group group, boolean privateLayout,
-			String keywords, boolean searchOnlyByTitle, String[] types)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _layoutLocalService.searchCount(
-			group, privateLayout, keywords, searchOnlyByTitle, types);
 	}
 
 	@Override
@@ -2341,4 +2318,4 @@ public class LayoutLocalServiceWrapper
 	private LayoutLocalService _layoutLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1170160202
+// LIFERAY-SERVICE-BUILDER-HASH:79171186

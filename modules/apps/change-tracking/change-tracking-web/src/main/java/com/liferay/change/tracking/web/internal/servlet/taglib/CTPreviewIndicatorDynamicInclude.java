@@ -27,6 +27,7 @@ import com.liferay.portal.kernel.servlet.taglib.BaseDynamicInclude;
 import com.liferay.portal.kernel.servlet.taglib.DynamicInclude;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -139,7 +140,7 @@ public class CTPreviewIndicatorDynamicInclude extends BaseDynamicInclude {
 				writer.write(
 					_language.format(
 						themeDisplay.getLocale(), "viewing-x",
-						previewCTCollection.getName()));
+						HtmlUtil.escape(previewCTCollection.getName()), false));
 			}
 
 			writer.write("</span></button></div>");

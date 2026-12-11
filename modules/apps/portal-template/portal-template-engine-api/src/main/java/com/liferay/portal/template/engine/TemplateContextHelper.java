@@ -416,7 +416,19 @@ public class TemplateContextHelper {
 
 		// Portal util
 
-		_populatePortalUtilities(variables);
+		try {
+			variables.put("portalUtil", PortalUtil.getPortal());
+		}
+		catch (SecurityException securityException) {
+			_log.error(securityException);
+		}
+
+		try {
+			variables.put("portal", PortalUtil.getPortal());
+		}
+		catch (SecurityException securityException) {
+			_log.error(securityException);
+		}
 
 		// Prefs props util
 
@@ -925,22 +937,6 @@ public class TemplateContextHelper {
 		}
 
 		return listMergeable.mergeToString(StringPool.SPACE);
-	}
-
-	private void _populatePortalUtilities(Map<String, Object> variables) {
-		try {
-			variables.put("portalUtil", PortalUtil.getPortal());
-		}
-		catch (SecurityException securityException) {
-			_log.error(securityException);
-		}
-
-		try {
-			variables.put("portal", PortalUtil.getPortal());
-		}
-		catch (SecurityException securityException) {
-			_log.error(securityException);
-		}
 	}
 
 	private static final String _TEMPLATE_CONTEXT_KEYS =

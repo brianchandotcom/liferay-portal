@@ -69,6 +69,7 @@ import com.liferay.portal.kernel.search.filter.TermFilter;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.AddressLocalService;
+import com.liferay.portal.kernel.service.AddressService;
 import com.liferay.portal.kernel.service.ContactService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ListTypeLocalService;
@@ -970,9 +971,8 @@ public class AccountResourceImpl
 		if (Validator.isNotNull(
 				account.getDefaultBillingAddressExternalReferenceCode())) {
 
-			Address address = _addressLocalService.getOrAddEmptyAddress(
+			Address address = _addressService.getOrAddEmptyAddress(
 				account.getDefaultBillingAddressExternalReferenceCode(),
-				contextCompany.getCompanyId(), contextUser.getUserId(),
 				AccountEntry.class.getName(), accountEntryId);
 
 			return address.getAddressId();
@@ -982,13 +982,14 @@ public class AccountResourceImpl
 			account.getDefaultBillingAddressId());
 
 		if (billingAddressId != 0) {
-			return billingAddressId;
+			Address address = _addressService.getAddress(billingAddressId);
+
+			return address.getAddressId();
 		}
 
-		Address address =
-			_addressLocalService.fetchAddressByExternalReferenceCode(
-				account.getDefaultBillingAddressExternalReferenceCode(),
-				contextCompany.getCompanyId());
+		Address address = _addressService.fetchAddressByExternalReferenceCode(
+			account.getDefaultBillingAddressExternalReferenceCode(),
+			contextCompany.getCompanyId());
 
 		if (address != null) {
 			return address.getAddressId();
@@ -1004,9 +1005,8 @@ public class AccountResourceImpl
 		if (Validator.isNotNull(
 				account.getDefaultShippingAddressExternalReferenceCode())) {
 
-			Address address = _addressLocalService.getOrAddEmptyAddress(
+			Address address = _addressService.getOrAddEmptyAddress(
 				account.getDefaultShippingAddressExternalReferenceCode(),
-				contextCompany.getCompanyId(), contextUser.getUserId(),
 				AccountEntry.class.getName(), accountEntryId);
 
 			return address.getAddressId();
@@ -1016,13 +1016,14 @@ public class AccountResourceImpl
 			account.getDefaultShippingAddressId());
 
 		if (shippingAddressId != 0) {
-			return shippingAddressId;
+			Address address = _addressService.getAddress(shippingAddressId);
+
+			return address.getAddressId();
 		}
 
-		Address address =
-			_addressLocalService.fetchAddressByExternalReferenceCode(
-				account.getDefaultShippingAddressExternalReferenceCode(),
-				contextCompany.getCompanyId());
+		Address address = _addressService.fetchAddressByExternalReferenceCode(
+			account.getDefaultShippingAddressExternalReferenceCode(),
+			contextCompany.getCompanyId());
 
 		if (address != null) {
 			return address.getAddressId();
@@ -1477,6 +1478,9 @@ public class AccountResourceImpl
 
 	@Reference
 	private AddressLocalService _addressLocalService;
+
+	@Reference
+	private AddressService _addressService;
 
 	@Reference
 	private AssetCategoryService _assetCategoryService;

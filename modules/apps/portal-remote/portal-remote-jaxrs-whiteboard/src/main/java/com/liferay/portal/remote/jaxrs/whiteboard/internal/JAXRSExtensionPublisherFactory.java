@@ -136,6 +136,12 @@ public class JAXRSExtensionPublisherFactory {
 					Constants.OBJECTCLASS),
 				Whiteboard.SUPPORTED_EXTENSION_INTERFACES::containsKey)) {
 
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					Constants.OBJECTCLASS + " is invalid in " +
+						cachingServiceReference);
+			}
+
 			return false;
 		}
 

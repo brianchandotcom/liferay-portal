@@ -5,15 +5,13 @@
 
 package com.liferay.portal.search.test.util.suggest;
 
+import com.liferay.portal.kernel.search.IndexWriter;
 import com.liferay.portal.kernel.search.SearchContext;
 import com.liferay.portal.kernel.search.suggest.QuerySuggester;
-import com.liferay.portal.kernel.search.suggest.SpellCheckIndexWriter;
 import com.liferay.portal.kernel.search.suggest.SuggestionConstants;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 
 import java.util.Arrays;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -51,16 +49,10 @@ public abstract class BaseSuggestTestCase extends BaseIndexingTestCase {
 			String expectedSuggestions, String keywords, int max)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			3, TimeUnit.SECONDS,
-			() -> {
-				String actualSuggestions = String.valueOf(
-					Arrays.asList(suggestKeywordQueries(keywords, max)));
+		String actualSuggestions = String.valueOf(
+			Arrays.asList(suggestKeywordQueries(keywords, max)));
 
-				Assert.assertEquals(expectedSuggestions, actualSuggestions);
-
-				return null;
-			});
+		Assert.assertEquals(expectedSuggestions, actualSuggestions);
 	}
 
 	protected SearchContext createSearchContext(String keywords) {
@@ -72,11 +64,13 @@ public abstract class BaseSuggestTestCase extends BaseIndexingTestCase {
 	}
 
 	protected void indexSuccessfulQuery(String value) throws Exception {
-		SpellCheckIndexWriter spellCheckIndexWriter = getIndexWriter();
+		IndexWriter indexWriter = getIndexWriter();
+		SearchContext searchContext = createSearchContext(value);
 
-		spellCheckIndexWriter.indexKeyword(
-			createSearchContext(value), 0,
-			SuggestionConstants.TYPE_QUERY_SUGGESTION);
+		indexWriter.indexKeyword(
+			searchContext, 0, SuggestionConstants.TYPE_QUERY_SUGGESTION);
+
+		indexWriter.commit(searchContext);
 	}
 
 	protected String[] suggestKeywordQueries(String keywords, int max)

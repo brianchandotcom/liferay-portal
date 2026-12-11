@@ -75,6 +75,7 @@ export default function CommentsPanel({
 			return;
 		}
 
+		setFetchedComments([]);
 		setFetchedCommentsLoaded(false);
 
 		CommentService.getComments({

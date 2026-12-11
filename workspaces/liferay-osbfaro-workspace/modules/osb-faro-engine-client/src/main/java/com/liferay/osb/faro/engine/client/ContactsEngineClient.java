@@ -737,6 +737,12 @@ public interface ContactsEngineClient {
 		FaroProject faroProject, AccountLifecycle accountLifecycle,
 		long userId);
 
+	public AccountLifecycleMetricDefinition
+		updateAccountLifecycleMetricDefinition(
+			FaroProject faroProject,
+			AccountLifecycleMetricDefinition accountLifecycleMetricDefinition,
+			long userId);
+
 	public AccountLifecycle updateAccountLifecycleStageRule(
 		FaroProject faroProject, String filterMetadata, String filterString,
 		String id, String name, String stageId);

@@ -19,6 +19,9 @@ public interface Rels {
 	public static final String ACCOUNT_LIFECYCLE_ACCOUNTS =
 		"account-lifecycle-accounts";
 
+	public static final String ACCOUNT_LIFECYCLE_METRIC =
+		"account-lifecycle-metric";
+
 	public static final String ACCOUNT_LIFECYCLE_METRICS =
 		"account-lifecycle-metrics";
 

@@ -117,10 +117,12 @@ public class DraftLayoutSelectorProductNavigationControlMenuEntryTest {
 		_testGetDraftLayoutsJSONArray(
 			JSONUtil.putAll(
 				_getExpectedDraftLayoutJSONObject(
-					false, false, draftLayoutEditURL, draftLayoutLabel, 0),
+					false, false, draftLayoutEditURL, draftLayoutLabel, 0,
+					WorkflowConstants.STATUS_ANY),
 				_getExpectedDraftLayoutJSONObject(
 					true, false, null, launchSetName,
-					launchSetDraftLayout.getLaunchSetId())),
+					launchSetDraftLayout.getLaunchSetId(),
+					WorkflowConstants.STATUS_DRAFT)),
 			_getMockHttpServletRequest(
 				backURL, launchSetDraftLayout, Constants.EDIT, redirect,
 				TestPropsValues.getUser()));
@@ -131,10 +133,12 @@ public class DraftLayoutSelectorProductNavigationControlMenuEntryTest {
 		_testGetDraftLayoutsJSONArray(
 			JSONUtil.putAll(
 				_getExpectedDraftLayoutJSONObject(
-					true, false, null, draftLayoutLabel, 0),
+					true, false, null, draftLayoutLabel, 0,
+					WorkflowConstants.STATUS_ANY),
 				_getExpectedDraftLayoutJSONObject(
 					false, false, launchSetDraftLayoutEditURL, launchSetName,
-					launchSetDraftLayout.getLaunchSetId())),
+					launchSetDraftLayout.getLaunchSetId(),
+					WorkflowConstants.STATUS_DRAFT)),
 			_getMockHttpServletRequest(
 				backURL, draftLayout, Constants.EDIT, redirect,
 				TestPropsValues.getUser()));
@@ -142,12 +146,14 @@ public class DraftLayoutSelectorProductNavigationControlMenuEntryTest {
 		_testGetDraftLayoutsJSONArray(
 			JSONUtil.putAll(
 				_getExpectedDraftLayoutJSONObject(
-					true, false, null, draftLayoutLabel, 0),
+					true, false, null, draftLayoutLabel, 0,
+					WorkflowConstants.STATUS_ANY),
 				_getExpectedDraftLayoutJSONObject(
 					false, true, null,
 					LanguageUtil.get(
 						LocaleUtil.getDefault(), "restricted-launch"),
-					launchSetDraftLayout.getLaunchSetId())),
+					launchSetDraftLayout.getLaunchSetId(),
+					WorkflowConstants.STATUS_ANY)),
 			_getMockHttpServletRequest(
 				backURL, draftLayout, Constants.EDIT, redirect,
 				UserTestUtil.addUser()));
@@ -282,7 +288,7 @@ public class DraftLayoutSelectorProductNavigationControlMenuEntryTest {
 
 	private JSONObject _getExpectedDraftLayoutJSONObject(
 		boolean active, boolean disabled, String href, String label,
-		long launchSetId) {
+		long launchSetId, int launchSetStatus) {
 
 		return JSONUtil.put(
 			"active", active
@@ -294,6 +300,8 @@ public class DraftLayoutSelectorProductNavigationControlMenuEntryTest {
 			"label", label
 		).put(
 			"launchSetId", launchSetId
+		).put(
+			"launchSetStatus", launchSetStatus
 		);
 	}
 

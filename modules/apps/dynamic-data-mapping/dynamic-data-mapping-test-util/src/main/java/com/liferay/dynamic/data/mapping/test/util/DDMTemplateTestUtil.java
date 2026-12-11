@@ -29,8 +29,8 @@ public class DDMTemplateTestUtil {
 		throws Exception {
 
 		return addTemplate(
-			structureId, resourceClassNameId, TemplateConstants.LANG_TYPE_VM,
-			getSampleTemplateVM(), LocaleUtil.getSiteDefault());
+			structureId, resourceClassNameId, TemplateConstants.LANG_TYPE_FTL,
+			getSampleTemplateFTL(), LocaleUtil.getSiteDefault());
 	}
 
 	public static DDMTemplate addTemplate(
@@ -38,8 +38,8 @@ public class DDMTemplateTestUtil {
 		throws Exception {
 
 		return addTemplate(
-			structureId, resourceClassNameId, TemplateConstants.LANG_TYPE_VM,
-			getSampleTemplateVM(), defaultLocale);
+			structureId, resourceClassNameId, TemplateConstants.LANG_TYPE_FTL,
+			getSampleTemplateFTL(), defaultLocale);
 	}
 
 	public static DDMTemplate addTemplate(
@@ -48,7 +48,7 @@ public class DDMTemplateTestUtil {
 
 		return addTemplate(
 			groupId, structureId, resourceClassNameId,
-			TemplateConstants.LANG_TYPE_VM, getSampleTemplateVM(),
+			TemplateConstants.LANG_TYPE_FTL, getSampleTemplateFTL(),
 			LocaleUtil.getSiteDefault());
 	}
 
@@ -59,7 +59,7 @@ public class DDMTemplateTestUtil {
 
 		return addTemplate(
 			groupId, structureId, resourceClassNameId,
-			TemplateConstants.LANG_TYPE_VM, getSampleTemplateVM(),
+			TemplateConstants.LANG_TYPE_FTL, getSampleTemplateFTL(),
 			defaultLocale);
 	}
 
@@ -70,7 +70,7 @@ public class DDMTemplateTestUtil {
 
 		return addTemplate(
 			groupId, classNameId, classPK, resourceClassNameId,
-			TemplateConstants.LANG_TYPE_VM, getSampleTemplateVM(),
+			TemplateConstants.LANG_TYPE_FTL, getSampleTemplateFTL(),
 			LocaleUtil.getSiteDefault());
 	}
 
@@ -135,6 +135,10 @@ public class DDMTemplateTestUtil {
 		return addTemplate(
 			TestPropsValues.getGroupId(), structureId, resourceClassNameId,
 			language, script, defaultLocale);
+	}
+
+	public static String getSampleTemplateFTL() {
+		return "${name.getData()}";
 	}
 
 	public static String getSampleTemplateVM() {

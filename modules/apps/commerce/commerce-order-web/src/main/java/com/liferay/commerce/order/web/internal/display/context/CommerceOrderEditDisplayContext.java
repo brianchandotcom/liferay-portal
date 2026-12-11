@@ -55,6 +55,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Region;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -116,8 +117,6 @@ public class CommerceOrderEditDisplayContext {
 
 		_accountEntryValidatorRegistry = accountEntryValidatorRegistry;
 		_commerceChannelLocalService = commerceChannelLocalService;
-		_commerceNotificationQueueEntryLocalService =
-			commerceNotificationQueueEntryLocalService;
 		_commerceOrderEngine = commerceOrderEngine;
 		_commerceOrderItemDecimalQuantityConfiguration =
 			commerceOrderItemDecimalQuantityConfiguration;
@@ -147,6 +146,35 @@ public class CommerceOrderEditDisplayContext {
 		}
 		else {
 			_commerceOrder = null;
+		}
+
+		long commerceNotificationQueueEntryId = ParamUtil.getLong(
+			renderRequest, "commerceNotificationQueueEntryId");
+
+		if (commerceNotificationQueueEntryId > 0) {
+			if (_commerceOrder == null) {
+				throw new PrincipalException();
+			}
+
+			_commerceNotificationQueueEntry =
+				commerceNotificationQueueEntryLocalService.
+					fetchCommerceNotificationQueueEntry(
+						commerceNotificationQueueEntryId);
+
+			if ((_commerceNotificationQueueEntry == null) ||
+				(_commerceNotificationQueueEntry.getGroupId() !=
+					_commerceOrder.getGroupId()) ||
+				!Objects.equals(
+					_commerceNotificationQueueEntry.getClassName(),
+					CommerceOrder.class.getName()) ||
+				(_commerceNotificationQueueEntry.getClassPK() !=
+					_commerceOrder.getCommerceOrderId())) {
+
+				throw new PrincipalException();
+			}
+		}
+		else {
+			_commerceNotificationQueueEntry = null;
 		}
 
 		_commerceOrderRequestHelper = new CommerceOrderRequestHelper(
@@ -247,19 +275,8 @@ public class CommerceOrderEditDisplayContext {
 		).buildPortletURL();
 	}
 
-	public CommerceNotificationQueueEntry getCommerceNotificationQueueEntry()
-		throws PortalException {
-
-		long commerceNotificationQueueEntryId = ParamUtil.getLong(
-			_commerceOrderRequestHelper.getRequest(),
-			"commerceNotificationQueueEntryId");
-
-		if (commerceNotificationQueueEntryId <= 0) {
-			return null;
-		}
-
-		return _commerceNotificationQueueEntryLocalService.
-			getCommerceNotificationQueueEntry(commerceNotificationQueueEntryId);
+	public CommerceNotificationQueueEntry getCommerceNotificationQueueEntry() {
+		return _commerceNotificationQueueEntry;
 	}
 
 	public CommerceOrder getCommerceOrder() {
@@ -840,8 +857,8 @@ public class CommerceOrderEditDisplayContext {
 	private Map<String, AccountEntryValidatorResult>
 		_accountEntryValidatorResultsMap;
 	private final CommerceChannelLocalService _commerceChannelLocalService;
-	private final CommerceNotificationQueueEntryLocalService
-		_commerceNotificationQueueEntryLocalService;
+	private final CommerceNotificationQueueEntry
+		_commerceNotificationQueueEntry;
 	private final CommerceOrder _commerceOrder;
 	private final CommerceOrderEngine _commerceOrderEngine;
 	private CommerceOrderItem _commerceOrderItem;

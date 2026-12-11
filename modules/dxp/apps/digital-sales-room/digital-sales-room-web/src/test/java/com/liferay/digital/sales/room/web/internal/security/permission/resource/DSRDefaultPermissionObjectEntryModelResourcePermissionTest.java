@@ -227,6 +227,26 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermissionTest {
 			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
 				_permissionChecker, _objectEntry, ActionKeys.VIEW));
 
+		Mockito.when(
+			_objectEntry.getCompanyId()
+		).thenReturn(
+			RandomTestUtil.randomLong()
+		);
+
+		Assert.assertFalse(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.UPDATE));
+		Assert.assertFalse(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.VIEW));
+
+		_mockRoom(
+			WorkflowConstants.STATUS_INACTIVE, RandomTestUtil.randomLong());
+
+		Assert.assertFalse(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.DELETE));
+
 		long primaryKey = RandomTestUtil.randomLong();
 
 		Mockito.when(

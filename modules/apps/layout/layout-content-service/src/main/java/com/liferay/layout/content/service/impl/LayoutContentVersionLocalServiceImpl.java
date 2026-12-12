@@ -211,6 +211,19 @@ public class LayoutContentVersionLocalServiceImpl
 	}
 
 	@Override
+	public void deleteLayoutContentVersions(long plid) throws PortalException {
+		for (LayoutContentVersion layoutContentVersion :
+				layoutContentVersionPersistence.findByPlid(plid)) {
+
+			_layoutContentVersionPreviewLocalService.
+				deleteLayoutContentVersionPreviews(
+					layoutContentVersion.getLayoutContentVersionId());
+
+			layoutContentVersionPersistence.remove(layoutContentVersion);
+		}
+	}
+
+	@Override
 	public long getLatestApprovedLayoutContentVersionId(long plid) {
 		LayoutContentVersion latestApprovedLayoutContentVersion =
 			layoutContentVersionPersistence.fetchByP_S_First(
@@ -222,6 +235,19 @@ public class LayoutContentVersionLocalServiceImpl
 		}
 
 		return latestApprovedLayoutContentVersion.getLayoutContentVersionId();
+	}
+
+	@Override
+	public long getLatestLayoutContentVersionId(long plid) {
+		LayoutContentVersion latestLayoutContentVersion =
+			layoutContentVersionPersistence.fetchByPlid_First(
+				plid, LayoutContentVersionVersionComparator.getInstance(false));
+
+		if (latestLayoutContentVersion == null) {
+			return 0;
+		}
+
+		return latestLayoutContentVersion.getLayoutContentVersionId();
 	}
 
 	@Override

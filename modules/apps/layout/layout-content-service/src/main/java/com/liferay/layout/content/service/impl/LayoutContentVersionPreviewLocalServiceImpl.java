@@ -128,6 +128,22 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 	}
 
 	@Override
+	public List<LayoutContentVersionPreview> getLayoutContentVersionPreviews(
+			long layoutContentVersionId, int status)
+		throws PortalException {
+
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionPersistence.findByPrimaryKey(
+				layoutContentVersionId);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersion.getCompanyId(), "LPD-10622");
+
+		return layoutContentVersionPreviewPersistence.findByLCVI_S(
+			layoutContentVersionId, status);
+	}
+
+	@Override
 	public Map<String, List<String>> getSegmentsExperienceERCsLanguageIds(
 			long layoutContentVersionId)
 		throws PortalException {

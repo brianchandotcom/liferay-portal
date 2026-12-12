@@ -186,16 +186,14 @@ public class GetPageVersionPreviewStrutsActionTest {
 			languageId
 		);
 
-		Mockito.when(
-			_layoutContentVersionPreview.getStatus()
-		).thenReturn(
-			LayoutContentVersionPreviewConstants.STATUS_FAILED
-		);
+		_testExecuteForStatus(
+			LayoutContentVersionPreviewConstants.STATUS_PENDING,
+			"the-preview-is-being-generated.-reload-the-page-to-see-it");
 
-		_testExecute(
+		_testExecuteForStatus(
+			LayoutContentVersionPreviewConstants.STATUS_FAILED,
 			"this-preview-is-not-available.-an-error-occurred-while-" +
-				"generating-the-preview-when-this-version-was-created",
-			HttpServletResponse.SC_OK);
+				"generating-the-preview-when-this-version-was-created");
 	}
 
 	private void _setUpDraftLayout() {
@@ -352,6 +350,19 @@ public class GetPageVersionPreviewStrutsActionTest {
 		Assert.assertTrue(body, body.contains(content));
 
 		Assert.assertEquals(status, mockHttpServletResponse.getStatus());
+	}
+
+	private void _testExecuteForStatus(
+			int previewStatus, String expectedContent)
+		throws Exception {
+
+		Mockito.when(
+			_layoutContentVersionPreview.getStatus()
+		).thenReturn(
+			previewStatus
+		);
+
+		_testExecute(expectedContent, HttpServletResponse.SC_OK);
 	}
 
 	private final MockedStatic<FeatureFlagManagerUtil>

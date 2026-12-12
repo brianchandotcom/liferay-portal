@@ -130,6 +130,41 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-118218")
+	public void testCheckLayoutContentVersionPreviews() throws Exception {
+		_layoutContentVersionPreviewLocalService.
+			deleteLayoutContentVersionPreviews(
+				_layoutContentVersion.getLayoutContentVersionId());
+
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(),
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(),
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(),
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
+
+		_layoutContentVersionPreviewLocalService.
+			checkLayoutContentVersionPreviews(-1, -1);
+
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_assertLayoutContentVersionPreviewCount(
+			2, LayoutContentVersionPreviewConstants.STATUS_FAILED);
+	}
+
+	@Test
 	@TestInfo("LPD-90030")
 	public void testDeleteLayoutContentVersionPreviews() throws Exception {
 		List<LayoutContentVersionPreview> initialLayoutContentVersionPreviews =
@@ -235,10 +270,53 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-118525")
+	@TestInfo("LPD-118218")
 	public void testUpdateLayoutContentVersionPreview() throws Exception {
 		_testUpdateLayoutContentVersionPreviewWithMatchingFromStatus();
 		_testUpdateLayoutContentVersionPreviewWithMismatchingFromStatus();
+	}
+
+	@Test
+	@TestInfo("LPD-118218")
+	public void testUpdateLayoutContentVersionPreviews() throws Exception {
+		_layoutContentVersionPreviewLocalService.
+			deleteLayoutContentVersionPreviews(
+				_layoutContentVersion.getLayoutContentVersionId());
+
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(),
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(),
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
+
+		_layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreviews(
+				_layoutContentVersion.getLayoutContentVersionId(),
+				LayoutContentVersionPreviewConstants.STATUS_PENDING,
+				LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
+
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
+
+		_layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreviews(
+				_layoutContentVersion.getLayoutContentVersionId(),
+				LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
+				LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
+
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 	}
 
 	private void _addLayoutContentVersionPreviews(int count) throws Exception {

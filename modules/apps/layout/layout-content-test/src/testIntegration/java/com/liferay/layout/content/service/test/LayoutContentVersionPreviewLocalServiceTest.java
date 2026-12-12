@@ -192,24 +192,10 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-90030")
+	@TestInfo({"LPD-90030", "LPD-118218"})
 	public void testGetLayoutContentVersionPreviews() throws Exception {
-		List<LayoutContentVersionPreview> initialLayoutContentVersionPreviews =
-			_layoutContentVersionPreviewLocalService.
-				getLayoutContentVersionPreviews(
-					_layoutContentVersion.getLayoutContentVersionId());
-
-		_addLayoutContentVersionPreviews(2);
-
-		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
-			_layoutContentVersionPreviewLocalService.
-				getLayoutContentVersionPreviews(
-					_layoutContentVersion.getLayoutContentVersionId());
-
-		Assert.assertEquals(
-			layoutContentVersionPreviews.toString(),
-			initialLayoutContentVersionPreviews.size() + 2,
-			layoutContentVersionPreviews.size());
+		_testGetLayoutContentVersionPreviews();
+		_testGetLayoutContentVersionPreviewsWithStatus();
 	}
 
 	@Test
@@ -248,6 +234,13 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 		Assert.assertEquals(languageIds.toString(), 1, languageIds.size());
 	}
 
+	@Test
+	@TestInfo("LPD-118525")
+	public void testUpdateLayoutContentVersionPreview() throws Exception {
+		_testUpdateLayoutContentVersionPreviewWithMatchingFromStatus();
+		_testUpdateLayoutContentVersionPreviewWithMismatchingFromStatus();
+	}
+
 	private void _addLayoutContentVersionPreviews(int count) throws Exception {
 		String segmentsExperienceERC = RandomTestUtil.randomString();
 
@@ -275,6 +268,149 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 					segmentsExperienceERC,
 					LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
 		}
+	}
+
+	private void _assertLayoutContentVersionPreviewCount(int status)
+		throws Exception {
+
+		_assertLayoutContentVersionPreviewCount(1, status);
+	}
+
+	private void _assertLayoutContentVersionPreviewCount(
+			int expectedCount, int status)
+		throws Exception {
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId(), status);
+
+		Assert.assertEquals(
+			layoutContentVersionPreviews.toString(), expectedCount,
+			layoutContentVersionPreviews.size());
+	}
+
+	private void _testGetLayoutContentVersionPreviews() throws Exception {
+		List<LayoutContentVersionPreview> initialLayoutContentVersionPreviews =
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId());
+
+		_addLayoutContentVersionPreviews(2);
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId());
+
+		Assert.assertEquals(
+			layoutContentVersionPreviews.toString(),
+			initialLayoutContentVersionPreviews.size() + 2,
+			layoutContentVersionPreviews.size());
+	}
+
+	private void _testGetLayoutContentVersionPreviewsWithStatus()
+		throws Exception {
+
+		_layoutContentVersionPreviewLocalService.
+			deleteLayoutContentVersionPreviews(
+				_layoutContentVersion.getLayoutContentVersionId());
+
+		String segmentsExperienceERC = RandomTestUtil.randomString();
+
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_FAILED);
+
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		_assertLayoutContentVersionPreviewCount(
+			LayoutContentVersionPreviewConstants.STATUS_FAILED);
+	}
+
+	private void _testUpdateLayoutContentVersionPreviewWithMatchingFromStatus()
+		throws Exception {
+
+		String languageId = RandomTestUtil.randomString();
+		String originalHtml = RandomTestUtil.randomString();
+		String segmentsExperienceERC = RandomTestUtil.randomString();
+
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(), originalHtml,
+			languageId, segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
+
+		String updatedHtml = RandomTestUtil.randomString();
+
+		_layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreview(
+				_layoutContentVersion.getLayoutContentVersionId(), updatedHtml,
+				languageId, segmentsExperienceERC,
+				LayoutContentVersionPreviewConstants.STATUS_PENDING,
+				LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS);
+
+		LayoutContentVersionPreview layoutContentVersionPreview =
+			_layoutContentVersionPreviewLocalService.
+				fetchLayoutContentVersionPreview(
+					_layoutContentVersion.getLayoutContentVersionId(),
+					languageId, segmentsExperienceERC);
+
+		Assert.assertEquals(updatedHtml, layoutContentVersionPreview.getHtml());
+		Assert.assertEquals(
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
+			layoutContentVersionPreview.getStatus());
+	}
+
+	private void _testUpdateLayoutContentVersionPreviewWithMismatchingFromStatus()
+		throws Exception {
+
+		String languageId = RandomTestUtil.randomString();
+		String originalHtml = RandomTestUtil.randomString();
+		String segmentsExperienceERC = RandomTestUtil.randomString();
+
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(), originalHtml,
+			languageId, segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS);
+
+		_layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreview(
+				_layoutContentVersion.getLayoutContentVersionId(),
+				RandomTestUtil.randomString(), languageId,
+				segmentsExperienceERC,
+				LayoutContentVersionPreviewConstants.STATUS_PENDING,
+				LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+
+		LayoutContentVersionPreview layoutContentVersionPreview =
+			_layoutContentVersionPreviewLocalService.
+				fetchLayoutContentVersionPreview(
+					_layoutContentVersion.getLayoutContentVersionId(),
+					languageId, segmentsExperienceERC);
+
+		Assert.assertEquals(
+			originalHtml, layoutContentVersionPreview.getHtml());
+		Assert.assertEquals(
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
+			layoutContentVersionPreview.getStatus());
 	}
 
 	@DeleteAfterTestRun

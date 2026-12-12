@@ -108,12 +108,29 @@ public class GetPageVersionPreviewStrutsAction implements StrutsAction {
 
 		String html = layoutContentVersionPreview.getHtml();
 
-		if (layoutContentVersionPreview.getStatus() !=
-				LayoutContentVersionPreviewConstants.STATUS_COMPLETED) {
+		int status = layoutContentVersionPreview.getStatus();
 
-			html = _getPreviewErrorHTML(
-				LocaleUtil.fromLanguageId(
-					layoutContentVersionPreview.getLanguageId()));
+		if (status != LayoutContentVersionPreviewConstants.STATUS_COMPLETED) {
+			Locale locale = LocaleUtil.fromLanguageId(
+				layoutContentVersionPreview.getLanguageId());
+
+			if ((status ==
+					LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS) ||
+				(status ==
+					LayoutContentVersionPreviewConstants.STATUS_PENDING)) {
+
+				html = _getPreviewHTML(
+					locale,
+					"the-preview-is-being-generated.-reload-the-page-to-see-it",
+					"preview-generating");
+			}
+			else {
+				html = _getPreviewHTML(
+					locale,
+					"this-preview-is-not-available.-an-error-occurred-while-" +
+						"generating-the-preview-when-this-version-was-created",
+					"error");
+			}
 		}
 
 		ServletResponseUtil.write(httpServletResponse, html);
@@ -137,25 +154,25 @@ public class GetPageVersionPreviewStrutsAction implements StrutsAction {
 		return StringPool.BLANK;
 	}
 
-	private String _getPreviewErrorHTML(Locale locale) {
+	private String _getPreviewHTML(
+		Locale locale, String messageKey, String titleKey) {
+
 		return StringUtil.replace(
-			_PREVIEW_ERROR_HTML, new String[] {"[$MESSAGE$]", "[$TITLE$]"},
+			_PREVIEW_PLACEHOLDER_HTML,
+			new String[] {"[$MESSAGE$]", "[$TITLE$]"},
 			new String[] {
-				_language.get(
-					locale,
-					"this-preview-is-not-available.-an-error-occurred-while-" +
-						"generating-the-preview-when-this-version-was-created"),
-				_language.get(locale, "error")
+				_language.get(locale, messageKey),
+				_language.get(locale, titleKey)
 			});
 	}
 
-	private static final String _PREVIEW_ERROR_HTML;
+	private static final String _PREVIEW_PLACEHOLDER_HTML;
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		GetPageVersionPreviewStrutsAction.class);
 
 	static {
-		_PREVIEW_ERROR_HTML = _read("preview_error.html");
+		_PREVIEW_PLACEHOLDER_HTML = _read("preview_placeholder.html");
 	}
 
 	@Reference

@@ -199,6 +199,39 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testCollectionsReverseCall() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"CollectionsReverseCall.testjava"
+			).addExpectedMessage(
+				"Iterate over \"reversedNames.reversed()\" instead of " +
+					"reversing \"reversedNames\" in place",
+				20
+			).addExpectedMessage(
+				"Iterate over \"reversedNames.reversed()\" instead of " +
+					"reversing \"reversedNames\" in place",
+				39
+			).addExpectedMessage(
+				"Iterate over \"_names.reversed()\" instead of reversing " +
+					"\"_names\" in place",
+				84
+			).addExpectedMessage(
+				"Iterate over \"names.reversed()\" instead of reversing " +
+					"\"names\" in place",
+				140
+			).addExpectedMessage(
+				"Iterate over \"names.reversed()\" instead of reversing " +
+					"\"names\" in place",
+				149
+			).addExpectedMessage(
+				"Iterate over \"reversedNamesWithoutDuplicateOrBlankValues" +
+					"List.reversed()\" instead of reversing \"reversedNames" +
+						"WithoutDuplicateOrBlankValuesList\" in place",
+				163
+			));
+	}
+
+	@Test
 	public void testCombineIfStatementAndReturn() throws Exception {
 		test("CombineIfStatementAndReturn.testjava");
 	}
@@ -824,6 +857,24 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	@Test
 	public void testJavaVariableFinalableFields2() throws Exception {
 		test("JavaVariableFinalableFields2.testjava");
+	}
+
+	@Test
+	public void testListLastElement() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"ListLastElement.testjava"
+			).addExpectedMessage(
+				"Use \"names.getLast()\" instead", 21
+			).addExpectedMessage(
+				"Use \"parts.getLast()\" instead", 44
+			).addExpectedMessage(
+				"Use \"_names.removeLast()\" instead", 52
+			).addExpectedMessage(
+				"Use \"_names.removeLast()\" instead", 54
+			).addExpectedMessage(
+				"Use \"names.getLast()\" instead", 82
+			));
 	}
 
 	@Test

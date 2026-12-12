@@ -1,0 +1,180 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * @author Alan Huang
+ */
+public class CollectionsReverseCall {
+
+	public void method1(List<String> names) {
+		List<String> reversedNames = new ArrayList<>(names);
+
+		Collections.reverse(reversedNames);
+
+		for (String reversedName : reversedNames) {
+			_print(reversedName);
+		}
+	}
+
+	public void method2(List<String> names, List<String> otherNames) {
+		Collections.reverse(names);
+
+		for (String otherName : otherNames) {
+			_print(otherName);
+		}
+	}
+
+	public void method3(List<List<String>> namesList) {
+		for (List<String> names : namesList) {
+			List<String> reversedNames = new ArrayList<>(names);
+
+			Collections.reverse(reversedNames);
+
+			for (String reversedName : reversedNames) {
+				_print(reversedName);
+			}
+		}
+	}
+
+	public void method4(List<String> names) {
+		Collections.reverse(names);
+
+		for (int i = 0; i < names.size(); i++) {
+			_print(i + names.get(i));
+		}
+	}
+
+	public List<String> method5(List<String> names) {
+		Collections.reverse(names);
+
+		for (String name : names) {
+			_print(name);
+		}
+
+		return names;
+	}
+
+	public void method6(List<String> names, int count) {
+		for (int i = 0; i < count; i++) {
+			Collections.reverse(names);
+
+			for (String name : names) {
+				_print(name);
+			}
+		}
+	}
+
+	public void method7(List<String> names) {
+		Collections.reverse(names);
+
+		for (String name : names) {
+			_print(names.indexOf(name) + name);
+		}
+	}
+
+	public void method8() {
+		Collections.reverse(_names);
+
+		for (String name : _names) {
+			_print(name);
+		}
+	}
+
+	public List<String> method9(List<String> names) {
+		Collections.reverse(names);
+
+		_print(names.toString());
+
+		return names;
+	}
+
+	public void method10(List<String> names, int count) {
+		for (List<String> reversedNames = new ArrayList<>(names);
+			 reversedNames.size() < count;) {
+
+			Collections.reverse(reversedNames);
+
+			for (String reversedName : reversedNames) {
+				_print(reversedName);
+			}
+
+			reversedNames.add(String.valueOf(count));
+		}
+	}
+
+	public void method11(List<String> names, List<String> prefixes) {
+		prefixes.forEach(
+			prefix -> {
+				Collections.reverse(names);
+
+				for (String name : names) {
+					_print(prefix + name);
+				}
+			});
+	}
+
+	public Runnable method12(List<String> names) {
+		return new Runnable() {
+
+			@Override
+			public void run() {
+				Collections.reverse(names);
+
+				for (String name : names) {
+					_print(name);
+				}
+			}
+
+		};
+	}
+
+	public void method13(List<String> names) {
+		Collections.reverse(names);
+
+		for (String name : names) {
+			_print(name);
+		}
+	}
+
+	public void method14(List<List<String>> namesList) {
+		for (List<String> names : namesList) {
+			Collections.reverse(names);
+
+			for (String name : names) {
+				_print(name);
+			}
+		}
+	}
+
+	public void method15(List<String> names, List<String> prefixes) {
+		prefixes.forEach(
+			prefix -> {
+				List<String> reversedNamesWithoutDuplicateOrBlankValuesList =
+					new ArrayList<>(names);
+
+				Collections.reverse(
+					reversedNamesWithoutDuplicateOrBlankValuesList);
+
+				for (String reversedName :
+						reversedNamesWithoutDuplicateOrBlankValuesList) {
+
+					_print(prefix + reversedName);
+				}
+			});
+	}
+
+	private void _print(String s) {
+		System.out.println(s);
+	}
+
+	private final List<String> _names = new ArrayList<>();
+
+}

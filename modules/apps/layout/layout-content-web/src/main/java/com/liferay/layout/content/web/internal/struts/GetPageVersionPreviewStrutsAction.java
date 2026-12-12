@@ -124,6 +124,15 @@ public class GetPageVersionPreviewStrutsAction implements StrutsAction {
 					"the-preview-is-being-generated.-reload-the-page-to-see-it",
 					"preview-generating");
 			}
+			else if (status ==
+						LayoutContentVersionPreviewConstants.STATUS_SKIPPED) {
+
+				html = _getPreviewHTML(
+					locale,
+					"the-preview-was-skipped-because-a-newer-version-is-" +
+						"available",
+					"preview-skipped");
+			}
 			else {
 				html = _getPreviewHTML(
 					locale,

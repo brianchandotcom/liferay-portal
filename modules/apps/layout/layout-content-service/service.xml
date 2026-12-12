@@ -96,6 +96,10 @@
 			<finder-column name="layoutContentVersionId" />
 			<finder-column name="segmentsExperienceERC" />
 		</finder>
+		<finder name="LCVI_S" return-type="Collection">
+			<finder-column name="layoutContentVersionId" />
+			<finder-column name="status" />
+		</finder>
 		<finder name="LCVI_L_SEERC" return-type="LayoutContentVersionPreview" unique="true">
 			<finder-column name="layoutContentVersionId" />
 			<finder-column name="languageId" />

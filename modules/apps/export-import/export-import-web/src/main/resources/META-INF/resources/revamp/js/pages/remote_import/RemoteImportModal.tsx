@@ -7,14 +7,22 @@ import ClayAlert from '@clayui/alert';
 import ClayButton from '@clayui/button';
 import ClayLoadingIndicator from '@clayui/loading-indicator';
 import ClayModal from '@clayui/modal';
+import {ItemSelector} from '@liferay/frontend-js-item-selector-web';
 import {Form, Formik} from 'formik';
+import {FieldBase} from 'frontend-js-components-web';
+import {sub} from 'frontend-js-web';
 import React, {useEffect, useState} from 'react';
 
-import FieldSelectWithOption from '../../components/forms/FieldSelectWithOption';
-import {FormikWrapper} from '../../components/forms/formik/FormikWrapper';
 import {addRemoteImportProcess} from '../../services/remoteImportProcesses';
-import {getRemoteInstances} from '../../services/remoteInstances';
+import {
+	REMOTE_INSTANCE_NAMES_API_URL,
+	getRemoteInstancesCount,
+} from '../../services/remoteInstances';
 import {RemoteInstance} from '../../types/remoteInstance';
+
+type RemoteInstanceItem = Pick<RemoteInstance, 'id' | 'name'>;
+
+const REMOTE_INSTANCES_FIELD_ID = 'remoteInstances';
 
 export default function RemoteImportModal({
 	closeModal,
@@ -23,19 +31,17 @@ export default function RemoteImportModal({
 	closeModal: () => void;
 	exportProcessId: number;
 }) {
-	const [error, setError] = useState<string | null>(null);
+	const [errors, setErrors] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [remoteInstances, setRemoteInstances] = useState<
-		Pick<RemoteInstance, 'id' | 'name'>[]
-	>([]);
+	const [remoteInstancesCount, setRemoteInstancesCount] = useState(0);
 
 	useEffect(() => {
-		getRemoteInstances().then((result) => {
+		getRemoteInstancesCount().then((result) => {
 			if (result.error !== null) {
-				setError(result.error);
+				setErrors([result.error]);
 			}
 			else {
-				setRemoteInstances(result.data);
+				setRemoteInstancesCount(result.data);
 			}
 
 			setLoading(false);
@@ -44,32 +50,58 @@ export default function RemoteImportModal({
 
 	return (
 		<Formik
-			enableReinitialize
-			initialValues={{
-				remoteInstanceId: remoteInstances.length
-					? String(remoteInstances[0].id)
-					: '',
-			}}
-			onSubmit={async (values) => {
-				const {error} = await addRemoteImportProcess(
-					exportProcessId,
-					Number(values.remoteInstanceId)
+			initialValues={{remoteInstances: [] as RemoteInstanceItem[]}}
+			onSubmit={async (values, {setFieldValue}) => {
+				const results = await Promise.all(
+					values.remoteInstances.map(async (remoteInstance) => {
+						const {error} = await addRemoteImportProcess(
+							exportProcessId,
+							remoteInstance.id
+						);
+
+						return {error, remoteInstance};
+					})
 				);
 
-				if (error !== null) {
-					setError(error);
+				const failedResults = results.flatMap(
+					({error, remoteInstance}) =>
+						error === null ? [] : [{error, remoteInstance}]
+				);
+
+				if (failedResults.length < results.length) {
+					Liferay.Util.openToast({
+						message:
+							results.length - failedResults.length === 1
+								? Liferay.Language.get(
+										'the-remote-import-was-requested.-you-will-be-notified-when-it-starts-and-when-it-finishes'
+									)
+								: Liferay.Language.get(
+										'the-remote-imports-were-requested.-you-will-be-notified-when-each-one-starts-and-when-it-finishes'
+									),
+						type: 'success',
+					});
+				}
+
+				if (!failedResults.length) {
+					closeModal();
 
 					return;
 				}
 
-				Liferay.Util.openToast({
-					message: Liferay.Language.get(
-						'the-remote-import-was-requested.-you-will-be-notified-when-it-starts-and-when-it-finishes'
-					),
-					type: 'success',
-				});
+				setErrors(
+					failedResults.map(({error, remoteInstance}) =>
+						sub(
+							Liferay.Language.get('x-colon-y'),
+							remoteInstance.name,
+							error
+						)
+					)
+				);
 
-				closeModal();
+				setFieldValue(
+					'remoteInstances',
+					failedResults.map(({remoteInstance}) => remoteInstance)
+				);
 			}}
 		>
 			{(formik) => (
@@ -81,44 +113,88 @@ export default function RemoteImportModal({
 					</ClayModal.Header>
 
 					<ClayModal.Body>
-						{loading && <ClayLoadingIndicator />}
+						{loading && (
+							<div className="py-4">
+								<ClayLoadingIndicator />
+							</div>
+						)}
 
-						{error && (
+						{!!errors.length && (
 							<ClayAlert
 								displayType="danger"
 								title={Liferay.Language.get('error')}
 							>
-								{error}
+								{errors.length === 1 ? (
+									errors[0]
+								) : (
+									<ul className="mb-0 pl-3">
+										{errors.map((error, index) => (
+											<li key={index}>{error}</li>
+										))}
+									</ul>
+								)}
 							</ClayAlert>
 						)}
 
-						{!loading && !remoteInstances.length && !error && (
-							<p className="text-secondary">
-								{Liferay.Language.get(
-									'no-remote-environments-have-been-added'
-								)}
-							</p>
-						)}
+						{!loading &&
+							!remoteInstancesCount &&
+							!errors.length && (
+								<p className="text-secondary">
+									{Liferay.Language.get(
+										'no-remote-environments-have-been-added'
+									)}
+								</p>
+							)}
 
-						{!!remoteInstances.length && (
-							<FormikWrapper name="remoteInstanceId" required>
-								{({errorMessage, field}) => (
-									<FieldSelectWithOption
-										{...field}
-										errorMessage={errorMessage}
-										label={Liferay.Language.get(
-											'remote-environment'
-										)}
-										options={remoteInstances.map(
-											({id, name}) => ({
-												label: name,
-												value: String(id),
-											})
-										)}
-										required
-									/>
+						{!!remoteInstancesCount && (
+							<FieldBase
+								id={REMOTE_INSTANCES_FIELD_ID}
+								label={Liferay.Language.get(
+									'remote-environments'
 								)}
-							</FormikWrapper>
+								required
+							>
+								<ItemSelector<RemoteInstanceItem>
+									allowDuplicateValues={false}
+									apiURL={`${location.origin}${Liferay.ThemeDisplay.getPathContext()}${REMOTE_INSTANCE_NAMES_API_URL}`}
+									clearAllTitle={Liferay.Language.get(
+										'clear-all'
+									)}
+									closeButtonAriaLabel={Liferay.Language.get(
+										'remove-x'
+									)}
+									id={REMOTE_INSTANCES_FIELD_ID}
+									items={formik.values.remoteInstances}
+									locator={{
+										id: 'id',
+										label: 'name',
+										value: 'id',
+									}}
+									multiSelect
+									onItemsChange={(
+										remoteInstances: RemoteInstanceItem[]
+									) => {
+										setErrors([]);
+
+										formik.setFieldValue(
+											'remoteInstances',
+											remoteInstances
+										);
+									}}
+									placeholder={Liferay.Language.get(
+										'select-remote-environments'
+									)}
+								>
+									{(remoteInstance: RemoteInstanceItem) => (
+										<ItemSelector.Item
+											key={remoteInstance.id}
+											textValue={remoteInstance.name}
+										>
+											{remoteInstance.name}
+										</ItemSelector.Item>
+									)}
+								</ItemSelector>
+							</FieldBase>
 						)}
 					</ClayModal.Body>
 
@@ -135,9 +211,8 @@ export default function RemoteImportModal({
 
 								<ClayButton
 									disabled={
-										loading ||
 										formik.isSubmitting ||
-										!remoteInstances.length
+										!formik.values.remoteInstances.length
 									}
 									type="submit"
 								>

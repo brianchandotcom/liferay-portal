@@ -65,10 +65,6 @@ public class GoogleDriveOAuth2ServletTest {
 
 		HttpSession httpSession = mockHttpServletRequest.getSession();
 
-		mockHttpServletRequest.setMethod("GET");
-		mockHttpServletRequest.setParameter(
-			"state", RandomTestUtil.randomString());
-
 		httpSession.setAttribute(
 			"google-oauth2-state",
 			new OAuth2State(
@@ -76,6 +72,10 @@ public class GoogleDriveOAuth2ServletTest {
 				"http://" + RandomTestUtil.randomString() + ".com",
 				"http://" + RandomTestUtil.randomString() + ".com",
 				RandomTestUtil.randomString()));
+
+		mockHttpServletRequest.setMethod("GET");
+		mockHttpServletRequest.setParameter(
+			"state", RandomTestUtil.randomString());
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
@@ -93,9 +93,10 @@ public class GoogleDriveOAuth2ServletTest {
 
 		HttpSession httpSession = mockHttpServletRequest.getSession();
 
+		mockHttpServletRequest.setMethod("GET");
+
 		String state = RandomTestUtil.randomString();
 
-		mockHttpServletRequest.setMethod("GET");
 		mockHttpServletRequest.setParameter("state", state);
 
 		httpSession.setAttribute(

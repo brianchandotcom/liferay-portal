@@ -54,10 +54,10 @@ public class JAXRSWhiteboard implements SafeCloseable {
 
 			_bundleContextField.set(whiteboard, bundleContext);
 
-			_jaxrsServiceTracker = new JAXRSServiceTracker(bundleContext);
-
 			AriesJaxrsServiceRuntime ariesJaxrsServiceRuntime =
 				(AriesJaxrsServiceRuntime)_runtimeField.get(whiteboard);
+
+			_jaxrsServiceTracker = new JAXRSServiceTracker(bundleContext);
 
 			_jaxrsServiceRuntimeServiceRegistration =
 				bundleContext.registerService(

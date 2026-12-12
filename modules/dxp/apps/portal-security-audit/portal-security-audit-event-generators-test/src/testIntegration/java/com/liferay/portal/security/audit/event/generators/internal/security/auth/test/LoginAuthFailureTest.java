@@ -51,8 +51,6 @@ public class LoginAuthFailureTest {
 
 	@Before
 	public void setUp() throws Exception {
-		_user = UserTestUtil.addUser();
-
 		Bundle bundle = FrameworkUtil.getBundle(getClass());
 
 		BundleContext bundleContext = bundle.getBundleContext();
@@ -63,6 +61,8 @@ public class LoginAuthFailureTest {
 			HashMapDictionaryBuilder.put(
 				"eventTypes", EventTypes.LOGIN_FAILURE
 			).build());
+
+		_user = UserTestUtil.addUser();
 	}
 
 	@After

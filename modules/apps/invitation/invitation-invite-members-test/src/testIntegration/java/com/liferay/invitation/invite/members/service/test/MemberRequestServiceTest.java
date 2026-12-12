@@ -147,11 +147,13 @@ public class MemberRequestServiceTest {
 		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
 				"com.liferay.portal.util.PortalImpl", LoggerTestUtil.WARN)) {
 
-			String url = "http://" + RandomTestUtil.randomString() + ".com";
 			User user = UserTestUtil.addGroupAdminUser(_group);
 
 			_testAddMemberRequestsWithInvalidURL(
 				RandomTestUtil.randomString() + ".com", user);
+
+			String url = "http://" + RandomTestUtil.randomString() + ".com";
+
 			_testAddMemberRequestsWithInvalidURL(url, user);
 
 			ServiceContext serviceContext = _getServiceContext();

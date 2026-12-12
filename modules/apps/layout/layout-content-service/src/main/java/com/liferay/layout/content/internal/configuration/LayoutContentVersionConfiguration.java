@@ -21,13 +21,16 @@ import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClass
 )
 public interface LayoutContentVersionConfiguration {
 
-	@Meta.AD(deflt = "300000", required = false)
-	public long previewGenerationTimeoutMillis();
+	@Meta.AD(deflt = "5", min = "1", required = false)
+	public int previewGenerationCheckIntervalMinutes();
 
-	@Meta.AD(deflt = "2", required = false)
+	@Meta.AD(deflt = "5", min = "1", required = false)
+	public int previewGenerationInProgressTimeoutMinutes();
+
+	@Meta.AD(deflt = "10", min = "1", required = false)
+	public int previewGenerationPendingTimeoutMinutes();
+
+	@Meta.AD(deflt = "2", min = "1", required = false)
 	public int previewGenerationWorkersCoreSize();
-
-	@Meta.AD(deflt = "5", required = false)
-	public int previewGenerationWorkersMaxSize();
 
 }

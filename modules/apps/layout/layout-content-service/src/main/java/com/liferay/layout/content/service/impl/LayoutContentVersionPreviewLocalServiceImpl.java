@@ -184,6 +184,36 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 		return segmentsExperienceERCsLanguageIds;
 	}
 
+	@Override
+	public void updateLayoutContentVersionPreviews(
+			long layoutContentVersionId, int fromStatus, int toStatus)
+		throws PortalException {
+
+		if (fromStatus == toStatus) {
+			return;
+		}
+
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionPersistence.findByPrimaryKey(
+				layoutContentVersionId);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersion.getCompanyId(), "LPD-10622");
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			layoutContentVersionPreviewPersistence.findByLCVI_S(
+				layoutContentVersionId, fromStatus);
+
+		for (LayoutContentVersionPreview layoutContentVersionPreview :
+				layoutContentVersionPreviews) {
+
+			layoutContentVersionPreview.setStatus(toStatus);
+
+			layoutContentVersionPreviewPersistence.update(
+				layoutContentVersionPreview);
+		}
+	}
+
 	private void _validate(
 			long layoutContentVersionId, String languageId,
 			String segmentsExperienceERC)

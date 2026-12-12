@@ -7,24 +7,39 @@ package com.liferay.site.admin.web.internal.configuration.admin.display;
 
 import com.liferay.configuration.admin.display.ConfigurationScreen;
 import com.liferay.configuration.admin.display.ConfigurationScreenWrapper;
+import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
+import com.liferay.portal.kernel.exception.NoSuchLayoutSetPrototypeException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.LayoutSet;
 import com.liferay.portal.kernel.model.LayoutSetPrototype;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
+import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.service.LayoutSetLocalService;
 import com.liferay.portal.kernel.service.LayoutSetPrototypeLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Validator;
+import com.liferay.site.admin.web.internal.helper.LayoutSetPrototypeLinkHelper;
 import com.liferay.site.settings.configuration.admin.display.SiteSettingsConfigurationScreenContributor;
 import com.liferay.site.settings.configuration.admin.display.SiteSettingsConfigurationScreenFactory;
+import com.liferay.sites.kernel.util.Sites;
 
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.Serializable;
+
+import java.util.Dictionary;
 import java.util.Locale;
 
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
@@ -35,6 +50,13 @@ import org.osgi.service.component.annotations.Reference;
 public class PagesSiteSettingsConfigurationScreenWrapper
 	extends ConfigurationScreenWrapper {
 
+	@Activate
+	protected void activate() {
+		_layoutSetPrototypeLinkHelper = new LayoutSetPrototypeLinkHelper(
+			_configurationProvider, _language, _layoutSetLocalService,
+			_layoutSetPrototypeLocalService, _sites);
+	}
+
 	@Override
 	protected ConfigurationScreen getConfigurationScreen() {
 		return _siteSettingsConfigurationScreenFactory.create(
@@ -42,7 +64,18 @@ public class PagesSiteSettingsConfigurationScreenWrapper
 	}
 
 	@Reference
+	private ConfigurationProvider _configurationProvider;
+
+	@Reference
+	private GroupLocalService _groupLocalService;
+
+	@Reference
 	private Language _language;
+
+	@Reference
+	private LayoutSetLocalService _layoutSetLocalService;
+
+	private LayoutSetPrototypeLinkHelper _layoutSetPrototypeLinkHelper;
 
 	@Reference
 	private LayoutSetPrototypeLocalService _layoutSetPrototypeLocalService;
@@ -54,8 +87,56 @@ public class PagesSiteSettingsConfigurationScreenWrapper
 	private SiteSettingsConfigurationScreenFactory
 		_siteSettingsConfigurationScreenFactory;
 
+	@Reference
+	private Sites _sites;
+
 	private class PagesSiteSettingsConfigurationScreenContributor
 		implements SiteSettingsConfigurationScreenContributor {
+
+		@Override
+		public Dictionary<String, Object> exportProperties(Serializable scopePK)
+			throws Exception {
+
+			Group group = _getGroup(_groupLocalService.getGroup((long)scopePK));
+
+			LayoutSet privateLayoutSet = _layoutSetLocalService.getLayoutSet(
+				group.getGroupId(), true);
+
+			LayoutSetPrototype privateLayoutSetPrototype =
+				_fetchLayoutSetPrototype(privateLayoutSet);
+
+			LayoutSet publicLayoutSet = _layoutSetLocalService.getLayoutSet(
+				group.getGroupId(), false);
+
+			LayoutSetPrototype publicLayoutSetPrototype =
+				_fetchLayoutSetPrototype(publicLayoutSet);
+
+			return HashMapDictionaryBuilder.<String, Object>put(
+				"privateLayoutSetPrototypeLinkEnabled",
+				() -> {
+					if (privateLayoutSetPrototype == null) {
+						return null;
+					}
+
+					return privateLayoutSet.isLayoutSetPrototypeLinkEnabled();
+				}
+			).put(
+				"privateLayoutSetPrototypeSiteExternalReferenceCode",
+				() -> _getGroupExternalReferenceCode(privateLayoutSetPrototype)
+			).put(
+				"publicLayoutSetPrototypeLinkEnabled",
+				() -> {
+					if (publicLayoutSetPrototype == null) {
+						return null;
+					}
+
+					return publicLayoutSet.isLayoutSetPrototypeLinkEnabled();
+				}
+			).put(
+				"publicLayoutSetPrototypeSiteExternalReferenceCode",
+				() -> _getGroupExternalReferenceCode(publicLayoutSetPrototype)
+			).build();
+		}
 
 		@Override
 		public String getCategoryKey() {
@@ -94,6 +175,37 @@ public class PagesSiteSettingsConfigurationScreenWrapper
 		}
 
 		@Override
+		public void importProperties(
+				Dictionary<String, Object> properties, Serializable scopePK)
+			throws Exception {
+
+			Group liveGroup = _groupLocalService.getGroup((long)scopePK);
+
+			Group group = _getGroup(liveGroup);
+
+			long privateLayoutSetPrototypeId = _getLayoutSetPrototypeId(
+				group.getCompanyId(),
+				properties.get(
+					"privateLayoutSetPrototypeSiteExternalReferenceCode"));
+			long publicLayoutSetPrototypeId = _getLayoutSetPrototypeId(
+				group.getCompanyId(),
+				properties.get(
+					"publicLayoutSetPrototypeSiteExternalReferenceCode"));
+
+			_layoutSetPrototypeLinkHelper.updateLayoutSetPrototypesLinks(
+				liveGroup, publicLayoutSetPrototypeId,
+				privateLayoutSetPrototypeId,
+				_isLayoutSetPrototypeLinkEnabled(
+					group, publicLayoutSetPrototypeId,
+					properties.get("publicLayoutSetPrototypeLinkEnabled"),
+					false),
+				_isLayoutSetPrototypeLinkEnabled(
+					group, privateLayoutSetPrototypeId,
+					properties.get("privateLayoutSetPrototypeLinkEnabled"),
+					true));
+		}
+
+		@Override
 		public boolean isVisible(Group group) {
 			if ((group != null) && group.isCompany()) {
 				return false;
@@ -124,6 +236,95 @@ public class PagesSiteSettingsConfigurationScreenWrapper
 			}
 
 			return false;
+		}
+
+		@Override
+		public void setAttributes(
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse) {
+
+			SiteSettingsConfigurationScreenContributor.super.setAttributes(
+				httpServletRequest, httpServletResponse);
+
+			httpServletRequest.setAttribute(
+				LayoutSetPrototypeLinkHelper.class.getName(),
+				_layoutSetPrototypeLinkHelper);
+		}
+
+		private LayoutSetPrototype _fetchLayoutSetPrototype(
+			LayoutSet layoutSet) {
+
+			if (Validator.isNull(layoutSet.getLayoutSetPrototypeUuid())) {
+				return null;
+			}
+
+			return _layoutSetPrototypeLocalService.
+				fetchLayoutSetPrototypeByUuidAndCompanyId(
+					layoutSet.getLayoutSetPrototypeUuid(),
+					layoutSet.getCompanyId());
+		}
+
+		private Group _getGroup(Group liveGroup) {
+			if (liveGroup.isStaged() && !liveGroup.isStagedRemotely()) {
+				return liveGroup.getStagingGroup();
+			}
+
+			return liveGroup;
+		}
+
+		private String _getGroupExternalReferenceCode(
+				LayoutSetPrototype layoutSetPrototype)
+			throws Exception {
+
+			if (layoutSetPrototype == null) {
+				return null;
+			}
+
+			Group group = layoutSetPrototype.getGroup();
+
+			return group.getExternalReferenceCode();
+		}
+
+		private long _getLayoutSetPrototypeId(
+				long companyId, Object siteExternalReferenceCode)
+			throws Exception {
+
+			if (Validator.isNull(siteExternalReferenceCode)) {
+				return 0;
+			}
+
+			Group group = _groupLocalService.getGroupByExternalReferenceCode(
+				GetterUtil.getString(siteExternalReferenceCode), companyId);
+
+			if (!group.isLayoutSetPrototype()) {
+				throw new NoSuchLayoutSetPrototypeException(
+					"No site template exists with site external reference " +
+						"code " + siteExternalReferenceCode);
+			}
+
+			return group.getClassPK();
+		}
+
+		private boolean _isLayoutSetPrototypeLinkEnabled(
+				Group group, long layoutSetPrototypeId,
+				Object layoutSetPrototypeLinkEnabled, boolean privateLayout)
+			throws Exception {
+
+			if (layoutSetPrototypeLinkEnabled != null) {
+				return GetterUtil.getBoolean(layoutSetPrototypeLinkEnabled);
+			}
+
+			LayoutSet layoutSet = _layoutSetLocalService.getLayoutSet(
+				group.getGroupId(), privateLayout);
+
+			if ((layoutSetPrototypeId > 0) &&
+				Validator.isNull(layoutSet.getLayoutSetPrototypeUuid())) {
+
+				return _layoutSetPrototypeLinkHelper.
+					isDefaultLayoutSetPrototypeLinkEnabled(group);
+			}
+
+			return layoutSet.isLayoutSetPrototypeLinkEnabled();
 		}
 
 	}

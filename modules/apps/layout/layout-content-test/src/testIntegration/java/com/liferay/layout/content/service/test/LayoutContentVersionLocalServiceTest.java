@@ -84,6 +84,7 @@ import jakarta.portlet.ActionResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -179,6 +180,62 @@ public class LayoutContentVersionLocalServiceTest {
 		Assert.assertNotEquals(
 			layoutContentVersion2.getLayoutContentVersionId(),
 			layoutContentVersion3.getLayoutContentVersionId());
+	}
+
+	@Test
+	@TestInfo("LPD-118218")
+	public void testDeleteLayoutCascadesLayoutContentVersionsAndPreviews()
+		throws Exception {
+
+		LayoutContentVersion approvedLayoutContentVersion =
+			_addLayoutContentVersion(WorkflowConstants.STATUS_APPROVED);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			approvedLayoutContentVersion.getLayoutContentVersionId());
+
+		LayoutContentVersion draftLayoutContentVersion =
+			_addLayoutContentVersion(WorkflowConstants.STATUS_DRAFT);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			draftLayoutContentVersion.getLayoutContentVersionId());
+
+		long approvedLayoutContentVersionId =
+			approvedLayoutContentVersion.getLayoutContentVersionId();
+		long draftLayoutContentVersionId =
+			draftLayoutContentVersion.getLayoutContentVersionId();
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			new ArrayList<>(
+				_layoutContentVersionPreviewLocalService.
+					getLayoutContentVersionPreviews(
+						approvedLayoutContentVersionId));
+
+		layoutContentVersionPreviews.addAll(
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(draftLayoutContentVersionId));
+
+		Assert.assertFalse(ListUtil.isEmpty(layoutContentVersionPreviews));
+
+		_layoutLocalService.deleteLayout(_layout);
+
+		Assert.assertNull(
+			_layoutContentVersionLocalService.fetchLayoutContentVersion(
+				approvedLayoutContentVersionId));
+		Assert.assertNull(
+			_layoutContentVersionLocalService.fetchLayoutContentVersion(
+				draftLayoutContentVersionId));
+
+		for (LayoutContentVersionPreview layoutContentVersionPreview :
+				layoutContentVersionPreviews) {
+
+			Assert.assertNull(
+				_layoutContentVersionPreviewLocalService.
+					fetchLayoutContentVersionPreview(
+						layoutContentVersionPreview.
+							getLayoutContentVersionPreviewId()));
+		}
 	}
 
 	@Test
@@ -784,22 +841,24 @@ public class LayoutContentVersionLocalServiceTest {
 		LayoutContentVersion layoutContentVersion1 = _addLayoutContentVersion(
 			WorkflowConstants.STATUS_APPROVED);
 
-		String backgroundColor2 = "#FF0000";
-
-		String itemId2 = _addContainerToLayout(
-			backgroundColor2, segmentsExperience);
-
-		LayoutContentVersion layoutContentVersion2 = _addLayoutContentVersion(
-			WorkflowConstants.STATUS_APPROVED);
-
 		String css1 = _getContainerCSS(backgroundColor1, itemId1);
-		String css2 = _getContainerCSS(backgroundColor2, itemId2);
 
 		String html1 = _getPreviewHTML(
 			layoutContentVersion1, segmentsExperience);
 
 		Assert.assertTrue(html1, html1.contains(css1));
+
+		String backgroundColor2 = "#FF0000";
+
+		String itemId2 = _addContainerToLayout(
+			backgroundColor2, segmentsExperience);
+
+		String css2 = _getContainerCSS(backgroundColor2, itemId2);
+
 		Assert.assertFalse(html1, html1.contains(css2));
+
+		LayoutContentVersion layoutContentVersion2 = _addLayoutContentVersion(
+			WorkflowConstants.STATUS_APPROVED);
 
 		String html2 = _getPreviewHTML(
 			layoutContentVersion2, segmentsExperience);

@@ -305,6 +305,7 @@ public class OpenIdConnectAuthenticationHandlerImpl
 		}
 
 		claims.put("email", emailAddress);
+
 		claims.put("family_name", jwtClaimsSet.getStringClaim("family_name"));
 		claims.put("given_name", jwtClaimsSet.getStringClaim("given_name"));
 		claims.put("groups", jwtClaimsSet.getStringArrayClaim("groups"));

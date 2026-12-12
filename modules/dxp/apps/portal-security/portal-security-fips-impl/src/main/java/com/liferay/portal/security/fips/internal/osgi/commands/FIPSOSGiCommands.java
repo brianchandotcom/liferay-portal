@@ -10,6 +10,7 @@ import com.liferay.petra.sql.dsl.DSLFunctionFactoryUtil;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.UserConstants;
 import com.liferay.portal.kernel.model.UserTable;
 import com.liferay.portal.kernel.security.fips.FIPSModeValidationException;
@@ -49,6 +50,8 @@ public class FIPSOSGiCommands implements OSGiCommands {
 		catch (FIPSModeValidationException fipsModeValidationException) {
 			sb.append(fipsModeValidationException.getMessage());
 		}
+
+		sb.append(StringPool.NEW_LINE);
 
 		Map<String, Integer> passwordHashCounts = new LinkedHashMap<>();
 
@@ -107,25 +110,26 @@ public class FIPSOSGiCommands implements OSGiCommands {
 		values.removeIf(count -> count == 0);
 
 		if (!passwordHashCounts.isEmpty()) {
-			sb.append("\nThe following stored hash formats were found:");
+			sb.append("The following stored hash formats were found:\n");
 
 			for (Map.Entry<String, Integer> entry :
 					passwordHashCounts.entrySet()) {
 
-				sb.append("\n\t");
+				sb.append(StringPool.TAB);
 				sb.append(entry.getKey());
 				sb.append(": ");
 				sb.append(entry.getValue());
+				sb.append(StringPool.NEW_LINE);
 			}
 
-			sb.append("\nIn FIPS mode, users whose hash is not PBKDF2 with ");
-			sb.append("an HMAC over SHA are refused at sign in and sent a ");
-			sb.append("reset link, and the others are rehashed at sign in ");
-			sb.append("when their algorithm differs from the configured one");
+			sb.append("In FIPS mode, users whose hash is not PBKDF2 with an ");
+			sb.append("HMAC over SHA are refused at sign in and sent a reset ");
+			sb.append("link, and the others are rehashed at sign in when ");
+			sb.append("their algorithm differs from the configured one\n");
 		}
 
-		sb.append("\nThe JVM's security providers, SecureRandom provider, ");
-		sb.append("and TLS and certificate revocation properties are checked ");
+		sb.append("The JVM's security providers, SecureRandom provider, and ");
+		sb.append("TLS and certificate revocation properties are checked ");
 		sb.append("only when FIPS mode boots");
 
 		return sb.toString();

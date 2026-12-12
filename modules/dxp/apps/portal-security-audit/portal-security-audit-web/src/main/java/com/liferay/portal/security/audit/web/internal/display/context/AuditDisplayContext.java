@@ -218,15 +218,15 @@ public class AuditDisplayContext {
 				"resource-action", "client-ip", "create-date"),
 			"there-are-no-events");
 
+		long[] accountEntryIds = (long[])_httpServletRequest.getAttribute(
+			AuditWebKeys.ADMINISTERED_ACCOUNT_ENTRY_IDS);
+
 		int[] range = {QueryUtil.ALL_POS, QueryUtil.ALL_POS};
 
 		if (_paging) {
 			range[0] = _searchContainer.getStart();
 			range[1] = _searchContainer.getEnd();
 		}
-
-		long[] accountEntryIds = (long[])_httpServletRequest.getAttribute(
-			AuditWebKeys.ADMINISTERED_ACCOUNT_ENTRY_IDS);
 
 		if (displayTerms.isAdvancedSearch()) {
 			Date endDate = PortalUtil.getDate(

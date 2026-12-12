@@ -89,7 +89,7 @@ public class GetPageVersionPreviewStrutsActionTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-103339", "LPD-118219"})
+	@TestInfo({"LPD-103339", "LPD-118218", "LPD-118219"})
 	public void testExecute() throws Exception {
 		_testExecute(StringPool.BLANK, HttpServletResponse.SC_NOT_FOUND);
 
@@ -187,8 +187,16 @@ public class GetPageVersionPreviewStrutsActionTest {
 		);
 
 		_testExecuteForStatus(
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
+			"the-preview-is-being-generated.-reload-the-page-to-see-it");
+
+		_testExecuteForStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING,
 			"the-preview-is-being-generated.-reload-the-page-to-see-it");
+
+		_testExecuteForStatus(
+			LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
+			"the-preview-was-skipped-because-a-newer-version-is-available");
 
 		_testExecuteForStatus(
 			LayoutContentVersionPreviewConstants.STATUS_FAILED,

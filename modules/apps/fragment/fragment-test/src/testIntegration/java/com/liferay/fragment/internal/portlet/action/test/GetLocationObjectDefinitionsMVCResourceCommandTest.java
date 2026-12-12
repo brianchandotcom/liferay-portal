@@ -166,6 +166,16 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 			JSONUtil.toJSONObjectMap(
 				jsonObject.getJSONArray("objectDefinitions"), "className");
 
+		Assert.assertTrue(
+			objectDefinitionJSONObjects.containsKey(
+				connectedDepotObjectDefinition.getClassName()));
+		Assert.assertFalse(
+			objectDefinitionJSONObjects.containsKey(
+				depotObjectDefinition.getClassName()));
+		Assert.assertFalse(
+			objectDefinitionJSONObjects.containsKey(
+				textObjectDefinition.getClassName()));
+
 		JSONObject objectDefinitionJSONObject = objectDefinitionJSONObjects.get(
 			objectDefinition.getClassName());
 
@@ -177,16 +187,6 @@ public class GetLocationObjectDefinitionsMVCResourceCommandTest {
 		Assert.assertEquals(
 			"/o" + objectDefinition.getRESTContextPath(),
 			objectDefinitionJSONObject.getString("restContextPath"));
-
-		Assert.assertTrue(
-			objectDefinitionJSONObjects.containsKey(
-				connectedDepotObjectDefinition.getClassName()));
-		Assert.assertFalse(
-			objectDefinitionJSONObjects.containsKey(
-				depotObjectDefinition.getClassName()));
-		Assert.assertFalse(
-			objectDefinitionJSONObjects.containsKey(
-				textObjectDefinition.getClassName()));
 	}
 
 	private void _testServeResourceWithDisplayPageTemplate(

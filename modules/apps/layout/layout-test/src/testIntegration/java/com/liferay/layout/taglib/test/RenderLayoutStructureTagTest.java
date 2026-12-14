@@ -4996,7 +4996,7 @@ public class RenderLayoutStructureTagTest {
 			_key = key;
 		}
 
-		private List<AssetEntry> _assetEntries = new ArrayList<>();
+		private final List<AssetEntry> _assetEntries = new ArrayList<>();
 		private final String _key;
 
 	}
@@ -5029,7 +5029,7 @@ public class RenderLayoutStructureTagTest {
 			_key = key;
 		}
 
-		private List<JournalArticle> _journalArticles = new ArrayList<>();
+		private final List<JournalArticle> _journalArticles = new ArrayList<>();
 		private final String _key;
 
 	}

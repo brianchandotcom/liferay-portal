@@ -98,17 +98,12 @@ public class ObjectEntryInfoItemCreator
 				relateObjectEntriesUnsafeConsumer = null;
 
 			if (objectDefinition.isDefaultStorageType()) {
-				long scopeGroupId = 0;
-
-				if (scopeKey != null) {
-					scopeGroupId = groupId;
-				}
-
 				relateObjectEntriesUnsafeConsumer =
 					ObjectEntryUtil.prepareRelateObjectEntries(
-						themeDisplay.getCompanyId(), scopeGroupId,
-						infoItemFieldValues, objectDefinition,
-						_objectRelatedModelsProviderRegistry, 0, serviceContext,
+						themeDisplay.getCompanyId(),
+						scopeKey != null ? groupId : 0, infoItemFieldValues,
+						objectDefinition, _objectRelatedModelsProviderRegistry,
+						0, serviceContext,
 						_systemObjectDefinitionManagerRegistry,
 						themeDisplay.getUserId());
 			}

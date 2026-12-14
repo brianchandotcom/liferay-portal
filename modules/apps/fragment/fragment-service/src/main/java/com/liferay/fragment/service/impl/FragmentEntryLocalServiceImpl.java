@@ -1340,6 +1340,8 @@ public class FragmentEntryLocalServiceImpl
 				dynamicQuery.add(conjunction);
 			});
 
+		actionableDynamicQuery.setCompanyId(fragmentEntry.getCompanyId());
+
 		actionableDynamicQuery.setPerformActionMethod(
 			(FragmentEntryLink fragmentEntryLink) ->
 				_fragmentEntryLinkLocalService.updateLatestChanges(

@@ -29,6 +29,7 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
@@ -85,67 +86,19 @@ public class LayoutLocalServiceWrapperTest {
 	@Test
 	@TestInfo({"LPD-99344", "LPD-103832"})
 	public void testCopyLayoutContent() throws Exception {
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		List<LayoutContentVersion> layoutContentVersions =
-			_testCopyLayoutContent(1, layout);
-
-		LayoutContentVersion layoutContentVersion = layoutContentVersions.get(
-			0);
-
-		Assert.assertEquals(
-			WorkflowConstants.STATUS_APPROVED,
-			layoutContentVersion.getStatus());
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
-		Assert.assertEquals(
-			draftLayout.getPlid(), layoutContentVersion.getPlid());
-
-		LayoutPageTemplateEntry layoutPageTemplateEntry =
-			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
-				_group.getGroupId());
-
-		_testCopyLayoutContent(
-			0,
-			_layoutLocalService.getLayout(layoutPageTemplateEntry.getPlid()));
-
-		LayoutUtilityPageEntry layoutUtilityPageEntry =
-			_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
-				null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0,
-				false, RandomTestUtil.randomString(),
-				LayoutUtilityPageEntryConstants.TYPE_SC_NOT_FOUND, null, null,
-				ServiceContextTestUtil.getServiceContext(
-					_group.getGroupId(), TestPropsValues.getUserId()));
-
-		_testCopyLayoutContent(
-			0, _layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()));
-
-		Layout typeContentLayout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		CTCollection ctCollection = _ctCollectionLocalService.addCTCollection(
-			null, TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
-			0, RandomTestUtil.randomString(), RandomTestUtil.randomString());
-
 		try (SafeCloseable safeCloseable =
-				CTCollectionThreadLocal.setCTCollectionIdWithSafeCloseable(
-					ctCollection.getCtCollectionId())) {
+				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
+					_group.getCompanyId())) {
 
-			_testCopyLayoutContent(0, typeContentLayout);
-		}
-
-		try (SafeCloseable safeCloseable =
-				_swapInitialRequestSyncUtilWithSafeCloseable()) {
-
-			_testCopyLayoutContent(0, typeContentLayout);
+			_testCopyLayoutContent();
 		}
 	}
 
 	@Test
 	@TestInfo("LPD-115007")
 	public void testCopyLayoutContentWithActingUser() throws Exception {
-		_testCopyLayoutContentWithLayoutLockedByOtherUser();
-		_testCopyLayoutContentWithUserFromOtherCompany();
+		_testCopyLayoutContentWithActingUserFromOtherCompany();
+		_testCopyLayoutContentWithActingUserWhenLayoutLockedByOtherUser();
 	}
 
 	private void _assertCopyLayoutContentLocked(
@@ -204,6 +157,63 @@ public class LayoutLocalServiceWrapperTest {
 			originalSyncCallableDefaultNoticeableFuture);
 	}
 
+	private void _testCopyLayoutContent() throws Exception {
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		List<LayoutContentVersion> layoutContentVersions =
+			_testCopyLayoutContent(1, layout);
+
+		LayoutContentVersion layoutContentVersion = layoutContentVersions.get(
+			0);
+
+		Assert.assertEquals(
+			WorkflowConstants.STATUS_APPROVED,
+			layoutContentVersion.getStatus());
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		Assert.assertEquals(
+			draftLayout.getPlid(), layoutContentVersion.getPlid());
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
+				_group.getGroupId());
+
+		_testCopyLayoutContent(
+			0,
+			_layoutLocalService.getLayout(layoutPageTemplateEntry.getPlid()));
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0,
+				false, RandomTestUtil.randomString(),
+				LayoutUtilityPageEntryConstants.TYPE_SC_NOT_FOUND, null, null,
+				ServiceContextTestUtil.getServiceContext(
+					_group.getGroupId(), TestPropsValues.getUserId()));
+
+		_testCopyLayoutContent(
+			0, _layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()));
+
+		Layout typeContentLayout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		CTCollection ctCollection = _ctCollectionLocalService.addCTCollection(
+			null, TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+			0, RandomTestUtil.randomString(), RandomTestUtil.randomString());
+
+		try (SafeCloseable safeCloseable =
+				CTCollectionThreadLocal.setCTCollectionIdWithSafeCloseable(
+					ctCollection.getCtCollectionId())) {
+
+			_testCopyLayoutContent(0, typeContentLayout);
+		}
+
+		try (SafeCloseable safeCloseable =
+				_swapInitialRequestSyncUtilWithSafeCloseable()) {
+
+			_testCopyLayoutContent(0, typeContentLayout);
+		}
+	}
+
 	private List<LayoutContentVersion> _testCopyLayoutContent(
 			int count, Layout layout)
 		throws Exception {
@@ -228,71 +238,82 @@ public class LayoutLocalServiceWrapperTest {
 		return layoutContentVersions2;
 	}
 
-	private void _testCopyLayoutContentWithLayoutLockedByOtherUser()
-		throws Exception {
-
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
-		User user1 = UserTestUtil.addGroupAdminUser(_group);
-
-		_layoutLockManager.getLock(draftLayout, user1.getUserId());
-
-		User user2 = UserTestUtil.addGroupAdminUser(_group);
-
-		_assertCopyLayoutContentLocked(
-			ServiceContextTestUtil.getServiceContext(
-				_group.getGroupId(), user2.getUserId()),
-			layout, draftLayout, user2);
-		_assertCopyLayoutContentLocked(
-			_getServiceContext(), layout, draftLayout, user2);
-
-		_assertCopyLayoutContentLocked(
-			_getServiceContext(), layout, draftLayout,
-			_userLocalService.getUser(layout.getUserId()));
-
-		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
-				user1, PermissionCheckerFactoryUtil.create(user1))) {
-
-			_copyLayoutContent(_getServiceContext(), layout, draftLayout);
-		}
-	}
-
-	private void _testCopyLayoutContentWithUserFromOtherCompany()
+	private void _testCopyLayoutContentWithActingUserFromOtherCompany()
 		throws Exception {
 
 		Company company = CompanyTestUtil.addCompany();
 
-		User user = UserTestUtil.addCompanyAdminUser(company);
+		try (SafeCloseable safeCloseable =
+				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
+					company.getCompanyId())) {
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(
-			user.getUserId(),
-			_groupLocalService.getGroup(
-				company.getCompanyId(), GroupConstants.GUEST));
+			User user = UserTestUtil.addCompanyAdminUser(company);
 
-		Layout draftLayout = layout.fetchDraftLayout();
+			Layout layout = LayoutTestUtil.addTypeContentLayout(
+				user.getUserId(),
+				_groupLocalService.getGroup(
+					company.getCompanyId(), GroupConstants.GUEST));
 
-		ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
-			"{}", draftLayout,
-			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
-				draftLayout.getPlid()));
+			Layout draftLayout = layout.fetchDraftLayout();
 
-		_copyLayoutContent(
-			ServiceContextTestUtil.getServiceContext(
-				TestPropsValues.getGroupId(), TestPropsValues.getUserId()),
-			draftLayout, layout);
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+				"{}", draftLayout,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(draftLayout.getPlid()));
 
-		List<FragmentEntryLink> fragmentEntryLinks =
-			_fragmentEntryLinkLocalService.getFragmentEntryLinksByPlid(
-				layout.getGroupId(), layout.getPlid());
+			_copyLayoutContent(
+				ServiceContextTestUtil.getServiceContext(
+					TestPropsValues.getGroupId(), TestPropsValues.getUserId()),
+				draftLayout, layout);
 
-		FragmentEntryLink fragmentEntryLink = fragmentEntryLinks.get(0);
+			List<FragmentEntryLink> fragmentEntryLinks =
+				_fragmentEntryLinkLocalService.getFragmentEntryLinksByPlid(
+					layout.getGroupId(), layout.getPlid());
 
-		Assert.assertEquals(user.getUserId(), fragmentEntryLink.getUserId());
+			FragmentEntryLink fragmentEntryLink = fragmentEntryLinks.get(0);
 
-		Assert.assertEquals(
-			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
+			Assert.assertEquals(
+				user.getUserId(), fragmentEntryLink.getUserId());
+
+			Assert.assertEquals(
+				fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
+		}
+	}
+
+	private void _testCopyLayoutContentWithActingUserWhenLayoutLockedByOtherUser()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
+					_group.getCompanyId())) {
+
+			Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+			Layout draftLayout = layout.fetchDraftLayout();
+
+			User user1 = UserTestUtil.addGroupAdminUser(_group);
+
+			_layoutLockManager.getLock(draftLayout, user1.getUserId());
+
+			User user2 = UserTestUtil.addGroupAdminUser(_group);
+
+			_assertCopyLayoutContentLocked(
+				ServiceContextTestUtil.getServiceContext(
+					_group.getGroupId(), user2.getUserId()),
+				layout, draftLayout, user2);
+			_assertCopyLayoutContentLocked(
+				_getServiceContext(), layout, draftLayout, user2);
+
+			_assertCopyLayoutContentLocked(
+				_getServiceContext(), layout, draftLayout,
+				_userLocalService.getUser(layout.getUserId()));
+
+			try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+					user1, PermissionCheckerFactoryUtil.create(user1))) {
+
+				_copyLayoutContent(_getServiceContext(), layout, draftLayout);
+			}
+		}
 	}
 
 	@Inject

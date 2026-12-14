@@ -34,6 +34,7 @@ import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.dao.jdbc.ConnectionUtil;
 import com.liferay.portal.kernel.dao.orm.ORMException;
+import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.service.persistence.BasePersistence;
@@ -58,6 +59,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.function.Function;
 
 import org.osgi.service.component.annotations.Activate;
@@ -83,42 +86,51 @@ public class CTClosureFactoryImpl implements CTClosureFactory {
 
 	@Override
 	public CTClosure create(long ctCollectionId, long classNameId) {
-		Map<Long, CTClosure> ctClosures = _ctClosuresPortalCache.get(
+		Map<Long, FutureTask<CTClosure>> futureTasks = _getFutureTasks(
 			ctCollectionId);
 
-		if (ctClosures == null) {
-			ctClosures = new ConcurrentHashMap<>();
+		FutureTask<CTClosure> futureTask = futureTasks.get(classNameId);
 
-			_ctClosuresPortalCache.put(ctCollectionId, ctClosures);
+		if (futureTask == null) {
+			futureTask = new FutureTask<>(
+				() -> _createCTClosure(ctCollectionId, classNameId));
+
+			FutureTask<CTClosure> previousFutureTask = futureTasks.putIfAbsent(
+				classNameId, futureTask);
+
+			if (previousFutureTask == null) {
+				futureTask.run();
+			}
+			else {
+				futureTask = previousFutureTask;
+			}
 		}
 
-		CTClosure ctClosure = ctClosures.get(classNameId);
-
-		if (ctClosure != null) {
-			return ctClosure;
+		try {
+			return futureTask.get();
 		}
+		catch (ExecutionException executionException) {
+			futureTasks.remove(classNameId, futureTask);
 
-		Map<Long, TableReferenceInfo<?>> combinedTableReferenceInfos;
+			Throwable throwable = executionException.getCause();
 
-		if (classNameId > 0) {
-			combinedTableReferenceInfos =
-				_tableReferenceDefinitionManager.getCombinedTableReferenceInfos(
-					classNameId);
+			if (throwable instanceof Error) {
+				throw (Error)throwable;
+			}
+
+			if (throwable instanceof RuntimeException) {
+				throw (RuntimeException)throwable;
+			}
+
+			throw new SystemException(throwable);
 		}
-		else {
-			combinedTableReferenceInfos =
-				_tableReferenceDefinitionManager.
-					getCombinedTableReferenceInfos();
+		catch (InterruptedException interruptedException) {
+			Thread currentThread = Thread.currentThread();
+
+			currentThread.interrupt();
+
+			throw new SystemException(interruptedException);
 		}
-
-		ctClosure = new CTClosureImpl(
-			ctCollectionId,
-			_buildClosureMap(
-				ctCollectionId, classNameId, combinedTableReferenceInfos));
-
-		ctClosures.put(classNameId, ctClosure);
-
-		return ctClosure;
 	}
 
 	@Activate
@@ -332,6 +344,26 @@ public class CTClosureFactoryImpl implements CTClosureFactory {
 		return newParentPrimaryKeys;
 	}
 
+	private CTClosure _createCTClosure(long ctCollectionId, long classNameId) {
+		Map<Long, TableReferenceInfo<?>> combinedTableReferenceInfos;
+
+		if (classNameId > 0) {
+			combinedTableReferenceInfos =
+				_tableReferenceDefinitionManager.getCombinedTableReferenceInfos(
+					classNameId);
+		}
+		else {
+			combinedTableReferenceInfos =
+				_tableReferenceDefinitionManager.
+					getCombinedTableReferenceInfos();
+		}
+
+		return new CTClosureImpl(
+			ctCollectionId,
+			_buildClosureMap(
+				ctCollectionId, classNameId, combinedTableReferenceInfos));
+	}
+
 	private void _filterCyclingEdges(
 		Edge edge, Map<Node, Collection<Edge>> edgeMap,
 		Deque<Edge> backtraceEdges, Set<Edge> cyclingEdges,
@@ -472,6 +504,29 @@ public class CTClosureFactoryImpl implements CTClosureFactory {
 		return dslQuery;
 	}
 
+	private Map<Long, FutureTask<CTClosure>> _getFutureTasks(
+		long ctCollectionId) {
+
+		Map<Long, FutureTask<CTClosure>> futureTasks =
+			_ctClosuresPortalCache.get(ctCollectionId);
+
+		if (futureTasks != null) {
+			return futureTasks;
+		}
+
+		synchronized (_ctClosuresPortalCache) {
+			futureTasks = _ctClosuresPortalCache.get(ctCollectionId);
+
+			if (futureTasks == null) {
+				futureTasks = new ConcurrentHashMap<>();
+
+				_ctClosuresPortalCache.put(ctCollectionId, futureTasks);
+			}
+
+			return futureTasks;
+		}
+	}
+
 	private Map<Node, Collection<Node>> _getNodeMap(
 		Collection<Node> nodes, Map<Node, Collection<Edge>> edgeMap) {
 
@@ -535,7 +590,8 @@ public class CTClosureFactoryImpl implements CTClosureFactory {
 	private static final Log _log = LogFactoryUtil.getLog(
 		CTClosureFactoryImpl.class);
 
-	private PortalCache<Long, Map<Long, CTClosure>> _ctClosuresPortalCache;
+	private PortalCache<Long, Map<Long, FutureTask<CTClosure>>>
+		_ctClosuresPortalCache;
 
 	@Reference
 	private CTCollectionPersistence _ctCollectionPersistence;

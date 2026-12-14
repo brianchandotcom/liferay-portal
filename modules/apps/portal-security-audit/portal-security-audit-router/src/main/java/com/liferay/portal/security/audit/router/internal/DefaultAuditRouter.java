@@ -279,7 +279,8 @@ public class DefaultAuditRouter implements AuditRouter {
 		for (String key : additionalInfoJSONObject.keySet()) {
 			if (_baselineFieldNames.contains(key)) {
 				throw new AuditException(
-					"Additional info field " + key + " is a baseline field");
+					StringBundler.concat(
+						"Additional info field ", key, " is a baseline field"));
 			}
 
 			AuditMessageFieldDataType auditMessageFieldDataType =

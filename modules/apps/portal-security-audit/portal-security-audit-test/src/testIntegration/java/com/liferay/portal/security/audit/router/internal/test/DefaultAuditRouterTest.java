@@ -83,9 +83,6 @@ public class DefaultAuditRouterTest {
 
 		BundleContext bundleContext = bundle.getBundleContext();
 
-		_auditMessageContextName = StringUtil.toUpperCase(
-			RandomTestUtil.randomString());
-
 		_auditMessageContextServiceRegistration = bundleContext.registerService(
 			AuditMessageContext.class,
 			new AuditMessageContext() {
@@ -109,7 +106,7 @@ public class DefaultAuditRouterTest {
 
 			},
 			HashMapDictionaryBuilder.<String, Object>put(
-				"audit.message.context.name", _auditMessageContextName
+				"audit.message.context.name", _AUDIT_MESSAGE_CONTEXT_NAME
 			).build());
 
 		_auditMessageProcessorServiceRegistration =
@@ -300,7 +297,7 @@ public class DefaultAuditRouterTest {
 		Assert.assertNull(auditMessage.getRoles());
 
 		auditMessage = _getAuditMessage(
-			RandomTestUtil.randomString(), _auditMessageContextName,
+			RandomTestUtil.randomString(), _AUDIT_MESSAGE_CONTEXT_NAME,
 			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
 
 		auditMessage.setAdditionalInfo(
@@ -323,7 +320,7 @@ public class DefaultAuditRouterTest {
 		Assert.assertTrue(_auditMessages.contains(auditMessage));
 
 		auditMessage = _getAuditMessage(
-			RandomTestUtil.randomString(), _auditMessageContextName,
+			RandomTestUtil.randomString(), _AUDIT_MESSAGE_CONTEXT_NAME,
 			RandomTestUtil.randomString(), RandomTestUtil.randomLong());
 
 		auditMessage.setAdditionalInfo(
@@ -370,31 +367,31 @@ public class DefaultAuditRouterTest {
 		_testRouteWhenAuditIsDisabled();
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("UserId", RandomTestUtil.randomLong()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field UserId is a baseline field", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("array", RandomTestUtil.randomString()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field array is not of type ARRAY", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("boolean", RandomTestUtil.randomString()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field boolean is not of type BOOLEAN", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("number", RandomTestUtil.randomString()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field number is not of type NUMBER", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("object", RandomTestUtil.randomString()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field object is not of type OBJECT", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("string", RandomTestUtil.randomInt()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field string is not of type STRING", null);
 		_testRouteWithInvalidAuditMessage(
 			JSONUtil.put("timestamp", RandomTestUtil.randomString()),
-			_auditMessageContextName,
+			_AUDIT_MESSAGE_CONTEXT_NAME,
 			"Additional info field timestamp is a baseline field", null);
 
 		String resourceAction = RandomTestUtil.randomString();
@@ -482,7 +479,9 @@ public class DefaultAuditRouterTest {
 		Assert.assertFalse(_auditMessages.contains(auditMessage));
 	}
 
-	private String _auditMessageContextName;
+	private static final String _AUDIT_MESSAGE_CONTEXT_NAME =
+		StringUtil.toUpperCase(RandomTestUtil.randomString());
+
 	private ServiceRegistration<AuditMessageContext>
 		_auditMessageContextServiceRegistration;
 	private ServiceRegistration<AuditMessageProcessor>

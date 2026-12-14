@@ -6,6 +6,7 @@
 package com.liferay.sharing.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.ClassName;
@@ -20,6 +21,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.TicketLocalService;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -824,10 +826,41 @@ public class SharingEntryServiceTest {
 	}
 
 	@Test(expected = PrincipalException.class)
+	@TestInfo("LPD-121052")
 	public void testUpdateSharingEntryWithUpdateAndViewPermissionWhenUserHasViewPermission()
 		throws Exception {
 
 		_registerSharingPermissionChecker(SharingEntryAction.VIEW);
+
+		// Group administrator
+
+		Group group = GroupTestUtil.addGroup();
+
+		User user = UserTestUtil.addGroupAdminUser(group);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			SharingEntry sharingEntry = _sharingEntryService.addSharingEntry(
+				null, 0, 0, _user.getUserId(), _classNameId,
+				_group.getGroupId(), group.getGroupId(), true,
+				Collections.singletonList(SharingEntryAction.VIEW), null,
+				_serviceContext);
+
+			AssertUtils.assertFailure(
+				PrincipalException.MustHavePermission.class,
+				StringBundler.concat(
+					"User ", user.getUserId(),
+					" must have UPDATE, VIEW permission for ",
+					Group.class.getName(), " ", _group.getGroupId()),
+				() -> _sharingEntryService.updateSharingEntry(
+					sharingEntry.getSharingEntryId(),
+					Arrays.asList(
+						SharingEntryAction.UPDATE, SharingEntryAction.VIEW),
+					true, null, _serviceContext));
+		}
+
+		// User
 
 		SharingEntry sharingEntry = _sharingEntryService.addSharingEntry(
 			null, 0, 0, _toUser.getUserId(), _classNameId, _group.getGroupId(),

@@ -1140,8 +1140,7 @@ public class ObjectActionLocalServiceImpl
 			if (!objectField.isRequired() ||
 				Validator.isNotNull(
 					predefinedValuesMap.get(objectField.getName())) ||
-				StringUtil.equals(
-					objectField.getBusinessType(),
+				objectField.compareBusinessType(
 					ObjectFieldConstants.BUSINESS_TYPE_RELATIONSHIP)) {
 
 				continue;

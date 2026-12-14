@@ -40,12 +40,9 @@ public class MonitoringProxyServletTest {
 	@Before
 	public void setUp() throws Exception {
 		Mockito.when(
-			_permissionChecker.hasPermission(
-				Mockito.anyLong(), Mockito.eq(MonitoringPortletKeys.MONITORING),
-				Mockito.eq(MonitoringPortletKeys.MONITORING),
-				Mockito.eq(ActionKeys.VIEW))
+			_portal.getUser(_mockHttpServletRequest)
 		).thenReturn(
-			true
+			_user
 		);
 
 		Mockito.when(
@@ -55,9 +52,12 @@ public class MonitoringProxyServletTest {
 		);
 
 		Mockito.when(
-			_portal.getUser(_mockHttpServletRequest)
+			_permissionChecker.hasPermission(
+				Mockito.anyLong(), Mockito.eq(MonitoringPortletKeys.MONITORING),
+				Mockito.eq(MonitoringPortletKeys.MONITORING),
+				Mockito.eq(ActionKeys.VIEW))
 		).thenReturn(
-			_user
+			true
 		);
 
 		_monitoringProxyServlet.permissionCheckerFactory =

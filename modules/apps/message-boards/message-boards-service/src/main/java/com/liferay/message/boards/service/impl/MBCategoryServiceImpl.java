@@ -51,8 +51,8 @@ public class MBCategoryServiceImpl extends MBCategoryServiceBaseImpl {
 			ActionKeys.ADD_CATEGORY);
 
 		return mbCategoryLocalService.addCategory(
-			externalReferenceCode, userId, parentCategoryId, name, description,
-			serviceContext);
+			externalReferenceCode, getUserId(), parentCategoryId, name,
+			description, serviceContext);
 	}
 
 	@Override

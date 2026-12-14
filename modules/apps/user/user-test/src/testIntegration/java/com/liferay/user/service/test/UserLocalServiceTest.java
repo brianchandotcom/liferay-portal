@@ -2314,10 +2314,8 @@ public class UserLocalServiceTest {
 					PropsValuesTestUtil.swapWithSafeCloseable(
 						"FIPS_ENABLED", true)) {
 
-				String password = RandomTestUtil.randomString(14);
-
-				user = _userLocalService.updatePassword(
-					user.getUserId(), password, password, false, false);
+				user = _updatePassword(
+					"PBKDF2WITHHMACSHA256/256/1300000", user);
 
 				Assert.assertFalse(
 					FIPSModeValidator.isNotAllowedEncryptedPassword(

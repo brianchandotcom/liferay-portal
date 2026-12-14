@@ -69,6 +69,19 @@ public class MBCategoryServiceTest {
 	}
 
 	@Test
+	public void testAddCategory() throws Exception {
+		MBCategory mbCategory = MBCategoryServiceUtil.addCategory(
+			null, _user.getUserId(),
+			MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
+			RandomTestUtil.randomString(), StringPool.BLANK,
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId()));
+
+		Assert.assertEquals(
+			TestPropsValues.getUserId(), mbCategory.getUserId());
+	}
+
+	@Test
 	public void testGetCategoriesAndThreadsCountInRootCategory()
 		throws Exception {
 

@@ -203,9 +203,10 @@ public class NodeResourceTest extends BaseNodeResourceTestCase {
 			_userNodeResource.deleteProcessNodeHttpResponse(
 				_process.getId(), node.getId()));
 
-		Page<Node> page = nodeResource.getProcessNodesPage(_process.getId());
+		Page<Node> nodesPage = nodeResource.getProcessNodesPage(
+			_process.getId());
 
-		assertContains(node, (List<Node>)page.getItems());
+		assertContains(node, (List<Node>)nodesPage.getItems());
 	}
 
 	private void _testGetProcessNodesPageWithoutPermission() throws Exception {
@@ -216,18 +217,19 @@ public class NodeResourceTest extends BaseNodeResourceTestCase {
 	}
 
 	private void _testPostProcessNodeWithoutPermission() throws Exception {
-		Page<Node> page = nodeResource.getProcessNodesPage(_process.getId());
+		Page<Node> nodesPage = nodeResource.getProcessNodesPage(
+			_process.getId());
 
-		long totalCount = page.getTotalCount();
+		long totalCount = nodesPage.getTotalCount();
 
 		assertHttpResponseStatusCode(
 			403,
 			_userNodeResource.postProcessNodeHttpResponse(
 				_process.getId(), randomNode()));
 
-		page = nodeResource.getProcessNodesPage(_process.getId());
+		nodesPage = nodeResource.getProcessNodesPage(_process.getId());
 
-		Assert.assertEquals(totalCount, page.getTotalCount());
+		Assert.assertEquals(totalCount, nodesPage.getTotalCount());
 	}
 
 	private final List<Node> _nodes = new ArrayList<>();

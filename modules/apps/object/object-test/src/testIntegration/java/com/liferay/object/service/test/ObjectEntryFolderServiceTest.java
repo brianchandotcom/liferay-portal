@@ -323,7 +323,7 @@ public class ObjectEntryFolderServiceTest {
 
 		String name = RandomTestUtil.randomString();
 
-		ObjectEntryFolder objectEntryFolder1 =
+		ObjectEntryFolder duplicateObjectEntryFolder =
 			_objectEntryFolderLocalService.addObjectEntryFolder(
 				null, _group.getGroupId(), _adminUser.getUserId(),
 				parentObjectEntryFolder.getObjectEntryFolderId(),
@@ -332,7 +332,7 @@ public class ObjectEntryFolderServiceTest {
 					LocaleUtil.getDefault(), name
 				).build(),
 				name, ServiceContextTestUtil.getServiceContext());
-		ObjectEntryFolder objectEntryFolder2 =
+		ObjectEntryFolder sourceObjectEntryFolder =
 			_objectEntryFolderLocalService.addObjectEntryFolder(
 				null, _group.getGroupId(), _user.getUserId(),
 				ObjectEntryFolderConstants.
@@ -356,7 +356,7 @@ public class ObjectEntryFolderServiceTest {
 
 		try {
 			unsafeBiConsumer.accept(
-				objectEntryFolder2, parentObjectEntryFolder);
+				sourceObjectEntryFolder, parentObjectEntryFolder);
 
 			Assert.fail();
 		}
@@ -370,15 +370,16 @@ public class ObjectEntryFolderServiceTest {
 
 		Assert.assertNotNull(
 			_objectEntryFolderLocalService.fetchObjectEntryFolder(
-				objectEntryFolder1.getObjectEntryFolderId()));
+				duplicateObjectEntryFolder.getObjectEntryFolderId()));
 
 		_setUser(_adminUser);
 
-		unsafeBiConsumer.accept(objectEntryFolder2, parentObjectEntryFolder);
+		unsafeBiConsumer.accept(
+			sourceObjectEntryFolder, parentObjectEntryFolder);
 
 		Assert.assertNull(
 			_objectEntryFolderLocalService.fetchObjectEntryFolder(
-				objectEntryFolder1.getObjectEntryFolderId()));
+				duplicateObjectEntryFolder.getObjectEntryFolderId()));
 	}
 
 	private void _testRestoreObjectEntryFolderFromTrash(

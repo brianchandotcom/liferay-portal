@@ -39,4 +39,6 @@ dependencies {
 	compileOnly project(":core:petra:petra-sql-dsl-spi")
 	compileOnly project(":core:petra:petra-string")
 	testImplementation group: "com.liferay.portal", name: "com.liferay.portal.test", version: "default"
+	testImplementation project(":apps:portal-cache:portal-cache-api")
+	testImplementation project(":apps:portal-cache:portal-cache-test-util")
 }

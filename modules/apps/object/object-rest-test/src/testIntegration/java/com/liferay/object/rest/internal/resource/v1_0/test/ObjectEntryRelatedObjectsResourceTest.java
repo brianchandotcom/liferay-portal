@@ -707,8 +707,6 @@ public class ObjectEntryRelatedObjectsResourceTest {
 
 		// Many to many relationship
 
-		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
 		String password = RandomTestUtil.randomString();
 
 		User user = UserTestUtil.addUser(
@@ -721,6 +719,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		user.setEmailAddressVerified(true);
 
 		user = UserLocalServiceUtil.updateUser(user);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 		UserLocalServiceUtil.addRoleUser(role.getRoleId(), user.getUserId());
 
@@ -2057,8 +2057,6 @@ public class ObjectEntryRelatedObjectsResourceTest {
 
 		// Regular user
 
-		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
-
 		String password = RandomTestUtil.randomString();
 
 		User user = UserTestUtil.addUser(
@@ -2071,6 +2069,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		user.setEmailAddressVerified(true);
 
 		user = UserLocalServiceUtil.updateUser(user);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 		UserLocalServiceUtil.addRoleUser(role.getRoleId(), user.getUserId());
 

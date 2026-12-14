@@ -809,14 +809,14 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		String endpoint = _getEndpoint(
 			objectRelationship2.getName(), relatedUser.getUserId());
 
-		_assertDeleteHttpCode(403, endpoint, user, password);
+		_assertDeleteHTTPCode(endpoint, 403, password, user);
 
 		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
 
 		_setResourcePermissions(
 			_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
 
-		_assertDeleteHttpCode(403, endpoint, user, password);
+		_assertDeleteHTTPCode(endpoint, 403, password, user);
 
 		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
 
@@ -824,14 +824,14 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		_setResourcePermissions(
 			relatedUser, role, ActionKeys.UPDATE, ActionKeys.VIEW);
 
-		_assertDeleteHttpCode(403, endpoint, user, password);
+		_assertDeleteHTTPCode(endpoint, 403, password, user);
 
 		_assertRelatedObjectEntries(objectRelationship2, relatedUser);
 
 		_setResourcePermissions(
 			_objectEntry1, role, ActionKeys.UPDATE, ActionKeys.VIEW);
 
-		_assertDeleteHttpCode(204, endpoint, user, password);
+		_assertDeleteHTTPCode(endpoint, 204, password, user);
 
 		_assertRelatedObjectEntries(objectRelationship2);
 
@@ -2962,8 +2962,8 @@ public class ObjectEntryRelatedObjectsResourceTest {
 		return objectRelationship;
 	}
 
-	private void _assertDeleteHttpCode(
-			int httpCode, String endpoint, User user, String password)
+	private void _assertDeleteHTTPCode(
+			String endpoint, int expectedHTTPCode, String password, User user)
 		throws Exception {
 
 		HTTPTestUtil.customize(
@@ -2971,7 +2971,7 @@ public class ObjectEntryRelatedObjectsResourceTest {
 			user.getEmailAddress(), password
 		).apply(
 			() -> Assert.assertEquals(
-				httpCode,
+				expectedHTTPCode,
 				HTTPTestUtil.invokeToHttpCode(
 					null, endpoint, Http.Method.DELETE))
 		);

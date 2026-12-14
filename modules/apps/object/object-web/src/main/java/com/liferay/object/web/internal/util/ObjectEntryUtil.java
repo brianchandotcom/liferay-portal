@@ -698,12 +698,12 @@ public class ObjectEntryUtil {
 			return;
 		}
 
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
 		SystemObjectDefinitionManager systemObjectDefinitionManager =
 			systemObjectDefinitionManagerRegistry.
 				getSystemObjectDefinitionManager(objectDefinition.getName());
-
-		PermissionChecker permissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
 
 		if (!systemObjectDefinitionManager.hasModelResourcePermission(
 				objectDefinition.getObjectDefinitionId(), permissionChecker,

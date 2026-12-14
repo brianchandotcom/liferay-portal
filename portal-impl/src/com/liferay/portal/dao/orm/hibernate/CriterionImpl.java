@@ -21,63 +21,64 @@ import java.util.Map;
 public class CriterionImpl implements Criterion {
 
 	public CriterionImpl(CriterionType criterionType, Criterion... criterions) {
-		_criterionType = criterionType;
-		_criterions = ListUtil.fromArray(criterions);
+		this(
+			ListUtil.fromArray(criterions), criterionType, null, null, null,
+			null, null, null, null, null);
 	}
 
 	public CriterionImpl(
 		CriterionType criterionType, DynamicQuery dynamicQuery,
 		String propertyName) {
 
-		_criterionType = criterionType;
-		_dynamicQuery = dynamicQuery;
-		_propertyName = propertyName;
+		this(
+			null, criterionType, dynamicQuery, propertyName, null, null, null,
+			null, null, null);
 	}
 
 	public CriterionImpl(
 		CriterionType criterionType,
 		Map<String, Criterion> propertyNameValues) {
 
-		_criterionType = criterionType;
-		_propertyNameValues = propertyNameValues;
+		this(
+			null, criterionType, null, null, propertyNameValues, null, null,
+			null, null, null);
 	}
 
 	public CriterionImpl(CriterionType criterionType, String propertyName) {
-		_criterionType = criterionType;
-		_propertyName = propertyName;
+		this(
+			null, criterionType, null, propertyName, null, null, null, null,
+			null, null);
 	}
 
 	public CriterionImpl(
 		CriterionType criterionType, String propertyName, int size) {
 
-		_criterionType = criterionType;
-		_propertyName = propertyName;
-		_size = size;
+		this(
+			null, criterionType, null, propertyName, null, size, null, null,
+			null, null);
 	}
 
 	public CriterionImpl(
 		CriterionType criterionType, String propertyName, Object... values) {
 
-		_criterionType = criterionType;
-		_propertyName = propertyName;
-		_values = values;
+		this(
+			null, criterionType, null, propertyName, null, null, null, null,
+			null, values);
 	}
 
 	public CriterionImpl(
 		CriterionType criterionType, String propertyName,
 		String targetPropertyName) {
 
-		_criterionType = criterionType;
-		_propertyName = propertyName;
-		_targetPropertyName = targetPropertyName;
+		this(
+			null, criterionType, null, propertyName, null, null, null, null,
+			targetPropertyName, null);
 	}
 
 	public CriterionImpl(String sql, Type[] sqlTypes, Object[] values) {
-		_sql = sql;
-		_sqlTypes = sqlTypes;
-		_values = values;
-
-		_criterionType = CriterionType.SQL_RESTRICTION;
+		this(
+			null, CriterionType.SQL_RESTRICTION, null, null, null, null, sql,
+			sqlTypes, null, values);
 	}
 
 	public CriterionType getCriterionType() {
@@ -312,15 +313,33 @@ public class CriterionImpl implements Criterion {
 		return "{criterionType=" + _criterionType + "}";
 	}
 
+	private CriterionImpl(
+		List<Criterion> criterions, CriterionType criterionType,
+		DynamicQuery dynamicQuery, String propertyName,
+		Map<String, Criterion> propertyNameValues, Integer size, String sql,
+		Type[] sqlTypes, String targetPropertyName, Object[] values) {
+
+		_criterions = criterions;
+		_criterionType = criterionType;
+		_dynamicQuery = dynamicQuery;
+		_propertyName = propertyName;
+		_propertyNameValues = propertyNameValues;
+		_size = size;
+		_sql = sql;
+		_sqlTypes = sqlTypes;
+		_targetPropertyName = targetPropertyName;
+		_values = values;
+	}
+
 	private final CriterionType _criterionType;
-	private List<Criterion> _criterions;
-	private DynamicQuery _dynamicQuery;
-	private String _propertyName;
-	private Map<String, Criterion> _propertyNameValues;
-	private Integer _size;
-	private String _sql;
-	private Type[] _sqlTypes;
-	private String _targetPropertyName;
-	private Object[] _values;
+	private final List<Criterion> _criterions;
+	private final DynamicQuery _dynamicQuery;
+	private final String _propertyName;
+	private final Map<String, Criterion> _propertyNameValues;
+	private final Integer _size;
+	private final String _sql;
+	private final Type[] _sqlTypes;
+	private final String _targetPropertyName;
+	private final Object[] _values;
 
 }

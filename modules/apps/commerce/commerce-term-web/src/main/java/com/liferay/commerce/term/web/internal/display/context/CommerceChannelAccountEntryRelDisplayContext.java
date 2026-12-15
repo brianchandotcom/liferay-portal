@@ -13,6 +13,7 @@ import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.model.CommerceChannelAccountEntryRel;
 import com.liferay.commerce.product.service.CommerceChannelAccountEntryRelService;
 import com.liferay.commerce.product.service.CommerceChannelService;
+import com.liferay.commerce.term.constants.CommerceTermEntryActionKeys;
 import com.liferay.commerce.term.constants.CommerceTermEntryConstants;
 import com.liferay.commerce.term.model.CommerceTermEntry;
 import com.liferay.commerce.term.service.CommerceTermEntryService;
@@ -26,6 +27,8 @@ import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
+import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -139,7 +142,7 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 	public CreationMenu getCreationMenu(int type) throws Exception {
 		CreationMenu creationMenu = new CreationMenu();
 
-		if (hasPermission(CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+		if (_hasPermission()) {
 			creationMenu.addDropdownItem(
 				dropdownItem -> {
 					dropdownItem.setHref(
@@ -189,12 +192,6 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 
 	public int getType() {
 		return _type;
-	}
-
-	public boolean hasPermission(String actionId) throws PortalException {
-		return _accountEntryModelResourcePermission.contains(
-			_commerceTermEntryRequestHelper.getPermissionChecker(),
-			_accountEntry.getAccountEntryId(), actionId);
 	}
 
 	public boolean isCommerceChannelSelected(long commerceChannelId)
@@ -262,6 +259,27 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 
 				return commerceChannelId;
 			});
+	}
+
+	private boolean _hasPermission() throws Exception {
+		if (!_accountEntryModelResourcePermission.contains(
+				_commerceTermEntryRequestHelper.getPermissionChecker(),
+				_accountEntry.getAccountEntryId(),
+				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+
+			return false;
+		}
+
+		ModelResourcePermission<?> modelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				CommerceTermEntry.class.getName());
+
+		PortletResourcePermission portletResourcePermission =
+			modelResourcePermission.getPortletResourcePermission();
+
+		return portletResourcePermission.contains(
+			_commerceTermEntryRequestHelper.getPermissionChecker(), null,
+			CommerceTermEntryActionKeys.ADD_COMMERCE_TERM_ENTRY);
 	}
 
 	private final AccountEntry _accountEntry;

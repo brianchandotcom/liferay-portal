@@ -8,9 +8,13 @@ package com.liferay.commerce.pricing.web.internal.frontend.data.set.provider;
 import com.liferay.account.constants.AccountPortletKeys;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.commerce.constants.CommerceAccountActionKeys;
+import com.liferay.commerce.discount.model.CommerceDiscount;
+import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.pricing.web.internal.constants.CommercePricingFDSNames;
 import com.liferay.commerce.pricing.web.internal.model.PricingEntry;
 import com.liferay.commerce.product.constants.CommerceChannelAccountEntryRelConstants;
+import com.liferay.commerce.product.model.CommerceChannelAccountEntryRel;
+import com.liferay.commerce.product.service.CommerceChannelAccountEntryRelLocalService;
 import com.liferay.frontend.data.set.provider.FDSActionProvider;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItem;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemListBuilder;
@@ -19,6 +23,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -57,13 +62,11 @@ public class PricingEntryCommerceChannelAccountEntryRelFDSActionProvider
 
 		PricingEntry pricingEntry = (PricingEntry)model;
 
-		PermissionChecker permissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
+		boolean hasPermission = _hasPermission(
+			PermissionThreadLocal.getPermissionChecker(), pricingEntry);
 
 		return DropdownItemListBuilder.add(
-			() -> _accountEntryModelResourcePermission.contains(
-				permissionChecker, pricingEntry.getAccountEntryId(),
-				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS),
+			() -> hasPermission,
 			dropdownItem -> {
 				dropdownItem.setHref(
 					_getCommerceChannelAccountEntryRelEditURL(
@@ -75,9 +78,7 @@ public class PricingEntryCommerceChannelAccountEntryRelFDSActionProvider
 				dropdownItem.setTarget("modal-lg");
 			}
 		).add(
-			() -> _accountEntryModelResourcePermission.contains(
-				permissionChecker, pricingEntry.getAccountEntryId(),
-				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS),
+			() -> hasPermission,
 			dropdownItem -> {
 				dropdownItem.setHref(
 					_getCommerceChannelAccountEntryRelDeleteURL(
@@ -161,6 +162,35 @@ public class PricingEntryCommerceChannelAccountEntryRelFDSActionProvider
 		).buildString();
 	}
 
+	private boolean _hasPermission(
+			PermissionChecker permissionChecker, PricingEntry pricingEntry)
+		throws PortalException {
+
+		if (!_accountEntryModelResourcePermission.contains(
+				permissionChecker, pricingEntry.getAccountEntryId(),
+				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+
+			return false;
+		}
+
+		CommerceChannelAccountEntryRel commerceChannelAccountEntryRel =
+			_commerceChannelAccountEntryRelLocalService.
+				getCommerceChannelAccountEntryRel(
+					pricingEntry.getCommerceChannelAccountEntryRelId());
+
+		if (CommerceChannelAccountEntryRelConstants.TYPE_DISCOUNT ==
+				pricingEntry.getType()) {
+
+			return _commerceDiscountModelResourcePermission.contains(
+				permissionChecker, commerceChannelAccountEntryRel.getClassPK(),
+				ActionKeys.UPDATE);
+		}
+
+		return _commercePriceListModelResourcePermission.contains(
+			permissionChecker, commerceChannelAccountEntryRel.getClassPK(),
+			ActionKeys.UPDATE);
+	}
+
 	@Reference(
 		policy = ReferencePolicy.DYNAMIC,
 		policyOption = ReferencePolicyOption.GREEDY,
@@ -168,6 +198,22 @@ public class PricingEntryCommerceChannelAccountEntryRelFDSActionProvider
 	)
 	private volatile ModelResourcePermission<AccountEntry>
 		_accountEntryModelResourcePermission;
+
+	@Reference
+	private CommerceChannelAccountEntryRelLocalService
+		_commerceChannelAccountEntryRelLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.discount.model.CommerceDiscount)"
+	)
+	private ModelResourcePermission<CommerceDiscount>
+		_commerceDiscountModelResourcePermission;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.price.list.model.CommercePriceList)"
+	)
+	private ModelResourcePermission<CommercePriceList>
+		_commercePriceListModelResourcePermission;
 
 	@Reference
 	private Language _language;

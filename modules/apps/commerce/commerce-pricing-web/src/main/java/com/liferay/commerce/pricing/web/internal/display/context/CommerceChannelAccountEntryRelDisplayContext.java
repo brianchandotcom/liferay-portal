@@ -8,9 +8,11 @@ package com.liferay.commerce.pricing.web.internal.display.context;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryService;
 import com.liferay.commerce.constants.CommerceAccountActionKeys;
+import com.liferay.commerce.discount.constants.CommerceDiscountActionKeys;
 import com.liferay.commerce.discount.constants.CommerceDiscountConstants;
 import com.liferay.commerce.discount.model.CommerceDiscount;
 import com.liferay.commerce.discount.service.CommerceDiscountService;
+import com.liferay.commerce.price.list.constants.CommercePriceListActionKeys;
 import com.liferay.commerce.price.list.constants.CommercePriceListConstants;
 import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.price.list.service.CommercePriceListService;
@@ -29,6 +31,8 @@ import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
+import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -165,7 +169,7 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 	public CreationMenu getCreationMenu(int type) throws Exception {
 		CreationMenu creationMenu = new CreationMenu();
 
-		if (hasPermission(CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+		if (_hasPermission(type)) {
 			creationMenu.addDropdownItem(
 				dropdownItem -> {
 					dropdownItem.setHref(
@@ -210,12 +214,6 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 
 	public int getType() {
 		return _type;
-	}
-
-	public boolean hasPermission(String actionId) throws PortalException {
-		return _accountEntryModelResourcePermission.contains(
-			_commercePricingRequestHelper.getPermissionChecker(),
-			_accountEntry.getAccountEntryId(), actionId);
 	}
 
 	public boolean isCommerceChannelSelected(long commerceChannelId)
@@ -294,6 +292,35 @@ public class CommerceChannelAccountEntryRelDisplayContext {
 
 				return commerceChannelId;
 			});
+	}
+
+	private boolean _hasPermission(int type) throws Exception {
+		if (!_accountEntryModelResourcePermission.contains(
+				_commercePricingRequestHelper.getPermissionChecker(),
+				_accountEntry.getAccountEntryId(),
+				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+
+			return false;
+		}
+
+		String actionId = CommercePriceListActionKeys.ADD_COMMERCE_PRICE_LIST;
+		String className = CommercePriceList.class.getName();
+
+		if (type == CommerceChannelAccountEntryRelConstants.TYPE_DISCOUNT) {
+			actionId = CommerceDiscountActionKeys.ADD_COMMERCE_DISCOUNT;
+			className = CommerceDiscount.class.getName();
+		}
+
+		ModelResourcePermission<?> modelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				className);
+
+		PortletResourcePermission portletResourcePermission =
+			modelResourcePermission.getPortletResourcePermission();
+
+		return portletResourcePermission.contains(
+			_commercePricingRequestHelper.getPermissionChecker(), null,
+			actionId);
 	}
 
 	private final AccountEntry _accountEntry;

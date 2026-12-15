@@ -8,6 +8,9 @@ package com.liferay.commerce.term.web.internal.frontend.data.set.provider;
 import com.liferay.account.constants.AccountPortletKeys;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.commerce.constants.CommerceAccountActionKeys;
+import com.liferay.commerce.product.model.CommerceChannelAccountEntryRel;
+import com.liferay.commerce.product.service.CommerceChannelAccountEntryRelLocalService;
+import com.liferay.commerce.term.model.CommerceTermEntry;
 import com.liferay.commerce.term.web.internal.entry.constants.CommerceTermEntryFDSNames;
 import com.liferay.commerce.term.web.internal.model.TermEntry;
 import com.liferay.frontend.data.set.provider.FDSActionProvider;
@@ -17,6 +20,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -55,13 +59,11 @@ public class TermEntryCommerceChannelAccountEntryRelFDSActionProvider
 
 		TermEntry termEntry = (TermEntry)model;
 
-		PermissionChecker permissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
+		boolean hasPermission = _hasPermission(
+			PermissionThreadLocal.getPermissionChecker(), termEntry);
 
 		return DropdownItemListBuilder.add(
-			() -> _accountEntryModelResourcePermission.contains(
-				permissionChecker, termEntry.getAccountEntryId(),
-				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS),
+			() -> hasPermission,
 			dropdownItem -> {
 				dropdownItem.setHref(
 					_getCommerceChannelAccountEntryRelEditURL(
@@ -73,9 +75,7 @@ public class TermEntryCommerceChannelAccountEntryRelFDSActionProvider
 				dropdownItem.setTarget("modal-lg");
 			}
 		).add(
-			() -> _accountEntryModelResourcePermission.contains(
-				permissionChecker, termEntry.getAccountEntryId(),
-				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS),
+			() -> hasPermission,
 			dropdownItem -> {
 				dropdownItem.setHref(
 					_getCommerceChannelAccountEntryRelDeleteURL(
@@ -131,6 +131,27 @@ public class TermEntryCommerceChannelAccountEntryRelFDSActionProvider
 		).buildString();
 	}
 
+	private boolean _hasPermission(
+			PermissionChecker permissionChecker, TermEntry termEntry)
+		throws PortalException {
+
+		if (!_accountEntryModelResourcePermission.contains(
+				permissionChecker, termEntry.getAccountEntryId(),
+				CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS)) {
+
+			return false;
+		}
+
+		CommerceChannelAccountEntryRel commerceChannelAccountEntryRel =
+			_commerceChannelAccountEntryRelLocalService.
+				getCommerceChannelAccountEntryRel(
+					termEntry.getCommerceChannelAccountEntryRelId());
+
+		return _commerceTermEntryModelResourcePermission.contains(
+			permissionChecker, commerceChannelAccountEntryRel.getClassPK(),
+			ActionKeys.UPDATE);
+	}
+
 	@Reference(
 		policy = ReferencePolicy.DYNAMIC,
 		policyOption = ReferencePolicyOption.GREEDY,
@@ -138,6 +159,16 @@ public class TermEntryCommerceChannelAccountEntryRelFDSActionProvider
 	)
 	private volatile ModelResourcePermission<AccountEntry>
 		_accountEntryModelResourcePermission;
+
+	@Reference
+	private CommerceChannelAccountEntryRelLocalService
+		_commerceChannelAccountEntryRelLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.term.model.CommerceTermEntry)"
+	)
+	private ModelResourcePermission<CommerceTermEntry>
+		_commerceTermEntryModelResourcePermission;
 
 	@Reference
 	private Language _language;

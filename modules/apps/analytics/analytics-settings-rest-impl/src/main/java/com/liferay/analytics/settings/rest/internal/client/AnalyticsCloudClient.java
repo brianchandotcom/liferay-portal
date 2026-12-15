@@ -202,9 +202,10 @@ public class AnalyticsCloudClient {
 		JSONObject contentJSONObject = JSONFactoryUtil.createJSONObject(
 			content);
 
-		_connectionProperties.putAll(contentJSONObject.toMap());
+		_connectionPropertiesMap.put(
+			company.getCompanyId(), contentJSONObject.toMap());
 
-		return _connectionProperties;
+		return contentJSONObject.toMap();
 	}
 
 	public AnalyticsDataSource disconnectAnalyticsDataSource(
@@ -232,7 +233,7 @@ public class AnalyticsCloudClient {
 			Http.Response response = options.getResponse();
 
 			if (response.getResponseCode() == HttpURLConnection.HTTP_OK) {
-				_connectionProperties.clear();
+				_connectionPropertiesMap.remove(company.getCompanyId());
 
 				return ObjectMapperHolder._objectMapper.readValue(
 					content, AnalyticsDataSource.class);
@@ -263,8 +264,11 @@ public class AnalyticsCloudClient {
 		try {
 			Http.Options options = _getOptions(analyticsConfiguration);
 
+			Map<String, Object> connectionProperties =
+				_getConnectionProperties();
+
 			String liferayAnalyticsFaroBackendURL = GetterUtil.getString(
-				_connectionProperties.get("liferayAnalyticsFaroBackendURL"),
+				connectionProperties.get("liferayAnalyticsFaroBackendURL"),
 				analyticsConfiguration.liferayAnalyticsFaroBackendURL());
 
 			String url = liferayAnalyticsFaroBackendURL + "/api/1.0/channels";
@@ -545,6 +549,11 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	private Map<String, Object> _getConnectionProperties() {
+		return _connectionPropertiesMap.getOrDefault(
+			CompanyThreadLocal.getCompanyId(), Collections.emptyMap());
+	}
+
 	private JSONArray _getGroupsJSONArray(Group[] groups, Locale locale)
 		throws Exception {
 
@@ -596,9 +605,11 @@ public class AnalyticsCloudClient {
 
 		Http.Options options = new Http.Options();
 
+		Map<String, Object> connectionProperties = _getConnectionProperties();
+
 		String liferayAnalyticsFaroBackendSecuritySignature =
 			GetterUtil.getString(
-				_connectionProperties.get(
+				connectionProperties.get(
 					"liferayAnalyticsFaroBackendSecuritySignature"),
 				null);
 
@@ -622,7 +633,7 @@ public class AnalyticsCloudClient {
 		options.addHeader(
 			"OSB-Asah-Project-ID",
 			GetterUtil.getString(
-				_connectionProperties.get("liferayAnalyticsProjectId"),
+				connectionProperties.get("liferayAnalyticsProjectId"),
 				analyticsConfiguration.liferayAnalyticsProjectId()));
 
 		return options;
@@ -649,8 +660,8 @@ public class AnalyticsCloudClient {
 	private static final Log _log = LogFactoryUtil.getLog(
 		AnalyticsCloudClient.class);
 
-	private static final Map<String, Object> _connectionProperties =
-		new ConcurrentHashMap<>();
+	private static final Map<Long, Map<String, Object>>
+		_connectionPropertiesMap = new ConcurrentHashMap<>();
 
 	private final Http _http;
 	private OAuth2ApplicationLocalService _oAuth2ApplicationLocalService;

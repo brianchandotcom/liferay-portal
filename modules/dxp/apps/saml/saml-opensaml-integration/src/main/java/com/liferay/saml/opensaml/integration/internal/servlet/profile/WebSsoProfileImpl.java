@@ -1712,7 +1712,6 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 
 		Company company = _companyLocalService.getCompany(
 			CompanyThreadLocal.getCompanyId());
-
 		SamlProviderConfiguration samlProviderConfiguration =
 			samlProviderConfigurationHelper.getSamlProviderConfiguration();
 

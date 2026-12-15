@@ -1,0 +1,175 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.document.library.google.docs.internal.display.context;
+
+import com.liferay.document.library.display.context.DLViewFileVersionDisplayContext;
+import com.liferay.document.library.google.docs.internal.helper.GoogleDocsMetadataHelper;
+import com.liferay.document.library.google.docs.internal.util.constants.GoogleDocsConstants;
+import com.liferay.portal.kernel.language.Language;
+import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.repository.model.FileVersion;
+import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.HtmlUtil;
+import com.liferay.portal.kernel.util.ResourceBundleUtil;
+import com.liferay.portal.test.rule.LiferayUnitTestRule;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+
+import java.util.ResourceBundle;
+
+import org.junit.After;
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.ClassRule;
+import org.junit.Rule;
+import org.junit.Test;
+
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+
+/**
+ * @author Tejesh Boggavarapu
+ */
+public class GoogleDocsDLViewFileVersionDisplayContextTest {
+
+	@ClassRule
+	@Rule
+	public static final LiferayUnitTestRule liferayUnitTestRule =
+		LiferayUnitTestRule.INSTANCE;
+
+	@Before
+	public void setUp() {
+		LanguageUtil languageUtil = new LanguageUtil();
+
+		Language language = Mockito.mock(Language.class);
+
+		Mockito.when(
+			language.get(
+				Mockito.nullable(ResourceBundle.class),
+				Mockito.eq(
+					"google-docs-does-not-provide-a-preview-for-this-document"))
+		).thenReturn(
+			_NO_PREVIEW_MESSAGE
+		);
+
+		languageUtil.setLanguage(language);
+
+		_resourceBundleUtilMockedStatic = Mockito.mockStatic(
+			ResourceBundleUtil.class);
+	}
+
+	@After
+	public void tearDown() {
+		_resourceBundleUtilMockedStatic.close();
+
+		LanguageUtil languageUtil = new LanguageUtil();
+
+		languageUtil.setLanguage(null);
+	}
+
+	@Test
+	@TestInfo("LPD-119365")
+	public void testRenderPreview() throws Exception {
+		String id = RandomTestUtil.randomString();
+
+		_assertPreview(
+			"HTTPS://DOCS.GOOGLE.COM/spreadsheets/d/" + id + "/preview");
+		_assertPreview("https://docs.google.com/document/d/" + id + "/preview");
+		_assertPreview(
+			"https://docs.google.com/document/d/" + id + "/preview?a=1&b=2");
+		_assertPreview("https://drive.google.com/file/d/" + id + "/preview");
+
+		_assertNoPreview(false, null);
+		_assertNoPreview(true, "");
+		_assertNoPreview(true, "//docs.google.com/document/d/" + id);
+		_assertNoPreview(true, "/document/d/" + id);
+		_assertNoPreview(true, "ftp://docs.google.com/document/d/" + id);
+		_assertNoPreview(true, "http://docs.google.com/document/d/" + id);
+		_assertNoPreview(
+			true, "https://docs.google.com.example.com/document/d/" + id);
+		_assertNoPreview(
+			true, "https://docs.google.com/document/d/" + id + "\"");
+		_assertNoPreview(true, "https://docs.google.com@example.com/" + id);
+		_assertNoPreview(true, "https://example.com/docs.google.com/" + id);
+		_assertNoPreview(true, "https://google.com/document/d/" + id);
+	}
+
+	private void _assertNoPreview(
+			boolean containsEmbeddableURL, String embeddableURL)
+		throws Exception {
+
+		Assert.assertEquals(
+			"<div class=\"alert alert-info\">" + _NO_PREVIEW_MESSAGE + "</div>",
+			_renderPreview(containsEmbeddableURL, embeddableURL));
+	}
+
+	private void _assertPreview(String embeddableURL) throws Exception {
+		Assert.assertEquals(
+			"<iframe frameborder=\"0\" height=\"664px\" src=\"" +
+				HtmlUtil.escapeAttribute(embeddableURL) +
+					"\" width=\"100%\"></iframe>",
+			_renderPreview(true, embeddableURL));
+	}
+
+	private String _renderPreview(
+			boolean containsEmbeddableURL, String embeddableURL)
+		throws Exception {
+
+		GoogleDocsMetadataHelper googleDocsMetadataHelper = Mockito.mock(
+			GoogleDocsMetadataHelper.class);
+
+		Mockito.when(
+			googleDocsMetadataHelper.containsField(
+				GoogleDocsConstants.DDM_FIELD_NAME_EMBEDDABLE_URL)
+		).thenReturn(
+			containsEmbeddableURL
+		);
+
+		Mockito.when(
+			googleDocsMetadataHelper.getFieldValue(
+				GoogleDocsConstants.DDM_FIELD_NAME_EMBEDDABLE_URL)
+		).thenReturn(
+			embeddableURL
+		);
+
+		HttpServletResponse httpServletResponse = Mockito.mock(
+			HttpServletResponse.class);
+
+		StringWriter stringWriter = new StringWriter();
+
+		Mockito.when(
+			httpServletResponse.getWriter()
+		).thenReturn(
+			new PrintWriter(stringWriter)
+		);
+
+		HttpServletRequest httpServletRequest = Mockito.mock(
+			HttpServletRequest.class);
+
+		GoogleDocsDLViewFileVersionDisplayContext
+			googleDocsDLViewFileVersionDisplayContext =
+				new GoogleDocsDLViewFileVersionDisplayContext(
+					Mockito.mock(DLViewFileVersionDisplayContext.class),
+					httpServletRequest, httpServletResponse,
+					Mockito.mock(FileVersion.class), googleDocsMetadataHelper);
+
+		googleDocsDLViewFileVersionDisplayContext.renderPreview(
+			httpServletRequest, httpServletResponse);
+
+		return stringWriter.toString();
+	}
+
+	private static final String _NO_PREVIEW_MESSAGE =
+		RandomTestUtil.randomString();
+
+	private MockedStatic<ResourceBundleUtil> _resourceBundleUtilMockedStatic;
+
+}

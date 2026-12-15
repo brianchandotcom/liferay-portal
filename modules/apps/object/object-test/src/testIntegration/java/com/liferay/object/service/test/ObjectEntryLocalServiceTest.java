@@ -9221,6 +9221,7 @@ public class ObjectEntryLocalServiceTest {
 		// Scope by company
 
 		DepotEntry depotEntry1 = _depotEntryLocalService.addDepotEntry(
+			TestPropsValues.getUserId(),
 			HashMapBuilder.put(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()
 			).build(),
@@ -11766,7 +11767,7 @@ public class ObjectEntryLocalServiceTest {
 
 	private DepotEntry _addDepotEntry(int depotEntryType) throws Exception {
 		return _depotEntryLocalService.addDepotEntry(
-			RandomTestUtil.randomLocaleStringMap(),
+			TestPropsValues.getUserId(), RandomTestUtil.randomLocaleStringMap(),
 			RandomTestUtil.randomLocaleStringMap(), depotEntryType,
 			ServiceContextTestUtil.getServiceContext());
 	}

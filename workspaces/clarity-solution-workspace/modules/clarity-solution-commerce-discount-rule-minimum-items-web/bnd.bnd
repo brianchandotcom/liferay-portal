@@ -1,0 +1,4 @@
+Bundle-Name: Liferay Clarity Solution Commerce Discount Rule Minimum Items Web
+Bundle-SymbolicName: com.liferay.clarity.solution.commerce.discount.rule.minimum.items.web
+Bundle-Version: 1.0.0
+Web-ContextPath: /clarity-solution-commerce-discount-rule-minimum-items-web

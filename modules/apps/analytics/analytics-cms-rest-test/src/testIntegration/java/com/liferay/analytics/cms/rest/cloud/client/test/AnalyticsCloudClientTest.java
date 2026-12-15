@@ -121,9 +121,6 @@ public class AnalyticsCloudClientTest {
 			List<IndividualSegment> individualSegments = new ArrayList<>(
 				individualSegmentsPage.getItems());
 
-			Assert.assertEquals(
-				individualSegments.toString(), 2, individualSegments.size());
-
 			IndividualSegment individualSegment = individualSegments.get(0);
 
 			Assert.assertEquals(
@@ -138,6 +135,9 @@ public class AnalyticsCloudClientTest {
 				"INDIVIDUAL", individualSegment.getSegmentCategory());
 			Assert.assertEquals("BATCH", individualSegment.getSegmentType());
 			Assert.assertEquals("ACTIVE", individualSegment.getStatus());
+
+			Assert.assertEquals(
+				individualSegments.toString(), 2, individualSegments.size());
 
 			Assert.assertEquals(
 				totalCount, individualSegmentsPage.getTotalCount());

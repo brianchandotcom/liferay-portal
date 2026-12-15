@@ -1,0 +1,4 @@
+Bundle-Name: Liferay Clarity Solution Commerce Product Renderer Service Plan Web
+Bundle-SymbolicName: com.liferay.clarity.solution.commerce.product.renderer.service.plan.web
+Bundle-Version: 1.0.0
+Web-ContextPath: /clarity-solution-commerce-product-renderer-service-plan-web

@@ -8,6 +8,8 @@ package com.liferay.object.service.test;
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
+import com.liferay.ai.hub.cell.client.AIHubClient;
+import com.liferay.ai.hub.cell.util.AIHubAgentDefinitionServiceAccountUtil;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.constants.CommerceOrderPaymentConstants;
@@ -24,6 +26,7 @@ import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceSubscriptionEntryLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.dynamic.data.mapping.expression.DDMExpressionException;
 import com.liferay.expando.kernel.model.ExpandoColumn;
 import com.liferay.expando.kernel.model.ExpandoColumnConstants;
 import com.liferay.expando.kernel.model.ExpandoTableConstants;
@@ -91,6 +94,7 @@ import com.liferay.object.test.util.ObjectRelationshipTestUtil;
 import com.liferay.object.test.util.TreeTestUtil;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
+import com.liferay.petra.concurrent.NoticeableExecutorService;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -108,6 +112,7 @@ import com.liferay.portal.kernel.model.OrganizationConstants;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.UserConstants;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.CompanyInheritableThreadLocalCallable;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -132,6 +137,7 @@ import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -167,6 +173,7 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.mail.MailMessage;
 import com.liferay.portal.test.mail.MailServiceTestUtil;
 import com.liferay.portal.test.rule.FeatureFlag;
+import com.liferay.portal.test.rule.FeatureFlags;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -181,7 +188,9 @@ import java.io.Serializable;
 
 import java.lang.reflect.Method;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
@@ -191,6 +200,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.FutureTask;
 
@@ -267,8 +277,57 @@ public class ObjectActionLocalServiceTest {
 					0, ObjectFieldConstants.BUSINESS_TYPE_TEXT, null,
 					ObjectFieldConstants.DB_TYPE_STRING, true, false, null,
 					"Last Name", "lastName", false, true)));
+		_originalAIHubClient =
+			(AIHubClient)ReflectionTestUtil.getAndSetFieldValue(
+				_objectActionExecutorRegistry.getObjectActionExecutor(
+					0, ObjectActionExecutorConstants.KEY_AI_HUB_AGENT),
+				"_aiHubClient",
+				ProxyUtil.newProxyInstance(
+					AIHubClient.class.getClassLoader(),
+					new Class<?>[] {AIHubClient.class},
+					(proxy, method, arguments) -> {
+						if (Objects.equals(
+								method.getName(),
+								"getAIHubAgentDefinitionJSONObject")) {
+
+							return JSONUtil.put(
+								"active", _aiHubAgentDefinitionActive);
+						}
+
+						if (Objects.equals(
+								method.getName(), "isAIHubCellConfigured")) {
+
+							return true;
+						}
+
+						if (Objects.equals(
+								method.getName(),
+								"postAIHubAgentInstanceAsServiceAccount")) {
+
+							_argumentsList.add(arguments);
+
+							return _jsonFactory.createJSONObject();
+						}
+
+						return null;
+					}));
 		_originalHttp = (Http)_getAndSetFieldValue(
 			Http.class, "_http", ObjectActionExecutorConstants.KEY_WEBHOOK);
+		_originalNoticeableExecutorService =
+			(NoticeableExecutorService)ReflectionTestUtil.getAndSetFieldValue(
+				_objectActionExecutorRegistry.getObjectActionExecutor(
+					0, ObjectActionExecutorConstants.KEY_AI_HUB_AGENT),
+				"_noticeableExecutorService",
+				ProxyUtil.newProxyInstance(
+					NoticeableExecutorService.class.getClassLoader(),
+					new Class<?>[] {NoticeableExecutorService.class},
+					(proxy, method, arguments) -> {
+						if (Objects.equals(method.getName(), "submit")) {
+							_callables.add((Callable<?>)arguments[0]);
+						}
+
+						return null;
+					}));
 		_originalObjectScriptingExecutor =
 			(ObjectScriptingExecutor)_getAndSetFieldValue(
 				ObjectScriptingExecutor.class, "_objectScriptingExecutor",
@@ -280,8 +339,16 @@ public class ObjectActionLocalServiceTest {
 	public void tearDown() throws PortalException {
 		ReflectionTestUtil.setFieldValue(
 			_objectActionExecutorRegistry.getObjectActionExecutor(
+				0, ObjectActionExecutorConstants.KEY_AI_HUB_AGENT),
+			"_aiHubClient", _originalAIHubClient);
+		ReflectionTestUtil.setFieldValue(
+			_objectActionExecutorRegistry.getObjectActionExecutor(
 				0, ObjectActionExecutorConstants.KEY_WEBHOOK),
 			"_http", _originalHttp);
+		ReflectionTestUtil.setFieldValue(
+			_objectActionExecutorRegistry.getObjectActionExecutor(
+				0, ObjectActionExecutorConstants.KEY_AI_HUB_AGENT),
+			"_noticeableExecutorService", _originalNoticeableExecutorService);
 		ReflectionTestUtil.setFieldValue(
 			_objectActionExecutorRegistry.getObjectActionExecutor(
 				0, ObjectActionExecutorConstants.KEY_GROOVY),
@@ -1173,6 +1240,96 @@ public class ObjectActionLocalServiceTest {
 		_objectActionLocalService.deleteObjectAction(objectAction4);
 		_objectActionLocalService.deleteObjectAction(objectAction5);
 		_objectActionLocalService.deleteObjectAction(systemObjectAction);
+	}
+
+	@FeatureFlags(
+		featureFlags = {
+			@FeatureFlag("LPD-108682"), @FeatureFlag("LPD-62272"),
+			@FeatureFlag("LPD-65215")
+		}
+	)
+	@Test
+	public void testAddObjectActionWithAIHubAgent() throws Exception {
+		String agentDefinitionExternalReferenceCode =
+			RandomTestUtil.randomString();
+
+		// Disabled
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-65215")) {
+
+			AssertUtils.assertFailure(
+				ObjectActionExecutorKeyException.class,
+				StringBundler.concat(
+					"The object action executor key ",
+					ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+					" is not allowed for company ",
+					TestPropsValues.getCompanyId()),
+				() -> _addObjectAction(
+					RandomTestUtil.randomString(),
+					ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+					ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+					_getAIHubAgentParametersUnicodeProperties(
+						agentDefinitionExternalReferenceCode, false,
+						RandomTestUtil.randomString()),
+					false));
+		}
+
+		// Input as expression
+
+		Assert.assertNotNull(
+			_addObjectAction(
+				RandomTestUtil.randomString(),
+				ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+				ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+				_getAIHubAgentParametersUnicodeProperties(
+					agentDefinitionExternalReferenceCode, false, "firstName"),
+				false));
+
+		// Input as value
+
+		Assert.assertNotNull(
+			_addObjectAction(
+				RandomTestUtil.randomString(),
+				ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+				ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+				_getAIHubAgentParametersUnicodeProperties(
+					agentDefinitionExternalReferenceCode, true, "firstName +"),
+				false));
+
+		// With an invalid input value
+
+		_assertAIHubAgentObjectActionParametersException(
+			HashMapBuilder.<String, Object>put(
+				"predefinedValues",
+				HashMapBuilder.put(
+					"topic", "syntax-error"
+				).build()
+			).build(),
+			_getAIHubAgentParametersUnicodeProperties(
+				agentDefinitionExternalReferenceCode, false, "firstName +"));
+
+		// Without an agent
+
+		_assertAIHubAgentObjectActionParametersException(
+			HashMapBuilder.<String, Object>put(
+				"agentDefinitionExternalReferenceCode", "required"
+			).build(),
+			_getAIHubAgentParametersUnicodeProperties(
+				StringPool.BLANK, false, "firstName"));
+
+		// Without an input value
+
+		_assertAIHubAgentObjectActionParametersException(
+			HashMapBuilder.<String, Object>put(
+				"predefinedValues",
+				HashMapBuilder.put(
+					"topic", "required"
+				).build()
+			).build(),
+			_getAIHubAgentParametersUnicodeProperties(
+				agentDefinitionExternalReferenceCode, false, StringPool.BLANK));
 	}
 
 	@Test
@@ -2301,6 +2458,18 @@ public class ObjectActionLocalServiceTest {
 		_testExecuteObjectActionMultipleTimesInTheSameThreadWithACustomObjectDefinition();
 		_testExecuteObjectActionMultipleTimesInTheSameThreadWithAStandaloneObjectAction();
 		_testExecuteObjectActionMultipleTimesInTheSameThreadWithASystemObjectDefinition();
+	}
+
+	@FeatureFlags(
+		featureFlags = {
+			@FeatureFlag("LPD-108682"), @FeatureFlag("LPD-62272"),
+			@FeatureFlag("LPD-65215")
+		}
+	)
+	@Test
+	public void testExecuteObjectActionWithAIHubAgent() throws Exception {
+		_testExecuteObjectActionWithAIHubAgentWithCustomObjectDefinition();
+		_testExecuteObjectActionWithAIHubAgentWithSystemObjectDefinition();
 	}
 
 	@Test
@@ -3893,6 +4062,27 @@ public class ObjectActionLocalServiceTest {
 	@Rule
 	public TestName testName = new TestName();
 
+	private User _addAIHubAgentServiceAccountUser(
+			String aiHubAgentDefinitionExternalReferenceCode)
+		throws Exception {
+
+		String screenName = StringUtil.toLowerCase(
+			RandomTestUtil.randomString());
+
+		return _userLocalService.updateExternalReferenceCode(
+			_userLocalService.addUser(
+				TestPropsValues.getUserId(), TestPropsValues.getCompanyId(),
+				true, null, null, false, screenName,
+				screenName + "@liferay.com", LocaleUtil.getDefault(),
+				RandomTestUtil.randomString(), StringPool.BLANK,
+				RandomTestUtil.randomString(), 0, 0, true, Calendar.JANUARY, 1,
+				1970, StringPool.BLANK, UserConstants.TYPE_SERVICE_ACCOUNT,
+				null, null, null, null, false,
+				ServiceContextTestUtil.getServiceContext()),
+			AIHubAgentDefinitionServiceAccountUtil.getExternalReferenceCode(
+				aiHubAgentDefinitionExternalReferenceCode));
+	}
+
 	private void _addModelResourcePermissions(
 			String objectActionName, long objectEntryId, long userId)
 		throws Exception {
@@ -4096,6 +4286,75 @@ public class ObjectActionLocalServiceTest {
 				"firstName"));
 
 		return objectEntry;
+	}
+
+	private void _assertAIHubAgentObjectActionNotExecuted(
+			Class<?> expectedClass, String expectedMessage, long objectActionId)
+		throws Exception {
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.object.internal.action.executor." +
+					"AIHubAgentObjectActionExecutorImpl",
+				LoggerTestUtil.ERROR)) {
+
+			_addObjectEntry(
+				_objectDefinition,
+				HashMapBuilder.<String, Serializable>put(
+					"firstName", RandomTestUtil.randomString()
+				).build());
+
+			_runAIHubAgentCallables();
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			Assert.assertEquals(
+				"Unable to run the AI Hub agent of object action " +
+					objectActionId,
+				logEntry.getMessage());
+
+			Throwable throwable = logEntry.getThrowable();
+
+			Assert.assertSame(expectedClass, throwable.getClass());
+
+			if (expectedMessage != null) {
+				Assert.assertEquals(expectedMessage, throwable.getMessage());
+			}
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
+
+		Assert.assertEquals(0, _argumentsList.size());
+
+		ObjectAction objectAction = _objectActionLocalService.getObjectAction(
+			objectActionId);
+
+		Assert.assertEquals(
+			ObjectActionConstants.STATUS_FAILED, objectAction.getStatus());
+	}
+
+	private void _assertAIHubAgentObjectActionParametersException(
+			Map<String, Object> expectedMessageKeys,
+			UnicodeProperties parametersUnicodeProperties)
+		throws Exception {
+
+		try {
+			_addObjectAction(
+				RandomTestUtil.randomString(),
+				ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+				ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+				parametersUnicodeProperties, false);
+
+			Assert.fail();
+		}
+		catch (ObjectActionParametersException
+					objectActionParametersException) {
+
+			Assert.assertEquals(
+				expectedMessageKeys,
+				objectActionParametersException.getMessageKeys());
+		}
 	}
 
 	private void _assertEmailNotificationSent(String body, int inboxSize) {
@@ -4381,6 +4640,27 @@ public class ObjectActionLocalServiceTest {
 			ObjectActionConstants.STATUS_FAILED, objectAction.getStatus());
 	}
 
+	private UnicodeProperties _getAIHubAgentParametersUnicodeProperties(
+		String agentDefinitionExternalReferenceCode, boolean inputAsValue,
+		String value) {
+
+		return UnicodePropertiesBuilder.put(
+			"agentDefinitionExternalReferenceCode",
+			agentDefinitionExternalReferenceCode
+		).put(
+			"predefinedValues",
+			JSONUtil.putAll(
+				JSONUtil.put(
+					"inputAsValue", inputAsValue
+				).put(
+					"name", "topic"
+				).put(
+					"value", value
+				)
+			).toString()
+		).build();
+	}
+
 	private FutureTask<Void> _getAddObjectEntryFutureTask(String firstName) {
 		return new FutureTask<Void>(
 			new CompanyInheritableThreadLocalCallable(
@@ -4509,6 +4789,14 @@ public class ObjectActionLocalServiceTest {
 			).build());
 
 		return objectDefinition;
+	}
+
+	private void _runAIHubAgentCallables() throws Exception {
+		for (Callable<?> callable : _callables) {
+			callable.call();
+		}
+
+		_callables.clear();
 	}
 
 	private void _testExecuteObjectActionMultipleTimesInTheSameThreadWithACustomObjectDefinition()
@@ -4877,13 +5165,230 @@ public class ObjectActionLocalServiceTest {
 		_objectActionLocalService.deleteObjectAction(objectAction);
 	}
 
+	private void _testExecuteObjectActionWithAIHubAgentWithCustomObjectDefinition()
+		throws Exception {
+
+		ObjectFieldUtil.addCustomObjectField(
+			new LocationObjectFieldBuilder(
+			).labelMap(
+				RandomTestUtil.randomLocaleStringMap()
+			).name(
+				"topic"
+			).objectDefinitionId(
+				_objectDefinition.getObjectDefinitionId()
+			).userId(
+				TestPropsValues.getUserId()
+			).build());
+
+		_objectDefinition = _publishCustomObjectDefinition();
+
+		String agentDefinitionExternalReferenceCode =
+			RandomTestUtil.randomString();
+
+		ObjectAction objectAction = _addObjectAction(
+			_objectDefinition.getObjectDefinitionId(),
+			ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+			ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+			_getAIHubAgentParametersUnicodeProperties(
+				agentDefinitionExternalReferenceCode, false, "firstName"));
+
+		// Active agent
+
+		User serviceAccountUser = _addAIHubAgentServiceAccountUser(
+			agentDefinitionExternalReferenceCode);
+
+		String firstName = RandomTestUtil.randomString();
+
+		_addObjectEntry(
+			_objectDefinition,
+			HashMapBuilder.<String, Serializable>put(
+				"firstName", firstName
+			).build());
+
+		_runAIHubAgentCallables();
+
+		Assert.assertEquals(1, _argumentsList.size());
+
+		Object[] arguments = _argumentsList.poll();
+
+		Assert.assertEquals(agentDefinitionExternalReferenceCode, arguments[0]);
+		Assert.assertTrue((boolean)arguments[1]);
+		Assert.assertEquals(TestPropsValues.getCompanyId(), arguments[2]);
+		Assert.assertEquals(
+			JSONUtil.put(
+				"topic", firstName
+			).toString(),
+			String.valueOf(arguments[3]));
+		Assert.assertEquals(10000, arguments[4]);
+		Assert.assertEquals(Arrays.toString(arguments), 5, arguments.length);
+
+		objectAction = _objectActionLocalService.getObjectAction(
+			objectAction.getObjectActionId());
+
+		Assert.assertEquals(
+			ObjectActionConstants.STATUS_SUCCESS, objectAction.getStatus());
+
+		// Disabled
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.object.internal.action.engine." +
+					"ObjectActionEngineImpl",
+				LoggerTestUtil.ERROR);
+			SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-65215")) {
+
+			_addObjectEntry(
+				_objectDefinition,
+				HashMapBuilder.<String, Serializable>put(
+					"firstName", RandomTestUtil.randomString()
+				).build());
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			Throwable throwable = logEntry.getThrowable();
+
+			Assert.assertSame(
+				ObjectActionExecutorKeyException.class, throwable.getClass());
+			Assert.assertEquals(
+				StringBundler.concat(
+					"The object action executor key ",
+					ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+					" is not allowed for company ",
+					TestPropsValues.getCompanyId()),
+				throwable.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
+
+		Assert.assertEquals(_callables.toString(), 0, _callables.size());
+
+		objectAction = _objectActionLocalService.getObjectAction(
+			objectAction.getObjectActionId());
+
+		Assert.assertEquals(
+			ObjectActionConstants.STATUS_FAILED, objectAction.getStatus());
+
+		// Entry added by the agent
+
+		_objectEntryLocalService.addObjectEntry(
+			0, serviceAccountUser.getUserId(),
+			_objectDefinition.getObjectDefinitionId(),
+			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
+			null,
+			HashMapBuilder.<String, Serializable>put(
+				"firstName", RandomTestUtil.randomString()
+			).build(),
+			ServiceContextTestUtil.getServiceContext());
+
+		Assert.assertEquals(_callables.toString(), 1, _callables.size());
+
+		_runAIHubAgentCallables();
+
+		Assert.assertEquals(0, _argumentsList.size());
+
+		objectAction = _objectActionLocalService.getObjectAction(
+			objectAction.getObjectActionId());
+
+		Assert.assertEquals(
+			ObjectActionConstants.STATUS_SUCCESS, objectAction.getStatus());
+
+		// Inactive agent
+
+		_aiHubAgentDefinitionActive = false;
+
+		_assertAIHubAgentObjectActionNotExecuted(
+			PortalException.class,
+			"The AI Hub agent " + agentDefinitionExternalReferenceCode +
+				" is not active",
+			objectAction.getObjectActionId());
+
+		_aiHubAgentDefinitionActive = true;
+
+		// Inactive service account
+
+		_userLocalService.updateStatus(
+			serviceAccountUser.getUserId(), WorkflowConstants.STATUS_INACTIVE,
+			ServiceContextTestUtil.getServiceContext());
+
+		_assertAIHubAgentObjectActionNotExecuted(
+			PortalException.class,
+			"Service account " + serviceAccountUser.getUserId() +
+				" is inactive",
+			objectAction.getObjectActionId());
+
+		_userLocalService.updateStatus(
+			serviceAccountUser.getUserId(), WorkflowConstants.STATUS_APPROVED,
+			ServiceContextTestUtil.getServiceContext());
+
+		// Undefined variable
+
+		_objectActionLocalService.deleteObjectAction(objectAction);
+
+		objectAction = _addObjectAction(
+			_objectDefinition.getObjectDefinitionId(),
+			ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+			ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+			_getAIHubAgentParametersUnicodeProperties(
+				agentDefinitionExternalReferenceCode, false,
+				"undefinedVariable"));
+
+		_assertAIHubAgentObjectActionNotExecuted(
+			DDMExpressionException.class, null,
+			objectAction.getObjectActionId());
+
+		_objectActionLocalService.deleteObjectAction(objectAction);
+	}
+
+	private void _testExecuteObjectActionWithAIHubAgentWithSystemObjectDefinition()
+		throws Exception {
+
+		String agentDefinitionExternalReferenceCode =
+			RandomTestUtil.randomString();
+
+		_addAIHubAgentServiceAccountUser(agentDefinitionExternalReferenceCode);
+
+		ObjectDefinition organizationObjectDefinition =
+			_objectDefinitionLocalService.fetchObjectDefinitionByClassName(
+				TestPropsValues.getCompanyId(), Organization.class.getName());
+
+		ObjectAction objectAction = _addObjectAction(
+			organizationObjectDefinition.getObjectDefinitionId(),
+			ObjectActionExecutorConstants.KEY_AI_HUB_AGENT,
+			ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+			_getAIHubAgentParametersUnicodeProperties(
+				agentDefinitionExternalReferenceCode, false, "name"));
+
+		Organization organization = OrganizationTestUtil.addOrganization(
+			OrganizationConstants.DEFAULT_PARENT_ORGANIZATION_ID,
+			RandomTestUtil.randomString(), false);
+
+		_runAIHubAgentCallables();
+
+		Assert.assertEquals(1, _argumentsList.size());
+
+		Object[] arguments = _argumentsList.poll();
+
+		Assert.assertEquals(
+			JSONUtil.put(
+				"topic", organization.getName()
+			).toString(),
+			String.valueOf(arguments[3]));
+
+		_objectActionLocalService.deleteObjectAction(objectAction);
+	}
+
 	private AccountEntry _accountEntry;
 
 	@Inject
 	private AccountEntryLocalService _accountEntryLocalService;
 
+	private boolean _aiHubAgentDefinitionActive = true;
 	private final Queue<Object[]> _argumentsList =
 		new ConcurrentLinkedQueue<>();
+	private final List<Callable<?>> _callables = new ArrayList<>();
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
 
@@ -4963,7 +5468,9 @@ public class ObjectActionLocalServiceTest {
 	@Inject
 	private OrganizationLocalService _organizationLocalService;
 
+	private AIHubClient _originalAIHubClient;
 	private Http _originalHttp;
+	private NoticeableExecutorService _originalNoticeableExecutorService;
 	private ObjectScriptingExecutor _originalObjectScriptingExecutor;
 
 	@Inject

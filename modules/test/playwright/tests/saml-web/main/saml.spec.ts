@@ -3384,7 +3384,7 @@ test('Verify the SAML configuration is not applied to the sites when ACS is disa
 	);
 
 	await expect(
-		await spInstancePage.getByRole('button', {name: 'Sign In'})
+		await spInstancePage.getByRole('button', {name: 'Sign In'}).last()
 	).toBeVisible();
 
 	// Remove site from SP instance

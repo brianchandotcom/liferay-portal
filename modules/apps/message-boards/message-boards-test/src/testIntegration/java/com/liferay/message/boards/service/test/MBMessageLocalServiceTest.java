@@ -490,6 +490,44 @@ public class MBMessageLocalServiceTest {
 	}
 
 	@Test
+	public void testUpdateStatus() throws Exception {
+		String contentURL = "http://" + RandomTestUtil.randomString() + ".com";
+		String entryURL = "http://" + RandomTestUtil.randomString() + ".com";
+		String link = "http://" + RandomTestUtil.randomString() + ".com";
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId());
+
+		serviceContext.setAttribute("contentURL", contentURL);
+		serviceContext.setAttribute("entryURL", entryURL);
+		serviceContext.setAttribute("link", link);
+
+		MBMessage message = addMessage();
+
+		MBMessageLocalServiceUtil.updateStatus(
+			TestPropsValues.getUserId(), message.getMessageId(),
+			WorkflowConstants.STATUS_DRAFT, serviceContext,
+			Collections.emptyMap());
+
+		Assert.assertNull(serviceContext.getAttribute("contentURL"));
+		Assert.assertNull(serviceContext.getAttribute("entryURL"));
+		Assert.assertNull(serviceContext.getAttribute("link"));
+
+		String portalURL = "/web/" + RandomTestUtil.randomString();
+
+		serviceContext.setAttribute("contentURL", portalURL);
+
+		MBMessageLocalServiceUtil.updateStatus(
+			TestPropsValues.getUserId(), message.getMessageId(),
+			WorkflowConstants.STATUS_DRAFT, serviceContext,
+			Collections.emptyMap());
+
+		Assert.assertEquals(
+			portalURL, serviceContext.getAttribute("contentURL"));
+	}
+
+	@Test
 	public void testUpdateThreadAndMessageWhenBodyChanges() throws Exception {
 		Date date = new Date();
 

@@ -1,0 +1,4 @@
+Bundle-Name: Liferay Clarity Solution Commerce Order Rule Minimum Quantity Web
+Bundle-SymbolicName: com.liferay.clarity.solution.commerce.order.rule.minimum.quantity.web
+Bundle-Version: 1.0.0
+Web-ContextPath: /clarity-solution-commerce-order-rule-minimum-quantity-web

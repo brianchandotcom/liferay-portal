@@ -10,6 +10,7 @@ import com.liferay.commerce.discount.model.CommerceDiscount;
 import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.product.constants.CommerceChannelAccountEntryRelConstants;
 import com.liferay.commerce.product.model.CommerceCatalog;
+import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.model.CommerceChannelAccountEntryRel;
 import com.liferay.commerce.product.service.base.CommerceChannelAccountEntryRelServiceBaseImpl;
 import com.liferay.commerce.term.model.CommerceTermEntry;
@@ -17,7 +18,6 @@ import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
-import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
@@ -52,7 +52,7 @@ public class CommerceChannelAccountEntryRelServiceImpl
 			getPermissionChecker(), accountEntryId,
 			CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS);
 
-		_checkOverrideEligibility(classPK, overrideEligibility, type);
+		_checkReferencedEntry(classPK, commerceChannelId, type);
 
 		return commerceChannelAccountEntryRelLocalService.
 			addCommerceChannelAccountEntryRel(
@@ -73,6 +73,11 @@ public class CommerceChannelAccountEntryRelServiceImpl
 			getPermissionChecker(),
 			commerceChannelAccountEntryRel.getAccountEntryId(),
 			CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS);
+
+		_checkReferencedEntry(
+			commerceChannelAccountEntryRel.getClassPK(),
+			commerceChannelAccountEntryRel.getCommerceChannelId(),
+			commerceChannelAccountEntryRel.getType());
 
 		commerceChannelAccountEntryRelLocalService.
 			deleteCommerceChannelAccountEntryRel(
@@ -209,8 +214,12 @@ public class CommerceChannelAccountEntryRelServiceImpl
 			commerceChannelAccountEntryRel.getAccountEntryId(),
 			CommerceAccountActionKeys.MANAGE_CHANNEL_DEFAULTS);
 
-		_checkOverrideEligibility(
-			classPK, overrideEligibility,
+		_checkReferencedEntry(
+			commerceChannelAccountEntryRel.getClassPK(),
+			commerceChannelAccountEntryRel.getCommerceChannelId(),
+			commerceChannelAccountEntryRel.getType());
+		_checkReferencedEntry(
+			classPK, commerceChannelId,
 			commerceChannelAccountEntryRel.getType());
 
 		return commerceChannelAccountEntryRelLocalService.
@@ -220,43 +229,36 @@ public class CommerceChannelAccountEntryRelServiceImpl
 				commerceChannelId, classPK, overrideEligibility, priority);
 	}
 
-	private void _checkOverrideEligibility(
-			long classPK, boolean overrideEligibility, int type)
+	private void _checkReferencedEntry(
+			long classPK, long commerceChannelId, int type)
 		throws PortalException {
-
-		if (!overrideEligibility) {
-			return;
-		}
-
-		String className = null;
 
 		if ((type ==
 				CommerceChannelAccountEntryRelConstants.TYPE_DELIVERY_TERM) ||
 			(type ==
 				CommerceChannelAccountEntryRelConstants.TYPE_PAYMENT_TERM)) {
 
-			className = CommerceTermEntry.class.getName();
+			_commerceTermEntryModelResourcePermission.check(
+				getPermissionChecker(), classPK, ActionKeys.UPDATE);
 		}
 		else if (type ==
 					CommerceChannelAccountEntryRelConstants.TYPE_DISCOUNT) {
 
-			className = CommerceDiscount.class.getName();
+			_commerceDiscountModelResourcePermission.check(
+				getPermissionChecker(), classPK, ActionKeys.UPDATE);
+		}
+		else if (type ==
+					CommerceChannelAccountEntryRelConstants.TYPE_ELIGIBILITY) {
+
+			_commerceChannelModelResourcePermission.check(
+				getPermissionChecker(), commerceChannelId, ActionKeys.UPDATE);
 		}
 		else if (type ==
 					CommerceChannelAccountEntryRelConstants.TYPE_PRICE_LIST) {
 
-			className = CommercePriceList.class.getName();
+			_commercePriceListModelResourcePermission.check(
+				getPermissionChecker(), classPK, ActionKeys.UPDATE);
 		}
-		else {
-			return;
-		}
-
-		ModelResourcePermission<?> modelResourcePermission =
-			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
-				className);
-
-		modelResourcePermission.check(
-			getPermissionChecker(), classPK, ActionKeys.UPDATE);
 	}
 
 	@Reference(
@@ -269,5 +271,29 @@ public class CommerceChannelAccountEntryRelServiceImpl
 
 	@Reference
 	private ClassNameLocalService _classNameLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.product.model.CommerceChannel)"
+	)
+	private ModelResourcePermission<CommerceChannel>
+		_commerceChannelModelResourcePermission;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.discount.model.CommerceDiscount)"
+	)
+	private ModelResourcePermission<CommerceDiscount>
+		_commerceDiscountModelResourcePermission;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.price.list.model.CommercePriceList)"
+	)
+	private ModelResourcePermission<CommercePriceList>
+		_commercePriceListModelResourcePermission;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.term.model.CommerceTermEntry)"
+	)
+	private ModelResourcePermission<CommerceTermEntry>
+		_commerceTermEntryModelResourcePermission;
 
 }

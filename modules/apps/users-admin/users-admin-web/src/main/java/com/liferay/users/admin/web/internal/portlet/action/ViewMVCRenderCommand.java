@@ -52,7 +52,7 @@ public class ViewMVCRenderCommand implements MVCRenderCommand {
 				_getManagementToolbarKey(renderRequest)));
 		renderRequest.setAttribute(
 			UsersAdminWebKeys.
-				SERVICE_ACCOUNT_MANAGEMENT_TOOLBAR_CREATION_MENU_CONTRIBUTORS,
+				MANAGEMENT_TOOLBAR_SERVICE_ACCOUNT_CREATION_MENU_CONTRIBUTORS,
 			_serviceAccountCreationMenuContributorServiceTrackerList.toArray(
 				new ServiceAccountCreationMenuContributor[0]));
 		renderRequest.setAttribute(

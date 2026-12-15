@@ -83,7 +83,7 @@ public class ViewFlatUsersDisplayContextFactory {
 					(ServiceAccountCreationMenuContributor[])
 						httpServletRequest.getAttribute(
 							UsersAdminWebKeys.
-								SERVICE_ACCOUNT_MANAGEMENT_TOOLBAR_CREATION_MENU_CONTRIBUTORS),
+								MANAGEMENT_TOOLBAR_SERVICE_ACCOUNT_CREATION_MENU_CONTRIBUTORS),
 					_isShowDeleteButton(userSearchTerms),
 					_isShowRestoreButton(userSearchTerms));
 		}

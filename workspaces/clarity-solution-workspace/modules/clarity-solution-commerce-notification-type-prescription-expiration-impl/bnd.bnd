@@ -1,0 +1,4 @@
+Bundle-Name: Liferay Clarity Solution Commerce Notification Type Prescription Expiration Implementation
+Bundle-SymbolicName: com.liferay.clarity.solution.commerce.notification.type.prescription.expiration.impl
+Bundle-Version: 1.0.0
+-dsannotations-options: inherit

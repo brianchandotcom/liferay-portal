@@ -5,20 +5,26 @@
 
 package com.liferay.login.authentication.facebook.connect.web.internal.portlet.action;
 
+import com.liferay.login.authentication.facebook.connect.web.internal.constants.FacebookConnectLoginWebKeys;
 import com.liferay.portal.kernel.facebook.FacebookConnect;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCRenderCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
-import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import jakarta.portlet.PortletException;
 import jakarta.portlet.PortletRequest;
 import jakarta.portlet.RenderRequest;
 import jakarta.portlet.RenderResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -51,13 +57,22 @@ public class AssociateFacebookUserMVCRenderCommand implements MVCRenderCommand {
 					FacebookConnect.class.getName()));
 		}
 
-		long facebookIncompleteUserId = ParamUtil.getLong(
-			renderRequest, "userId");
+		HttpServletRequest httpServletRequest =
+			_portal.getOriginalServletRequest(
+				_portal.getHttpServletRequest(renderRequest));
 
-		if (facebookIncompleteUserId != 0) {
-			return _renderUpdateAccount(
-				renderRequest,
-				_userLocalService.fetchUser(facebookIncompleteUserId));
+		HttpSession httpSession = httpServletRequest.getSession();
+
+		User user = _userLocalService.fetchUser(
+			GetterUtil.getLong(
+				httpSession.getAttribute(
+					FacebookConnectLoginWebKeys.INCOMPLETE_USER_ID)));
+
+		if ((user != null) &&
+			(user.getCompanyId() == themeDisplay.getCompanyId()) &&
+			(user.getStatus() == WorkflowConstants.STATUS_INCOMPLETE)) {
+
+			return _renderUpdateAccount(renderRequest, user);
 		}
 
 		// This return statement may be used if the user presses the browser's
@@ -77,6 +92,9 @@ public class AssociateFacebookUserMVCRenderCommand implements MVCRenderCommand {
 
 	@Reference
 	private FacebookConnect _facebookConnect;
+
+	@Reference
+	private Portal _portal;
 
 	@Reference
 	private UserLocalService _userLocalService;

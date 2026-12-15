@@ -3062,6 +3062,12 @@ test('Verify SSO login and logout mechanism works the same when having multiple 
 
 	await waitForAlert(siteSettingsPage.page);
 
+	// In Secondary SP, allow both site virtual hostnames
+
+	await configureServiceProvider(secondarySpAdminPage, {
+		hostsAllowed: `${site1VirtualHostName},${site2VirtualHostName}`,
+	});
+
 	// Create users for both IdP virtual instances
 
 	const idp1User = await createUser(idpAdminPage, DEFAULT_IDP_NAME);
@@ -3339,6 +3345,12 @@ test('Verify the SAML configuration is not applied to the sites when ACS is disa
 	await siteSettingsPage.page.getByRole('button', {name: 'Save'}).click();
 
 	await waitForAlert(siteSettingsPage.page);
+
+	// Allow site virtual hostname on SP
+
+	await configureServiceProvider(spAdminPage, {
+		hostsAllowed: siteVirtualHostName,
+	});
 
 	// Create IdP user
 

@@ -11,6 +11,7 @@ export class ServiceProviderPage {
 	readonly allowShowingTheLoginPortlet: Locator;
 	readonly clockSkew: Locator;
 	readonly globalMenuPage: GlobalMenuPage;
+	readonly hostsAllowed: Locator;
 	readonly ldapImportEnabled: Locator;
 	readonly page: Page;
 	readonly requireAssertionSignature: Locator;
@@ -26,6 +27,7 @@ export class ServiceProviderPage {
 		);
 		this.clockSkew = page.getByLabel('Clock Skew');
 		this.globalMenuPage = new GlobalMenuPage(page);
+		this.hostsAllowed = page.getByLabel('Hosts Allowed');
 		this.ldapImportEnabled = page.getByText('LDAP Import Enabled');
 		this.page = page;
 		this.requireAssertionSignature = page.getByText(

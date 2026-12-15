@@ -10,6 +10,7 @@ import {ServiceProviderPage} from '../../../../pages/saml-web/ServiceProviderPag
 export type TServiceProvider = {
 	allowShowingTheLoginPortlet?: boolean;
 	clockSkew?: string;
+	hostsAllowed?: string;
 	ldapImportEnabled?: boolean;
 	requireAssertionSignature?: boolean;
 	signAuthnRequests?: boolean;
@@ -37,6 +38,15 @@ export async function configureServiceProvider(
 	}
 	else {
 		await serviceProviderPage.clockSkew.fill('3000');
+	}
+
+	if (serviceProvider.hostsAllowed) {
+		await serviceProviderPage.hostsAllowed.fill(
+			serviceProvider.hostsAllowed
+		);
+	}
+	else {
+		await serviceProviderPage.hostsAllowed.fill('');
 	}
 
 	if (serviceProvider.ldapImportEnabled === true) {

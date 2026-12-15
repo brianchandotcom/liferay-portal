@@ -17,6 +17,7 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Release;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.template.TemplateHandler;
 import com.liferay.portal.kernel.template.TemplateVariableGroup;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -66,7 +67,9 @@ public class BlogsPortletDisplayTemplateHandler
 			"blogsPathContext",
 			_portal.getPathContext(_servletContext.getContextPath())
 		).put(
-			"commentManager", _commentManager
+			"commentManager",
+			new BlogsCommentManager(
+				_blogsEntryModelResourcePermission, _commentManager)
 		).put(
 			"language", _language
 		).put(
@@ -148,6 +151,10 @@ public class BlogsPortletDisplayTemplateHandler
 	}
 
 	private volatile BlogsConfiguration _blogsConfiguration;
+
+	@Reference(target = "(model.class.name=com.liferay.blogs.model.BlogsEntry)")
+	private ModelResourcePermission<BlogsEntry>
+		_blogsEntryModelResourcePermission;
 
 	@Reference
 	private CommentManager _commentManager;

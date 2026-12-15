@@ -1723,6 +1723,8 @@ public class MBMessageLocalServiceImpl extends MBMessageLocalServiceBaseImpl {
 			Map<String, Serializable> workflowContext)
 		throws PortalException {
 
+		_removeExternalURLAttributes(serviceContext);
+
 		// Message
 
 		MBMessage message = getMessage(messageId);
@@ -2567,9 +2569,26 @@ public class MBMessageLocalServiceImpl extends MBMessageLocalServiceBaseImpl {
 		}
 	}
 
+	private void _removeExternalURLAttributes(ServiceContext serviceContext) {
+		for (String name : new String[] {"contentURL", "entryURL", "link"}) {
+			String url = GetterUtil.getString(
+				serviceContext.getAttribute(name));
+
+			if (Validator.isNull(url) ||
+				(_portal.escapeRedirect(url) != null)) {
+
+				continue;
+			}
+
+			serviceContext.removeAttribute(name);
+		}
+	}
+
 	private MBMessage _startWorkflowInstance(
 			long userId, MBMessage message, ServiceContext serviceContext)
 		throws PortalException {
+
+		_removeExternalURLAttributes(serviceContext);
 
 		Map<String, Serializable> workflowContext =
 			HashMapBuilder.<String, Serializable>put(

@@ -17,7 +17,9 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,19 +50,10 @@ public class PrescriptionExpirationNotificationTermEvaluator
 		long accountEntryId = GetterUtil.getLong(termValues.get("id"));
 
 		if (Objects.equals(termName, "[%CUSTOMER_NAME%]")) {
-			List<AccountEntryUserRel> rels =
-				_accountEntryUserRelLocalService.
-					getAccountEntryUserRelsByAccountEntryId(accountEntryId);
+			User user = _getFirstUser(accountEntryId);
 
-			if (!rels.isEmpty()) {
-				User user = _userLocalService.fetchUser(
-					rels.get(
-						0
-					).getAccountUserId());
-
-				if (user != null) {
-					return user.getFullName();
-				}
+			if (user != null) {
+				return user.getFullName();
 			}
 
 			return "";
@@ -69,49 +62,13 @@ public class PrescriptionExpirationNotificationTermEvaluator
 		long companyId = GetterUtil.getLong(termValues.get("companyId"));
 
 		if (Objects.equals(termName, "[%PRESCRIPTION_NUMBER%]")) {
-			Map<Locale, String> localizedData =
-				(Map<Locale, String>)_expandoValueLocalService.getData(
-					companyId, AccountEntry.class.getName(),
-					ExpandoTableConstants.DEFAULT_TABLE_NAME,
-					"prescriptionNumber", accountEntryId,
-					Collections.<Locale, String>emptyMap());
-
-			if ((localizedData != null) && !localizedData.isEmpty()) {
-				String value = localizedData.get(LocaleUtil.getDefault());
-
-				if (value != null) {
-					return value;
-				}
-
-				return localizedData.values(
-				).iterator(
-				).next();
-			}
-
-			return "";
+			return _getLocalizedValue(
+				accountEntryId, "prescriptionNumber", companyId);
 		}
 
 		if (Objects.equals(termName, "[%PRESCRIBING_DOCTOR%]")) {
-			Map<Locale, String> localizedData =
-				(Map<Locale, String>)_expandoValueLocalService.getData(
-					companyId, AccountEntry.class.getName(),
-					ExpandoTableConstants.DEFAULT_TABLE_NAME,
-					"prescribingDoctor", accountEntryId,
-					Collections.<Locale, String>emptyMap());
-
-			if ((localizedData != null) && !localizedData.isEmpty()) {
-				String value = localizedData.get(LocaleUtil.getDefault());
-
-				if (value != null) {
-					return value;
-				}
-
-				return localizedData.values(
-				).iterator(
-				).next();
-			}
-
-			return "";
+			return _getLocalizedValue(
+				accountEntryId, "prescribingDoctor", companyId);
 		}
 
 		if (Objects.equals(termName, "[%PRESCRIPTION_STATUS%]")) {
@@ -132,47 +89,64 @@ public class PrescriptionExpirationNotificationTermEvaluator
 		}
 
 		if (Objects.equals(termName, "[%EXPIRATION_DATE%]")) {
-			Map<Locale, String> localizedData =
-				(Map<Locale, String>)_expandoValueLocalService.getData(
-					companyId, AccountEntry.class.getName(),
-					ExpandoTableConstants.DEFAULT_TABLE_NAME, "expirationDate",
-					accountEntryId, Collections.<Locale, String>emptyMap());
-
-			if ((localizedData != null) && !localizedData.isEmpty()) {
-				String value = localizedData.get(LocaleUtil.getDefault());
-
-				if (value != null) {
-					return value;
-				}
-
-				return localizedData.values(
-				).iterator(
-				).next();
-			}
-
-			return "";
+			return _getLocalizedValue(
+				accountEntryId, "expirationDate", companyId);
 		}
 
 		if (Objects.equals(termName, "[%ACCOUNT_EMAIL%]")) {
-			List<AccountEntryUserRel> rels =
-				_accountEntryUserRelLocalService.
-					getAccountEntryUserRelsByAccountEntryId(accountEntryId);
+			User user = _getFirstUser(accountEntryId);
 
-			if (!rels.isEmpty()) {
-				User user = _userLocalService.fetchUser(
-					rels.get(
-						0
-					).getAccountUserId());
-
-				if (user != null) {
-					return user.getEmailAddress();
-				}
+			if (user != null) {
+				return user.getEmailAddress();
 			}
 
 			return "";
 		}
 
 		return "";
+	}
+
+	private User _getFirstUser(long accountEntryId) {
+		List<AccountEntryUserRel> accountEntryUserRels =
+			_accountEntryUserRelLocalService.
+				getAccountEntryUserRelsByAccountEntryId(accountEntryId);
+
+		if (accountEntryUserRels.isEmpty()) {
+			return null;
+		}
+
+		AccountEntryUserRel accountEntryUserRel = accountEntryUserRels.get(0);
+
+		return _userLocalService.fetchUser(
+			accountEntryUserRel.getAccountUserId());
+	}
+
+	@SuppressWarnings("unchecked")
+	private String _getLocalizedValue(
+			long accountEntryId, String columnName, long companyId)
+		throws PortalException {
+
+		Map<Locale, String> localizedValues =
+			(Map<Locale, String>)_expandoValueLocalService.getData(
+				companyId, AccountEntry.class.getName(),
+				ExpandoTableConstants.DEFAULT_TABLE_NAME, columnName,
+				accountEntryId, Collections.<Locale, String>emptyMap());
+
+		if ((localizedValues == null) || localizedValues.isEmpty()) {
+			return "";
+		}
+
+		String value = localizedValues.get(LocaleUtil.getDefault());
+
+		if (value != null) {
+			return value;
+		}
+
+		Collection<String> values = localizedValues.values();
+
+		Iterator<String> iterator = values.iterator();
+
+		return iterator.next();
 	}
 
 	@Reference

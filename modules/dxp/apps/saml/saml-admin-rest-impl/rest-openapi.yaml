@@ -55,6 +55,10 @@ components:
                 clockSkew:
                     format: int64
                     type: integer
+                hostsAllowed:
+                    items:
+                        type: string
+                    type: array
                 keyStoreEncryptionCredentialPassword:
                     format: password
                     type: string

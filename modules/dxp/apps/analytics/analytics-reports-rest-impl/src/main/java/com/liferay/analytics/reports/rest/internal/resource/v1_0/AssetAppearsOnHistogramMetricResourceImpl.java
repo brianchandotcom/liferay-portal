@@ -14,9 +14,14 @@ import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
 import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.Validator;
+
+import jakarta.ws.rs.BadRequestException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,10 +49,18 @@ public class AssetAppearsOnHistogramMetricResourceImpl
 				String identityType, Integer rangeKey)
 		throws Exception {
 
+		if (!Validator.isVariableName(assetType)) {
+			throw new BadRequestException("Invalid asset type");
+		}
+
 		AnalyticsSettingsManagerUtil.checkAnalyticsEnabled(
 			_analyticsSettingsManager, contextCompany.getCompanyId());
 
 		Group group = _groupLocalService.getGroup(groupId);
+
+		GroupPermissionUtil.check(
+			PermissionThreadLocal.getPermissionChecker(), group,
+			ActionKeys.VIEW);
 
 		AnalyticsSettingsManagerUtil.checkSiteIdSynced(
 			_analyticsSettingsManager, group);

@@ -28,31 +28,32 @@ public class DDMTemplateScriptUpgradeProcess extends UpgradeProcess {
 			DDMStructure.class);
 
 		_upgradeScripts(
-			"DDMTemplate", "templateId", ddmStructureClassNameId,
-			StringPool.BLANK, "${random.nextInt()}",
-			"${stringUtil.randomId()}");
+			ddmStructureClassNameId, "${stringUtil.randomId()}",
+			"${random.nextInt()}", "templateId", "DDMTemplate",
+			StringPool.BLANK);
 		_upgradeScripts(
-			"DDMTemplateVersion", "templateVersionId", ddmStructureClassNameId,
-			StringPool.BLANK, "${random.nextInt()}",
-			"${stringUtil.randomId()}");
+			ddmStructureClassNameId, "${stringUtil.randomId()}",
+			"${random.nextInt()}", "templateVersionId", "DDMTemplateVersion",
+			StringPool.BLANK);
 
 		long languageEntryClassNameId = PortalUtil.getClassNameId(
 			LanguageEntry.class);
 
 		_upgradeScripts(
-			"DDMTemplate", "templateId", languageEntryClassNameId,
-			" and templateKey = 'LANGUAGE-SELECT-BOX-FTL'",
-			"localeUtil.toLanguageId(", "languageUtil.getLanguageId(");
+			languageEntryClassNameId, "languageUtil.getLanguageId(",
+			"localeUtil.toLanguageId(", "templateId", "DDMTemplate",
+			" and templateKey = 'LANGUAGE-SELECT-BOX-FTL'");
 		_upgradeScripts(
-			"DDMTemplateVersion", "templateVersionId", languageEntryClassNameId,
+			languageEntryClassNameId, "languageUtil.getLanguageId(",
+			"localeUtil.toLanguageId(", "templateVersionId",
+			"DDMTemplateVersion",
 			" and templateId in (select templateId from DDMTemplate where " +
-				"templateKey = 'LANGUAGE-SELECT-BOX-FTL')",
-			"localeUtil.toLanguageId(", "languageUtil.getLanguageId(");
+				"templateKey = 'LANGUAGE-SELECT-BOX-FTL')");
 	}
 
 	private void _upgradeScripts(
-			String tableName, String primaryKeyName, long classNameId,
-			String whereClause, String oldSub, String newSub)
+			long classNameId, String newSub, String oldSub,
+			String primaryKeyName, String tableName, String whereClause)
 		throws Exception {
 
 		try (PreparedStatement preparedStatement1 = connection.prepareStatement(

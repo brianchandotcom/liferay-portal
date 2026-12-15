@@ -5,6 +5,7 @@
 
 package com.liferay.login.authentication.facebook.connect.web.internal.struts;
 
+import com.liferay.login.authentication.facebook.connect.web.internal.constants.FacebookConnectLoginWebKeys;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.UserEmailAddressException;
@@ -306,8 +307,6 @@ public class FacebookConnectStrutsAction implements StrutsAction {
 				"lastName", user.getLastName()
 			).setParameter(
 				"saveLastPath", false
-			).setParameter(
-				"userId", user.getUserId()
 			).setPortletMode(
 				PortletMode.VIEW
 			).setWindowState(
@@ -398,6 +397,9 @@ public class FacebookConnectStrutsAction implements StrutsAction {
 
 		if (user != null) {
 			if (user.getStatus() == WorkflowConstants.STATUS_INCOMPLETE) {
+				httpSession.setAttribute(
+					FacebookConnectLoginWebKeys.INCOMPLETE_USER_ID,
+					user.getUserId());
 				httpSession.setAttribute(
 					WebKeys.FACEBOOK_INCOMPLETE_USER_ID, facebookId);
 

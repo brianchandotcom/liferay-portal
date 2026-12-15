@@ -176,7 +176,6 @@ public class AnalyticsCloudClientTest {
 			liferayAnalyticsProjectId, headers.get("OSB-Asah-Project-ID"));
 
 		Assert.assertTrue(
-			options.getLocation(),
 			StringUtil.startsWith(
 				options.getLocation(),
 				liferayAnalyticsFaroBackendURL + "/api/1.0/channels"));

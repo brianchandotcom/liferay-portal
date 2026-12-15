@@ -824,8 +824,9 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 
 				if (!_isHostAllowed(destination)) {
 					throw new DestinationException(
-						"Destination " + destination +
-							" is not on an allowed host");
+						StringBundler.concat(
+							"Destination ", destination,
+							" is not on an allowed host"));
 				}
 
 				return;

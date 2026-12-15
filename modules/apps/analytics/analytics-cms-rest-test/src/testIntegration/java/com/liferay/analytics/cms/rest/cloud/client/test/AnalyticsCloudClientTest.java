@@ -107,7 +107,7 @@ public class AnalyticsCloudClientTest {
 						TestPropsValues.getCompanyId(), dataSourceId, true,
 						analyticsCloudHttpServer.getURL())) {
 
-			Page<IndividualSegment> page =
+			Page<IndividualSegment> individualSegmentsPage =
 				_analyticsCloudClient.getIndividualSegmentsPage(
 					_getAnalyticsConfiguration(), channelId,
 					Pagination.of(2, 2),
@@ -119,7 +119,7 @@ public class AnalyticsCloudClientTest {
 					});
 
 			List<IndividualSegment> individualSegments = new ArrayList<>(
-				page.getItems());
+				individualSegmentsPage.getItems());
 
 			Assert.assertEquals(
 				individualSegments.toString(), 2, individualSegments.size());
@@ -139,7 +139,8 @@ public class AnalyticsCloudClientTest {
 			Assert.assertEquals("BATCH", individualSegment.getSegmentType());
 			Assert.assertEquals("ACTIVE", individualSegment.getStatus());
 
-			Assert.assertEquals(totalCount, page.getTotalCount());
+			Assert.assertEquals(
+				totalCount, individualSegmentsPage.getTotalCount());
 
 			String location = analyticsCloudHttpServer.getLocation();
 
@@ -198,7 +199,9 @@ public class AnalyticsCloudClientTest {
 				new AnalyticsCloudHttpServer(
 					"/api/1.0/individual-segments",
 					() -> JSONUtil.put(
-						"page", JSONUtil.put("totalElements", 0)
+						"page",
+						JSONUtil.put(
+							"totalElements", RandomTestUtil.randomLong())
 					).toString());
 
 			AnalyticsCompanyConfigurationTemporarySwapper
@@ -257,12 +260,12 @@ public class AnalyticsCloudClientTest {
 						RandomTestUtil.randomString(), true,
 						analyticsCloudHttpServer.getURL())) {
 
-			Page<IndividualSegment> page =
+			Page<IndividualSegment> individualSegmentsPage =
 				_analyticsCloudClient.getIndividualSegmentsPage(
 					_getAnalyticsConfiguration(), null, Pagination.of(1, 20),
 					null, null);
 
-			Assert.assertEquals(0, page.getTotalCount());
+			Assert.assertEquals(0, individualSegmentsPage.getTotalCount());
 
 			Assert.assertEquals(
 				"(type eq 'BATCH' or type eq 'REAL_TIME') and status eq " +

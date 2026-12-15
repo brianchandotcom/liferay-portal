@@ -81,7 +81,12 @@ public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 		throws Exception {
 
 		_validateValues(
-			"segment category", _SEGMENT_CATEGORIES, segmentCategories);
+			"segment category",
+			new String[] {
+				IndividualSegmentConstants.SEGMENT_CATEGORY_ACCOUNT,
+				IndividualSegmentConstants.SEGMENT_CATEGORY_INDIVIDUAL
+			},
+			segmentCategories);
 		_validateValues("segment type", _SEGMENT_TYPES, segmentTypes);
 
 		try {
@@ -140,9 +145,9 @@ public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 					individualSegmentsJsonNode);
 			}
 
-			JsonNode totalElementsJsonNode = jsonNode.at("/page/totalElements");
-
 			long totalCount = individualSegments.size();
+
+			JsonNode totalElementsJsonNode = jsonNode.at("/page/totalElements");
 
 			if (totalElementsJsonNode.isNumber()) {
 				totalCount = totalElementsJsonNode.asLong();
@@ -832,7 +837,6 @@ public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 		}
 
 		filterStrings.add(_getORFilterString("type", segmentTypes));
-
 		filterStrings.add("status eq 'ACTIVE'");
 
 		return StringUtil.merge(filterStrings, " and ");
@@ -988,18 +992,15 @@ public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 	}
 
 	private String _getORFilterString(String fieldName, String[] values) {
-		List<String> filterStrings = new ArrayList<>();
-
-		for (String value : values) {
-			filterStrings.add(
-				StringBundler.concat(
-					fieldName, " eq ",
-					StringUtil.quote(value, StringPool.APOSTROPHE)));
-		}
-
 		return StringBundler.concat(
 			StringPool.OPEN_PARENTHESIS,
-			StringUtil.merge(filterStrings, " or "),
+			StringUtil.merge(
+				TransformUtil.transformToList(
+					values,
+					value -> StringBundler.concat(
+						fieldName, " eq ",
+						StringUtil.quote(value, StringPool.APOSTROPHE))),
+				" or "),
 			StringPool.CLOSE_PARENTHESIS);
 	}
 
@@ -1211,11 +1212,6 @@ public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 			}
 		}
 	}
-
-	private static final String[] _SEGMENT_CATEGORIES = {
-		IndividualSegmentConstants.SEGMENT_CATEGORY_ACCOUNT,
-		IndividualSegmentConstants.SEGMENT_CATEGORY_INDIVIDUAL
-	};
 
 	private static final String[] _SEGMENT_TYPES = {
 		IndividualSegmentConstants.SEGMENT_TYPE_BATCH,

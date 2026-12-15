@@ -8,13 +8,19 @@ package com.liferay.analytics.reports.rest.resource.v1_0.test;
 import com.liferay.analytics.reports.rest.client.dto.v1_0.AppearsOnHistogram;
 import com.liferay.analytics.reports.rest.client.dto.v1_0.AssetAppearsOnHistogram;
 import com.liferay.analytics.reports.rest.client.dto.v1_0.AssetAppearsOnHistogramMetric;
+import com.liferay.analytics.reports.rest.client.resource.v1_0.AssetAppearsOnHistogramMetricResource;
 import com.liferay.analytics.test.util.AnalyticsCloudHttpServer;
 import com.liferay.analytics.test.util.AnalyticsCompanyConfigurationTemporarySwapper;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.GroupConstants;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LoggerTestUtil;
@@ -57,6 +63,7 @@ public class AssetAppearsOnHistogramMetricResourceTest
 		unicodeProperties.setProperty(
 			"analyticsChannelId", String.valueOf(RandomTestUtil.randomInt()));
 
+		testGroup.setType(GroupConstants.TYPE_SITE_PRIVATE);
 		testGroup.setTypeSettingsProperties(unicodeProperties);
 
 		testGroup = _groupLocalService.updateGroup(testGroup);
@@ -69,6 +76,8 @@ public class AssetAppearsOnHistogramMetricResourceTest
 
 		_testGetGroupAssetMetricAssetTypeAppearsOnHistogram();
 		_testGetGroupAssetMetricAssetTypeAppearsOnHistogramWithAnalyticsCloudNotConnected();
+		_testGetGroupAssetMetricAssetTypeAppearsOnHistogramWithInvalidAssetType();
+		_testGetGroupAssetMetricAssetTypeAppearsOnHistogramWithoutViewPermission();
 	}
 
 	@Ignore
@@ -159,6 +168,58 @@ public class AssetAppearsOnHistogramMetricResourceTest
 
 			assertHttpResponseStatusCode(
 				HttpURLConnection.HTTP_FORBIDDEN,
+				assetAppearsOnHistogramMetricResource.
+					getGroupAssetMetricAssetTypeAppearsOnHistogramHttpResponse(
+						testGroup.getGroupId(), "blog", "1", "ALL", 30));
+		}
+	}
+
+	private void _testGetGroupAssetMetricAssetTypeAppearsOnHistogramWithInvalidAssetType()
+		throws Exception {
+
+		try (AnalyticsCompanyConfigurationTemporarySwapper
+				analyticsCompanyConfigurationTemporarySwapper =
+					new AnalyticsCompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId());
+			LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
+					"WebApplicationExceptionMapper",
+				LoggerTestUtil.WARN)) {
+
+			assertHttpResponseStatusCode(
+				HttpURLConnection.HTTP_BAD_REQUEST,
+				assetAppearsOnHistogramMetricResource.
+					getGroupAssetMetricAssetTypeAppearsOnHistogramHttpResponse(
+						testGroup.getGroupId(), "blog..", "1", "ALL", 30));
+		}
+	}
+
+	private void _testGetGroupAssetMetricAssetTypeAppearsOnHistogramWithoutViewPermission()
+		throws Exception {
+
+		try (AnalyticsCompanyConfigurationTemporarySwapper
+				analyticsCompanyConfigurationTemporarySwapper =
+					new AnalyticsCompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId())) {
+
+			String password = RandomTestUtil.randomString();
+
+			User user = UserTestUtil.addUser(testCompany, password);
+
+			AssetAppearsOnHistogramMetricResource
+				assetAppearsOnHistogramMetricResource =
+					AssetAppearsOnHistogramMetricResource.builder(
+					).authentication(
+						user.getEmailAddress(), password
+					).endpoint(
+						testCompany.getVirtualHostname(),
+						PortalUtil.getPortalServerPort(false), "http"
+					).locale(
+						LocaleUtil.getDefault()
+					).build();
+
+			assertHttpResponseStatusCode(
+				HttpURLConnection.HTTP_NOT_FOUND,
 				assetAppearsOnHistogramMetricResource.
 					getGroupAssetMetricAssetTypeAppearsOnHistogramHttpResponse(
 						testGroup.getGroupId(), "blog", "1", "ALL", 30));

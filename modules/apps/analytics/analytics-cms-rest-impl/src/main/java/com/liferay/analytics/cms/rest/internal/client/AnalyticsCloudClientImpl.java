@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.type.TypeFactory;
 
+import com.liferay.analytics.cms.rest.cloud.client.AnalyticsCloudClient;
 import com.liferay.analytics.cms.rest.dto.v1_0.Metric;
 import com.liferay.analytics.cms.rest.dto.v1_0.ObjectEntryAcquisitionChannel;
 import com.liferay.analytics.cms.rest.dto.v1_0.ObjectEntryHistogramMetric;
@@ -59,22 +60,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
+
 /**
  * @author Rachael Koestartyo
  */
-public class AnalyticsCloudClient {
+@Component(service = AnalyticsCloudClient.class)
+public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 
-	public AnalyticsCloudClient(Http http) {
-		this(http, null);
-	}
-
-	public AnalyticsCloudClient(
-		Http http, ObjectDefinitionLocalService objectDefinitionLocalService) {
-
-		_http = http;
-		_objectDefinitionLocalService = objectDefinitionLocalService;
-	}
-
+	@Override
 	public InputStream getInputStream(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, String filterString, List<Long> groupIds,
@@ -124,6 +119,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public List<ObjectEntryAcquisitionChannel>
 			getObjectEntryAcquisitionChannels(
 				AnalyticsConfiguration analyticsConfiguration,
@@ -185,6 +181,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryHistogramMetric getObjectEntryHistogramMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey,
@@ -249,6 +246,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryMetric getObjectEntryMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey,
@@ -313,6 +311,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryTopPages getObjectEntryTopPages(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey)
@@ -376,6 +375,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceAssetConsumption getPerformanceAssetConsumption(
 			AnalyticsConfiguration analyticsConfiguration, Long categoryId,
 			List<Long> cmpProjectIds, String groupBy, List<Long> groupIds,
@@ -446,6 +446,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceHistogramMetric getPerformanceHistogramMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, Integer rangeKey,
@@ -506,6 +507,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceMetric getPerformanceMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, String metricType,
@@ -577,6 +579,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceOverviewMetric getPerformanceOverviewMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, Integer rangeKey)
@@ -638,6 +641,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public Page<PerformanceTopAsset> getPerformanceTopAssetPage(
 			AnalyticsConfiguration analyticsConfiguration, String filterString,
 			List<Long> groupIds, String keywords, Pagination pagination,
@@ -1062,10 +1066,13 @@ public class AnalyticsCloudClient {
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
-		AnalyticsCloudClient.class);
+		AnalyticsCloudClientImpl.class);
 
-	private final Http _http;
-	private final ObjectDefinitionLocalService _objectDefinitionLocalService;
+	@Reference
+	private Http _http;
+
+	@Reference
+	private ObjectDefinitionLocalService _objectDefinitionLocalService;
 
 	private static class ObjectMapperHolder {
 

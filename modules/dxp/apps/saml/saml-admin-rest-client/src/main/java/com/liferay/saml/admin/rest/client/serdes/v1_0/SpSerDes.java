@@ -75,6 +75,26 @@ public class SpSerDes {
 			sb.append(sp.getClockSkew());
 		}
 
+		if (sp.getHostsAllowed() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"hostsAllowed\": ");
+
+			sb.append("[");
+
+			for (int i = 0; i < sp.getHostsAllowed().length; i++) {
+				sb.append(_toJSON(sp.getHostsAllowed()[i]));
+
+				if ((i + 1) < sp.getHostsAllowed().length) {
+					sb.append(", ");
+				}
+			}
+
+			sb.append("]");
+		}
+
 		if (sp.getKeyStoreEncryptionCredentialPassword() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -152,6 +172,13 @@ public class SpSerDes {
 			map.put("clockSkew", String.valueOf(sp.getClockSkew()));
 		}
 
+		if (sp.getHostsAllowed() == null) {
+			map.put("hostsAllowed", null);
+		}
+		else {
+			map.put("hostsAllowed", String.valueOf(sp.getHostsAllowed()));
+		}
+
 		if (sp.getKeyStoreEncryptionCredentialPassword() == null) {
 			map.put("keyStoreEncryptionCredentialPassword", null);
 		}
@@ -207,6 +234,9 @@ public class SpSerDes {
 			else if (Objects.equals(jsonParserFieldName, "clockSkew")) {
 				return false;
 			}
+			else if (Objects.equals(jsonParserFieldName, "hostsAllowed")) {
+				return false;
+			}
 			else if (Objects.equals(
 						jsonParserFieldName,
 						"keyStoreEncryptionCredentialPassword")) {
@@ -246,6 +276,12 @@ public class SpSerDes {
 			else if (Objects.equals(jsonParserFieldName, "clockSkew")) {
 				if (jsonParserFieldValue != null) {
 					sp.setClockSkew(Long.valueOf((String)jsonParserFieldValue));
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "hostsAllowed")) {
+				if (jsonParserFieldValue != null) {
+					sp.setHostsAllowed(
+						toStrings((Object[])jsonParserFieldValue));
 				}
 			}
 			else if (Objects.equals(
@@ -354,4 +390,4 @@ public class SpSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-969241589
+// LIFERAY-REST-BUILDER-HASH:1009911572

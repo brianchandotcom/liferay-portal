@@ -92,13 +92,11 @@ public class AnalyticsCloudClientTest {
 									"name", RandomTestUtil.randomString()
 								).put(
 									"segmentCategory",
-										RandomTestUtil.randomString()
+									RandomTestUtil.randomString()
 								).put(
-									"segmentType",
-										RandomTestUtil.randomString()
+									"segmentType", RandomTestUtil.randomString()
 								).put(
-									"status",
-										RandomTestUtil.randomString()
+									"status", RandomTestUtil.randomString()
 								)))
 					).put(
 						"page", JSONUtil.put("totalElements", totalCount)

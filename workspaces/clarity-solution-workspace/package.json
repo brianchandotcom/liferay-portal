@@ -18,6 +18,7 @@
 			"client-extensions/clarity-solution-custom-element-distributors-map-google",
 			"client-extensions/clarity-solution-custom-element-distributors-map-osm",
 			"client-extensions/clarity-solution-custom-element-distributors-table",
+			"client-extensions/clarity-solution-etc-custom-element-techniques",
 			"client-extensions/clarity-solution-js-import-maps-entry-bar-chart",
 			"client-extensions/clarity-solution-js-import-maps-entry-distributors",
 			"client-extensions/clarity-solution-js-import-maps-entry-distributors-map-osm-with-slots"

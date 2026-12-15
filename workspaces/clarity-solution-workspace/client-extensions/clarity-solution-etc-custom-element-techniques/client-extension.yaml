@@ -1,0 +1,104 @@
+assemble:
+    -   from: build/vite
+        into: static
+clarity-solution-etc-custom-element-techniques-featured-stores:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-featured-stores
+    htmlElementName: clarity-solution-etc-custom-element-techniques-featured-stores
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Featured Stores
+    portletCategoryName: category.client-extensions
+    properties:
+        isEditMode: false
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-i18n-demo:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-i18n-demo
+    htmlElementName: clarity-solution-etc-custom-element-techniques-i18n-demo
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques I18N Demo
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-id-props:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-id-props
+    htmlElementName: clarity-solution-etc-custom-element-techniques-id-props
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Id Props
+    portletCategoryName: category.client-extensions
+    properties:
+        id: 42
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-js-import-maps-entry:
+    bareSpecifier: clarity-solution-etc-custom-element-techniques
+    name: Clarity Solution Etc Custom Element Techniques JS Import Maps Entry
+    type: jsImportMapsEntry
+    url: index-*.js
+clarity-solution-etc-custom-element-techniques-liferay-fire:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-liferay-fire
+    htmlElementName: clarity-solution-etc-custom-element-techniques-liferay-fire
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Liferay Fire
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-liferay-on:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-liferay-on
+    htmlElementName: clarity-solution-etc-custom-element-techniques-liferay-on
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Liferay On
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-mapping-display:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-mapping-display
+    htmlElementName: clarity-solution-etc-custom-element-techniques-mapping-display
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Mapping Display
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-mapping-slots:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-mapping-slots
+    htmlElementName: clarity-solution-etc-custom-element-techniques-mapping-slots
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Mapping Slots
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-mode-display:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-mode-display
+    htmlElementName: clarity-solution-etc-custom-element-techniques-mode-display
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Mode Display
+    portletCategoryName: category.client-extensions
+    properties:
+        isEditMode: false
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true
+clarity-solution-etc-custom-element-techniques-single-slot:
+    friendlyURLMapping: clarity-solution-etc-custom-element-techniques-single-slot
+    htmlElementName: clarity-solution-etc-custom-element-techniques-single-slot
+    instanceable: true
+    name: Clarity Solution Etc Custom Element Techniques Single Slot
+    portletCategoryName: category.client-extensions
+    type: customElement
+    urls:
+        -   index-*.js
+    useESM: true

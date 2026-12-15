@@ -1,0 +1,39 @@
+.store-card {
+	margin: 10px;
+	transition: transform 0.2s ease-in-out;
+	width: 300px;
+}
+
+.store-card:hover {
+	transform: scale(1.05);
+	z-index: 1;
+}
+
+.store-card-description {
+	font-size: 1rem;
+}
+
+.store-card-img {
+	background-position: center;
+	background-size: cover;
+	border-radius: 8px;
+	overflow: hidden;
+	padding-bottom: 100%;
+	position: relative;
+	width: 100%;
+}
+
+.store-card-name {
+	font-size: 1.25rem;
+	font-weight: bold;
+}
+
+.store-card-overlay {
+	background: rgba(0, 0, 0, 0.6);
+	bottom: 0;
+	color: white;
+	padding: 0.5rem;
+	position: absolute;
+	text-align: center;
+	width: 100%;
+}

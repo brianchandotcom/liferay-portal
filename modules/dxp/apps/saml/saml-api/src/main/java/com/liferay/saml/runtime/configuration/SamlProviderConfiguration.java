@@ -86,6 +86,13 @@ public interface SamlProviderConfiguration {
 	public String entityId();
 
 	@Meta.AD(
+		description = "saml-sp-hosts-allowed-description",
+		id = "saml.sp.hosts.allowed", name = "saml-sp-hosts-allowed",
+		required = false
+	)
+	public String hostsAllowed();
+
+	@Meta.AD(
 		deflt = "liferay",
 		description = "saml-keystore-credential-password-description",
 		id = "saml.keystore.credential.password",

@@ -100,6 +100,8 @@ public interface PortletPropsKeys {
 	public static final String SAML_SP_DEFAULT_IDP_ENTITY_ID =
 		"saml.sp.default.idp.entity.id";
 
+	public static final String SAML_SP_HOSTS_ALLOWED = "saml.sp.hosts.allowed";
+
 	public static final String SAML_SP_LDAP_IMPORT_ENABLED =
 		"saml.sp.ldap.import.enabled";
 

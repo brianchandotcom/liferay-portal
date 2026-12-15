@@ -17,6 +17,8 @@
 
 		<aui:input helpMessage="saml-sp-clock-skew-description" label="clock-skew" name='<%= "settings--" + PortletPropsKeys.SAML_SP_CLOCK_SKEW + "--" %>' value="<%= samlProviderConfiguration.clockSkew() %>" />
 
+		<aui:input helpMessage="saml-sp-hosts-allowed-description" label="saml-sp-hosts-allowed" name='<%= "settings--" + PortletPropsKeys.SAML_SP_HOSTS_ALLOWED + "--" %>' value="<%= samlProviderConfiguration.hostsAllowed() %>" />
+
 		<aui:input helpMessage="saml-sp-ldap-import-enabled-description" label="saml-sp-ldap-import-enabled" name='<%= "settings--" + PortletPropsKeys.SAML_SP_LDAP_IMPORT_ENABLED + "--" %>' type="checkbox" value="<%= samlProviderConfiguration.ldapImportEnabled() %>" />
 
 		<aui:input helpMessage="saml-sp-sign-authn-request-description" label="saml-sp-sign-authn-request" name='<%= "settings--" + PortletPropsKeys.SAML_SP_SIGN_AUTHN_REQUEST + "--" %>' type="checkbox" value="<%= samlProviderConfiguration.signAuthnRequest() %>" />

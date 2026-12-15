@@ -41,6 +41,10 @@ public class LayoutStructureProviderImpl implements LayoutStructureProvider {
 		try {
 			Layout layout = _getLayout(plid);
 
+			if (layout == null) {
+				return null;
+			}
+
 			if (!layout.isTypeAssetDisplay() && !layout.isTypeContent() &&
 				!layout.isTypeUtility()) {
 

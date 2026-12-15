@@ -6,6 +6,7 @@
 package com.liferay.akismet.web.internal.portlet.action;
 
 import com.liferay.akismet.client.AkismetClient;
+import com.liferay.akismet.web.internal.util.ModerationUtil;
 import com.liferay.message.boards.constants.MBPortletKeys;
 import com.liferay.message.boards.model.MBMessage;
 import com.liferay.message.boards.service.MBMessageLocalService;
@@ -14,9 +15,6 @@ import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
-import com.liferay.portal.kernel.security.permission.ActionKeys;
-import com.liferay.portal.kernel.security.permission.PermissionChecker;
-import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
 import com.liferay.portal.kernel.servlet.SessionErrors;
@@ -86,27 +84,18 @@ public class AkismetEditMessageMVCActionCommand extends BaseMVCActionCommand {
 	)
 	protected MVCActionCommand mvcActionCommand;
 
-	private void _checkPermission(long scopeGroupId) throws PortalException {
-		PermissionChecker permissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
-
-		if (!permissionChecker.hasPermission(
-				scopeGroupId, "com.liferay.message.boards", scopeGroupId,
-				ActionKeys.BAN_USER)) {
-
-			throw new PrincipalException();
-		}
-	}
-
 	private void _updateStatus(ActionRequest actionRequest)
 		throws PortalException {
 
 		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
 
-		_checkPermission(themeDisplay.getScopeGroupId());
-
 		long messageId = ParamUtil.getLong(actionRequest, "messageId");
+
+		ModerationUtil.checkMBMessage(
+			_mbMessageLocalService.getMessage(messageId),
+			themeDisplay.getPermissionChecker(),
+			themeDisplay.getScopeGroupId());
 
 		boolean spam = ParamUtil.getBoolean(actionRequest, "spam");
 

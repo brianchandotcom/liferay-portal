@@ -54,12 +54,16 @@ public class LayoutStructureProviderImpl implements LayoutStructureProvider {
 				return null;
 			}
 
-			JSONObject dataJSONObject = null;
-
 			LayoutPageTemplateStructure layoutPageTemplateStructure =
 				_layoutPageTemplateStructureLocalService.
 					fetchLayoutPageTemplateStructure(
 						layout.getGroupId(), layout.getPlid());
+
+			if (layoutPageTemplateStructure == null) {
+				return null;
+			}
+
+			JSONObject dataJSONObject = null;
 
 			LayoutPageTemplateStructureRel layoutPageTemplateStructureRel =
 				_layoutPageTemplateStructureRelLocalService.

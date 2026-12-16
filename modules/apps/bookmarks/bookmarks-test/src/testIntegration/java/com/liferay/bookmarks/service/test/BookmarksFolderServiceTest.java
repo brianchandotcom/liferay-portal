@@ -124,6 +124,8 @@ public class BookmarksFolderServiceTest {
 				() -> BookmarksFolderServiceUtil.mergeFolders(
 					folder.getFolderId(), parentFolder.getFolderId()));
 		}
+
+		_testMergeFoldersWithSubfolder();
 	}
 
 	@Test
@@ -357,6 +359,52 @@ public class BookmarksFolderServiceTest {
 			String message = principalException.getMessage();
 
 			Assert.assertTrue(message.contains(actionId));
+		}
+	}
+
+	private void _testMergeFoldersWithSubfolder() throws Exception {
+		BookmarksFolder folder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		BookmarksFolder subfolder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), folder.getFolderId(),
+			RandomTestUtil.randomString());
+
+		BookmarksFolder parentFolder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), BookmarksFolder.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(parentFolder.getFolderId()), role.getRoleId(),
+			new String[] {ActionKeys.ADD_ENTRY});
+
+		User user = _addUser(folder);
+
+		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_assertMustHavePermission(
+				ActionKeys.DELETE,
+				() -> BookmarksFolderServiceUtil.mergeFolders(
+					folder.getFolderId(), parentFolder.getFolderId()));
+		}
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), BookmarksFolder.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(subfolder.getFolderId()), role.getRoleId(),
+			new String[] {ActionKeys.DELETE});
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			BookmarksFolderServiceUtil.mergeFolders(
+				folder.getFolderId(), parentFolder.getFolderId());
 		}
 	}
 

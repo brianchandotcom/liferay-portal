@@ -8,6 +8,8 @@ package com.liferay.change.tracking.util;
 import com.liferay.change.tracking.constants.CTConstants;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.service.VirtualHostLocalService;
+import com.liferay.portal.kernel.service.VirtualHostLocalServiceUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -33,6 +35,11 @@ public class CTPreviewURLUtilTest {
 
 	@Before
 	public void setUp() {
+		VirtualHostLocalService virtualHostLocalService = Mockito.mock(
+			VirtualHostLocalService.class);
+
+		VirtualHostLocalServiceUtil.setService(virtualHostLocalService);
+
 		PortalUtil portalUtil = new PortalUtil();
 
 		Portal portal = Mockito.mock(Portal.class);
@@ -86,13 +93,13 @@ public class CTPreviewURLUtilTest {
 
 		Assert.assertEquals(
 			StringBundler.concat(
-				"<a href=\"http://localhost:8080/documents/20/0/image/uuid?t=1",
+				"<a href=\"/documents/20/0/image/uuid?t=1",
 				"&p_l_mode=preview&previewCTCollectionId=", _CT_COLLECTION_ID,
 				"\">image</a>"),
 			_addPreviewCTCollectionId(_CT_COLLECTION_ID, html));
 		Assert.assertEquals(
 			StringBundler.concat(
-				"<a href=\"http://localhost:8080/documents/20/0/image/uuid?t=1",
+				"<a href=\"/documents/20/0/image/uuid?t=1",
 				"&p_l_mode=preview&previewCTCollectionId=",
 				CTConstants.CT_COLLECTION_ID_PRODUCTION, "\">image</a>"),
 			_addPreviewCTCollectionId(

@@ -10,6 +10,8 @@ import com.liferay.change.tracking.constants.CTConstants;
 import com.liferay.change.tracking.model.CTCollection;
 import com.liferay.change.tracking.service.CTCollectionLocalService;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -23,6 +25,7 @@ import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -95,6 +98,8 @@ public class CTCollectionPreviewFilterTest {
 				json, ContentTypes.APPLICATION_JSON,
 				CTConstants.CT_COLLECTION_ID_PRODUCTION,
 				"/web/guest/" + RandomTestUtil.randomString()));
+
+		_testDoFilterWithoutPermission();
 	}
 
 	@Test
@@ -173,6 +178,40 @@ public class CTCollectionPreviewFilterTest {
 			(servletRequest, servletResponse) -> _write(
 				content, contentType, servletResponse),
 			_getMockHttpServletRequest(previewCTCollectionId, requestURI));
+	}
+
+	private void _testDoFilterWithoutPermission() throws Exception {
+		PermissionChecker originalPermissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
+		try {
+			PermissionThreadLocal.setPermissionChecker(null);
+
+			CTCollection ctCollection =
+				_ctCollectionLocalService.addCTCollection(
+					null, TestPropsValues.getCompanyId(),
+					TestPropsValues.getUserId(), 0,
+					RandomTestUtil.randomString(), null);
+
+			MockHttpServletResponse mockHttpServletResponse =
+				new MockHttpServletResponse();
+
+			_filter.doFilter(
+				_getMockHttpServletRequest(
+					ctCollection.getCtCollectionId(),
+					"/" + RandomTestUtil.randomString()),
+				mockHttpServletResponse,
+				(servletRequest, servletResponse) -> {
+				});
+
+			Assert.assertEquals(
+				HttpServletResponse.SC_FORBIDDEN,
+				mockHttpServletResponse.getStatus());
+		}
+		finally {
+			PermissionThreadLocal.setPermissionChecker(
+				originalPermissionChecker);
+		}
 	}
 
 	private void _write(

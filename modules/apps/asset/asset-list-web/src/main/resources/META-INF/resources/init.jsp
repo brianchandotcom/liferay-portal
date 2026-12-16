@@ -48,6 +48,7 @@ page import="com.liferay.asset.list.web.internal.servlet.taglib.util.AssetListEn
 page import="com.liferay.asset.list.web.internal.servlet.taglib.util.InfoCollectionProviderActionDropdownItems" %><%@
 page import="com.liferay.asset.list.web.internal.servlet.taglib.util.ListItemsActionDropdownItems" %><%@
 page import="com.liferay.asset.list.web.internal.servlet.taglib.util.ScopeActionDropdownItemsProvider" %><%@
+page import="com.liferay.asset.list.web.internal.util.ClassTypeUtil" %><%@
 page import="com.liferay.asset.util.comparator.AssetRendererFactoryTypeNameComparator" %><%@
 page import="com.liferay.asset.util.comparator.ClassTypeNameComparator" %><%@
 page import="com.liferay.dynamic.data.mapping.model.DDMStructure" %><%@

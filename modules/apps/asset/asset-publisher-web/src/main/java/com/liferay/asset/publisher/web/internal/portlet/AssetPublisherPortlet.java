@@ -24,6 +24,7 @@ import com.liferay.asset.publisher.web.internal.constants.AssetPublisherSelectio
 import com.liferay.asset.publisher.web.internal.display.context.AssetPublisherDisplayContext;
 import com.liferay.asset.publisher.web.internal.helper.AssetPublisherWebHelper;
 import com.liferay.asset.publisher.web.internal.util.AssetPublisherCustomizerRegistry;
+import com.liferay.asset.publisher.web.internal.util.ClassTypeUtil;
 import com.liferay.asset.util.AssetHelper;
 import com.liferay.dynamic.data.mapping.model.DDMFormField;
 import com.liferay.dynamic.data.mapping.model.DDMFormFieldOptions;
@@ -585,6 +586,10 @@ public class AssetPublisherPortlet extends MVCPortlet {
 			WebKeys.THEME_DISPLAY);
 
 		try {
+			ClassTypeUtil.checkViewPermission(
+				ParamUtil.getString(resourceRequest, "className"),
+				ParamUtil.getLong(resourceRequest, "classTypeId"));
+
 			ServiceContext serviceContext = ServiceContextFactory.getInstance(
 				resourceRequest);
 

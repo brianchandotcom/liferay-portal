@@ -14,6 +14,8 @@ String ddmStructureFieldName = ParamUtil.getString(request, "ddmStructureFieldNa
 Serializable ddmStructureFieldValue = ParamUtil.getString(request, "ddmStructureFieldValue");
 String name = ParamUtil.getString(request, "name");
 
+ClassTypeUtil.checkViewPermission(className, classTypeId);
+
 AssetRendererFactory<?> assetRendererFactory = AssetRendererFactoryRegistryUtil.getAssetRendererFactoryByClassName(className);
 
 ClassTypeReader classTypeReader = assetRendererFactory.getClassTypeReader();

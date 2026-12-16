@@ -10,6 +10,7 @@ import com.liferay.asset.kernel.model.AssetRendererFactory;
 import com.liferay.asset.kernel.model.ClassType;
 import com.liferay.asset.kernel.model.ClassTypeField;
 import com.liferay.asset.kernel.model.ClassTypeReader;
+import com.liferay.asset.list.web.internal.util.ClassTypeUtil;
 import com.liferay.asset.util.AssetRendererFactoryClassProviderUtil;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.SelectOption;
 import com.liferay.petra.string.StringPool;
@@ -106,6 +107,8 @@ public class SelectStructureFieldDisplayContext {
 
 	public List<SelectOption> getSelectOptions() throws Exception {
 		List<SelectOption> selectOptions = new ArrayList<>();
+
+		ClassTypeUtil.checkViewPermission(_getClassName(), _getClassTypeId());
 
 		selectOptions.add(
 			new SelectOption(

@@ -8,8 +8,12 @@ package com.liferay.asset.publisher.web.internal.portlet.action;
 import com.liferay.asset.publisher.constants.AssetPublisherPortletKeys;
 import com.liferay.asset.publisher.constants.AssetPublisherWebKeys;
 import com.liferay.asset.publisher.web.internal.helper.AssetPublisherWebHelper;
+import com.liferay.asset.publisher.web.internal.util.ClassTypeUtil;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCRenderCommand;
+import com.liferay.portal.kernel.util.ParamUtil;
 
+import jakarta.portlet.PortletException;
 import jakarta.portlet.RenderRequest;
 import jakarta.portlet.RenderResponse;
 
@@ -34,7 +38,17 @@ public class SelectStructureFieldMVCRenderCommand implements MVCRenderCommand {
 
 	@Override
 	public String render(
-		RenderRequest renderRequest, RenderResponse renderResponse) {
+			RenderRequest renderRequest, RenderResponse renderResponse)
+		throws PortletException {
+
+		try {
+			ClassTypeUtil.checkViewPermission(
+				ParamUtil.getString(renderRequest, "className"),
+				ParamUtil.getLong(renderRequest, "classTypeId"));
+		}
+		catch (PortalException portalException) {
+			throw new PortletException(portalException);
+		}
 
 		renderRequest.setAttribute(
 			AssetPublisherWebKeys.ASSET_PUBLISHER_WEB_HELPER,

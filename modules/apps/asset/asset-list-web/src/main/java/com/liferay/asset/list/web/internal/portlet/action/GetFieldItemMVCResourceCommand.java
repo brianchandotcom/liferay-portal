@@ -6,8 +6,10 @@
 package com.liferay.asset.list.web.internal.portlet.action;
 
 import com.liferay.asset.list.constants.AssetListPortletKeys;
+import com.liferay.asset.list.web.internal.util.ClassTypeUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCResourceCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
+import com.liferay.portal.kernel.util.ParamUtil;
 
 import jakarta.portlet.ResourceRequest;
 import jakarta.portlet.ResourceResponse;
@@ -30,6 +32,10 @@ public class GetFieldItemMVCResourceCommand extends BaseMVCResourceCommand {
 	protected void doServeResource(
 			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
 		throws Exception {
+
+		ClassTypeUtil.checkViewPermission(
+			ParamUtil.getString(resourceRequest, "className"),
+			ParamUtil.getLong(resourceRequest, "classTypeId"));
 
 		include(
 			resourceRequest, resourceResponse,

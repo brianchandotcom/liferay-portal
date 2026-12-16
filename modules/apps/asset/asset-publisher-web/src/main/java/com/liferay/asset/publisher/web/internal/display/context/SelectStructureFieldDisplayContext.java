@@ -12,6 +12,7 @@ import com.liferay.asset.kernel.model.ClassTypeField;
 import com.liferay.asset.kernel.model.ClassTypeReader;
 import com.liferay.asset.publisher.constants.AssetPublisherWebKeys;
 import com.liferay.asset.publisher.web.internal.helper.AssetPublisherWebHelper;
+import com.liferay.asset.publisher.web.internal.util.ClassTypeUtil;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.SelectOption;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -101,6 +102,8 @@ public class SelectStructureFieldDisplayContext {
 
 	public List<SelectOption> getSelectOptions() throws PortalException {
 		List<SelectOption> selectOptions = new ArrayList<>();
+
+		ClassTypeUtil.checkViewPermission(_getClassName(), _getClassTypeId());
 
 		AssetRendererFactory<?> assetRendererFactory =
 			AssetRendererFactoryRegistryUtil.getAssetRendererFactoryByClassName(

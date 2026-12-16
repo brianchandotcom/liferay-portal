@@ -11,6 +11,7 @@ import com.liferay.asset.kernel.model.ClassType;
 import com.liferay.asset.kernel.model.ClassTypeField;
 import com.liferay.asset.kernel.model.ClassTypeReader;
 import com.liferay.asset.list.constants.AssetListPortletKeys;
+import com.liferay.asset.list.web.internal.util.ClassTypeUtil;
 import com.liferay.dynamic.data.mapping.model.DDMFormField;
 import com.liferay.dynamic.data.mapping.model.DDMFormFieldOptions;
 import com.liferay.dynamic.data.mapping.model.DDMStructure;
@@ -66,6 +67,10 @@ public class GetFieldValueMVCResourceCommand extends BaseMVCResourceCommand {
 		try {
 			String className = ParamUtil.getString(
 				resourceRequest, "className");
+			long classTypeId = ParamUtil.getLong(
+				resourceRequest, "classTypeId");
+
+			ClassTypeUtil.checkViewPermission(className, classTypeId);
 
 			AssetRendererFactory<?> assetRendererFactory =
 				AssetRendererFactoryRegistryUtil.
@@ -73,9 +78,6 @@ public class GetFieldValueMVCResourceCommand extends BaseMVCResourceCommand {
 
 			ClassTypeReader classTypeReader =
 				assetRendererFactory.getClassTypeReader();
-
-			long classTypeId = ParamUtil.getLong(
-				resourceRequest, "classTypeId");
 
 			ClassType classType = classTypeReader.getClassType(
 				classTypeId, themeDisplay.getLocale());

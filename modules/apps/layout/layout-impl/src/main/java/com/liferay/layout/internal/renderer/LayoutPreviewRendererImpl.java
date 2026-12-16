@@ -169,6 +169,8 @@ public class LayoutPreviewRendererImpl implements LayoutPreviewRenderer {
 		themeDisplay.setSiteGroupId(layout.getGroupId());
 
 		long originalClassNameId = layout.getClassNameId();
+		Object originalCurrentURL = httpServletRequest.getAttribute(
+			WebKeys.CURRENT_URL);
 		Object originalDefinition = httpServletRequest.getAttribute(
 			TilesUtil.DEFINITION);
 		Layout originalLayout = (Layout)httpServletRequest.getAttribute(
@@ -203,6 +205,8 @@ public class LayoutPreviewRendererImpl implements LayoutPreviewRenderer {
 			httpServletRequest.setAttribute(
 				SegmentsWebKeys.SEGMENTS_EXPERIENCE_IDS,
 				new long[] {segmentsExperienceId});
+			httpServletRequest.setAttribute(
+				WebKeys.CURRENT_URL, _portal.getPathMain());
 			httpServletRequest.setAttribute(WebKeys.LOCALE, locale);
 			httpServletRequest.setAttribute(WebKeys.OUTPUT_DATA, null);
 			httpServletRequest.setAttribute(
@@ -256,6 +260,8 @@ public class LayoutPreviewRendererImpl implements LayoutPreviewRenderer {
 				originalSegmentsExperienceIds);
 			httpServletRequest.setAttribute(
 				TilesUtil.DEFINITION, originalDefinition);
+			httpServletRequest.setAttribute(
+				WebKeys.CURRENT_URL, originalCurrentURL);
 			httpServletRequest.setAttribute(WebKeys.LAYOUT, originalLayout);
 			httpServletRequest.setAttribute(WebKeys.LOCALE, originalLocale);
 			httpServletRequest.setAttribute(

@@ -9,8 +9,6 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListenerException;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
-import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnection;
-import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnectionManagerImpl;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
@@ -45,27 +43,6 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 	public void setUp() {
 		_openSearchConnectionConfigurationModelListener.configurationAdmin =
 			_configurationAdmin;
-		_openSearchConnectionConfigurationModelListener.
-			openSearchConnectionManager = _openSearchConnectionManagerImpl;
-	}
-
-	@Test
-	public void testOnBeforeDelete() throws Exception {
-		String connectionId = RandomTestUtil.randomString();
-
-		_addOpenSearchConnection(connectionId);
-
-		String pid = RandomTestUtil.randomString();
-
-		_mockConfiguration(connectionId, pid);
-
-		_openSearchConnectionConfigurationModelListener.onBeforeDelete(pid);
-
-		Mockito.verify(
-			_openSearchConnectionManagerImpl
-		).removeOpenSearchConnection(
-			connectionId
-		);
 	}
 
 	@Test
@@ -79,45 +56,14 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 	public void testOnBeforeSaveWithBlankNetworkHostAddresses()
 		throws Exception {
 
-		String connectionId = RandomTestUtil.randomString();
-
-		_addOpenSearchConnection(connectionId);
-
-		String pid = RandomTestUtil.randomString();
-
-		_mockConfiguration(connectionId, pid);
-
 		Dictionary<String, Object> properties = _createProperties(
 			RandomTestUtil.randomString());
 
 		properties.put("networkHostAddresses", new String[] {StringPool.BLANK});
 
 		_assertOnBeforeSaveThrows(
-			"Unable to validate network host addresses", pid, properties);
-
-		Assert.assertNotNull(
-			_openSearchConnectionManagerImpl.getOpenSearchConnection(
-				connectionId));
-	}
-
-	@Test
-	public void testOnBeforeSaveWithChangedConnectionId() throws Exception {
-		String connectionId = RandomTestUtil.randomString();
-
-		_addOpenSearchConnection(connectionId);
-
-		String pid = RandomTestUtil.randomString();
-
-		_mockConfiguration(connectionId, pid);
-
-		_openSearchConnectionConfigurationModelListener.onBeforeSave(
-			pid, _createProperties(RandomTestUtil.randomString()));
-
-		Mockito.verify(
-			_openSearchConnectionManagerImpl
-		).removeOpenSearchConnection(
-			connectionId
-		);
+			"Unable to validate network host addresses",
+			RandomTestUtil.randomString(), properties);
 	}
 
 	@Test
@@ -125,7 +71,7 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 		String connectionId = RandomTestUtil.randomString();
 
 		Configuration configuration = _mockConfiguration(
-			connectionId, RandomTestUtil.randomString());
+			RandomTestUtil.randomString());
 
 		Mockito.when(
 			_configurationAdmin.listConfigurations(
@@ -141,27 +87,18 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 
 	@Test
 	public void testOnBeforeSaveWithNewConfiguration() throws Exception {
-		String pid = RandomTestUtil.randomString();
-
-		Mockito.when(
-			_configurationAdmin.getConfiguration(pid, StringPool.QUESTION)
-		).thenReturn(
-			Mockito.mock(Configuration.class)
-		);
-
 		_openSearchConnectionConfigurationModelListener.onBeforeSave(
-			pid, _createProperties(RandomTestUtil.randomString()));
+			RandomTestUtil.randomString(),
+			_createProperties(RandomTestUtil.randomString()));
 	}
 
 	@Test
 	public void testOnBeforeSaveWithUnchangedConnectionId() throws Exception {
 		String connectionId = RandomTestUtil.randomString();
 
-		_addOpenSearchConnection(connectionId);
-
 		String pid = RandomTestUtil.randomString();
 
-		Configuration configuration = _mockConfiguration(connectionId, pid);
+		Configuration configuration = _mockConfiguration(pid);
 
 		Mockito.when(
 			_configurationAdmin.listConfigurations(
@@ -172,20 +109,6 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 
 		_openSearchConnectionConfigurationModelListener.onBeforeSave(
 			pid, _createProperties(connectionId));
-
-		Assert.assertNotNull(
-			_openSearchConnectionManagerImpl.getOpenSearchConnection(
-				connectionId));
-	}
-
-	private void _addOpenSearchConnection(String connectionId) {
-		OpenSearchConnection.Builder openSearchConnectionBuilder =
-			new OpenSearchConnection.Builder();
-
-		_openSearchConnectionManagerImpl.addOpenSearchConnection(
-			openSearchConnectionBuilder.connectionId(
-				connectionId
-			).build());
 	}
 
 	private void _assertOnBeforeSaveThrows(
@@ -235,27 +158,13 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 			connectionId, "))");
 	}
 
-	private Configuration _mockConfiguration(String connectionId, String pid)
-		throws Exception {
-
+	private Configuration _mockConfiguration(String pid) {
 		Configuration configuration = Mockito.mock(Configuration.class);
 
 		Mockito.when(
 			configuration.getPid()
 		).thenReturn(
 			pid
-		);
-
-		Mockito.when(
-			configuration.getProperties()
-		).thenReturn(
-			_createProperties(connectionId)
-		);
-
-		Mockito.when(
-			_configurationAdmin.getConfiguration(pid, StringPool.QUESTION)
-		).thenReturn(
-			configuration
 		);
 
 		return configuration;
@@ -266,8 +175,5 @@ public class OpenSearchConnectionConfigurationModelListenerTest {
 	private final OpenSearchConnectionConfigurationModelListener
 		_openSearchConnectionConfigurationModelListener =
 			new OpenSearchConnectionConfigurationModelListener();
-	private final OpenSearchConnectionManagerImpl
-		_openSearchConnectionManagerImpl = Mockito.spy(
-			new OpenSearchConnectionManagerImpl());
 
 }

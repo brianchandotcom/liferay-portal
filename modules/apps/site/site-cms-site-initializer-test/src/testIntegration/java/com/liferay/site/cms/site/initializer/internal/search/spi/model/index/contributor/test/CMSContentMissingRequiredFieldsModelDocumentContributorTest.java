@@ -41,6 +41,7 @@ import com.liferay.portal.kernel.search.IndexerRegistryUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.constants.TestDataConstants;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -125,8 +126,6 @@ public class CMSContentMissingRequiredFieldsModelDocumentContributorTest {
 		}
 
 		_objectDefinitions.clear();
-
-		_depotEntryLocalService.deleteDepotEntry(_depotEntry.getDepotEntryId());
 	}
 
 	@Test
@@ -461,6 +460,8 @@ public class CMSContentMissingRequiredFieldsModelDocumentContributorTest {
 	}
 
 	private ObjectFolder _contentStructuresObjectFolder;
+
+	@DeleteAfterTestRun
 	private DepotEntry _depotEntry;
 
 	@Inject

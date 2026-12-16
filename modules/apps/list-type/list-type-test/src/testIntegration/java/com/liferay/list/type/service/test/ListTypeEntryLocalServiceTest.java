@@ -22,6 +22,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -35,7 +36,6 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 
-import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -81,12 +81,6 @@ public class ListTypeEntryLocalServiceTest {
 			_systemListTypeDefinition.getListTypeDefinitionId(), "able",
 			Collections.singletonMap(LocaleUtil.US, "Able"),
 			_systemListTypeDefinition.isSystem());
-	}
-
-	@After
-	public void tearDown() throws Exception {
-		_listTypeDefinitionLocalService.deleteListTypeDefinition(
-			_listTypeDefinition);
 	}
 
 	@Test
@@ -396,6 +390,7 @@ public class ListTypeEntryLocalServiceTest {
 			WorkflowConstants.STATUS_APPROVED, listTypeEntry.getStatus());
 	}
 
+	@DeleteAfterTestRun
 	private ListTypeDefinition _listTypeDefinition;
 
 	@Inject

@@ -8,11 +8,15 @@ import {Locator, Page} from '@playwright/test';
 import {AccountsPage} from './AccountsPage';
 import {DataTablePage} from './DataTablePage';
 
+const PORTLET_ID =
+	'com_liferay_account_admin_web_internal_portlet_AccountEntriesManagementPortlet';
+
 export class AccountManagementWidgetPage extends AccountsPage {
 	readonly accountCell: (accountName: string) => Locator;
 	readonly editButton: Locator;
 	readonly manageOrganizationsButton: Locator;
 	readonly page: Page;
+	readonly portlet: Locator;
 	readonly reverseOrderDirectionButton: (
 		orderDirection: 'Ascending' | 'Descending'
 	) => Locator;
@@ -43,6 +47,7 @@ export class AccountManagementWidgetPage extends AccountsPage {
 			)
 		);
 		this.page = page;
+		this.portlet = page.locator(`#portlet_${PORTLET_ID}`);
 		this.reverseOrderDirectionButton = (
 			orderDirection: 'Ascending' | 'Descending'
 		) =>
@@ -54,5 +59,18 @@ export class AccountManagementWidgetPage extends AccountsPage {
 		this.selectAccountButton = page
 			.getByRole('link', {name: 'Select Account'})
 			.or(page.getByRole('menuitem', {name: 'Select Account'}));
+	}
+
+	async goTo(layoutURL: string, parameters: Record<string, number | string>) {
+		const searchParams = new URLSearchParams({
+			p_p_id: PORTLET_ID,
+			p_p_lifecycle: '0',
+		});
+
+		for (const [name, value] of Object.entries(parameters)) {
+			searchParams.set(`_${PORTLET_ID}_${name}`, String(value));
+		}
+
+		await this.page.goto(`${layoutURL}?${searchParams}`);
 	}
 }

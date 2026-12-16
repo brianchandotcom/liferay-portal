@@ -212,6 +212,10 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 					birthdayDay, birthdayYear, male, jobTitle);
 			}
 
+			if (serviceContext != null) {
+				serviceContext.setUuid(null);
+			}
+
 			user = userLocalService.addOrUpdateUser(
 				externalReferenceCode, creatorUserId, companyId, autoPassword,
 				password1, password2, autoScreenName, screenName, emailAddress,
@@ -771,6 +775,10 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 			creatorUserId, companyId, emailAddress, groupIds, organizationIds,
 			roleIds, userGroupIds, serviceContext);
 
+		if (serviceContext != null) {
+			serviceContext.setUuid(null);
+		}
+
 		User user = userLocalService.addUserWithWorkflow(
 			creatorUserId, companyId, autoPassword, password1, password2,
 			autoScreenName, screenName, emailAddress, locale, firstName,
@@ -982,6 +990,10 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 		checkAddUserPermission(
 			creatorUserId, companyId, emailAddress, groupIds, organizationIds,
 			roleIds, userGroupIds, serviceContext);
+
+		if (serviceContext != null) {
+			serviceContext.setUuid(null);
+		}
 
 		User user = userLocalService.addUserWithWorkflow(
 			creatorUserId, companyId, autoPassword, password1, password2,
@@ -2449,6 +2461,34 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 		UserPermissionUtil.check(
 			getPermissionChecker(), userId, ActionKeys.UPDATE);
 
+		User user = userPersistence.findByPrimaryKey(userId);
+
+		if (userId == getUserId()) {
+			Company company = _companyPersistence.findByPrimaryKey(
+				user.getCompanyId());
+
+			if (company.isUpdatePasswordRequired() &&
+				!StringUtil.equalsIgnoreCase(
+					screenName, user.getScreenName())) {
+
+				throw new UserPasswordException.MustMatchCurrentPassword(
+					userId);
+			}
+		}
+
+		Contact contact = user.getContact();
+
+		Calendar birthday = CalendarFactoryUtil.getCalendar();
+
+		birthday.setTime(contact.getBirthday());
+
+		validateUpdatePermission(
+			user, screenName, user.getEmailAddress(), user.getFirstName(),
+			user.getMiddleName(), user.getLastName(),
+			contact.getPrefixListTypeId(), contact.getSuffixListTypeId(),
+			birthday.get(Calendar.MONTH), birthday.get(Calendar.DAY_OF_MONTH),
+			birthday.get(Calendar.YEAR), contact.isMale(), user.getJobTitle());
+
 		return userLocalService.updateScreenName(userId, screenName);
 	}
 
@@ -2821,6 +2861,10 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 					new long[] {userId}, ArrayUtil.toLongArray(addUserGroupIds),
 					ArrayUtil.toLongArray(removeUserGroupIds));
 			}
+		}
+
+		if (serviceContext != null) {
+			serviceContext.setUuid(null);
 		}
 
 		user = userLocalService.updateUser(

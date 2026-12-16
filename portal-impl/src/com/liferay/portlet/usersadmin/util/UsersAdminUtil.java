@@ -5,6 +5,7 @@
 
 package com.liferay.portlet.usersadmin.util;
 
+import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.configuration.Filter;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -1334,7 +1335,7 @@ public class UsersAdminUtil {
 		for (String domainName :
 				PropsUtil.getArray(PropsKeys.FIELD_EDITABLE_DOMAINS)) {
 
-			if (emailAddress.endsWith(domainName)) {
+			if (_isFieldEditableDomain(domainName, emailAddress)) {
 				return true;
 			}
 		}
@@ -1344,7 +1345,7 @@ public class UsersAdminUtil {
 
 		for (String domainName : fieldEditableDomainNames) {
 			if (domainName.equals(StringPool.STAR) ||
-				emailAddress.endsWith(domainName)) {
+				_isFieldEditableDomain(domainName, emailAddress)) {
 
 				return true;
 			}
@@ -1707,6 +1708,22 @@ public class UsersAdminUtil {
 		}
 
 		return userGroupRoles;
+	}
+
+	private static boolean _isFieldEditableDomain(
+		String domainName, String emailAddress) {
+
+		String emailAddressDomain = emailAddress.substring(
+			emailAddress.lastIndexOf(CharPool.AT) + 1);
+
+		if (StringUtil.endsWith(
+				emailAddressDomain, StringPool.PERIOD + domainName) ||
+			StringUtil.equalsIgnoreCase(emailAddressDomain, domainName)) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 }

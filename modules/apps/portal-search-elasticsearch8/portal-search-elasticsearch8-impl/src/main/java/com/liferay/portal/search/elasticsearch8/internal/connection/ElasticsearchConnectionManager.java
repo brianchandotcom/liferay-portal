@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.FutureTask;
-import java.util.function.Supplier;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceRegistration;
@@ -66,10 +65,10 @@ public class ElasticsearchConnectionManager
 			return;
 		}
 
-		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier;
+		FutureTask<ElasticsearchConnection> futureTask = null;
 
 		if (elasticsearchConnection.isActive()) {
-			FutureTask<ElasticsearchConnection> futureTask = new FutureTask<>(
+			futureTask = new FutureTask<>(
 				() -> {
 					try {
 						elasticsearchConnection.connect();
@@ -98,22 +97,12 @@ public class ElasticsearchConnectionManager
 				SystemExecutorServiceUtil.getExecutorService();
 
 			executorService.submit(futureTask);
-
-			elasticsearchConnectionSupplier = () -> {
-				try {
-					return futureTask.get();
-				}
-				catch (Exception exception) {
-					return ReflectionUtil.throwException(exception);
-				}
-			};
-		}
-		else {
-			elasticsearchConnectionSupplier = () -> elasticsearchConnection;
 		}
 
-		_elasticsearchConnectionSuppliers.put(
-			connectionId, elasticsearchConnectionSupplier);
+		_elasticsearchConnectionHolders.put(
+			connectionId,
+			new ElasticsearchConnectionHolder(
+				elasticsearchConnection, futureTask));
 	}
 
 	@Override
@@ -175,11 +164,11 @@ public class ElasticsearchConnectionManager
 	public ElasticsearchConnection getElasticsearchConnection(
 		String connectionId) {
 
-		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier =
-			_elasticsearchConnectionSuppliers.get(connectionId);
+		ElasticsearchConnectionHolder elasticsearchConnectionHolder =
+			_elasticsearchConnectionHolders.get(connectionId);
 
 		if (_log.isDebugEnabled()) {
-			if (elasticsearchConnectionSupplier != null) {
+			if (elasticsearchConnectionHolder != null) {
 				_log.debug("Returning connection with ID: " + connectionId);
 			}
 			else {
@@ -189,21 +178,21 @@ public class ElasticsearchConnectionManager
 			}
 		}
 
-		if (elasticsearchConnectionSupplier == null) {
+		if (elasticsearchConnectionHolder == null) {
 			return null;
 		}
 
-		return elasticsearchConnectionSupplier.get();
+		return elasticsearchConnectionHolder.get();
 	}
 
 	public Collection<ElasticsearchConnection> getElasticsearchConnections() {
 		List<ElasticsearchConnection> elasticsearchConnections =
 			new ArrayList<>();
 
-		for (Supplier<ElasticsearchConnection> supplier :
-				_elasticsearchConnectionSuppliers.values()) {
+		for (ElasticsearchConnectionHolder elasticsearchConnectionHolder :
+				_elasticsearchConnectionHolders.values()) {
 
-			elasticsearchConnections.add(supplier.get());
+			elasticsearchConnections.add(elasticsearchConnectionHolder.get());
 		}
 
 		return elasticsearchConnections;
@@ -290,19 +279,19 @@ public class ElasticsearchConnectionManager
 			return;
 		}
 
-		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier =
-			_elasticsearchConnectionSuppliers.get(connectionId);
+		ElasticsearchConnectionHolder elasticsearchConnectionHolder =
+			_elasticsearchConnectionHolders.get(connectionId);
 
-		if (elasticsearchConnectionSupplier == null) {
+		if (elasticsearchConnectionHolder == null) {
 			return;
 		}
 
 		ElasticsearchConnection elasticsearchConnection =
-			elasticsearchConnectionSupplier.get();
+			elasticsearchConnectionHolder.get();
 
 		elasticsearchConnection.close();
 
-		_elasticsearchConnectionSuppliers.remove(connectionId);
+		_elasticsearchConnectionHolders.remove(connectionId);
 	}
 
 	@Activate
@@ -352,10 +341,11 @@ public class ElasticsearchConnectionManager
 	protected void deactivate() {
 		elasticsearchConfigurationWrapper.unregister(this);
 
-		for (Supplier<ElasticsearchConnection> supplier :
-				_elasticsearchConnectionSuppliers.values()) {
+		for (ElasticsearchConnectionHolder elasticsearchConnectionHolder :
+				_elasticsearchConnectionHolders.values()) {
 
-			ElasticsearchConnection elasticsearchConnection = supplier.get();
+			ElasticsearchConnection elasticsearchConnection =
+				elasticsearchConnectionHolder.get();
 
 			elasticsearchConnection.close();
 		}
@@ -483,10 +473,38 @@ public class ElasticsearchConnectionManager
 			ElasticsearchConnectionManager.class,
 			CrossClusterReplicationConfigurationHelper.class, null, true);
 
-	private final Map<String, Supplier<ElasticsearchConnection>>
-		_elasticsearchConnectionSuppliers = new ConcurrentHashMap<>();
+	private final Map<String, ElasticsearchConnectionHolder>
+		_elasticsearchConnectionHolders = new ConcurrentHashMap<>();
 	private volatile InetSocketAddress _portalInetSocketAddress;
 	private ServiceRegistration<?> _serviceRegistration;
+
+	private static class ElasticsearchConnectionHolder {
+
+		public ElasticsearchConnection get() {
+			if (_futureTask == null) {
+				return _elasticsearchConnection;
+			}
+
+			try {
+				return _futureTask.get();
+			}
+			catch (Exception exception) {
+				return ReflectionUtil.throwException(exception);
+			}
+		}
+
+		private ElasticsearchConnectionHolder(
+			ElasticsearchConnection elasticsearchConnection,
+			FutureTask<ElasticsearchConnection> futureTask) {
+
+			_elasticsearchConnection = elasticsearchConnection;
+			_futureTask = futureTask;
+		}
+
+		private final ElasticsearchConnection _elasticsearchConnection;
+		private final FutureTask<ElasticsearchConnection> _futureTask;
+
+	}
 
 	private class ElasticsearchPortalInetSocketAddressEventListener
 		implements PortalInetSocketAddressEventListener {

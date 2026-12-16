@@ -5,22 +5,28 @@
 
 package com.liferay.cdn.internal.events;
 
+import com.liferay.cdn.internal.events.util.CDNSignedInCookieUtil;
+import com.liferay.cdn.provider.CDNProviderRegistry;
 import com.liferay.portal.kernel.events.LifecycleAction;
-
-import jakarta.servlet.http.HttpServletRequest;
+import com.liferay.portal.kernel.events.LifecycleEvent;
 
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * @author Gianmarco Brunialti Masera
  */
 @Component(property = "key=login.events.post", service = LifecycleAction.class)
-public class CDNSignedInLoginPostAction
-	extends BaseCDNSignedInAction {
+public class CDNSignedInLoginPostAction implements LifecycleAction {
 
 	@Override
-	protected boolean isSignedIn(HttpServletRequest httpServletRequest) {
-		return true;
+	public void processLifecycleEvent(LifecycleEvent lifecycleEvent) {
+		CDNSignedInCookieUtil.updateSignedInCookie(
+			_cdnProviderRegistry, lifecycleEvent.getRequest(),
+			lifecycleEvent.getResponse(), true);
 	}
+
+	@Reference
+	private CDNProviderRegistry _cdnProviderRegistry;
 
 }

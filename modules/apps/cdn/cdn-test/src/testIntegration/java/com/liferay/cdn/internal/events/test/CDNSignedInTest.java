@@ -77,17 +77,10 @@ public class CDNSignedInTest {
 				companyConfigurationTemporarySwapper =
 					_getCompanyConfigurationTemporarySwapper(true)) {
 
-			Cookie cookie = _getCookie(_loginPostLifecycleAction, false, null);
+			_assertCookie(_getCookie(_loginPostLifecycleAction, false, null));
 
-			Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
-			Assert.assertEquals(-1, cookie.getMaxAge());
-			Assert.assertEquals("/", cookie.getPath());
-			Assert.assertEquals("true", cookie.getValue());
-			Assert.assertTrue(cookie.isHttpOnly());
-
-			cookie = _getCookie(_loginPostLifecycleAction, false, "stale");
-
-			Assert.assertEquals("true", cookie.getValue());
+			_assertCookie(
+				_getCookie(_loginPostLifecycleAction, false, "stale"));
 
 			Assert.assertNull(
 				_getCookie(_loginPostLifecycleAction, false, "true"));
@@ -127,9 +120,7 @@ public class CDNSignedInTest {
 
 			Assert.assertTrue(setCookie, setCookie.contains("Max-Age=0"));
 
-			Cookie cookie = _getCookie(_servicePreLifecycleAction, true, null);
-
-			Assert.assertEquals("true", cookie.getValue());
+			_assertCookie(_getCookie(_servicePreLifecycleAction, true, null));
 
 			Assert.assertNull(
 				_getCookie(_servicePreLifecycleAction, true, "true"));
@@ -158,6 +149,14 @@ public class CDNSignedInTest {
 
 			_assertNoCookies();
 		}
+	}
+
+	private void _assertCookie(Cookie cookie) {
+		Assert.assertTrue(cookie.isHttpOnly());
+		Assert.assertEquals(-1, cookie.getMaxAge());
+		Assert.assertEquals("/", cookie.getPath());
+		Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
+		Assert.assertEquals("true", cookie.getValue());
 	}
 
 	private void _assertNoCookies() throws Exception {

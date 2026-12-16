@@ -6,16 +6,11 @@
 package com.liferay.account.admin.web.internal.frontend.taglib.servlet.taglib;
 
 import com.liferay.account.admin.web.internal.constants.AccountScreenNavigationEntryConstants;
-import com.liferay.account.admin.web.internal.security.permission.resource.AccountPermission;
-import com.liferay.account.constants.AccountActionKeys;
-import com.liferay.account.constants.AccountPortletKeys;
+import com.liferay.account.admin.web.internal.security.permission.resource.AccountUserPermission;
 import com.liferay.frontend.taglib.servlet.taglib.ScreenNavigationEntry;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.security.permission.ActionKeys;
-import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
-import com.liferay.portal.kernel.service.permission.UserPermissionUtil;
 import com.liferay.portal.kernel.servlet.RequestDispatcherUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -66,19 +61,8 @@ public class AccountUserAccountEntriesScreenNavigationEntry
 
 	@Override
 	public boolean isVisible(User user, User selUser) {
-		PermissionChecker permissionChecker =
-			PermissionCheckerFactoryUtil.create(user);
-
-		if (AccountPermission.contains(
-				permissionChecker, AccountPortletKeys.ACCOUNT_USERS_ADMIN,
-				AccountActionKeys.ASSIGN_ACCOUNTS) ||
-			UserPermissionUtil.contains(
-				permissionChecker, selUser.getUserId(), ActionKeys.UPDATE)) {
-
-			return true;
-		}
-
-		return false;
+		return AccountUserPermission.hasAssignAccountsPermission(
+			PermissionCheckerFactoryUtil.create(user), selUser);
 	}
 
 	@Override

@@ -12,6 +12,8 @@ String backURL = ParamUtil.getString(request, "backURL", String.valueOf(renderRe
 
 User selUser = PortalUtil.getSelectedUser(request, false);
 
+AccountUserPermission.checkAssignAccountsPermission(permissionChecker, selUser);
+
 renderResponse.setTitle(LanguageUtil.format(request, "edit-user-x", HtmlUtil.escape(selUser.getFullName()), false));
 
 portletDisplay.setShowBackIcon(true);

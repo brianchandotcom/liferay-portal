@@ -6,8 +6,8 @@ import {
 } from 'shared/util/constants';
 import {getConfiguredEntities} from '../getConfiguredEntities';
 
-const createDataSource = (props: {[key: string]: any}) =>
-	new DataSource(props as any);
+const createDataSource = (props: Record<string, unknown>) =>
+	new DataSource(props as ConstructorParameters<typeof DataSource>[0]);
 
 describe('getConfiguredEntities', () => {
 	describe('connectors with a single entity', () => {
@@ -60,7 +60,7 @@ describe('getConfiguredEntities', () => {
 	});
 
 	describe('Liferay', () => {
-		const liferay = (props: {[key: string]: any}) =>
+		const liferay = (props: Record<string, unknown>) =>
 			createDataSource({
 				providerType: DataSourceTypes.Liferay,
 				state: DataSourceStates.Ready,
@@ -115,7 +115,7 @@ describe('getConfiguredEntities', () => {
 
 	describe('Salesforce', () => {
 		const salesforce = (
-			provider: {[key: string]: any},
+			provider: Record<string, unknown>,
 			state = DataSourceStates.Ready
 		) =>
 			createDataSource({
@@ -198,7 +198,7 @@ describe('getConfiguredEntities', () => {
 
 	describe('Marketo Campaign', () => {
 		const marketoCampaign = (
-			provider: {[key: string]: any},
+			provider: Record<string, unknown>,
 			state = DataSourceStates.Ready
 		) =>
 			createDataSource({

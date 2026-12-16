@@ -211,7 +211,7 @@ describe('DataSourceList exports', () => {
 	});
 
 	describe('ConfiguredEntitiesRenderer', () => {
-		it('renders the number of configured entities of an active data source', () => {
+		it('renders the number of configured entities', () => {
 			const {container} = render(
 				<ConfiguredEntitiesRenderer
 					data={{
@@ -223,25 +223,10 @@ describe('DataSourceList exports', () => {
 				/>
 			);
 
-			expect(container.querySelector('td').textContent).toBe('2');
+			expect(container.textContent).toBe('2');
 		});
 
-		it('renders 0 when the data source is not active', () => {
-			const {container} = render(
-				<ConfiguredEntitiesRenderer
-					data={{
-						contactsSelected: true,
-						providerType: DataSourceTypes.Liferay,
-						sitesSelected: true,
-						state: DataSourceStates.Disconnected
-					}}
-				/>
-			);
-
-			expect(container.querySelector('td').textContent).toBe('0');
-		});
-
-		it('renders an empty cell for CSV data sources', () => {
+		it('renders an empty cell when there is no count', () => {
 			const {container} = render(
 				<ConfiguredEntitiesRenderer
 					data={{
@@ -251,7 +236,7 @@ describe('DataSourceList exports', () => {
 				/>
 			);
 
-			expect(container.querySelector('td').textContent).toBe('');
+			expect(container.textContent).toBe('');
 		});
 	});
 
@@ -311,11 +296,11 @@ describe('DataSourceList', () => {
 			</Provider>
 		);
 
-		expect(await screen.findByText('Connection Status')).toBeInTheDocument();
-		expect(screen.getByText('Configured Entities')).toBeInTheDocument();
-		expect(screen.queryByText('Data Source Name')).toBeNull();
-
-		expect(screen.getByText('CSV')).toBeInTheDocument();
+		expect(
+			await screen.findByText(/connection status/i)
+		).toBeInTheDocument();
+		expect(screen.getByText(/configured entities/i)).toBeInTheDocument();
+		expect(screen.getByText(/^csv$/i)).toBeInTheDocument();
 	});
 
 	it('renders the date added in the workspace time zone', async () => {

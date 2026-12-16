@@ -7,6 +7,9 @@ import {
 } from 'shared/util/constants';
 import {getDataSourceStatusDisplay} from '../getDataSourceStatusDisplay';
 
+const createDataSource = (props: Record<string, unknown>) =>
+	new DataSource(props as ConstructorParameters<typeof DataSource>[0]);
+
 describe('getDataSourceStatusDisplay', () => {
 	describe('connectors of the 3rd-party connector framework', () => {
 		it('is active when the status is ACTIVE', () => {
@@ -75,7 +78,7 @@ describe('getDataSourceStatusDisplay', () => {
 
 		describe('Salesforce with valid credentials', () => {
 			const salesforce = (enabled: boolean) =>
-				new DataSource({
+				createDataSource({
 					credentials: {type: CredentialTypes.OAuth2},
 					provider: {
 						accountsConfiguration: {enableAllAccounts: enabled},
@@ -87,7 +90,7 @@ describe('getDataSourceStatusDisplay', () => {
 					providerType: DataSourceTypes.Salesforce,
 					state: DataSourceStates.CredentialsValid,
 					status: DataSourceStatuses.Active,
-				} as any);
+				});
 
 			it('is active when the status is ACTIVE and something is configured', () => {
 				expect(

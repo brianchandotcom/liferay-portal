@@ -40,6 +40,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.UserService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.randomizerbumpers.NumericStringRandomizerBumper;
 import com.liferay.portal.kernel.test.randomizerbumpers.UniqueStringRandomizerBumper;
@@ -218,6 +219,7 @@ public class UserServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121496")
 	public void testAddUser() throws Exception {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_userLocalService.getGuestUser(TestPropsValues.getCompanyId()));
@@ -253,9 +255,17 @@ public class UserServiceTest {
 
 			serviceContext.setRequest(mockHttpServletRequest);
 
+			String uuid = RandomTestUtil.randomString();
+
+			serviceContext.setUuid(uuid);
+
 			User user = _addUser(serviceContext);
 
 			Assert.assertNotNull(_userLocalService.fetchUser(user.getUserId()));
+
+			Assert.assertNull(
+				_userLocalService.fetchUserByUuidAndCompanyId(
+					uuid, TestPropsValues.getCompanyId()));
 		}
 	}
 
@@ -535,11 +545,14 @@ public class UserServiceTest {
 				UserPasswordException.MustMatchCurrentPassword.class,
 				() -> _updateUser(
 					newPassword, RandomTestUtil.randomString(), null,
-					user.getUserId()));
+					new ServiceContext(), user.getUserId()));
 
-			_updateUser(newPassword, password, null, user.getUserId());
+			_updateUser(
+				newPassword, password, null, new ServiceContext(),
+				user.getUserId());
 
-			_updateUser(null, null, null, user.getUserId());
+			_updateUser(
+				null, null, null, new ServiceContext(), user.getUserId());
 		}
 
 		_userLocalService.updateEmailAddressVerified(user.getUserId(), false);
@@ -564,7 +577,8 @@ public class UserServiceTest {
 				TestPropsValues.getUser())) {
 
 			_updateUser(
-				RandomTestUtil.randomString(), null, null, user.getUserId());
+				RandomTestUtil.randomString(), null, null, new ServiceContext(),
+				user.getUserId());
 		}
 	}
 
@@ -608,6 +622,43 @@ public class UserServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121401")
+	public void testUpdateScreenName() throws Exception {
+		String password = RandomTestUtil.randomString();
+
+		User user = UserTestUtil.addUser(
+			_companyLocalService.getCompany(TestPropsValues.getCompanyId()),
+			password);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			Assert.assertThrows(
+				UserPasswordException.MustMatchCurrentPassword.class,
+				() -> _userService.updateScreenName(
+					user.getUserId(),
+					RandomTestUtil.randomString(
+						NumericStringRandomizerBumper.INSTANCE,
+						UniqueStringRandomizerBumper.INSTANCE)));
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				TestPropsValues.getUser())) {
+
+			String screenName = StringUtil.toLowerCase(
+				RandomTestUtil.randomString(
+					NumericStringRandomizerBumper.INSTANCE,
+					UniqueStringRandomizerBumper.INSTANCE));
+
+			User updatedUser = _userService.updateScreenName(
+				user.getUserId(), screenName);
+
+			Assert.assertEquals(screenName, updatedUser.getScreenName());
+		}
+	}
+
+	@Test
+	@TestInfo("LPD-121496")
 	public void testUpdateUser() throws Exception {
 		Organization organization = OrganizationTestUtil.addOrganization();
 
@@ -624,7 +675,7 @@ public class UserServiceTest {
 
 			_updateUser(
 				null, null, new long[] {organization.getOrganizationId()},
-				user1.getUserId());
+				new ServiceContext(), user1.getUserId());
 
 			User user2 = UserTestUtil.addUser();
 
@@ -633,12 +684,29 @@ public class UserServiceTest {
 				() -> _updateUser(
 					RandomTestUtil.randomString(), null,
 					new long[] {organization.getOrganizationId()},
-					user2.getUserId()));
+					new ServiceContext(), user2.getUserId()));
 
 			Assert.assertFalse(
 				_userLocalService.hasOrganizationUser(
 					organization.getOrganizationId(), user2.getUserId()));
 		}
+
+		User user3 = UserTestUtil.addUser();
+		User user4 = UserTestUtil.addUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user3)) {
+
+			ServiceContext serviceContext = new ServiceContext();
+
+			serviceContext.setUuid(user4.getUuid());
+
+			_updateUser(null, null, null, serviceContext, user3.getUserId());
+		}
+
+		User updatedUser3 = _userLocalService.getUser(user3.getUserId());
+
+		Assert.assertEquals(user3.getUuid(), updatedUser3.getUuid());
 	}
 
 	private User _addUser(ServiceContext serviceContext) throws Exception {
@@ -690,7 +758,7 @@ public class UserServiceTest {
 
 	private User _updateUser(
 			String newPassword, String oldPassword, long[] organizationIds,
-			long userId)
+			ServiceContext serviceContext, long userId)
 		throws Exception {
 
 		User user = _userLocalService.getUser(userId);
@@ -712,7 +780,7 @@ public class UserServiceTest {
 			calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.YEAR),
 			contact.getSmsSn(), contact.getFacebookSn(), contact.getJabberSn(),
 			contact.getSkypeSn(), contact.getTwitterSn(), user.getJobTitle(),
-			null, organizationIds, null, null, null, new ServiceContext());
+			null, organizationIds, null, null, null, serviceContext);
 	}
 
 	@Inject

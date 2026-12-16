@@ -14,11 +14,17 @@ import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
+import com.liferay.portal.kernel.test.randomizerbumpers.NumericStringRandomizerBumper;
+import com.liferay.portal.kernel.test.randomizerbumpers.UniqueStringRandomizerBumper;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.PropsUtil;
 import com.liferay.portal.kernel.util.PropsValues;
@@ -47,6 +53,7 @@ public class UsersAdminUtilTest {
 			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Test
+	@TestInfo("LPD-121407")
 	public void testUpdateFieldPermissionWithInheritedRole() throws Exception {
 		String[] fieldEditableUserTypes = PropsValues.FIELD_EDITABLE_USER_TYPES;
 
@@ -87,9 +94,55 @@ public class UsersAdminUtilTest {
 					user2PermissionChecker, user2, user2, "suffix"));
 		}
 
+		String[] fieldEditableDomains = PropsValues.FIELD_EDITABLE_DOMAINS;
+
+		PropsUtil.set(PropsKeys.FIELD_EDITABLE_DOMAINS, "liferay.com");
+
+		User user3 = _addUser("@evilliferay.com");
+
+		PermissionChecker user3PermissionChecker =
+			PermissionCheckerFactoryUtil.create(user3);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user3, user3PermissionChecker)) {
+
+			Assert.assertFalse(
+				UsersAdminUtil.hasUpdateFieldPermission(
+					user3PermissionChecker, user3, user3, "screenName"));
+		}
+
+		User user4 = _addUser("@liferay.com");
+
+		PermissionChecker user4PermissionChecker =
+			PermissionCheckerFactoryUtil.create(user4);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user4, user4PermissionChecker)) {
+
+			Assert.assertTrue(
+				UsersAdminUtil.hasUpdateFieldPermission(
+					user4PermissionChecker, user4, user4, "screenName"));
+		}
+
+		PropsUtil.set(
+			PropsKeys.FIELD_EDITABLE_DOMAINS,
+			StringUtil.merge(fieldEditableDomains, StringPool.COMMA));
 		PropsUtil.set(
 			PropsKeys.FIELD_EDITABLE_USER_TYPES,
 			StringUtil.merge(fieldEditableUserTypes, StringPool.COMMA));
+	}
+
+	private User _addUser(String emailAddressSuffix) throws Exception {
+		return UserTestUtil.addUser(
+			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+			RandomTestUtil.randomString(),
+			RandomTestUtil.randomString() + emailAddressSuffix,
+			RandomTestUtil.randomString(
+				NumericStringRandomizerBumper.INSTANCE,
+				UniqueStringRandomizerBumper.INSTANCE),
+			LocaleUtil.getDefault(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), new long[0],
+			ServiceContextTestUtil.getServiceContext());
 	}
 
 	@Inject

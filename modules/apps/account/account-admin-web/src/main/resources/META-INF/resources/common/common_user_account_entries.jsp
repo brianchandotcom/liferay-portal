@@ -72,6 +72,8 @@ boolean singleSelect = ParamUtil.getBoolean(request, "singleSelect", true);
 	<%
 	User selUser = PortalUtil.getSelectedUser(request, false);
 
+	AccountUserPermission.checkAssignAccountsPermission(permissionChecker, selUser);
+
 	SearchContainer<AccountEntryDisplay> accountEntryDisplaySearchContainer = AccountEntryDisplaySearchContainerFactory.createWithUserId(selUser.getUserId(), liferayPortletRequest, liferayPortletResponse);
 
 	accountEntryDisplaySearchContainer.setRowChecker(null);

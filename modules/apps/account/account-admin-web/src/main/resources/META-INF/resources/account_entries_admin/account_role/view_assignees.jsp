@@ -12,13 +12,13 @@ long accountEntryId = ParamUtil.getLong(request, "accountEntryId");
 
 long accountRoleId = ParamUtil.getLong(request, "accountRoleId");
 
-AccountRole accountRole = AccountRoleLocalServiceUtil.fetchAccountRole(accountRoleId);
+AccountRole accountRole = AccountRoleLocalServiceUtil.getAccountRole(accountRoleId);
 
-Role role = null;
-
-if (accountRole != null) {
-	role = accountRole.getRole();
+if (((accountRole.getAccountEntryId() != AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT) && (accountRole.getAccountEntryId() != accountEntryId)) || !AccountRolePermission.contains(permissionChecker, accountRoleId, AccountActionKeys.ASSIGN_USERS)) {
+	throw new PrincipalException.MustHavePermission(permissionChecker, AccountRole.class.getName(), accountRoleId, AccountActionKeys.ASSIGN_USERS);
 }
+
+Role role = accountRole.getRole();
 
 SearchContainer<AccountUserDisplay> accountRoleUserDisplaySearchContainer = AccountUserDisplaySearchContainerFactory.create(accountEntryId, role.getRoleId(), liferayPortletRequest, liferayPortletResponse);
 %>

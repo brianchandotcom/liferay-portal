@@ -13,13 +13,20 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.SetUtil;
+import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.portlet.Portlet;
 import jakarta.portlet.PortletException;
+import jakarta.portlet.PortletRequest;
+import jakarta.portlet.PortletResponse;
 import jakarta.portlet.RenderRequest;
 import jakarta.portlet.RenderResponse;
 
 import java.io.IOException;
+
+import java.util.Objects;
+import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -64,6 +71,43 @@ public class AccountEntriesManagementPortlet extends MVCPortlet {
 			throw new PortletException(portalException);
 		}
 	}
+
+	@Override
+	protected String getPath(
+		PortletRequest portletRequest, PortletResponse portletResponse) {
+
+		String path = super.getPath(portletRequest, portletResponse);
+
+		if (Validator.isNull(path) || _validPaths.contains(path) ||
+			Objects.equals(
+				path,
+				portletRequest.getAttribute(
+					getMVCPathAttributeName(portletResponse.getNamespace())))) {
+
+			return path;
+		}
+
+		return null;
+	}
+
+	private static final Set<String> _validPaths = SetUtil.fromArray(
+		"/account_entries_admin/account_entry/account_contact/edit_address.jsp",
+		"/account_entries_admin/account_entry/account_contact" +
+			"/edit_email_address.jsp",
+		"/account_entries_admin/account_entry/account_contact" +
+			"/edit_phone_number.jsp",
+		"/account_entries_admin/account_entry/account_contact/edit_website.jsp",
+		"/account_entries_admin/account_entry/add_domains.jsp",
+		"/account_entries_admin/account_entry/select_default_address.jsp",
+		"/account_entries_admin/edit_account_role.jsp",
+		"/account_entries_admin/error.jsp",
+		"/account_entries_admin/invite_account_users.jsp",
+		"/account_entries_admin/select_account_organizations.jsp",
+		"/account_entries_admin/select_account_roles.jsp",
+		"/account_entries_admin/select_account_users.jsp",
+		"/account_entries_admin/view.jsp",
+		"/account_users_admin/account_user/view_valid_domains.jsp",
+		"/account_users_admin/edit_account_user.jsp");
 
 	@Reference
 	private AccountEntryGroupSettings _accountEntryGroupSettings;

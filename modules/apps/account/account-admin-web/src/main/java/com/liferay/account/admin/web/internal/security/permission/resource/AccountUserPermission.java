@@ -24,6 +24,17 @@ import java.util.Objects;
  */
 public class AccountUserPermission {
 
+	public static void checkAssignAccountsPermission(
+			PermissionChecker permissionChecker, User accountUser)
+		throws PrincipalException {
+
+		if (!hasAssignAccountsPermission(permissionChecker, accountUser)) {
+			throw new PrincipalException.MustHavePermission(
+				permissionChecker, AccountPortletKeys.ACCOUNT_USERS_ADMIN, 0,
+				AccountActionKeys.ASSIGN_ACCOUNTS);
+		}
+	}
+
 	public static void checkEditUserPermission(
 			PermissionChecker permissionChecker, String portletId,
 			AccountEntry accountEntry, User accountUser)
@@ -34,6 +45,22 @@ public class AccountUserPermission {
 
 			throw new PrincipalException();
 		}
+	}
+
+	public static boolean hasAssignAccountsPermission(
+		PermissionChecker permissionChecker, User accountUser) {
+
+		if (AccountPermission.contains(
+				permissionChecker, AccountPortletKeys.ACCOUNT_USERS_ADMIN,
+				AccountActionKeys.ASSIGN_ACCOUNTS) ||
+			UserPermissionUtil.contains(
+				permissionChecker, accountUser.getUserId(),
+				ActionKeys.UPDATE)) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	public static boolean hasEditUserPermission(

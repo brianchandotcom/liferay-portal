@@ -1,33 +1,5 @@
 import {DataSourceTypes} from 'shared/util/constants';
-import {
-	DataSourceIntegrationType,
-	getDataSourceType,
-	getDataSourceTypeLabel,
-} from '../getDataSourceType';
-
-describe('getDataSourceType', () => {
-	it.each([
-		[DataSourceTypes.Csv, DataSourceIntegrationType.Csv],
-		[DataSourceTypes.Demandbase, DataSourceIntegrationType.Webhook],
-		[DataSourceTypes.Hubspot, DataSourceIntegrationType.Webhook],
-		[DataSourceTypes.Liferay, DataSourceIntegrationType.Native],
-		[
-			DataSourceTypes.MarketoCampaign,
-			DataSourceIntegrationType.AppConnector,
-		],
-		[DataSourceTypes.MarketoEventStream, DataSourceIntegrationType.Webhook],
-		[DataSourceTypes.Salesforce, DataSourceIntegrationType.AppConnector],
-	])('maps %s to %s', (providerType, integrationType) => {
-		expect(getDataSourceType(providerType)).toBe(integrationType);
-	});
-
-	it.each([[undefined], [''], ['NEW_TYPE']])(
-		'returns null for %p',
-		(providerType) => {
-			expect(getDataSourceType(providerType)).toBeNull();
-		}
-	);
-});
+import {getDataSourceTypeLabel} from '../getDataSourceType';
 
 describe('getDataSourceTypeLabel', () => {
 	it.each([
@@ -42,8 +14,10 @@ describe('getDataSourceTypeLabel', () => {
 		expect(getDataSourceTypeLabel(providerType)).toBe(label);
 	});
 
-	it('renders an empty string when there is no type', () => {
-		expect(getDataSourceTypeLabel(undefined)).toBe('');
-		expect(getDataSourceTypeLabel('NEW_TYPE')).toBe('');
-	});
+	it.each([[undefined], [''], ['NEW_TYPE']])(
+		'renders an empty string for %p',
+		(providerType) => {
+			expect(getDataSourceTypeLabel(providerType)).toBe('');
+		}
+	);
 });

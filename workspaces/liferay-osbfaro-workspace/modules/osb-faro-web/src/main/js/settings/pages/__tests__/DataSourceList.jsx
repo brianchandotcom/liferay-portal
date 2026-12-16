@@ -296,10 +296,19 @@ describe('DataSourceList', () => {
 			</Provider>
 		);
 
-		expect(
-			await screen.findByText(/connection status/i)
-		).toBeInTheDocument();
-		expect(screen.getByText(/configured entities/i)).toBeInTheDocument();
+		const headers = await screen.findAllByRole('columnheader');
+
+		[
+			/^name$/i,
+			/^source$/i,
+			/^type$/i,
+			/^connection status$/i,
+			/^configured entities$/i,
+			/^date added$/i
+		].forEach((header, index) => {
+			expect(headers[index]).toHaveTextContent(header);
+		});
+
 		expect(screen.getByText(/^csv$/i)).toBeInTheDocument();
 	});
 

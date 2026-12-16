@@ -18,44 +18,38 @@ function countConfiguredEntities(
 		return connectorConfig.entities.length;
 	}
 
-	switch (type) {
-		case DataSourceTypes.Liferay:
-			return countTrue([
-				Boolean(dataSource.sitesSelected),
-				Boolean(dataSource.contactsSelected),
-			]);
-
-		case DataSourceTypes.MarketoCampaign:
-			return Number(
-				isEnabled(dataSource, [
-					'contactsConfiguration',
-					'enableAllLeads',
-				])
-			);
-
-		case DataSourceTypes.Salesforce: {
-			const accounts = isEnabled(dataSource, [
-				'accountsConfiguration',
-				'enableAllAccounts',
-			]);
-
-			const individuals =
-				isEnabled(dataSource, [
-					'contactsConfiguration',
-					'enableAllContacts',
-				]) ||
-				isEnabled(dataSource, [
-					'contactsConfiguration',
-					'enableAllLeads',
-				]);
-
-			const campaigns = true;
-
-			return countTrue([accounts, individuals, campaigns]);
-		}
-		default:
-			return 0;
+	if (type === DataSourceTypes.Liferay) {
+		return countTrue([
+			Boolean(dataSource.sitesSelected),
+			Boolean(dataSource.contactsSelected),
+		]);
 	}
+
+	if (type === DataSourceTypes.MarketoCampaign) {
+		return Number(
+			isEnabled(dataSource, ['contactsConfiguration', 'enableAllLeads'])
+		);
+	}
+
+	if (type === DataSourceTypes.Salesforce) {
+		const accounts = isEnabled(dataSource, [
+			'accountsConfiguration',
+			'enableAllAccounts',
+		]);
+
+		const individuals =
+			isEnabled(dataSource, [
+				'contactsConfiguration',
+				'enableAllContacts',
+			]) ||
+			isEnabled(dataSource, ['contactsConfiguration', 'enableAllLeads']);
+
+		const campaigns = true;
+
+		return countTrue([accounts, individuals, campaigns]);
+	}
+
+	return 0;
 }
 
 export function getConfiguredEntities(dataSource: DataSource): number | null {

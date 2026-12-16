@@ -156,11 +156,15 @@ public class CDNSignedInTest {
 	}
 
 	private void _assertNoCookies() throws Exception {
+		Assert.assertNull(_getSetCookie(null));
 		Assert.assertNull(_getSetCookie("true"));
 		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, null));
+		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, "true"));
+		Assert.assertNull(_getCookie(_logoutPostLifecycleAction, false, null));
 		Assert.assertNull(
 			_getCookie(_logoutPostLifecycleAction, false, "true"));
 		Assert.assertNull(_getCookie(_servicePreLifecycleAction, true, null));
+		Assert.assertNull(_getCookie(_servicePreLifecycleAction, true, "true"));
 	}
 
 	private CompanyConfigurationTemporarySwapper

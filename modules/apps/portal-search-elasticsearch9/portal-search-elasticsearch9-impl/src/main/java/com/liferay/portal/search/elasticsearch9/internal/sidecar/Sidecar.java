@@ -80,7 +80,24 @@ public class Sidecar {
 	}
 
 	public void start() {
-		_start();
+		if (_runtimeException != null) {
+			throw _runtimeException;
+		}
+
+		try {
+			_start();
+		}
+		catch (RuntimeException runtimeException) {
+			_log.error(
+				"Elasticsearch sidecar could not be started. Search will be " +
+					"unavailable. Manual installation of Elasticsearch and " +
+						"activation of remote mode is recommended.",
+				runtimeException);
+
+			_runtimeException = runtimeException;
+
+			throw runtimeException;
+		}
 	}
 
 	public void stop() {
@@ -606,6 +623,7 @@ public class Sidecar {
 	private ProcessChannel<Serializable> _processChannel;
 	private final ProcessExecutor _processExecutor;
 	private FutureListener<Serializable> _restartFutureListener;
+	private RuntimeException _runtimeException;
 	private final Path _sidecarHomePath;
 	private final SidecarManager _sidecarManager;
 	private final File _sidecarProcessFile;

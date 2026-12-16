@@ -697,3 +697,122 @@ test(
 		).toContainText(firstAccountName);
 	}
 );
+
+test(
+	'User can view account role assignees and user accounts',
+	{tag: ['@LPD-121307']},
+	async ({accountManagementWidgetPage, apiHelpers, page, site}) => {
+		const layout = await createWidgetPage(apiHelpers, site.id);
+
+		const layoutURL = `/web/${site.name}/${layout.friendlyUrlPath}`;
+
+		const account1 = await apiHelpers.headlessAdminUser.postAccount({
+			name: 'account' + getRandomInt(),
+			type: 'business',
+		});
+		const account2 = await apiHelpers.headlessAdminUser.postAccount({
+			name: 'account' + getRandomInt(),
+			type: 'business',
+		});
+
+		const jobTitle = getRandomString();
+
+		const user1 = await apiHelpers.headlessAdminUser.postUserAccount();
+		const user2 = await apiHelpers.headlessAdminUser.postUserAccount({
+			jobTitle,
+		});
+
+		await apiHelpers.headlessAdminUser.assignUserToAccountByEmailAddress(
+			account1.id,
+			[user1.emailAddress]
+		);
+		await apiHelpers.headlessAdminUser.assignUserToAccountByEmailAddress(
+			account2.id,
+			[user2.emailAddress]
+		);
+
+		const accountRole =
+			await apiHelpers.headlessAdminUser.postAccountAccountRoles(
+				account2.id
+			);
+
+		await apiHelpers.headlessAdminUser.assignUserToAccountRole(
+			account2.id,
+			accountRole.id,
+			user2.id
+		);
+
+		const accountEntriesParameters = {
+			mvcPath: '/account_users_admin/account_user/account_entries.jsp',
+			p_u_i_d: user2.id,
+		};
+		const editAccountRoleParameters = {
+			accountEntryId: account2.id,
+			accountRoleId: accountRole.id,
+			mvcRenderCommandName: '/account_admin/edit_account_role',
+			screenNavigationCategoryKey: 'assignees',
+		};
+		const viewAssigneesParameters = {
+			accountEntryId: account2.id,
+			accountRoleId: accountRole.id,
+			mvcPath: '/account_entries_admin/account_role/view_assignees.jsp',
+		};
+
+		await accountManagementWidgetPage.goTo(
+			layoutURL,
+			editAccountRoleParameters
+		);
+
+		await expect(accountManagementWidgetPage.portlet).toContainText(
+			user2.emailAddress
+		);
+
+		userData[user1.alternateName] = {
+			name: user1.givenName,
+			password: 'test',
+			surname: user1.familyName,
+		};
+
+		await performLogout(page);
+		await performLoginViaApi({page, screenName: user1.alternateName});
+
+		await accountManagementWidgetPage.goTo(
+			layoutURL,
+			editAccountRoleParameters
+		);
+
+		await expect(accountManagementWidgetPage.portlet).not.toContainText(
+			user2.emailAddress
+		);
+
+		await accountManagementWidgetPage.goTo(
+			layoutURL,
+			viewAssigneesParameters
+		);
+
+		await expect(accountManagementWidgetPage.portlet).toContainText(
+			account1.name
+		);
+		await expect(accountManagementWidgetPage.portlet).not.toContainText(
+			user2.emailAddress
+		);
+		await expect(accountManagementWidgetPage.portlet).not.toContainText(
+			jobTitle
+		);
+
+		await accountManagementWidgetPage.goTo(
+			layoutURL,
+			accountEntriesParameters
+		);
+
+		await expect(accountManagementWidgetPage.portlet).toContainText(
+			account1.name
+		);
+		await expect(accountManagementWidgetPage.portlet).not.toContainText(
+			account2.name
+		);
+		await expect(accountManagementWidgetPage.portlet).not.toContainText(
+			accountRole.name
+		);
+	}
+);

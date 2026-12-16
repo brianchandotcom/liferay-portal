@@ -25,17 +25,18 @@ import com.liferay.portal.kernel.service.UserService;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.File;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortletKeys;
-import com.liferay.portal.kernel.util.PrefsParamUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
+import jakarta.portlet.PortletPreferences;
 
 import java.util.Objects;
 
@@ -135,16 +136,18 @@ public class AddAccountUserMVCActionCommand
 			if (portletId.equals(
 					AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT)) {
 
-				boolean enableAutomaticSiteMembership =
-					PrefsParamUtil.getBoolean(
-						_portletPreferencesLocalService.getPreferences(
-							themeDisplay.getCompanyId(),
-							PortletKeys.PREFS_OWNER_ID_DEFAULT,
-							PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
-							themeDisplay.getPlid(), portletId),
-						actionRequest, "enableAutomaticSiteMembership", true);
+				PortletPreferences portletPreferences =
+					_portletPreferencesLocalService.getPreferences(
+						themeDisplay.getCompanyId(),
+						PortletKeys.PREFS_OWNER_ID_DEFAULT,
+						PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+						themeDisplay.getPlid(), portletId);
 
-				if (enableAutomaticSiteMembership) {
+				if (GetterUtil.getBoolean(
+						portletPreferences.getValue(
+							"enableAutomaticSiteMembership", null),
+						true)) {
+
 					_userLocalService.addGroupUser(
 						themeDisplay.getSiteGroupId(),
 						accountEntryUserRel.getAccountUserId());

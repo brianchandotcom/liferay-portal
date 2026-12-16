@@ -227,7 +227,7 @@ public class SegmentResourceTest extends BaseSegmentResourceTestCase {
 
 		SegmentsEntry segmentsEntry = SegmentsTestUtil.addSegmentsEntry(
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
-			null, SegmentsEntryConstants.SOURCE_AUDIENCE,
+			null, SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY,
 			ServiceContextTestUtil.getServiceContext(
 				testGroup.getGroupId(), _adminUser.getUserId()));
 

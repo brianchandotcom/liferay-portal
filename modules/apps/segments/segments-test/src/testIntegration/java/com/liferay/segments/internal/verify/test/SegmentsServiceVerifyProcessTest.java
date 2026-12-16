@@ -72,7 +72,7 @@ public class SegmentsServiceVerifyProcessTest {
 			SegmentsEntryConstants.SOURCE_ASAH_FARO_BACKEND);
 
 		SegmentsEntry audienceSegmentsEntry = _addActiveSegmentsEntry(
-			SegmentsEntryConstants.SOURCE_AUDIENCE);
+			SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY);
 
 		SegmentsExperience audienceSegmentsExperience =
 			_addActiveSegmentsExperience(audienceSegmentsEntry);

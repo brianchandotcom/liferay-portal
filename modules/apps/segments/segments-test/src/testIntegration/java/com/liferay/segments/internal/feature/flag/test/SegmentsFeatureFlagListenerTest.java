@@ -119,7 +119,7 @@ public class SegmentsFeatureFlagListenerTest {
 		SegmentsEntry asahFaroSegmentsEntry = _addSegmentsEntry(
 			true, SegmentsEntryConstants.SOURCE_ASAH_FARO_BACKEND);
 		SegmentsEntry audienceSegmentsEntry = _addSegmentsEntry(
-			true, SegmentsEntryConstants.SOURCE_AUDIENCE);
+			true, SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY);
 
 		SegmentsExperience segmentsExperience =
 			SegmentsTestUtil.addSegmentsExperience(

@@ -415,7 +415,7 @@ public class SegmentsServicePreActionTest {
 				SegmentsEntry segmentsEntry = SegmentsTestUtil.addSegmentsEntry(
 					RandomTestUtil.randomString(),
 					RandomTestUtil.randomString(), null, null,
-					SegmentsEntryConstants.SOURCE_AUDIENCE,
+					SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY,
 					ServiceContextTestUtil.getServiceContext(
 						_group.getGroupId()));
 

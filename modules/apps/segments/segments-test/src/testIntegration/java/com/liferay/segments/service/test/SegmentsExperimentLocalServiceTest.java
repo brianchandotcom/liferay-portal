@@ -437,7 +437,7 @@ public class SegmentsExperimentLocalServiceTest {
 		SegmentsEntry segmentsEntry = SegmentsTestUtil.addSegmentsEntry(
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 			RandomTestUtil.randomString(), null,
-			SegmentsEntryConstants.SOURCE_AUDIENCE,
+			SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY,
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		SegmentsExperience audienceSegmentsExperience =

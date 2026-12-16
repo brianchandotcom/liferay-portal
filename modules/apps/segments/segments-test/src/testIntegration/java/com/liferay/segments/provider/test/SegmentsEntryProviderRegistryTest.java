@@ -294,7 +294,7 @@ public class SegmentsEntryProviderRegistryTest {
 			audiencesEntryERC, RandomTestUtil.randomString(),
 			RandomTestUtil.randomLocaleStringMap(),
 			RandomTestUtil.randomLocaleStringMap(), true, null,
-			SegmentsEntryConstants.SOURCE_AUDIENCE,
+			SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY,
 			SegmentsEntryConstants.TYPE_DEFAULT,
 			ServiceContextTestUtil.getServiceContext(
 				companyGroup.getGroupId()));

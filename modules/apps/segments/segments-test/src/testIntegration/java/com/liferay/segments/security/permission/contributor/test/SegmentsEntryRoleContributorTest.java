@@ -389,7 +389,7 @@ public class SegmentsEntryRoleContributorTest {
 						RandomTestUtil.randomString(),
 						RandomTestUtil.randomString(),
 						RandomTestUtil.randomString(), null,
-						SegmentsEntryConstants.SOURCE_AUDIENCE,
+						SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY,
 						ServiceContextTestUtil.getServiceContext(
 							group.getGroupId()));
 

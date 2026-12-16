@@ -1539,19 +1539,6 @@ public class UserServiceUtil {
 	}
 
 	/**
-	 * Updates the user's screen name.
-	 *
-	 * @param userId the primary key of the user
-	 * @param screenName the user's new screen name
-	 * @return the user
-	 */
-	public static User updateScreenName(long userId, String screenName)
-		throws PortalException {
-
-		return getService().updateScreenName(userId, screenName);
-	}
-
-	/**
 	 * Updates the user's workflow status.
 	 *
 	 * @param userId the primary key of the user
@@ -1746,4 +1733,4 @@ public class UserServiceUtil {
 	private static volatile UserService _service;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-494646698
+// LIFERAY-SERVICE-BUILDER-HASH:1622620668

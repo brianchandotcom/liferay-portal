@@ -1285,16 +1285,6 @@ public interface UserService extends BaseService {
 		throws PortalException;
 
 	/**
-	 * Updates the user's screen name.
-	 *
-	 * @param userId the primary key of the user
-	 * @param screenName the user's new screen name
-	 * @return the user
-	 */
-	public User updateScreenName(long userId, String screenName)
-		throws PortalException;
-
-	/**
 	 * Updates the user's workflow status.
 	 *
 	 * @param userId the primary key of the user
@@ -1447,4 +1437,4 @@ public interface UserService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:325205596
+// LIFERAY-SERVICE-BUILDER-HASH:-781217590

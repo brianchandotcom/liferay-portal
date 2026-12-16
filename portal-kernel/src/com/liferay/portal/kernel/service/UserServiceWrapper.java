@@ -1626,20 +1626,6 @@ public class UserServiceWrapper
 	}
 
 	/**
-	 * Updates the user's screen name.
-	 *
-	 * @param userId the primary key of the user
-	 * @param screenName the user's new screen name
-	 * @return the user
-	 */
-	@Override
-	public User updateScreenName(long userId, String screenName)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _userService.updateScreenName(userId, screenName);
-	}
-
-	/**
 	 * Updates the user's workflow status.
 	 *
 	 * @param userId the primary key of the user
@@ -1844,4 +1830,4 @@ public class UserServiceWrapper
 	private UserService _userService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:105785649
+// LIFERAY-SERVICE-BUILDER-HASH:1841021667

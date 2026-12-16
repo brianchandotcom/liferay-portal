@@ -5,7 +5,6 @@
 
 package com.liferay.portal.search.elasticsearch8.internal.configuration.persistence.listener;
 
-import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListener;
 import com.liferay.portal.configuration.persistence.listener.ConfigurationModelListenerException;
 import com.liferay.portal.kernel.log.Log;
@@ -16,7 +15,6 @@ import com.liferay.portal.kernel.util.ResourceBundleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.elasticsearch8.configuration.ElasticsearchConnectionConfiguration;
-import com.liferay.portal.search.elasticsearch8.internal.connection.ElasticsearchConnectionManager;
 import com.liferay.portal.search.elasticsearch8.internal.connection.constants.ConnectionConstants;
 
 import java.util.Dictionary;
@@ -36,21 +34,6 @@ import org.osgi.service.component.annotations.Reference;
 )
 public class ElasticsearchConnectionConfigurationModelListener
 	implements ConfigurationModelListener {
-
-	@Override
-	public void onBeforeDelete(String pid)
-		throws ConfigurationModelListenerException {
-
-		try {
-			elasticsearchConnectionManager.removeElasticsearchConnection(
-				_getConnectionId(pid));
-		}
-		catch (Exception exception) {
-			throw new ConfigurationModelListenerException(
-				exception.getMessage(),
-				ElasticsearchConnectionConfiguration.class, getClass(), null);
-		}
-	}
 
 	@Override
 	public void onBeforeSave(String pid, Dictionary<String, Object> properties)
@@ -74,22 +57,6 @@ public class ElasticsearchConnectionConfigurationModelListener
 
 	@Reference
 	protected ConfigurationAdmin configurationAdmin;
-
-	@Reference
-	protected ElasticsearchConnectionManager elasticsearchConnectionManager;
-
-	private String _getConnectionId(String pid) throws Exception {
-		Configuration configuration = configurationAdmin.getConfiguration(
-			pid, StringPool.QUESTION);
-
-		Dictionary<String, Object> properties = configuration.getProperties();
-
-		if (properties != null) {
-			return StringUtil.unquote((String)properties.get("connectionId"));
-		}
-
-		return null;
-	}
 
 	private String _getMessage(String key, Object... arguments) {
 		try {
@@ -156,15 +123,6 @@ public class ElasticsearchConnectionConfigurationModelListener
 			filterString);
 
 		if (configurations == null) {
-			String previousConnectionId = _getConnectionId(pid);
-
-			if ((previousConnectionId != null) &&
-				!previousConnectionId.equals(connectionId)) {
-
-				elasticsearchConnectionManager.removeElasticsearchConnection(
-					previousConnectionId);
-			}
-
 			return;
 		}
 

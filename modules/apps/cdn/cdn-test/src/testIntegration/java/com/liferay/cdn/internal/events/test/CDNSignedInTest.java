@@ -103,13 +103,13 @@ public class CDNSignedInTest {
 					_getCompanyConfigurationTemporarySwapper(true)) {
 
 			Cookie cookie = _getCookie(
-				_logoutPostLifecycleAction, true, "true");
+				_logoutPostLifecycleAction, false, "true");
 
 			Assert.assertEquals(0, cookie.getMaxAge());
 			Assert.assertEquals("/", cookie.getPath());
 
 			Assert.assertNull(
-				_getCookie(_logoutPostLifecycleAction, true, null));
+				_getCookie(_logoutPostLifecycleAction, false, null));
 		}
 	}
 

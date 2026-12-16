@@ -2,10 +2,11 @@ import * as API from 'shared/api';
 import * as data from 'test/data';
 import DataSourceList, {
 	AddDataSourceNav,
+	ConfiguredEntitiesRenderer,
 	DataSourceName,
 	disableRow,
-	StatusRenderer,
-	typeFormatter
+	sourceFormatter,
+	StatusRenderer
 } from '../DataSourceList';
 import mockStore, {mockStoreData} from 'test/mock-store';
 import React from 'react';
@@ -34,14 +35,14 @@ describe('DataSourceList exports', () => {
 		});
 	});
 
-	describe('typeFormatter', () => {
+	describe('sourceFormatter', () => {
 		it.each([
 			['.CSV', DataSourceTypes.Csv],
 			['Liferay Portal', DataSourceTypes.Liferay],
 			['Marketo Campaign', DataSourceTypes.MarketoCampaign],
 			['Salesforce', DataSourceTypes.Salesforce]
 		])('renders %s for standalone data sources', (label, providerType) => {
-			expect(typeFormatter(providerType)).toBe(label);
+			expect(sourceFormatter(providerType)).toBe(label);
 		});
 
 		it.each([
@@ -51,12 +52,12 @@ describe('DataSourceList exports', () => {
 		])(
 			'renders %s for connectors registered in the 3rd-party connector framework',
 			(label, providerType) => {
-				expect(typeFormatter(providerType)).toBe(label);
+				expect(sourceFormatter(providerType)).toBe(label);
 			}
 		);
 
 		it('renders an empty string when the providerType is unknown', () => {
-			expect(typeFormatter('NOT_A_REGISTERED_CONNECTOR')).toBe('');
+			expect(sourceFormatter('NOT_A_REGISTERED_CONNECTOR')).toBe('');
 		});
 	});
 
@@ -209,6 +210,51 @@ describe('DataSourceList exports', () => {
 		});
 	});
 
+	describe('ConfiguredEntitiesRenderer', () => {
+		it('renders the number of configured entities of an active data source', () => {
+			const {container} = render(
+				<ConfiguredEntitiesRenderer
+					data={{
+						contactsSelected: true,
+						providerType: DataSourceTypes.Liferay,
+						sitesSelected: true,
+						state: DataSourceStates.Ready
+					}}
+				/>
+			);
+
+			expect(container.querySelector('td').textContent).toBe('2');
+		});
+
+		it('renders 0 when the data source is not active', () => {
+			const {container} = render(
+				<ConfiguredEntitiesRenderer
+					data={{
+						contactsSelected: true,
+						providerType: DataSourceTypes.Liferay,
+						sitesSelected: true,
+						state: DataSourceStates.Disconnected
+					}}
+				/>
+			);
+
+			expect(container.querySelector('td').textContent).toBe('0');
+		});
+
+		it('renders an empty cell for CSV data sources', () => {
+			const {container} = render(
+				<ConfiguredEntitiesRenderer
+					data={{
+						providerType: DataSourceTypes.Csv,
+						state: DataSourceStates.Ready
+					}}
+				/>
+			);
+
+			expect(container.querySelector('td').textContent).toBe('');
+		});
+	});
+
 	describe('DataSourceName', () => {
 		it('renders a link to the data source when not being deleted', () => {
 			const {container, getByText} = render(
@@ -248,6 +294,30 @@ describe('DataSourceList exports', () => {
 });
 
 describe('DataSourceList', () => {
+	it('renders the renamed columns and the Type of a CSV data source', async () => {
+		API.dataSource.search.mockImplementation(({states = []}) =>
+			Promise.resolve(
+				states.length
+					? {items: [], total: 0}
+					: {items: [data.mockCSVDataSource(1)], total: 1}
+			)
+		);
+
+		render(
+			<Provider store={mockStore()}>
+				<WorkspacePage friendlyURL='/data-sources'>
+					<DataSourceList />
+				</WorkspacePage>
+			</Provider>
+		);
+
+		expect(await screen.findByText('Connection Status')).toBeInTheDocument();
+		expect(screen.getByText('Configured Entities')).toBeInTheDocument();
+		expect(screen.queryByText('Data Source Name')).toBeNull();
+
+		expect(screen.getByText('CSV')).toBeInTheDocument();
+	});
+
 	it('renders the date added in the workspace time zone', async () => {
 		API.dataSource.search.mockImplementation(({states = []}) =>
 			Promise.resolve(

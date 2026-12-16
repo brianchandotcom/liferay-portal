@@ -69,12 +69,6 @@ public class SamlProviderResourceImplTest {
 
 	@Test
 	public void testGetSamlProvider() throws Exception {
-		Mockito.when(
-			_samlProviderConfiguration.role()
-		).thenReturn(
-			SamlProviderConfigurationKeys.SAML_ROLE_SP
-		);
-
 		String host1 = RandomTestUtil.randomString();
 		String host2 = RandomTestUtil.randomString();
 
@@ -82,6 +76,12 @@ public class SamlProviderResourceImplTest {
 			_samlProviderConfiguration.hostsAllowed()
 		).thenReturn(
 			host1 + ", " + host2
+		);
+
+		Mockito.when(
+			_samlProviderConfiguration.role()
+		).thenReturn(
+			SamlProviderConfigurationKeys.SAML_ROLE_SP
 		);
 
 		SamlProvider samlProvider = _samlProviderResourceImpl.getSamlProvider();

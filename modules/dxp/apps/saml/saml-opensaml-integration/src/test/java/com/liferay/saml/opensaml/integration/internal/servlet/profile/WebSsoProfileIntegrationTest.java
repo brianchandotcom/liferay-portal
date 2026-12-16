@@ -179,9 +179,6 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 			_company
 		);
 
-		ReflectionTestUtil.setFieldValue(
-			_webSsoProfileImpl, "_companyLocalService", _companyLocalService);
-
 		_samlSpAuthRequestLocalService = getMockPortletService(
 			SamlSpAuthRequestLocalServiceUtil.class,
 			SamlSpAuthRequestLocalService.class);
@@ -208,6 +205,8 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 		ReflectionTestUtil.setFieldValue(
 			_webSsoProfileImpl, "samlSpSessionLocalService",
 			_samlSpSessionLocalService);
+		ReflectionTestUtil.setFieldValue(
+			_webSsoProfileImpl, "_companyLocalService", _companyLocalService);
 		ReflectionTestUtil.setFieldValue(
 			_webSsoProfileImpl, "_samlSpAuthRequestLocalService",
 			_samlSpAuthRequestLocalService);

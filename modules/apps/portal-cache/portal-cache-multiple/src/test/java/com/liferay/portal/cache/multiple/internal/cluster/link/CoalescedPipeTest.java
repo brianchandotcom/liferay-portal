@@ -5,6 +5,10 @@
 
 package com.liferay.portal.cache.multiple.internal.cluster.link;
 
+import com.liferay.portal.cache.multiple.internal.PortalCacheClusterEvent;
+import com.liferay.portal.cache.multiple.internal.PortalCacheClusterEventCoalesceComparator;
+import com.liferay.portal.cache.multiple.internal.PortalCacheClusterEventType;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.util.Arrays;
@@ -164,6 +168,8 @@ public class CoalescedPipeTest {
 
 		Assert.assertEquals(2, coalescedPipe.pendingCount());
 		Assert.assertEquals(2, coalescedPipe.coalescedCount());
+
+		_testPutWithDifferentCompanyIds();
 	}
 
 	@Test
@@ -191,5 +197,41 @@ public class CoalescedPipeTest {
 
 		Assert.assertEquals(Arrays.toString(snapShot), 2, snapShot.length);
 	}
+
+	private PortalCacheClusterEvent _createPortalCacheClusterEvent(
+		long companyId) {
+
+		PortalCacheClusterEvent portalCacheClusterEvent =
+			new PortalCacheClusterEvent(
+				_PORTAL_CACHE_MANAGER_NAME, _PORTAL_CACHE_NAME, null,
+				PortalCacheClusterEventType.REMOVE_ALL);
+
+		portalCacheClusterEvent.setCompanyId(companyId);
+
+		return portalCacheClusterEvent;
+	}
+
+	private void _testPutWithDifferentCompanyIds() throws InterruptedException {
+		CoalescedPipe<PortalCacheClusterEvent> coalescedPipe =
+			new CoalescedPipe<>(
+				new PortalCacheClusterEventCoalesceComparator());
+
+		coalescedPipe.put(_createPortalCacheClusterEvent(1));
+		coalescedPipe.put(_createPortalCacheClusterEvent(2));
+
+		Assert.assertEquals(2, coalescedPipe.pendingCount());
+		Assert.assertEquals(0, coalescedPipe.coalescedCount());
+
+		coalescedPipe.put(_createPortalCacheClusterEvent(1));
+
+		Assert.assertEquals(2, coalescedPipe.pendingCount());
+		Assert.assertEquals(1, coalescedPipe.coalescedCount());
+	}
+
+	private static final String _PORTAL_CACHE_MANAGER_NAME =
+		RandomTestUtil.randomString();
+
+	private static final String _PORTAL_CACHE_NAME =
+		RandomTestUtil.randomString();
 
 }

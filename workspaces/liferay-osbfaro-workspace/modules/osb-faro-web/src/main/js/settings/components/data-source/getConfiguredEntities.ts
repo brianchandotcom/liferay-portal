@@ -1,5 +1,6 @@
 import {DataSource} from 'shared/util/records';
 import {DataSourceTypes} from 'shared/util/constants';
+import {getConnectorConfig} from 'settings/components/3rd-party-connector/registry';
 import {getDataSourceStatusDisplay} from './getDataSourceStatusDisplay';
 
 const countTrue = (flags: boolean[]): number => flags.filter(Boolean).length;
@@ -11,12 +12,13 @@ function countConfiguredEntities(
 	dataSource: DataSource,
 	type: DataSourceTypes
 ): number {
-	switch (type) {
-		case DataSourceTypes.Demandbase:
-		case DataSourceTypes.Hubspot:
-		case DataSourceTypes.MarketoEventStream:
-			return 1;
+	const connectorConfig = getConnectorConfig(type);
 
+	if (connectorConfig) {
+		return connectorConfig.entities.length;
+	}
+
+	switch (type) {
 		case DataSourceTypes.Liferay:
 			return countTrue([
 				Boolean(dataSource.sitesSelected),
@@ -24,12 +26,12 @@ function countConfiguredEntities(
 			]);
 
 		case DataSourceTypes.MarketoCampaign:
-			return countTrue([
+			return Number(
 				isEnabled(dataSource, [
 					'contactsConfiguration',
 					'enableAllLeads',
-				]),
-			]);
+				])
+			);
 
 		case DataSourceTypes.Salesforce: {
 			const accounts = isEnabled(dataSource, [

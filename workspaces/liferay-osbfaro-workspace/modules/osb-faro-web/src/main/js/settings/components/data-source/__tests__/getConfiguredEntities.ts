@@ -67,33 +67,22 @@ describe('getConfiguredEntities', () => {
 				...props,
 			});
 
-		it('counts the selected sites and individuals', () => {
-			expect(
-				getConfiguredEntities(
-					liferay({contactsSelected: true, sitesSelected: true})
-				)
-			).toBe(2);
-
-			expect(
-				getConfiguredEntities(
-					liferay({contactsSelected: false, sitesSelected: true})
-				)
-			).toBe(1);
-
-			expect(
-				getConfiguredEntities(
-					liferay({contactsSelected: false, sitesSelected: false})
-				)
-			).toBe(0);
-		});
-
-		it('treats null flags as not selected', () => {
-			expect(
-				getConfiguredEntities(
-					liferay({contactsSelected: null, sitesSelected: null})
-				)
-			).toBe(0);
-		});
+		it.each([
+			[true, true, 2],
+			[false, true, 1],
+			[true, false, 1],
+			[false, false, 0],
+			[null, null, 0],
+		])(
+			'counts %p sites and %p individuals as %i',
+			(sitesSelected, contactsSelected, expected) => {
+				expect(
+					getConfiguredEntities(
+						liferay({contactsSelected, sitesSelected})
+					)
+				).toBe(expected);
+			}
+		);
 
 		it('does not count properties', () => {
 			expect(
@@ -125,7 +114,10 @@ describe('getConfiguredEntities', () => {
 	});
 
 	describe('Salesforce', () => {
-		const salesforce = (provider: {[key: string]: any}, state = 'READY') =>
+		const salesforce = (
+			provider: {[key: string]: any},
+			state = DataSourceStates.Ready
+		) =>
 			createDataSource({
 				provider,
 				providerType: DataSourceTypes.Salesforce,
@@ -207,7 +199,7 @@ describe('getConfiguredEntities', () => {
 	describe('Marketo Campaign', () => {
 		const marketoCampaign = (
 			provider: {[key: string]: any},
-			state = 'READY'
+			state = DataSourceStates.Ready
 		) =>
 			createDataSource({
 				provider,

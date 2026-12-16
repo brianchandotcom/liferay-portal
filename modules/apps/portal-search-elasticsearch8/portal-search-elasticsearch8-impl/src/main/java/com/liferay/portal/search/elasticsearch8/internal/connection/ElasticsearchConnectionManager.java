@@ -91,17 +91,24 @@ public class ElasticsearchConnectionManager
 
 					return elasticsearchConnection;
 				});
+		}
 
+		ElasticsearchConnectionHolder previousElasticsearchConnectionHolder =
+			_elasticsearchConnectionHolders.put(
+				connectionId,
+				new ElasticsearchConnectionHolder(
+					elasticsearchConnection, futureTask));
+
+		if (previousElasticsearchConnectionHolder != null) {
+			previousElasticsearchConnectionHolder.close();
+		}
+
+		if (futureTask != null) {
 			ExecutorService executorService =
 				SystemExecutorServiceUtil.getExecutorService();
 
 			executorService.submit(futureTask);
 		}
-
-		_elasticsearchConnectionHolders.put(
-			connectionId,
-			new ElasticsearchConnectionHolder(
-				elasticsearchConnection, futureTask));
 	}
 
 	@Override
@@ -480,6 +487,21 @@ public class ElasticsearchConnectionManager
 	private ServiceRegistration<?> _serviceRegistration;
 
 	private static class ElasticsearchConnectionHolder {
+
+		public void close() {
+			if (_futureTask != null) {
+				try {
+					_futureTask.get();
+				}
+				catch (Exception exception) {
+					if (_log.isDebugEnabled()) {
+						_log.debug(exception);
+					}
+				}
+			}
+
+			_elasticsearchConnection.close();
+		}
 
 		public ElasticsearchConnection get() {
 			if (_futureTask == null) {

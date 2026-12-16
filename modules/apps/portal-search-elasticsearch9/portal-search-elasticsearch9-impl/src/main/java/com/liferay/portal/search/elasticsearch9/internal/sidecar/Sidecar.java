@@ -80,148 +80,7 @@ public class Sidecar {
 	}
 
 	public void start() {
-		if (_log.isDebugEnabled()) {
-			_log.debug("Sidecar Elasticsearch starting");
-		}
-
-		String sidecarVersion = _getSidecarVersion();
-
-		_installElasticsearchIfNeeded(sidecarVersion);
-
-		if (!Files.isDirectory(_sidecarHomePath)) {
-			throw new IllegalArgumentException(
-				"Sidecar Elasticsearch home does not exist: " +
-					_sidecarHomePath);
-		}
-
-		String bootstrapClassPath = _getBootstrapClassPath();
-		URL bundleURL = _getBundleURL(Sidecar.class);
-
-		PersistedProcess persistedProcess = new PersistedProcess(
-			bundleURL,
-			_createProcessConfig(
-				_getJVMArguments(), bootstrapClassPath, _getEnvironment(),
-				StringBundler.concat(
-					bundleURL.getPath(), File.pathSeparator,
-					bootstrapClassPath)),
-			"sidecar",
-			new SidecarMainProcessCallable(
-				_elasticsearchConfigurationWrapper.sidecarHeartbeatInterval()),
-			new StartSidecarProcessCallable(
-				StringBundler.concat(
-					"logger.bootstrapchecks.level=error\nlogger.",
-					"bootstrapchecks.name=org.elasticsearch.bootstrap.",
-					"BootstrapChecks\nlogger.deprecation.level=error\nlogger.",
-					"deprecation.name=org.elasticsearch.deprecation\n",
-					StringUtil.read(
-						Sidecar.class, "dependencies/log4j2.properties")),
-				_getSettings()));
-
-		Serializer serializer = new Serializer();
-
-		serializer.writeObject(persistedProcess);
-
-		ByteBuffer byteBuffer = serializer.toByteBuffer();
-
-		byte[] bytes = byteBuffer.array();
-
-		ProcessChannel<Serializable> processChannel = null;
-		Future<ObjectValuePair<ProcessChannel<Serializable>, byte[]>> future =
-			SearchElasticsearch9ImplBundleActivator.getFuture();
-
-		if (future != null) {
-			try {
-				ObjectValuePair<ProcessChannel<Serializable>, byte[]>
-					objectValuePair = future.get();
-
-				processChannel = objectValuePair.getKey();
-
-				if (!Arrays.equals(bytes, objectValuePair.getValue())) {
-					NoticeableFuture<Serializable> noticeableFuture =
-						processChannel.getProcessNoticeableFuture();
-
-					processChannel.write(new StopSidecarProcessCallable());
-
-					noticeableFuture.get(
-						_elasticsearchConfigurationWrapper.
-							sidecarShutdownTimeout(),
-						TimeUnit.MILLISECONDS);
-
-					processChannel = null;
-
-					_sidecarProcessFile.delete();
-				}
-			}
-			catch (Exception exception) {
-				if (_log.isDebugEnabled()) {
-					_log.debug(
-						"Unable to get a started sidecar process, will restart",
-						exception);
-				}
-
-				_sidecarProcessFile.delete();
-			}
-		}
-
-		if (!_sidecarProcessFile.exists()) {
-			File parentFile = _sidecarProcessFile.getParentFile();
-
-			try {
-				Files.createDirectories(parentFile.toPath());
-
-				Files.write(_sidecarProcessFile.toPath(), bytes);
-			}
-			catch (IOException ioException) {
-				if (_log.isWarnEnabled()) {
-					_log.warn("Unable to persist sidecar process", ioException);
-				}
-			}
-		}
-
-		if (processChannel == null) {
-			try {
-				processChannel = PersistedProcessUtil.start(
-					persistedProcess, _processExecutor);
-			}
-			catch (Exception exception) {
-				throw new RuntimeException(
-					"Unable to start sidecar Elasticsearch process", exception);
-			}
-		}
-
-		FutureListener<Serializable> futureListener = new RestartFutureListener(
-			_sidecarManager);
-
-		_addFutureListener(processChannel, futureListener);
-
-		NoticeableFuture<String> getAddressNoticeableFuture =
-			processChannel.write(new GetSidecarAddressProcessCallable());
-
-		String address = null;
-
-		try {
-			address = getAddressNoticeableFuture.get();
-		}
-		catch (Exception exception) {
-			processChannel.write(new StopSidecarProcessCallable());
-
-			if (exception instanceof RuntimeException) {
-				throw (RuntimeException)exception;
-			}
-
-			throw new RuntimeException(exception);
-		}
-
-		if (_log.isInfoEnabled()) {
-			_log.info(
-				StringBundler.concat(
-					"Sidecar Elasticsearch ", sidecarVersion, StringPool.SPACE,
-					_getNodeName(), " started at ", address));
-		}
-
-		_address = address;
-		_processChannel = processChannel;
-		_restartFutureListener = futureListener;
+		_start();
 	}
 
 	public void stop() {
@@ -587,6 +446,151 @@ public class Sidecar {
 		catch (IOException ioException) {
 			throw new RuntimeException(ioException);
 		}
+	}
+
+	private void _start() {
+		if (_log.isDebugEnabled()) {
+			_log.debug("Sidecar Elasticsearch starting");
+		}
+
+		String sidecarVersion = _getSidecarVersion();
+
+		_installElasticsearchIfNeeded(sidecarVersion);
+
+		if (!Files.isDirectory(_sidecarHomePath)) {
+			throw new IllegalArgumentException(
+				"Sidecar Elasticsearch home does not exist: " +
+					_sidecarHomePath);
+		}
+
+		String bootstrapClassPath = _getBootstrapClassPath();
+		URL bundleURL = _getBundleURL(Sidecar.class);
+
+		PersistedProcess persistedProcess = new PersistedProcess(
+			bundleURL,
+			_createProcessConfig(
+				_getJVMArguments(), bootstrapClassPath, _getEnvironment(),
+				StringBundler.concat(
+					bundleURL.getPath(), File.pathSeparator,
+					bootstrapClassPath)),
+			"sidecar",
+			new SidecarMainProcessCallable(
+				_elasticsearchConfigurationWrapper.sidecarHeartbeatInterval()),
+			new StartSidecarProcessCallable(
+				StringBundler.concat(
+					"logger.bootstrapchecks.level=error\nlogger.",
+					"bootstrapchecks.name=org.elasticsearch.bootstrap.",
+					"BootstrapChecks\nlogger.deprecation.level=error\nlogger.",
+					"deprecation.name=org.elasticsearch.deprecation\n",
+					StringUtil.read(
+						Sidecar.class, "dependencies/log4j2.properties")),
+				_getSettings()));
+
+		Serializer serializer = new Serializer();
+
+		serializer.writeObject(persistedProcess);
+
+		ByteBuffer byteBuffer = serializer.toByteBuffer();
+
+		byte[] bytes = byteBuffer.array();
+
+		ProcessChannel<Serializable> processChannel = null;
+		Future<ObjectValuePair<ProcessChannel<Serializable>, byte[]>> future =
+			SearchElasticsearch9ImplBundleActivator.getFuture();
+
+		if (future != null) {
+			try {
+				ObjectValuePair<ProcessChannel<Serializable>, byte[]>
+					objectValuePair = future.get();
+
+				processChannel = objectValuePair.getKey();
+
+				if (!Arrays.equals(bytes, objectValuePair.getValue())) {
+					NoticeableFuture<Serializable> noticeableFuture =
+						processChannel.getProcessNoticeableFuture();
+
+					processChannel.write(new StopSidecarProcessCallable());
+
+					noticeableFuture.get(
+						_elasticsearchConfigurationWrapper.
+							sidecarShutdownTimeout(),
+						TimeUnit.MILLISECONDS);
+
+					processChannel = null;
+
+					_sidecarProcessFile.delete();
+				}
+			}
+			catch (Exception exception) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(
+						"Unable to get a started sidecar process, will restart",
+						exception);
+				}
+
+				_sidecarProcessFile.delete();
+			}
+		}
+
+		if (!_sidecarProcessFile.exists()) {
+			File parentFile = _sidecarProcessFile.getParentFile();
+
+			try {
+				Files.createDirectories(parentFile.toPath());
+
+				Files.write(_sidecarProcessFile.toPath(), bytes);
+			}
+			catch (IOException ioException) {
+				if (_log.isWarnEnabled()) {
+					_log.warn("Unable to persist sidecar process", ioException);
+				}
+			}
+		}
+
+		if (processChannel == null) {
+			try {
+				processChannel = PersistedProcessUtil.start(
+					persistedProcess, _processExecutor);
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(
+					"Unable to start sidecar Elasticsearch process", exception);
+			}
+		}
+
+		FutureListener<Serializable> futureListener = new RestartFutureListener(
+			_sidecarManager);
+
+		_addFutureListener(processChannel, futureListener);
+
+		NoticeableFuture<String> getAddressNoticeableFuture =
+			processChannel.write(new GetSidecarAddressProcessCallable());
+
+		String address = null;
+
+		try {
+			address = getAddressNoticeableFuture.get();
+		}
+		catch (Exception exception) {
+			processChannel.write(new StopSidecarProcessCallable());
+
+			if (exception instanceof RuntimeException) {
+				throw (RuntimeException)exception;
+			}
+
+			throw new RuntimeException(exception);
+		}
+
+		if (_log.isInfoEnabled()) {
+			_log.info(
+				StringBundler.concat(
+					"Sidecar Elasticsearch ", sidecarVersion, StringPool.SPACE,
+					_getNodeName(), " started at ", address));
+		}
+
+		_address = address;
+		_processChannel = processChannel;
+		_restartFutureListener = futureListener;
 	}
 
 	private static final String _DEFAULT_MODULES_FOLDER_NAME = "modules";

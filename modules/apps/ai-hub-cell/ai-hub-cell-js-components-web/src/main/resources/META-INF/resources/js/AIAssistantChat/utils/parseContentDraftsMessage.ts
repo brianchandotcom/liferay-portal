@@ -11,7 +11,7 @@ export interface ContentDraft {
 
 const EDIT_URL_SYMBOLS = {
 	'/cms/edit_content_item': 'blogs',
-	'edit_fragment_entry': 'code',
+	'edit_fragment_entry': 'squares',
 };
 
 function getEditURLSymbol(url: string) {

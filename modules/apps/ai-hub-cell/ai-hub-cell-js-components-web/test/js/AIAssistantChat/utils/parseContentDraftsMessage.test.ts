@@ -37,7 +37,7 @@ describe('parseContentDraftsMessage', () => {
 			{
 				editURL:
 					'/group/guest/~/control_panel/manage?_mvcRenderCommandName=%2Ffragment%2Fedit_fragment_entry&_externalReferenceCode=123',
-				symbol: 'code',
+				symbol: 'squares',
 				title: 'Hero Banner',
 			},
 		]);
@@ -52,7 +52,7 @@ describe('parseContentDraftsMessage', () => {
 			{
 				editURL:
 					'/manage?_mvcRenderCommandName=%2Ffragment%2Fedit_fragment_entry',
-				symbol: 'code',
+				symbol: 'squares',
 				title: 'Hero Banner',
 			},
 		]);
@@ -68,7 +68,7 @@ describe('parseContentDraftsMessage', () => {
 			{
 				editURL:
 					'/group/guest/~/control_panel/manage?_com_liferay_fragment_web_portlet_FragmentPortlet_mvcRenderCommandName=%2Ffragment%2Fedit_fragment_entry',
-				symbol: 'code',
+				symbol: 'squares',
 				title: 'Hero Banner',
 			},
 		]);

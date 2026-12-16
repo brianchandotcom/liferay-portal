@@ -7,6 +7,7 @@ package com.liferay.cdn.internal.events.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.layout.test.util.LayoutTestUtil;
+import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.cookies.constants.CookiesConstants;
@@ -75,21 +76,27 @@ public class CDNSignedInTest {
 	@Test
 	@TestInfo("LPD-115501")
 	public void testLoginPostAction() throws Exception {
-		_assertCookie(_getCookie(_loginPostLifecycleAction, false, null));
-		_assertCookie(_getCookie(_loginPostLifecycleAction, false, "stale"));
-		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, "true"));
+		_testProcessLifecycleEvent(
+			_loginPostLifecycleAction, false, this::_assertCookie, null);
+		_testProcessLifecycleEvent(
+			_loginPostLifecycleAction, false, this::_assertCookie, "stale");
+		_testProcessLifecycleEvent(
+			_loginPostLifecycleAction, false, Assert::assertNull, "true");
 	}
 
 	@FeatureFlag("LPD-107638")
 	@Test
 	@TestInfo("LPD-115501")
 	public void testLogoutPostAction() throws Exception {
-		Cookie cookie = _getCookie(_logoutPostLifecycleAction, false, "true");
-
-		Assert.assertEquals(0, cookie.getMaxAge());
-		Assert.assertEquals("/", cookie.getPath());
-
-		Assert.assertNull(_getCookie(_logoutPostLifecycleAction, false, null));
+		_testProcessLifecycleEvent(
+			_logoutPostLifecycleAction, false,
+			cookie -> {
+				Assert.assertEquals(0, cookie.getMaxAge());
+				Assert.assertEquals("/", cookie.getPath());
+			},
+			"true");
+		_testProcessLifecycleEvent(
+			_logoutPostLifecycleAction, false, Assert::assertNull, null);
 	}
 
 	@FeatureFlag("LPD-107638")
@@ -107,8 +114,10 @@ public class CDNSignedInTest {
 			setCookieHeader, setCookieHeader.contains("Max-Age=0"));
 		Assert.assertTrue(setCookieHeader, setCookieHeader.contains("Path=/"));
 
-		_assertCookie(_getCookie(_servicePreLifecycleAction, true, null));
-		Assert.assertNull(_getCookie(_servicePreLifecycleAction, true, "true"));
+		_testProcessLifecycleEvent(
+			_servicePreLifecycleAction, true, this::_assertCookie, null);
+		_testProcessLifecycleEvent(
+			_servicePreLifecycleAction, true, Assert::assertNull, "true");
 
 		try (CompanyConfigurationTemporarySwapper
 				basicAuthCompanyConfigurationTemporarySwapper =
@@ -165,13 +174,18 @@ public class CDNSignedInTest {
 	private void _assertNoCookies() throws Exception {
 		Assert.assertNull(_getSetCookieHeader(false, null));
 		Assert.assertNull(_getSetCookieHeader(false, "true"));
-		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, null));
-		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, "true"));
-		Assert.assertNull(_getCookie(_logoutPostLifecycleAction, false, null));
-		Assert.assertNull(
-			_getCookie(_logoutPostLifecycleAction, false, "true"));
-		Assert.assertNull(_getCookie(_servicePreLifecycleAction, true, null));
-		Assert.assertNull(_getCookie(_servicePreLifecycleAction, true, "true"));
+		_testProcessLifecycleEvent(
+			_loginPostLifecycleAction, false, Assert::assertNull, null);
+		_testProcessLifecycleEvent(
+			_loginPostLifecycleAction, false, Assert::assertNull, "true");
+		_testProcessLifecycleEvent(
+			_logoutPostLifecycleAction, false, Assert::assertNull, null);
+		_testProcessLifecycleEvent(
+			_logoutPostLifecycleAction, false, Assert::assertNull, "true");
+		_testProcessLifecycleEvent(
+			_servicePreLifecycleAction, true, Assert::assertNull, null);
+		_testProcessLifecycleEvent(
+			_servicePreLifecycleAction, true, Assert::assertNull, "true");
 	}
 
 	private CompanyConfigurationTemporarySwapper
@@ -186,37 +200,6 @@ public class CDNSignedInTest {
 			).put(
 				"providerKey", "webhook"
 			).build());
-	}
-
-	private Cookie _getCookie(
-			LifecycleAction lifecycleAction, boolean signedIn, String value)
-		throws Exception {
-
-		MockHttpServletRequest mockHttpServletRequest =
-			new MockHttpServletRequest();
-
-		mockHttpServletRequest.setAttribute(
-			WebKeys.COMPANY_ID, TestPropsValues.getCompanyId());
-
-		if (value != null) {
-			mockHttpServletRequest.setCookies(
-				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
-		}
-
-		if (signedIn) {
-			mockHttpServletRequest.setAttribute(
-				WebKeys.USER_ID, TestPropsValues.getUserId());
-		}
-
-		MockHttpServletResponse mockHttpServletResponse =
-			new MockHttpServletResponse();
-
-		lifecycleAction.processLifecycleEvent(
-			new LifecycleEvent(
-				mockHttpServletRequest, mockHttpServletResponse));
-
-		return mockHttpServletResponse.getCookie(
-			CookiesConstants.NAME_SIGNED_IN);
 	}
 
 	private String _getSetCookieHeader(boolean signedIn, String value)
@@ -256,6 +239,38 @@ public class CDNSignedInTest {
 		}
 
 		return setCookieHeader;
+	}
+
+	private void _testProcessLifecycleEvent(
+			LifecycleAction lifecycleAction, boolean signedIn,
+			UnsafeConsumer<Cookie, Exception> unsafeConsumer, String value)
+		throws Exception {
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.COMPANY_ID, TestPropsValues.getCompanyId());
+
+		if (value != null) {
+			mockHttpServletRequest.setCookies(
+				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
+		}
+
+		if (signedIn) {
+			mockHttpServletRequest.setAttribute(
+				WebKeys.USER_ID, TestPropsValues.getUserId());
+		}
+
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		lifecycleAction.processLifecycleEvent(
+			new LifecycleEvent(
+				mockHttpServletRequest, mockHttpServletResponse));
+
+		unsafeConsumer.accept(
+			mockHttpServletResponse.getCookie(CookiesConstants.NAME_SIGNED_IN));
 	}
 
 	private CompanyConfigurationTemporarySwapper

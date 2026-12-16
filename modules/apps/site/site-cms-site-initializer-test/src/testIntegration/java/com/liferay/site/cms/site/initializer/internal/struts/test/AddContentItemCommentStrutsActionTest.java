@@ -125,6 +125,7 @@ public class AddContentItemCommentStrutsActionTest {
 		_testExecuteDoesNotNotifySubscriberWithoutViewPermission();
 		_testExecuteDoesNotSubscribeFolderSubscriberToCommentThread();
 		_testExecuteKeepsAssetAndCommentSubscriptionsIndependent();
+		_testExecuteNotifiesCommentThreadAuthor();
 		_testExecuteNotifiesCommentThreadSubscribers();
 		_testExecuteSubscribesCommenterToCommentThread();
 		_testExecuteSubscribesEachThreadSeparately();
@@ -657,6 +658,64 @@ public class AddContentItemCommentStrutsActionTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}
 
+	private void _testExecuteNotifiesCommentThreadAuthor() throws Exception {
+		DepotEntry depotEntry = _addDepotEntry();
+
+		String title = RandomTestUtil.randomString();
+
+		ObjectEntry objectEntry = _addObjectEntry(depotEntry, title);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		User author = UserTestUtil.addUser();
+
+		Role authorRole = _addViewRole(objectEntry, author);
+
+		RoleTestUtil.addResourcePermission(
+			authorRole, objectEntry.getModelClassName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(depotEntry.getGroupId()), ActionKeys.ADD_DISCUSSION);
+
+		JSONObject rootJSONObject = _execute(
+			RandomTestUtil.randomString(), layout, objectEntry, author);
+
+		User replier = TestPropsValues.getUser();
+
+		_execute(
+			RandomTestUtil.randomString(), layout, objectEntry, replier,
+			_getRootCommentId(rootJSONObject.getLong("commentId")));
+
+		List<UserNotificationEvent> userNotificationEvents =
+			UserNotificationEventTestUtil.getUserNotificationEvents(
+				author.getUserId());
+
+		UserNotificationFeedEntry userNotificationFeedEntry =
+			UserNotificationManagerUtil.interpret(
+				StringPool.BLANK, userNotificationEvents.get(0),
+				ServiceContextTestUtil.getServiceContext());
+
+		String body = userNotificationFeedEntry.getBody();
+
+		Assert.assertTrue(
+			body,
+			body.contains(
+				StringBundler.concat(
+					replier.getFullName(), " replied to your comment on ",
+					title, ".")));
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry);
+		_layoutLocalService.deleteLayout(layout);
+		_objectEntryLocalService.deleteObjectEntry(objectEntry);
+		_roleLocalService.deleteRole(authorRole);
+		_userLocalService.deleteUser(author);
+	}
+
 	private void _testExecuteNotifiesCommentThreadSubscribers()
 		throws Exception {
 
@@ -713,6 +772,20 @@ public class AddContentItemCommentStrutsActionTest {
 			userNotificationEvent.getPayload());
 
 		Assert.assertEquals(title, payloadJSONObject.getString("entryTitle"));
+
+		UserNotificationFeedEntry userNotificationFeedEntry =
+			UserNotificationManagerUtil.interpret(
+				StringPool.BLANK, userNotificationEvent,
+				ServiceContextTestUtil.getServiceContext());
+
+		String body = userNotificationFeedEntry.getBody();
+
+		Assert.assertTrue(
+			body,
+			body.contains(
+				StringBundler.concat(
+					replier.getFullName(),
+					" replied in a thread you follow on ", title, ".")));
 
 		Assert.assertEquals(
 			userNotificationEvents.toString(), 1,

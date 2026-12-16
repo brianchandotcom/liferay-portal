@@ -85,9 +85,7 @@ public class CDNSignedInTest {
 			Assert.assertEquals("true", cookie.getValue());
 			Assert.assertTrue(cookie.isHttpOnly());
 
-			cookie = _getCookie(
-				_loginPostLifecycleAction, false,
-				RandomTestUtil.randomString());
+			cookie = _getCookie(_loginPostLifecycleAction, false, "stale");
 
 			Assert.assertEquals("true", cookie.getValue());
 

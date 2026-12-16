@@ -8,7 +8,7 @@ import {
 	STATUS_DISPLAY,
 } from 'shared/util/data-sources';
 
-export interface DataSourceStatusDisplay {
+interface DataSourceStatusDisplay {
 	active: boolean;
 	display: string;
 	label: string;

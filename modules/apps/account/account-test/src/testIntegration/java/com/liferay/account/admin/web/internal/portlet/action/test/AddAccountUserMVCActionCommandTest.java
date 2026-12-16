@@ -33,6 +33,7 @@ import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
 import com.liferay.portal.kernel.test.portlet.MockPortletSession;
@@ -45,6 +46,7 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -102,56 +104,115 @@ public class AddAccountUserMVCActionCommandTest {
 				ActionKeys.VIEW
 			});
 
-		User user = UserTestUtil.addUser();
+		User user1 = UserTestUtil.addUser();
 
 		_userLocalService.addRoleUsers(
-			role.getRoleId(), new long[] {user.getUserId()});
+			role.getRoleId(), new long[] {user1.getUserId()});
 
-		UserTestUtil.setUser(user);
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user1)) {
 
-		String screenName = StringUtil.toLowerCase(
-			RandomTestUtil.randomString());
+			String screenName = StringUtil.toLowerCase(
+				RandomTestUtil.randomString());
 
-		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
-			_getMockLiferayPortletActionRequest(
-				accountEntry, fileEntry,
-				LayoutTestUtil.addTypePortletLayout(group), screenName, user);
+			MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+				_getMockLiferayPortletActionRequest(
+					accountEntry, fileEntry,
+					LayoutTestUtil.addTypePortletLayout(group),
+					AccountPortletKeys.ACCOUNT_ENTRIES_ADMIN, screenName,
+					user1);
 
-		try {
+			try {
+				_mvcActionCommand.processAction(
+					mockLiferayPortletActionRequest,
+					new MockLiferayPortletActionResponse());
+
+				Assert.fail();
+			}
+			catch (PortletException portletException) {
+				PrincipalException.MustHavePermission mustHavePermission =
+					(PrincipalException.MustHavePermission)
+						portletException.getCause();
+
+				Assert.assertEquals(
+					fileEntry.getFileEntryId(), mustHavePermission.resourceId);
+			}
+
+			_resourcePermissionLocalService.setResourcePermissions(
+				TestPropsValues.getCompanyId(), DLFileEntry.class.getName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(fileEntry.getFileEntryId()), role.getRoleId(),
+				new String[] {ActionKeys.VIEW});
+
 			_mvcActionCommand.processAction(
 				mockLiferayPortletActionRequest,
 				new MockLiferayPortletActionResponse());
 
-			Assert.fail();
+			User user2 = _userLocalService.getUserByScreenName(
+				TestPropsValues.getCompanyId(), screenName);
+
+			Assert.assertNotEquals(0, user2.getPortraitId());
+
+			Layout layout = LayoutTestUtil.addTypePortletLayout(group);
+
+			LayoutTestUtil.addPortletToLayout(
+				layout, AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT);
+
+			layout = LayoutTestUtil.updateLayoutPortletPreferences(
+				layout, AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT,
+				HashMapBuilder.put(
+					"enableAutomaticSiteMembership", "false"
+				).build());
+
+			screenName = StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+			mockLiferayPortletActionRequest =
+				_getMockLiferayPortletActionRequest(
+					accountEntry, fileEntry, layout,
+					AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT, screenName,
+					user1);
+
+			mockLiferayPortletActionRequest.setParameter(
+				"enableAutomaticSiteMembership", "true");
+
+			_mvcActionCommand.processAction(
+				mockLiferayPortletActionRequest,
+				new MockLiferayPortletActionResponse());
+
+			User user3 = _userLocalService.getUserByScreenName(
+				TestPropsValues.getCompanyId(), screenName);
+
+			Assert.assertFalse(
+				_userLocalService.hasGroupUser(
+					group.getGroupId(), user3.getUserId()));
+
+			layout = LayoutTestUtil.updateLayoutPortletPreferences(
+				layout, AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT,
+				HashMapBuilder.put(
+					"enableAutomaticSiteMembership", "true"
+				).build());
+
+			screenName = StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+			_mvcActionCommand.processAction(
+				_getMockLiferayPortletActionRequest(
+					accountEntry, fileEntry, layout,
+					AccountPortletKeys.ACCOUNT_ENTRIES_MANAGEMENT, screenName,
+					user1),
+				new MockLiferayPortletActionResponse());
+
+			User user4 = _userLocalService.getUserByScreenName(
+				TestPropsValues.getCompanyId(), screenName);
+
+			Assert.assertTrue(
+				_userLocalService.hasGroupUser(
+					group.getGroupId(), user4.getUserId()));
 		}
-		catch (PortletException portletException) {
-			PrincipalException.MustHavePermission mustHavePermission =
-				(PrincipalException.MustHavePermission)
-					portletException.getCause();
-
-			Assert.assertEquals(
-				fileEntry.getFileEntryId(), mustHavePermission.resourceId);
-		}
-
-		_resourcePermissionLocalService.setResourcePermissions(
-			TestPropsValues.getCompanyId(), DLFileEntry.class.getName(),
-			ResourceConstants.SCOPE_INDIVIDUAL,
-			String.valueOf(fileEntry.getFileEntryId()), role.getRoleId(),
-			new String[] {ActionKeys.VIEW});
-
-		_mvcActionCommand.processAction(
-			mockLiferayPortletActionRequest,
-			new MockLiferayPortletActionResponse());
-
-		user = _userLocalService.getUserByScreenName(
-			TestPropsValues.getCompanyId(), screenName);
-
-		Assert.assertNotEquals(0, user.getPortraitId());
 	}
 
 	private MockLiferayPortletActionRequest _getMockLiferayPortletActionRequest(
 			AccountEntry accountEntry, FileEntry fileEntry, Layout layout,
-			String screenName, User user)
+			String portletId, String screenName, User user)
 		throws Exception {
 
 		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
@@ -160,11 +221,9 @@ public class AddAccountUserMVCActionCommandTest {
 		mockLiferayPortletActionRequest.setAttribute(
 			JavaConstants.JAKARTA_PORTLET_CONFIG,
 			PortletConfigFactoryUtil.create(
-				_portletLocalService.getPortletById(
-					AccountPortletKeys.ACCOUNT_ENTRIES_ADMIN),
-				null));
+				_portletLocalService.getPortletById(portletId), null));
 		mockLiferayPortletActionRequest.setAttribute(
-			WebKeys.PORTLET_ID, AccountPortletKeys.ACCOUNT_ENTRIES_ADMIN);
+			WebKeys.PORTLET_ID, portletId);
 		mockLiferayPortletActionRequest.setAttribute(
 			WebKeys.THEME_DISPLAY, _getThemeDisplay(layout, user));
 		mockLiferayPortletActionRequest.setParameter(

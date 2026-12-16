@@ -183,11 +183,11 @@ public class ExportImportLocalServiceTest {
 			"class-name", _defaultExpandoTable.getClassName());
 
 		_addExpandoColumnElement(
-			expandoTableElement, _expandoColumn.getColumnId(),
-			_expandoColumn.getName());
-		_addExpandoColumnElement(
 			expandoTableElement, RandomTestUtil.randomLong(),
 			expandoColumnName);
+		_addExpandoColumnElement(
+			expandoTableElement, _expandoColumn.getColumnId(),
+			_expandoColumn.getName());
 
 		ZipWriter zipWriter = new ZipWriter(larFile);
 
@@ -252,10 +252,10 @@ public class ExportImportLocalServiceTest {
 	private void _importPortletInfo(Group group, String portletId)
 		throws Exception {
 
-		_importPortletInfo(group, portletId, _exportPortletInfo(portletId));
+		_importPortletInfo(group, _exportPortletInfo(portletId), portletId);
 	}
 
-	private void _importPortletInfo(Group group, String portletId, File larFile)
+	private void _importPortletInfo(Group group, File larFile, String portletId)
 		throws Exception {
 
 		User user = TestPropsValues.getUser();
@@ -323,7 +323,7 @@ public class ExportImportLocalServiceTest {
 		_addExpandoTablesZipEntry(larFile, expandoColumnName);
 
 		_importPortletInfo(
-			_controlPanelGroup, PortletKeys.PASSWORD_POLICIES_ADMIN, larFile);
+			_controlPanelGroup, larFile, PortletKeys.PASSWORD_POLICIES_ADMIN);
 
 		_assertExpandoColumns(expandoColumnName);
 	}

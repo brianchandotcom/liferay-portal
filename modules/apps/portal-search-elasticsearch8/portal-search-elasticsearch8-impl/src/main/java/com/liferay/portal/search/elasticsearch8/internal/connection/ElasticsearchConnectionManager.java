@@ -69,25 +69,7 @@ public class ElasticsearchConnectionManager
 		if (elasticsearchConnection.isActive()) {
 			futureTask = new FutureTask<>(
 				() -> {
-					try {
-						elasticsearchConnection.connect();
-					}
-					catch (RuntimeException runtimeException) {
-						if (connectionId.equals(
-								ConnectionConstants.SIDECAR_CONNECTION_ID)) {
-
-							_log.error(
-								StringBundler.concat(
-									"Elasticsearch sidecar could not be ",
-									"started. Search will be unavailable. ",
-									"Manual installation of Elasticsearch and ",
-									"activation of remote mode is ",
-									"recommended."),
-								runtimeException);
-						}
-
-						throw runtimeException;
-					}
+					elasticsearchConnection.connect();
 
 					return elasticsearchConnection;
 				});

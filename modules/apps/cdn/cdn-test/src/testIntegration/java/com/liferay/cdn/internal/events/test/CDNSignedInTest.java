@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -106,9 +107,9 @@ public class CDNSignedInTest {
 				companyConfigurationTemporarySwapper =
 					_getCompanyConfigurationTemporarySwapper(true)) {
 
-			Assert.assertNull(_getSetCookie(null));
+			Assert.assertNull(_getSetCookie(false, null));
 
-			String setCookie = _getSetCookie("true");
+			String setCookie = _getSetCookie(false, "true");
 
 			Assert.assertTrue(
 				setCookie,
@@ -120,6 +121,29 @@ public class CDNSignedInTest {
 
 			Assert.assertNull(
 				_getCookie(_servicePreLifecycleAction, true, "true"));
+
+			try (CompanyConfigurationTemporarySwapper
+					basicAuthCompanyConfigurationTemporarySwapper =
+						new CompanyConfigurationTemporarySwapper(
+							_companyId,
+							"com.liferay.portal.security.auto.login.basic." +
+								"auth.header",
+							HashMapDictionaryBuilder.<String, Object>put(
+								"enabled", true
+							).build())) {
+
+				setCookie = _getSetCookie(true, null);
+
+				Assert.assertTrue(
+					setCookie,
+					setCookie.contains(
+						CookiesConstants.NAME_SIGNED_IN + "=true"));
+				Assert.assertTrue(setCookie, setCookie.contains("HttpOnly"));
+				Assert.assertTrue(
+					setCookie, setCookie.contains("SameSite=Lax"));
+
+				Assert.assertNull(_getSetCookie(true, "true"));
+			}
 		}
 	}
 
@@ -156,8 +180,8 @@ public class CDNSignedInTest {
 	}
 
 	private void _assertNoCookies() throws Exception {
-		Assert.assertNull(_getSetCookie(null));
-		Assert.assertNull(_getSetCookie("true"));
+		Assert.assertNull(_getSetCookie(false, null));
+		Assert.assertNull(_getSetCookie(false, "true"));
 		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, null));
 		Assert.assertNull(_getCookie(_loginPostLifecycleAction, false, "true"));
 		Assert.assertNull(_getCookie(_logoutPostLifecycleAction, false, null));
@@ -212,7 +236,9 @@ public class CDNSignedInTest {
 			CookiesConstants.NAME_SIGNED_IN);
 	}
 
-	private String _getSetCookie(String value) throws Exception {
+	private String _getSetCookie(boolean signedIn, String value)
+		throws Exception {
+
 		Http.Options options = new Http.Options();
 
 		options.setCookieSpec(Http.CookieSpec.IGNORE_COOKIES);
@@ -221,6 +247,12 @@ public class CDNSignedInTest {
 			StringBundler.concat(
 				"http://localhost:", PortalUtil.getPortalServerPort(false),
 				"/web", _group.getFriendlyURL(), _layout.getFriendlyURL()));
+
+		if (signedIn) {
+			options.addHeader(
+				"Authorization",
+				"Basic " + Base64.encode("test@liferay.com:test".getBytes()));
+		}
 
 		if (value != null) {
 			options.addHeader(

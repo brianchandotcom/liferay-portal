@@ -44,3 +44,8 @@ export interface DataSourceEntity {
 	enabled: boolean;
 	entityType: string;
 }
+
+export interface G2Product {
+	id: string;
+	name: string;
+}

@@ -27,8 +27,8 @@ import com.liferay.portal.kernel.struts.StrutsAction;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.ParamUtil;
-import com.liferay.portal.kernel.util.SubscriptionSender;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.site.cms.site.initializer.internal.util.CommentReplySubscriptionSender;
 import com.liferay.site.cms.site.initializer.internal.util.CommentUtil;
 import com.liferay.subscription.service.SubscriptionLocalService;
 
@@ -174,7 +174,8 @@ public class AddContentItemCommentStrutsAction implements StrutsAction {
 		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
 			classPK);
 
-		SubscriptionSender subscriptionSender = new SubscriptionSender();
+		CommentReplySubscriptionSender subscriptionSender =
+			new CommentReplySubscriptionSender();
 
 		subscriptionSender.setClassName(className);
 		subscriptionSender.setClassPK(classPK);
@@ -190,6 +191,7 @@ public class AddContentItemCommentStrutsAction implements StrutsAction {
 		subscriptionSender.setNotificationType(
 			UserNotificationDefinition.NOTIFICATION_TYPE_ADD_ENTRY);
 		subscriptionSender.setPortletId(ObjectPortletKeys.CMS_OBJECT_ENTRY);
+		subscriptionSender.setRootCommentUserId(rootComment.getUserId());
 		subscriptionSender.setUniqueMailId(false);
 
 		subscriptionSender.addPersistedSubscribers(

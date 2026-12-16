@@ -9,6 +9,7 @@ import {
 	LearnMessage,
 	LearnResourcesContext,
 } from 'frontend-js-components-web';
+import {sub} from 'frontend-js-web';
 import React from 'react';
 
 import {getImage} from '../utils/getImage';
@@ -47,8 +48,18 @@ export default function EnterpriseOnlyPlaceholder({
 			</div>
 
 			<div className="c-empty-state-text">
-				{Liferay.Language.get(
-					'use-the-inventory-and-content-governance-dashboards-to-monitor-usage,-compliance,-and-content-performance'
+				{sub(
+					Liferay.Language.get(
+						'use-the-x-and-x-dashboards-to-monitor-usage,-compliance,-and-content-performance'
+					),
+					[
+						<em className="text-lowercase" key="inventory">
+							{Liferay.Language.get('inventory')}
+						</em>,
+						<em className="text-lowercase" key="governance">
+							{Liferay.Language.get('governance')}
+						</em>,
+					]
 				)}
 
 				<LearnResourcesContext.Provider value={learnResources}>

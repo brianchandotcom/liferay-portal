@@ -44,6 +44,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Image;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -59,6 +60,7 @@ import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.ResourceActionsUtil;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.ImageLocalService;
 import com.liferay.portal.kernel.service.PortalPreferencesLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
@@ -175,6 +177,7 @@ public class JournalArticleServiceTest {
 	@TestInfo("LPD-119931")
 	public void testAddArticleDefaultValues() throws Exception {
 		_testAddArticleDefaultValuesWithInvalidClassNameId();
+		_testAddArticleDefaultValuesWithoutSmallImage();
 		_testAddArticleDefaultValuesWithoutSmallImageViewPermission();
 		_testAddArticleDefaultValuesWithoutUpdatePermission();
 	}
@@ -2624,6 +2627,31 @@ public class JournalArticleServiceTest {
 			1, JournalArticleTestUtil.getArticlesCount(_group.getGroupId()));
 	}
 
+	private void _testAddArticleDefaultValuesWithoutSmallImage()
+		throws Exception {
+
+		byte[] bytes = RandomTestUtil.randomBytes();
+
+		_image = _imageLocalService.updateImage(
+			_group.getCompanyId(), RandomTestUtil.nextLong(), bytes,
+			RandomTestUtil.randomString(), RandomTestUtil.randomInt(),
+			RandomTestUtil.randomInt(), bytes.length);
+
+		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
+			_group.getGroupId(), JournalArticle.class.getName());
+
+		JournalArticle journalArticle = _addArticleDefaultValues(
+			PortalUtil.getClassNameId(DDMStructure.class),
+			ddmStructure.getStructureId(), ddmStructure, false,
+			_image.getImageId());
+
+		Assert.assertNotNull(
+			_imageLocalService.fetchImage(_image.getImageId()));
+
+		_deleteArticleDefaultValues(
+			journalArticle.getArticleId(), ddmStructure.getStructureId());
+	}
+
 	private void _testAddArticleDefaultValuesWithoutSmallImageViewPermission()
 		throws Exception {
 
@@ -2839,6 +2867,12 @@ public class JournalArticleServiceTest {
 
 	@DeleteAfterTestRun
 	private Group _group;
+
+	@DeleteAfterTestRun
+	private Image _image;
+
+	@Inject
+	private ImageLocalService _imageLocalService;
 
 	@Inject
 	private JournalArticleLocalService _journalArticleLocalService;

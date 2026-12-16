@@ -238,6 +238,17 @@ public class BookmarksFolderServiceImpl extends BookmarksFolderServiceBaseImpl {
 			_bookmarksFolderModelResourcePermission, getPermissionChecker(),
 			folder.getGroupId(), parentFolderId, ActionKeys.ADD_ENTRY);
 
+		List<Long> subfolderIds = new ArrayList<>();
+
+		bookmarksFolderLocalService.getSubfolderIds(
+			subfolderIds, folder.getGroupId(), folder.getFolderId());
+
+		for (long subfolderId : subfolderIds) {
+			ModelResourcePermissionUtil.check(
+				_bookmarksFolderModelResourcePermission, getPermissionChecker(),
+				folder.getGroupId(), subfolderId, ActionKeys.DELETE);
+		}
+
 		bookmarksFolderLocalService.mergeFolders(folderId, parentFolderId);
 	}
 

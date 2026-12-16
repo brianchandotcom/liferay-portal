@@ -6,7 +6,6 @@
 package com.liferay.portal.search.elasticsearch8.internal.configuration.admin.definition;
 
 import com.liferay.configuration.admin.definition.ConfigurationFieldOptionsProvider;
-import com.liferay.portal.search.elasticsearch8.internal.connection.ElasticsearchConnection;
 import com.liferay.portal.search.elasticsearch8.internal.connection.ElasticsearchConnectionManager;
 import com.liferay.portal.search.elasticsearch8.internal.connection.constants.ConnectionConstants;
 
@@ -34,15 +33,12 @@ public class ConnectionIdConfigurationFieldOptionsProvider
 	public List<Option> getOptions() {
 		List<Option> options = new ArrayList<>();
 
-		for (ElasticsearchConnection elasticsearchConnection :
-				elasticsearchConnectionManager.getElasticsearchConnections()) {
-
-			String connectionId = elasticsearchConnection.getConnectionId();
+		for (String connectionId :
+				elasticsearchConnectionManager.getActiveConnectionIds()) {
 
 			if (connectionId.equals(ConnectionConstants.REMOTE_CONNECTION_ID) ||
 				connectionId.equals(
-					ConnectionConstants.SIDECAR_CONNECTION_ID) ||
-				!elasticsearchConnection.isActive()) {
+					ConnectionConstants.SIDECAR_CONNECTION_ID)) {
 
 				continue;
 			}

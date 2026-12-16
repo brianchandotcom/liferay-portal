@@ -9,6 +9,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -26,8 +27,6 @@ import com.liferay.portal.search.elasticsearch8.internal.connection.constants.Co
 
 import java.net.InetSocketAddress;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -113,6 +112,21 @@ public class ElasticsearchConnectionManager
 			this, elasticsearchConfigurationObserver);
 	}
 
+	public List<String> getActiveConnectionIds() {
+		return TransformUtil.transform(
+			_elasticsearchConnectionHolders.entrySet(),
+			entry -> {
+				ElasticsearchConnectionHolder elasticsearchConnectionHolder =
+					entry.getValue();
+
+				if (elasticsearchConnectionHolder.isActive()) {
+					return entry.getKey();
+				}
+
+				return null;
+			});
+	}
+
 	@Override
 	public ElasticsearchClient getElasticsearchClient() {
 		return getElasticsearchClient(null);
@@ -183,19 +197,6 @@ public class ElasticsearchConnectionManager
 		}
 
 		return elasticsearchConnectionHolder.get();
-	}
-
-	public Collection<ElasticsearchConnection> getElasticsearchConnections() {
-		List<ElasticsearchConnection> elasticsearchConnections =
-			new ArrayList<>();
-
-		for (ElasticsearchConnectionHolder elasticsearchConnectionHolder :
-				_elasticsearchConnectionHolders.values()) {
-
-			elasticsearchConnections.add(elasticsearchConnectionHolder.get());
-		}
-
-		return elasticsearchConnections;
 	}
 
 	@Override
@@ -491,6 +492,10 @@ public class ElasticsearchConnectionManager
 			catch (Exception exception) {
 				return ReflectionUtil.throwException(exception);
 			}
+		}
+
+		public boolean isActive() {
+			return _elasticsearchConnection.isActive();
 		}
 
 		private ElasticsearchConnectionHolder(

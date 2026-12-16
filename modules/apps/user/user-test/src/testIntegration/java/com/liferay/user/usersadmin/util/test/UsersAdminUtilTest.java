@@ -96,9 +96,11 @@ public class UsersAdminUtilTest {
 
 		String[] fieldEditableDomains = PropsValues.FIELD_EDITABLE_DOMAINS;
 
-		PropsUtil.set(PropsKeys.FIELD_EDITABLE_DOMAINS, "liferay.com");
+		String domain = RandomTestUtil.randomString() + ".com";
 
-		User user3 = _addUser("@evilliferay.com");
+		PropsUtil.set(PropsKeys.FIELD_EDITABLE_DOMAINS, domain);
+
+		User user3 = _addUser(RandomTestUtil.randomString() + domain);
 
 		PermissionChecker user3PermissionChecker =
 			PermissionCheckerFactoryUtil.create(user3);
@@ -111,7 +113,7 @@ public class UsersAdminUtilTest {
 					user3PermissionChecker, user3, user3, "screenName"));
 		}
 
-		User user4 = _addUser("@liferay.com");
+		User user4 = _addUser(domain);
 
 		PermissionChecker user4PermissionChecker =
 			PermissionCheckerFactoryUtil.create(user4);
@@ -132,11 +134,11 @@ public class UsersAdminUtilTest {
 			StringUtil.merge(fieldEditableUserTypes, StringPool.COMMA));
 	}
 
-	private User _addUser(String emailAddressSuffix) throws Exception {
+	private User _addUser(String domain) throws Exception {
 		return UserTestUtil.addUser(
 			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
 			RandomTestUtil.randomString(),
-			RandomTestUtil.randomString() + emailAddressSuffix,
+			RandomTestUtil.randomString() + StringPool.AT + domain,
 			RandomTestUtil.randomString(
 				NumericStringRandomizerBumper.INSTANCE,
 				UniqueStringRandomizerBumper.INSTANCE),

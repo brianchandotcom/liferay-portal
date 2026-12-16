@@ -1332,20 +1332,20 @@ public class UsersAdminUtil {
 
 		String emailAddress = updatedUser.getEmailAddress();
 
-		for (String domainName :
+		for (String domain :
 				PropsUtil.getArray(PropsKeys.FIELD_EDITABLE_DOMAINS)) {
 
-			if (_isFieldEditableDomain(domainName, emailAddress)) {
+			if (_isFieldEditableDomain(domain, emailAddress)) {
 				return true;
 			}
 		}
 
-		String[] fieldEditableDomainNames = PropsUtil.getArray(
+		String[] fieldEditableDomains = PropsUtil.getArray(
 			PropsKeys.FIELD_EDITABLE_DOMAINS, new Filter(field));
 
-		for (String domainName : fieldEditableDomainNames) {
-			if (domainName.equals(StringPool.STAR) ||
-				_isFieldEditableDomain(domainName, emailAddress)) {
+		for (String domain : fieldEditableDomains) {
+			if (domain.equals(StringPool.STAR) ||
+				_isFieldEditableDomain(domain, emailAddress)) {
 
 				return true;
 			}
@@ -1711,14 +1711,14 @@ public class UsersAdminUtil {
 	}
 
 	private static boolean _isFieldEditableDomain(
-		String domainName, String emailAddress) {
+		String domain, String emailAddress) {
 
 		String emailAddressDomain = emailAddress.substring(
 			emailAddress.lastIndexOf(CharPool.AT) + 1);
 
 		if (StringUtil.endsWith(
-				emailAddressDomain, StringPool.PERIOD + domainName) ||
-			StringUtil.equalsIgnoreCase(emailAddressDomain, domainName)) {
+				emailAddressDomain, StringPool.PERIOD + domain) ||
+			StringUtil.equalsIgnoreCase(emailAddressDomain, domain)) {
 
 			return true;
 		}

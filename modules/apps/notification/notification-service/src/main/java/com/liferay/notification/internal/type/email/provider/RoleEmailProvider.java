@@ -108,14 +108,22 @@ public class RoleEmailProvider implements EmailProvider {
 			groupIdsMap.put(
 				RoleConstants.TYPE_ACCOUNT,
 				ListUtil.toLongArray(
-					_accountEntryLocalService.getAccountEntries(
-						QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+					ListUtil.filter(
+						_accountEntryLocalService.getAccountEntries(
+							QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+						accountEntry ->
+							accountEntry.getCompanyId() ==
+								notificationContext.getCompanyId()),
 					AccountEntry::getAccountEntryGroupId));
 			groupIdsMap.put(
 				RoleConstants.TYPE_ORGANIZATION,
 				ListUtil.toLongArray(
-					_organizationLocalService.getOrganizations(
-						QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+					ListUtil.filter(
+						_organizationLocalService.getOrganizations(
+							QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+						organization ->
+							organization.getCompanyId() ==
+								notificationContext.getCompanyId()),
 					Organization::getGroupId));
 
 			return _getEmailAddresses(groupIdsMap, notificationContext, value);

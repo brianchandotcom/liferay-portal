@@ -9,7 +9,7 @@ import com.liferay.configuration.admin.definition.ConfigurationFieldOptionsProvi
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnection;
-import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnectionsHolder;
+import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConnectionManager;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.util.Arrays;
@@ -37,12 +37,12 @@ public class ConnectionIdConfigurationFieldOptionsProviderTest {
 		ConfigurationFieldOptionsProvider configurationFieldOptionsProvider =
 			new ConnectionIdConfigurationFieldOptionsProvider();
 
-		OpenSearchConnectionsHolder openSearchConnectionsHolder = Mockito.mock(
-			OpenSearchConnectionsHolder.class);
+		OpenSearchConnectionManager openSearchConnectionManager = Mockito.mock(
+			OpenSearchConnectionManager.class);
 
 		ReflectionTestUtil.setFieldValue(
-			configurationFieldOptionsProvider, "_openSearchConnectionsHolder",
-			openSearchConnectionsHolder);
+			configurationFieldOptionsProvider, "_openSearchConnectionManager",
+			openSearchConnectionManager);
 
 		String connectionId = RandomTestUtil.randomString();
 
@@ -52,7 +52,7 @@ public class ConnectionIdConfigurationFieldOptionsProviderTest {
 			new OpenSearchConnection.Builder();
 
 		Mockito.when(
-			openSearchConnectionsHolder.getOpenSearchConnections()
+			openSearchConnectionManager.getOpenSearchConnections()
 		).thenReturn(
 			Arrays.asList(
 				openSearchConnectionBuilder1.active(

@@ -15,6 +15,9 @@ import com.liferay.portal.search.elasticsearch9.internal.configuration.Elasticse
 import com.liferay.portal.search.elasticsearch9.internal.connection.constants.ConnectionConstants;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+
 import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
@@ -330,6 +333,57 @@ public class ElasticsearchConnectionManagerTest {
 		Assert.assertEquals(proxyPassword, proxyConfig.getPassword());
 		Assert.assertEquals(proxyPort, proxyConfig.getPort());
 		Assert.assertEquals(proxyUserName, proxyConfig.getUserName());
+	}
+
+	@Test
+	public void testGetActiveConnectionIdsWhileConnecting() throws Exception {
+		ElasticsearchConnection elasticsearchConnection =
+			_mockElasticsearchConnection("test");
+
+		Mockito.when(
+			elasticsearchConnection.isActive()
+		).thenReturn(
+			true
+		);
+
+		CountDownLatch connectCountDownLatch = new CountDownLatch(1);
+		CountDownLatch releaseCountDownLatch = new CountDownLatch(1);
+
+		Mockito.doAnswer(
+			invocation -> {
+				connectCountDownLatch.countDown();
+
+				releaseCountDownLatch.await();
+
+				return null;
+			}
+		).when(
+			elasticsearchConnection
+		).connect();
+
+		_elasticsearchConnectionManager.addElasticsearchConnection(
+			elasticsearchConnection);
+
+		connectCountDownLatch.await();
+
+		try {
+			List<String> connectionIds =
+				_elasticsearchConnectionManager.getActiveConnectionIds();
+
+			Assert.assertTrue(connectionIds.contains("test"));
+			Assert.assertFalse(connectionIds.contains(_REMOTE_3_CONNECTION_ID));
+		}
+		finally {
+			releaseCountDownLatch.countDown();
+		}
+
+		Assert.assertSame(
+			elasticsearchConnection,
+			_elasticsearchConnectionManager.getElasticsearchConnection("test"));
+
+		Mockito.verify(
+			elasticsearchConnection
+		).connect();
 	}
 
 	@Test
@@ -674,6 +728,21 @@ public class ElasticsearchConnectionManagerTest {
 
 		_elasticsearchConnectionManager.addElasticsearchConnection(
 			_defaultRemoteElasticsearchConnection);
+	}
+
+	private ElasticsearchConnection _mockElasticsearchConnection(
+		String connectionId) {
+
+		ElasticsearchConnection elasticsearchConnection = Mockito.mock(
+			ElasticsearchConnection.class);
+
+		Mockito.when(
+			elasticsearchConnection.getConnectionId()
+		).thenReturn(
+			connectionId
+		);
+
+		return elasticsearchConnection;
 	}
 
 	private void _resetAndSetUpMocks() {

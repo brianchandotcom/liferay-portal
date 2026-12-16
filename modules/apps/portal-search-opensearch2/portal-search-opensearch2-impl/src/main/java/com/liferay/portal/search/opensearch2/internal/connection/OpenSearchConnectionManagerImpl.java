@@ -67,7 +67,12 @@ public class OpenSearchConnectionManagerImpl
 			}
 		}
 
-		_openSearchConnections.put(connectionId, openSearchConnection);
+		OpenSearchConnection previousOpenSearchConnection =
+			_openSearchConnections.put(connectionId, openSearchConnection);
+
+		if (previousOpenSearchConnection != null) {
+			previousOpenSearchConnection.close();
+		}
 	}
 
 	@Override

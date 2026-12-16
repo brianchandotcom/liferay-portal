@@ -79,7 +79,7 @@ public class SegmentsEntryRetrieverImpl implements SegmentsEntryRetriever {
 
 		SegmentsEntryProvider segmentsEntryProvider =
 			_segmentsEntryProviderRegistry.getSegmentsEntryProvider(
-				SegmentsEntryConstants.SOURCE_AUDIENCE);
+				SegmentsEntryConstants.SOURCE_AUDIENCES_ENTRY);
 
 		if (segmentsEntryProvider == null) {
 			return new long[0];

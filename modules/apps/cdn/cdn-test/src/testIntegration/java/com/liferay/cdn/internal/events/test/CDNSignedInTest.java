@@ -110,7 +110,11 @@ public class CDNSignedInTest {
 
 			String setCookie = _getSetCookie("true");
 
+			Assert.assertTrue(
+				setCookie,
+				setCookie.contains(CookiesConstants.NAME_SIGNED_IN + "=;"));
 			Assert.assertTrue(setCookie, setCookie.contains("Max-Age=0"));
+			Assert.assertTrue(setCookie, setCookie.contains("Path=/"));
 
 			_assertCookie(_getCookie(_servicePreLifecycleAction, true, null));
 

@@ -2448,51 +2448,6 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 	}
 
 	/**
-	 * Updates the user's screen name.
-	 *
-	 * @param  userId the primary key of the user
-	 * @param  screenName the user's new screen name
-	 * @return the user
-	 */
-	@Override
-	public User updateScreenName(long userId, String screenName)
-		throws PortalException {
-
-		UserPermissionUtil.check(
-			getPermissionChecker(), userId, ActionKeys.UPDATE);
-
-		User user = userPersistence.findByPrimaryKey(userId);
-
-		if (userId == getUserId()) {
-			Company company = _companyPersistence.findByPrimaryKey(
-				user.getCompanyId());
-
-			if (company.isUpdatePasswordRequired() &&
-				!StringUtil.equalsIgnoreCase(
-					screenName, user.getScreenName())) {
-
-				throw new UserPasswordException.MustMatchCurrentPassword(
-					userId);
-			}
-		}
-
-		Contact contact = user.getContact();
-
-		Calendar birthday = CalendarFactoryUtil.getCalendar();
-
-		birthday.setTime(contact.getBirthday());
-
-		validateUpdatePermission(
-			user, screenName, user.getEmailAddress(), user.getFirstName(),
-			user.getMiddleName(), user.getLastName(),
-			contact.getPrefixListTypeId(), contact.getSuffixListTypeId(),
-			birthday.get(Calendar.MONTH), birthday.get(Calendar.DAY_OF_MONTH),
-			birthday.get(Calendar.YEAR), contact.isMale(), user.getJobTitle());
-
-		return userLocalService.updateScreenName(userId, screenName);
-	}
-
-	/**
 	 * Updates the user's workflow status.
 	 *
 	 * @param  userId the primary key of the user

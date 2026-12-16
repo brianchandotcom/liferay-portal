@@ -622,42 +622,6 @@ public class UserServiceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-121401")
-	public void testUpdateScreenName() throws Exception {
-		String password = RandomTestUtil.randomString();
-
-		User user = UserTestUtil.addUser(
-			_companyLocalService.getCompany(TestPropsValues.getCompanyId()),
-			password);
-
-		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
-				user)) {
-
-			Assert.assertThrows(
-				UserPasswordException.MustMatchCurrentPassword.class,
-				() -> _userService.updateScreenName(
-					user.getUserId(),
-					RandomTestUtil.randomString(
-						NumericStringRandomizerBumper.INSTANCE,
-						UniqueStringRandomizerBumper.INSTANCE)));
-		}
-
-		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
-				TestPropsValues.getUser())) {
-
-			String screenName = StringUtil.toLowerCase(
-				RandomTestUtil.randomString(
-					NumericStringRandomizerBumper.INSTANCE,
-					UniqueStringRandomizerBumper.INSTANCE));
-
-			User updatedUser = _userService.updateScreenName(
-				user.getUserId(), screenName);
-
-			Assert.assertEquals(screenName, updatedUser.getScreenName());
-		}
-	}
-
-	@Test
 	@TestInfo("LPD-121496")
 	public void testUpdateUser() throws Exception {
 		Organization organization = OrganizationTestUtil.addOrganization();

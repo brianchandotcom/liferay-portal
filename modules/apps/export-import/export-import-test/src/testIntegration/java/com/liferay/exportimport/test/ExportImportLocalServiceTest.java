@@ -249,12 +249,6 @@ public class ExportImportLocalServiceTest {
 		).build();
 	}
 
-	private void _importPortletInfo(Group group, String portletId)
-		throws Exception {
-
-		_importPortletInfo(group, _exportPortletInfo(portletId), portletId);
-	}
-
 	private void _importPortletInfo(Group group, File larFile, String portletId)
 		throws Exception {
 
@@ -275,6 +269,12 @@ public class ExportImportLocalServiceTest {
 
 		ExportImportLocalServiceUtil.importPortletInfo(
 			exportImportConfiguration, larFile);
+	}
+
+	private void _importPortletInfo(Group group, String portletId)
+		throws Exception {
+
+		_importPortletInfo(group, _exportPortletInfo(portletId), portletId);
 	}
 
 	private void _testImportPortletInfoIntoCompanyGroup() throws Exception {

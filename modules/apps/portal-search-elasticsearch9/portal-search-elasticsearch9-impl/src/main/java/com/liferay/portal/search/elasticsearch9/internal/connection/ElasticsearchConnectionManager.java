@@ -9,8 +9,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 
+import com.liferay.petra.concurrent.DCLSingleton;
 import com.liferay.petra.function.transform.TransformUtil;
-import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.concurrent.SystemExecutorServiceUtil;
@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.FutureTask;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceRegistration;
@@ -64,33 +63,21 @@ public class ElasticsearchConnectionManager
 			return;
 		}
 
-		FutureTask<ElasticsearchConnection> futureTask = null;
-
-		if (elasticsearchConnection.isActive()) {
-			futureTask = new FutureTask<>(
-				() -> {
-					elasticsearchConnection.connect();
-
-					return elasticsearchConnection;
-				});
-		}
+		ElasticsearchConnectionHolder elasticsearchConnectionHolder =
+			new ElasticsearchConnectionHolder(elasticsearchConnection);
 
 		ElasticsearchConnectionHolder previousElasticsearchConnectionHolder =
 			_elasticsearchConnectionHolders.put(
-				connectionId,
-				new ElasticsearchConnectionHolder(
-					elasticsearchConnection, futureTask));
+				connectionId, elasticsearchConnectionHolder);
 
 		if (previousElasticsearchConnectionHolder != null) {
 			previousElasticsearchConnectionHolder.close();
 		}
 
-		if (futureTask != null) {
-			ExecutorService executorService =
-				SystemExecutorServiceUtil.getExecutorService();
+		ExecutorService executorService =
+			SystemExecutorServiceUtil.getExecutorService();
 
-			executorService.submit(futureTask);
-		}
+		executorService.submit(elasticsearchConnectionHolder::get);
 	}
 
 	@Override
@@ -270,18 +257,11 @@ public class ElasticsearchConnectionManager
 		}
 
 		ElasticsearchConnectionHolder elasticsearchConnectionHolder =
-			_elasticsearchConnectionHolders.get(connectionId);
+			_elasticsearchConnectionHolders.remove(connectionId);
 
-		if (elasticsearchConnectionHolder == null) {
-			return;
+		if (elasticsearchConnectionHolder != null) {
+			elasticsearchConnectionHolder.close();
 		}
-
-		ElasticsearchConnection elasticsearchConnection =
-			elasticsearchConnectionHolder.get();
-
-		elasticsearchConnection.close();
-
-		_elasticsearchConnectionHolders.remove(connectionId);
 	}
 
 	@Activate
@@ -334,10 +314,7 @@ public class ElasticsearchConnectionManager
 		for (ElasticsearchConnectionHolder elasticsearchConnectionHolder :
 				_elasticsearchConnectionHolders.values()) {
 
-			ElasticsearchConnection elasticsearchConnection =
-				elasticsearchConnectionHolder.get();
-
-			elasticsearchConnection.close();
+			elasticsearchConnectionHolder.close();
 		}
 
 		_serviceRegistration.unregister();
@@ -471,31 +448,15 @@ public class ElasticsearchConnectionManager
 	private static class ElasticsearchConnectionHolder {
 
 		public void close() {
-			if (_futureTask != null) {
-				try {
-					_futureTask.get();
-				}
-				catch (Exception exception) {
-					if (_log.isDebugEnabled()) {
-						_log.debug(exception);
-					}
-				}
-			}
+			_closed = true;
+
+			_dclSingleton.destroy(null);
 
 			_elasticsearchConnection.close();
 		}
 
 		public ElasticsearchConnection get() {
-			if (_futureTask == null) {
-				return _elasticsearchConnection;
-			}
-
-			try {
-				return _futureTask.get();
-			}
-			catch (Exception exception) {
-				return ReflectionUtil.throwException(exception);
-			}
+			return _dclSingleton.getSingleton(this::_connect);
 		}
 
 		public boolean isActive() {
@@ -503,15 +464,29 @@ public class ElasticsearchConnectionManager
 		}
 
 		private ElasticsearchConnectionHolder(
-			ElasticsearchConnection elasticsearchConnection,
-			FutureTask<ElasticsearchConnection> futureTask) {
+			ElasticsearchConnection elasticsearchConnection) {
 
 			_elasticsearchConnection = elasticsearchConnection;
-			_futureTask = futureTask;
 		}
 
+		private ElasticsearchConnection _connect() {
+			if (_closed) {
+				return null;
+			}
+
+			if (!_elasticsearchConnection.isActive()) {
+				return _elasticsearchConnection;
+			}
+
+			_elasticsearchConnection.connect();
+
+			return _elasticsearchConnection;
+		}
+
+		private volatile boolean _closed;
+		private final DCLSingleton<ElasticsearchConnection> _dclSingleton =
+			new DCLSingleton<>();
 		private final ElasticsearchConnection _elasticsearchConnection;
-		private final FutureTask<ElasticsearchConnection> _futureTask;
 
 	}
 

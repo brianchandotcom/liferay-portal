@@ -14,15 +14,16 @@ import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortletKeys;
-import com.liferay.portal.kernel.util.PrefsParamUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
 import jakarta.portlet.PortletException;
+import jakarta.portlet.PortletPreferences;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -66,15 +67,18 @@ public class AssignAccountUsersMVCActionCommand
 			ThemeDisplay themeDisplay =
 				(ThemeDisplay)actionRequest.getAttribute(WebKeys.THEME_DISPLAY);
 
-			boolean enableAutomaticSiteMembership = PrefsParamUtil.getBoolean(
+			PortletPreferences portletPreferences =
 				_portletPreferencesLocalService.getPreferences(
 					themeDisplay.getCompanyId(),
 					PortletKeys.PREFS_OWNER_ID_DEFAULT,
 					PortletKeys.PREFS_OWNER_TYPE_LAYOUT, themeDisplay.getPlid(),
-					portletId),
-				actionRequest, "enableAutomaticSiteMembership", true);
+					portletId);
 
-			if (enableAutomaticSiteMembership) {
+			if (GetterUtil.getBoolean(
+					portletPreferences.getValue(
+						"enableAutomaticSiteMembership", null),
+					true)) {
+
 				_userLocalService.addGroupUsers(
 					themeDisplay.getSiteGroupId(), accountUserIds);
 			}

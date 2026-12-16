@@ -460,6 +460,46 @@ public class ElasticsearchConnectionManagerTest {
 	}
 
 	@Test
+	public void testGetElasticsearchConnectionAfterFailedConnect()
+		throws Exception {
+
+		ElasticsearchConnection elasticsearchConnection =
+			_mockElasticsearchConnection("test");
+
+		Mockito.when(
+			elasticsearchConnection.isActive()
+		).thenReturn(
+			true
+		);
+
+		CountDownLatch countDownLatch = new CountDownLatch(1);
+
+		Mockito.doAnswer(
+			invocation -> {
+				countDownLatch.countDown();
+
+				throw new RuntimeException();
+			}
+		).doNothing(
+		).when(
+			elasticsearchConnection
+		).connect();
+
+		_elasticsearchConnectionManager.addElasticsearchConnection(
+			elasticsearchConnection);
+
+		countDownLatch.await();
+
+		Assert.assertSame(
+			elasticsearchConnection,
+			_elasticsearchConnectionManager.getElasticsearchConnection("test"));
+
+		Mockito.verify(
+			elasticsearchConnection, Mockito.times(2)
+		).connect();
+	}
+
+	@Test
 	public void testGetElasticsearchConnectionWithRemoteModeDisabled() {
 		Assert.assertEquals(
 			_sidecarElasticsearchConnection,

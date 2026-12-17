@@ -6,6 +6,8 @@
 package com.liferay.commerce.internal.object.validation.rule.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.constants.CommerceActionKeys;
+import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.constants.CommerceReturnConstants;
 import com.liferay.commerce.constants.CommerceShipmentConstants;
@@ -24,10 +26,18 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.validation.rule.ObjectValidationRuleEngine;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -65,6 +75,14 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 	@Override
 	public void setUp() throws Exception {
 		super.setUp();
+
+		_role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		RoleTestUtil.addResourcePermission(
+			_role, CommerceConstants.RESOURCE_NAME_COMMERCE_RETURN,
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()),
+			CommerceActionKeys.MANAGE_RETURNS);
 
 		CommerceShipment commerceShipment =
 			_commerceShipmentLocalService.addCommerceShipment(
@@ -238,6 +256,69 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 
 		Assert.assertFalse(
 			GetterUtil.getBoolean(results.get("validationCriteriaMet")));
+
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				CommerceReturnConstants.RETURN_STATUS_DRAFT,
+				CommerceReturnConstants.RETURN_STATUS_AUTHORIZED));
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				CommerceReturnConstants.RETURN_STATUS_DRAFT,
+				CommerceReturnConstants.RETURN_STATUS_COMPLETED));
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				CommerceReturnConstants.RETURN_STATUS_DRAFT,
+				CommerceReturnConstants.RETURN_STATUS_DRAFT));
+
+		_userLocalService.addRoleUser(_role.getRoleId(), user);
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(user));
+
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				CommerceReturnConstants.RETURN_STATUS_DRAFT,
+				CommerceReturnConstants.RETURN_STATUS_AUTHORIZED));
+	}
+
+	private Map<String, Object> _getEntryDTO(
+		String externalReferenceCode, String returnStatus) {
+
+		return HashMapBuilder.<String, Object>put(
+			"externalReferenceCode", externalReferenceCode
+		).put(
+			"properties",
+			HashMapBuilder.<String, Object>put(
+				"returnStatus",
+				HashMapBuilder.<String, Object>put(
+					"key", returnStatus
+				).build()
+			).build()
+		).build();
+	}
+
+	private boolean _hasValidationCriteriaMet(
+		String originalReturnStatus, String returnStatus) {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		Map<String, Object> results = _objectValidationRuleEngine.execute(
+			HashMapBuilder.<String, Object>put(
+				"entryDTO", _getEntryDTO(externalReferenceCode, returnStatus)
+			).put(
+				"originalEntryDTO",
+				() -> {
+					if (originalReturnStatus == null) {
+						return null;
+					}
+
+					return _getEntryDTO(
+						externalReferenceCode, originalReturnStatus);
+				}
+			).build(),
+			null);
+
+		return GetterUtil.getBoolean(results.get("validationCriteriaMet"));
 	}
 
 	@Inject
@@ -269,5 +350,11 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 		filter = "component.name=com.liferay.commerce.internal.object.validation.rule.CommerceReturnPermissionObjectValidationRuleEngineImpl"
 	)
 	private ObjectValidationRuleEngine _objectValidationRuleEngine;
+
+	@DeleteAfterTestRun
+	private Role _role;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

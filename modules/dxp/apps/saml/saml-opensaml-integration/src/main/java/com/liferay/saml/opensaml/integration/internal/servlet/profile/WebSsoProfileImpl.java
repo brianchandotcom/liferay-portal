@@ -86,6 +86,8 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 
+import java.net.IDN;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -1716,7 +1718,9 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 		SamlProviderConfiguration samlProviderConfiguration =
 			samlProviderConfigurationHelper.getSamlProviderConfiguration();
 
-		if (StringUtil.equalsIgnoreCase(domain, company.getVirtualHostname()) ||
+		if (StringUtil.equalsIgnoreCase(
+				IDN.toUnicode(domain),
+				IDN.toUnicode(company.getVirtualHostname())) ||
 			StringUtil.equalsIgnoreCase(domain, PropsValues.WEB_SERVER_HOST) ||
 			ArrayUtil.contains(
 				PropsValues.VIRTUAL_HOSTS_VALID_HOSTS, domain, true) ||

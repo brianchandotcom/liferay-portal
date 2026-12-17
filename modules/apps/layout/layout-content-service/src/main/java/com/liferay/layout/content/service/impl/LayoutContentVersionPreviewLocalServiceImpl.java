@@ -185,6 +185,30 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 	}
 
 	@Override
+	public LayoutContentVersionPreview updateLayoutContentVersionPreview(
+			long layoutContentVersionId, String html, String languageId,
+			String segmentsExperienceERC, int fromStatus, int toStatus)
+		throws PortalException {
+
+		LayoutContentVersionPreview layoutContentVersionPreview =
+			layoutContentVersionPreviewPersistence.findByLCVI_L_SEERC(
+				layoutContentVersionId, languageId, segmentsExperienceERC);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersionPreview.getCompanyId(), "LPD-10622");
+
+		if (layoutContentVersionPreview.getStatus() != fromStatus) {
+			return layoutContentVersionPreview;
+		}
+
+		layoutContentVersionPreview.setHtml(html);
+		layoutContentVersionPreview.setStatus(toStatus);
+
+		return layoutContentVersionPreviewPersistence.update(
+			layoutContentVersionPreview);
+	}
+
+	@Override
 	public void updateLayoutContentVersionPreviews(
 			long layoutContentVersionId, int fromStatus, int toStatus)
 		throws PortalException {

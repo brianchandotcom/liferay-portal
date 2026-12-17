@@ -96,7 +96,10 @@ public class EditConfigurationMVCRenderCommand implements MVCRenderCommand {
 					configurationModel.getFactoryPid()) &&
 				!Objects.equals(
 					configuration.getFactoryPid(),
-					configurationModel.getFactoryPid())) {
+					configurationModel.getFactoryPid()) &&
+				!Objects.equals(
+					configuration.getFactoryPid(),
+					configurationModel.getFactoryPid() + ".scoped")) {
 
 				SessionErrors.add(renderRequest, "entryInvalid");
 

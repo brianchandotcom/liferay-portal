@@ -8,6 +8,7 @@ package com.liferay.knowledge.base.service.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.knowledge.base.constants.KBActionKeys;
 import com.liferay.knowledge.base.constants.KBArticleConstants;
+import com.liferay.knowledge.base.exception.NoSuchArticleException;
 import com.liferay.knowledge.base.model.KBArticle;
 import com.liferay.knowledge.base.model.KBComment;
 import com.liferay.knowledge.base.service.KBCommentLocalService;
@@ -20,6 +21,7 @@ import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -139,6 +141,74 @@ public class KBCommentServiceTest {
 			KBTestUtil.addKBComment(kbArticle.getKbArticleId()), true);
 	}
 
+	@Test
+	@TestInfo("LPD-120741")
+	public void testUpdateKBComment() throws Exception {
+		Group group1 = GroupTestUtil.addGroup();
+
+		KBArticle kbArticle1 = KBTestUtil.addKBArticle(group1.getGroupId());
+
+		User user = UserTestUtil.addUser(group1.getGroupId());
+
+		KBComment kbComment = _kbCommentLocalService.addKBComment(
+			user.getUserId(), PortalUtil.getClassNameId(KBArticle.class),
+			kbArticle1.getResourcePrimKey(), RandomTestUtil.randomString(),
+			ServiceContextTestUtil.getServiceContext(group1.getGroupId()));
+
+		KBArticle kbArticle2 = KBTestUtil.addKBArticle(group1.getGroupId());
+
+		_removeViewPermission(kbArticle2);
+
+		Group group2 = GroupTestUtil.addGroup();
+
+		KBArticle kbArticle3 = KBTestUtil.addKBArticle(group2.getGroupId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _kbCommentService.updateKBComment(
+					kbComment.getKbCommentId(), kbComment.getClassNameId(),
+					kbArticle2.getResourcePrimKey(),
+					RandomTestUtil.randomString(),
+					ServiceContextTestUtil.getServiceContext(
+						group1.getGroupId())));
+			Assert.assertThrows(
+				NoSuchArticleException.class,
+				() -> _kbCommentService.updateKBComment(
+					kbComment.getKbCommentId(), kbComment.getClassNameId(),
+					kbArticle3.getResourcePrimKey(),
+					RandomTestUtil.randomString(),
+					ServiceContextTestUtil.getServiceContext(
+						group1.getGroupId())));
+
+			KBComment persistedKBComment = _kbCommentLocalService.getKBComment(
+				kbComment.getKbCommentId());
+
+			Assert.assertEquals(
+				kbArticle1.getResourcePrimKey(),
+				persistedKBComment.getClassPK());
+
+			KBArticle kbArticle4 = KBTestUtil.addKBArticle(group1.getGroupId());
+
+			String content = RandomTestUtil.randomString();
+
+			_kbCommentService.updateKBComment(
+				kbComment.getKbCommentId(), kbComment.getClassNameId(),
+				kbArticle4.getResourcePrimKey(), content,
+				ServiceContextTestUtil.getServiceContext(group1.getGroupId()));
+
+			persistedKBComment = _kbCommentLocalService.getKBComment(
+				kbComment.getKbCommentId());
+
+			Assert.assertEquals(
+				kbArticle4.getResourcePrimKey(),
+				persistedKBComment.getClassPK());
+			Assert.assertEquals(content, persistedKBComment.getContent());
+		}
+	}
+
 	private void _assertGetKBComments(KBComment kbComment, boolean visible)
 		throws Exception {
 
@@ -162,6 +232,21 @@ public class KBCommentServiceTest {
 				_kbCommentService.getKBCommentsCount(
 					_group1.getGroupId(), KBArticleConstants.getClassName(),
 					kbComment.getClassPK()));
+		}
+	}
+
+	private void _removeViewPermission(KBArticle kbArticle) throws Exception {
+		for (String roleName :
+				new String[] {RoleConstants.GUEST, RoleConstants.SITE_MEMBER}) {
+
+			Role role = _roleLocalService.getRole(
+				kbArticle.getCompanyId(), roleName);
+
+			_resourcePermissionLocalService.removeResourcePermission(
+				kbArticle.getCompanyId(), KBArticle.class.getName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(kbArticle.getResourcePrimKey()),
+				role.getRoleId(), ActionKeys.VIEW);
 		}
 	}
 

@@ -22,6 +22,7 @@ import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 
 import java.util.List;
 import java.util.Locale;
@@ -83,9 +84,9 @@ public class MinimumAmountCOREntryTypeImpl implements COREntryType {
 		if (!Objects.equals(
 				commerceCurrency.getCode(), orderCommerceCurrency.getCode())) {
 
-			minimumAmount = minimumAmount.multiply(commerceCurrency.getRate());
-			applyToAmount = applyToAmount.multiply(
+			minimumAmount = minimumAmount.multiply(
 				orderCommerceCurrency.getRate());
+			applyToAmount = applyToAmount.multiply(commerceCurrency.getRate());
 		}
 
 		if (minimumAmount.compareTo(applyToAmount) > 0) {
@@ -127,11 +128,11 @@ public class MinimumAmountCOREntryTypeImpl implements COREntryType {
 				typeSettingsUnicodeProperties.getProperty(
 					COREntryConstants.TYPE_MINIMUM_ORDER_AMOUNT_FIELD_AMOUNT)));
 
-		BigDecimal baseCurrencyAmount = minimumAmount.multiply(
-			commerceCurrency.getRate());
-
-		BigDecimal orderCurrencyAmount = baseCurrencyAmount.divide(
+		BigDecimal orderCurrencyAmount = minimumAmount.multiply(
 			orderCommerceCurrency.getRate());
+
+		orderCurrencyAmount = orderCurrencyAmount.divide(
+			commerceCurrency.getRate(), MathContext.DECIMAL128);
 
 		ResourceBundle resourceBundle = ResourceBundleUtil.getBundle(
 			"content.Language", locale, getClass());

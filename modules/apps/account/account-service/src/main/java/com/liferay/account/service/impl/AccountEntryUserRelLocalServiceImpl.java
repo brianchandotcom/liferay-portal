@@ -14,9 +14,11 @@ import com.liferay.account.exception.AccountEntryUserRelEmailAddressException;
 import com.liferay.account.exception.DuplicateAccountEntryIdException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountEntryUserRel;
+import com.liferay.account.model.AccountRole;
 import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.account.service.base.AccountEntryUserRelLocalServiceBaseImpl;
 import com.liferay.account.service.persistence.AccountEntryPersistence;
+import com.liferay.account.service.persistence.AccountRolePersistence;
 import com.liferay.account.validator.AccountEntryEmailAddressValidator;
 import com.liferay.account.validator.AccountEntryEmailAddressValidatorFactory;
 import com.liferay.mail.kernel.model.MailMessage;
@@ -30,6 +32,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.exception.RoleAssignmentException;
 import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.exception.UserEmailAddressException;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -107,11 +110,18 @@ public class AccountEntryUserRelLocalServiceImpl
 			return accountEntryUserRel;
 		}
 
-		if (accountEntryId != AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT) {
-			_accountEntryPersistence.findByPrimaryKey(accountEntryId);
-		}
+		User accountUser = null;
 
-		User accountUser = _userLocalService.getUser(accountUserId);
+		if (accountEntryId != AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT) {
+			AccountEntry accountEntry =
+				_accountEntryPersistence.findByPrimaryKey(accountEntryId);
+
+			accountUser = _userLocalService.getUserById(
+				accountEntry.getCompanyId(), accountUserId);
+		}
+		else {
+			accountUser = _userLocalService.getUser(accountUserId);
+		}
 
 		_validateEmailAddress(
 			_accountEntryEmailAddressValidatorFactory.create(
@@ -184,9 +194,12 @@ public class AccountEntryUserRelLocalServiceImpl
 
 		User user = null;
 
+		AccountEntry accountEntry = _accountEntryPersistence.findByPrimaryKey(
+			accountEntryId);
+
 		if (Validator.isNotNull(userExternalReferenceCode)) {
 			user = _userLocalService.fetchUserByExternalReferenceCode(
-				userExternalReferenceCode, serviceContext.getCompanyId());
+				userExternalReferenceCode, accountEntry.getCompanyId());
 		}
 
 		if (user == null) {
@@ -195,15 +208,12 @@ public class AccountEntryUserRelLocalServiceImpl
 			}
 
 			user = _userLocalService.fetchUserByEmailAddress(
-				serviceContext.getCompanyId(), emailAddress);
+				accountEntry.getCompanyId(), emailAddress);
 		}
 
 		if (user == null) {
-			AccountEntry accountEntry =
-				_accountEntryPersistence.findByPrimaryKey(accountEntryId);
-
 			user = _userLocalService.addUserWithWorkflow(
-				serviceContext.getUserId(), serviceContext.getCompanyId(), true,
+				serviceContext.getUserId(), accountEntry.getCompanyId(), true,
 				StringPool.BLANK, StringPool.BLANK, true, StringPool.BLANK,
 				emailAddress, serviceContext.getLocale(), emailAddress,
 				StringPool.BLANK, emailAddress, 0, 0, true, 1, 1, 1970,
@@ -507,6 +517,8 @@ public class AccountEntryUserRelLocalServiceImpl
 			User inviter, ServiceContext serviceContext)
 		throws PortalException {
 
+		_validateAccountRoleIds(accountEntryId, accountRoleIds);
+
 		_validateEmailAddress(
 			_accountEntryEmailAddressValidatorFactory.create(
 				inviter.getCompanyId(), _getAccountDomains(accountEntryId)),
@@ -647,8 +659,38 @@ public class AccountEntryUserRelLocalServiceImpl
 			return;
 		}
 
+		_validateAccountRoleIds(accountEntryId, accountRoleIds);
+
 		_accountRoleLocalService.associateUser(
 			accountEntryId, accountRoleIds, userId);
+	}
+
+	private void _validateAccountRoleIds(
+			long accountEntryId, long[] accountRoleIds)
+		throws PortalException {
+
+		if (accountRoleIds == null) {
+			return;
+		}
+
+		AccountEntry accountEntry = _accountEntryPersistence.findByPrimaryKey(
+			accountEntryId);
+
+		for (long accountRoleId : accountRoleIds) {
+			AccountRole accountRole = _accountRolePersistence.findByPrimaryKey(
+				accountRoleId);
+
+			if ((accountRole.getCompanyId() != accountEntry.getCompanyId()) ||
+				((accountRole.getAccountEntryId() !=
+					AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT) &&
+				 (accountRole.getAccountEntryId() != accountEntryId))) {
+
+				throw new RoleAssignmentException(
+					StringBundler.concat(
+						"Account role ", accountRoleId,
+						" does not belong to account entry ", accountEntryId));
+			}
+		}
 	}
 
 	private void _validateEmailAddress(
@@ -684,6 +726,9 @@ public class AccountEntryUserRelLocalServiceImpl
 
 	@Reference
 	private AccountRoleLocalService _accountRoleLocalService;
+
+	@Reference
+	private AccountRolePersistence _accountRolePersistence;
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;

@@ -89,7 +89,8 @@ public class AccountMemberUtil {
 			}
 		}
 		else {
-			user = userLocalService.getUser(accountMember.getUserId());
+			user = userLocalService.getUserById(
+				companyId, accountMember.getUserId());
 		}
 
 		return user;

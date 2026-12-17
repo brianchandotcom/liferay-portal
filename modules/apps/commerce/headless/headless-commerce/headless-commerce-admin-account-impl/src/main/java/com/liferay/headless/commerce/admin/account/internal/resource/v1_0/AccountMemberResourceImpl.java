@@ -161,7 +161,8 @@ public class AccountMemberResourceImpl extends BaseAccountMemberResourceImpl {
 
 		AccountMemberUtil.setUserGroupRoles(
 			accountEntry, _accountEntryModelResourcePermission, accountMember,
-			_userLocalService.getUser(userId));
+			_userLocalService.getUserById(
+				contextCompany.getCompanyId(), userId));
 
 		Response.ResponseBuilder responseBuilder = Response.ok();
 
@@ -176,7 +177,8 @@ public class AccountMemberResourceImpl extends BaseAccountMemberResourceImpl {
 		AccountMemberUtil.setUserGroupRoles(
 			_accountEntryLocalService.getAccountEntry(id),
 			_accountEntryModelResourcePermission, accountMember,
-			_userLocalService.getUser(userId));
+			_userLocalService.getUserById(
+				contextCompany.getCompanyId(), userId));
 
 		Response.ResponseBuilder responseBuilder = Response.ok();
 

@@ -8,7 +8,11 @@ package com.liferay.account.service.impl;
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountEntryUserRel;
+import com.liferay.account.model.AccountRole;
+import com.liferay.account.role.AccountRolePermissionThreadLocal;
 import com.liferay.account.service.base.AccountEntryUserRelServiceBaseImpl;
+import com.liferay.account.service.persistence.AccountEntryPersistence;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Ticket;
@@ -81,16 +85,21 @@ public class AccountEntryUserRelServiceImpl
 			getPermissionChecker(), accountEntryId,
 			AccountActionKeys.ASSIGN_USERS);
 
+		_checkAccountRoles(accountEntryId, accountRoleIds);
+
 		User user = null;
+
+		AccountEntry accountEntry = _accountEntryPersistence.findByPrimaryKey(
+			accountEntryId);
 
 		if (Validator.isNotNull(userExternalReferenceCode)) {
 			user = _userLocalService.fetchUserByExternalReferenceCode(
-				userExternalReferenceCode, serviceContext.getCompanyId());
+				userExternalReferenceCode, accountEntry.getCompanyId());
 		}
 
 		if (user == null) {
 			user = _userLocalService.fetchUserByEmailAddress(
-				serviceContext.getCompanyId(), emailAddress);
+				accountEntry.getCompanyId(), emailAddress);
 		}
 
 		if (user == null) {
@@ -156,6 +165,8 @@ public class AccountEntryUserRelServiceImpl
 		_modelResourcePermission.check(
 			getPermissionChecker(), accountEntryId,
 			AccountActionKeys.INVITE_USER);
+
+		_checkAccountRoles(accountEntryId, accountRoleIds);
 
 		return accountEntryUserRelLocalService.addUserInvitationTicket(
 			accountEntryId, accountRoleIds, emailAddress, inviter,
@@ -294,6 +305,8 @@ public class AccountEntryUserRelServiceImpl
 			getPermissionChecker(), accountEntryId,
 			AccountActionKeys.INVITE_USER);
 
+		_checkAccountRoles(accountEntryId, accountRoleIds);
+
 		accountEntryUserRelLocalService.inviteUser(
 			accountEntryId, accountRoleIds, emailAddress, inviter,
 			serviceContext);
@@ -345,6 +358,34 @@ public class AccountEntryUserRelServiceImpl
 		accountEntryUserRelLocalService.updateAccountEntryUserRels(
 			addAccountEntryIds, deleteAccountEntryIds, accountUserId);
 	}
+
+	private void _checkAccountRoles(long accountEntryId, long[] accountRoleIds)
+		throws PortalException {
+
+		if (accountRoleIds == null) {
+			return;
+		}
+
+		try (SafeCloseable safeCloseable =
+				AccountRolePermissionThreadLocal.
+					setAccountEntryIdWithSafeCloseable(accountEntryId)) {
+
+			for (long accountRoleId : accountRoleIds) {
+				_accountRoleModelResourcePermission.check(
+					getPermissionChecker(), accountRoleId,
+					AccountActionKeys.ASSIGN_USERS);
+			}
+		}
+	}
+
+	@Reference
+	private AccountEntryPersistence _accountEntryPersistence;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.account.model.AccountRole)"
+	)
+	private ModelResourcePermission<AccountRole>
+		_accountRoleModelResourcePermission;
 
 	@Reference(
 		policy = ReferencePolicy.DYNAMIC,

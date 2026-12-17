@@ -49,11 +49,13 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.SearchContextTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -741,6 +743,7 @@ public class AssetVocabularyServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120612")
 	public void testUpdateVocabulary() throws Exception {
 		AssetVocabularySettingsHelper assetVocabularySettingsHelper =
 			new AssetVocabularySettingsHelper();
@@ -776,6 +779,8 @@ public class AssetVocabularyServiceTest {
 				Assert.assertNotNull(principalException);
 			}
 		}
+
+		_testUpdateVocabularyWithAddGuestPermissions();
 	}
 
 	@Test
@@ -887,6 +892,88 @@ public class AssetVocabularyServiceTest {
 			catch (PrincipalException.MustBeCompanyAdmin principalException) {
 				Assert.assertNotNull(principalException);
 			}
+		}
+	}
+
+	private void _testUpdateVocabularyWithAddGuestPermissions()
+		throws Exception {
+
+		AssetVocabulary vocabulary = AssetTestUtil.addVocabulary(
+			_group.getGroupId());
+
+		Role guestRole = _roleLocalService.getRole(
+			_group.getCompanyId(), RoleConstants.GUEST);
+
+		_resourcePermissionLocalService.removeResourcePermission(
+			_group.getCompanyId(), AssetVocabulary.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(vocabulary.getVocabularyId()), guestRole.getRoleId(),
+			ActionKeys.VIEW);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_group.getCompanyId(), AssetVocabulary.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(vocabulary.getVocabularyId()), role.getRoleId(),
+			new String[] {ActionKeys.UPDATE});
+
+		User user = UserTestUtil.addUser();
+
+		_roleLocalService.addUserRole(user.getUserId(), role.getRoleId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_assetVocabularyService.updateVocabulary(
+				vocabulary.getExternalReferenceCode(),
+				vocabulary.getVocabularyId(), null, vocabulary.getTitleMap(),
+				vocabulary.getDescriptionMap(), vocabulary.getSettings(),
+				vocabulary.getVisibilityType(), new ServiceContext());
+
+			ServiceContext serviceContext =
+				ServiceContextTestUtil.getServiceContext(
+					_group.getGroupId(), user.getUserId());
+
+			try {
+				_assetVocabularyService.updateVocabulary(
+					vocabulary.getExternalReferenceCode(),
+					vocabulary.getVocabularyId(), null,
+					vocabulary.getTitleMap(), vocabulary.getDescriptionMap(),
+					vocabulary.getSettings(), vocabulary.getVisibilityType(),
+					serviceContext);
+
+				Assert.fail();
+			}
+			catch (PrincipalException.MustHavePermission principalException) {
+				Assert.assertNotNull(principalException);
+			}
+
+			Assert.assertFalse(
+				_resourcePermissionLocalService.hasResourcePermission(
+					_group.getCompanyId(), AssetVocabulary.class.getName(),
+					ResourceConstants.SCOPE_INDIVIDUAL,
+					String.valueOf(vocabulary.getVocabularyId()),
+					guestRole.getRoleId(), ActionKeys.VIEW));
+
+			_resourcePermissionLocalService.setResourcePermissions(
+				_group.getCompanyId(), AssetVocabulary.class.getName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(vocabulary.getVocabularyId()), role.getRoleId(),
+				new String[] {ActionKeys.PERMISSIONS, ActionKeys.UPDATE});
+
+			_assetVocabularyService.updateVocabulary(
+				vocabulary.getExternalReferenceCode(),
+				vocabulary.getVocabularyId(), null, vocabulary.getTitleMap(),
+				vocabulary.getDescriptionMap(), vocabulary.getSettings(),
+				vocabulary.getVisibilityType(), serviceContext);
+
+			Assert.assertTrue(
+				_resourcePermissionLocalService.hasResourcePermission(
+					_group.getCompanyId(), AssetVocabulary.class.getName(),
+					ResourceConstants.SCOPE_INDIVIDUAL,
+					String.valueOf(vocabulary.getVocabularyId()),
+					guestRole.getRoleId(), ActionKeys.VIEW));
 		}
 	}
 

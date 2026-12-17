@@ -13,10 +13,14 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 
 import java.net.URI;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.logging.Log;
 
 import org.json.JSONObject;
 
@@ -40,6 +44,7 @@ public class SetUpPaymentRestControllerTest {
 		Map<String, String> bodies = new HashMap<>();
 		String headlessServerAuthorization =
 			"Bearer " + RandomStringUtils.randomAlphanumeric(8);
+		List<Map<String, String>> logs = new ArrayList<>();
 
 		SetUpPaymentRestController setUpPaymentRestController =
 			new SetUpPaymentRestController() {
@@ -47,6 +52,13 @@ public class SetUpPaymentRestControllerTest {
 				@Override
 				protected String getAuthorization() {
 					return headlessServerAuthorization;
+				}
+
+				@Override
+				protected void log(
+					Jwt jwt, Log log, Map<String, String> parameters) {
+
+					logs.add(parameters);
 				}
 
 				@Override
@@ -61,6 +73,7 @@ public class SetUpPaymentRestControllerTest {
 
 			};
 
+		String commercePaymentEntryId = RandomStringUtils.randomNumeric(5);
 		String hmacSignature = RandomStringUtils.randomAlphanumeric(8);
 		Jwt jwt = Jwt.withTokenValue(
 			RandomStringUtils.randomAlphanumeric(8)
@@ -101,6 +114,8 @@ public class SetUpPaymentRestControllerTest {
 						).put(
 							"callbackURL",
 							"https://" + RandomStringUtils.randomAlphabetic(8)
+						).put(
+							"commercePaymentEntryId", commercePaymentEntryId
 						).put(
 							"currencyCode", "USD"
 						).put(
@@ -144,6 +159,12 @@ public class SetUpPaymentRestControllerTest {
 			webhookPassword, bodyJSONObject.getString("webhookPassword"));
 		Assert.assertEquals(
 			webhookUserName, bodyJSONObject.getString("webhookUsername"));
+
+		Assert.assertEquals(
+			Collections.singletonList(
+				Collections.singletonMap(
+					"commercePaymentEntryId", commercePaymentEntryId)),
+			logs);
 
 		Assert.assertEquals(
 			authorizations.toString(), 1, authorizations.size());

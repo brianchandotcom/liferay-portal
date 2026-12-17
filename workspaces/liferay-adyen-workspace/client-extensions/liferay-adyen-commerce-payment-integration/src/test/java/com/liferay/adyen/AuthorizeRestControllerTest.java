@@ -13,11 +13,14 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 
 import java.net.URI;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.logging.Log;
 
 import org.json.JSONObject;
 
@@ -41,6 +44,7 @@ public class AuthorizeRestControllerTest {
 		Map<String, String> authorizations = new HashMap<>();
 		String headlessServerAuthorization =
 			"Bearer " + RandomStringUtils.randomAlphanumeric(8);
+		List<Map<String, String>> logs = new ArrayList<>();
 
 		AuthorizeRestController authorizeRestController =
 			new AuthorizeRestController() {
@@ -59,8 +63,16 @@ public class AuthorizeRestControllerTest {
 					return headlessServerAuthorization;
 				}
 
+				@Override
+				protected void log(
+					Jwt jwt, Log log, Map<String, String> parameters) {
+
+					logs.add(parameters);
+				}
+
 			};
 
+		String commercePaymentEntryId = RandomStringUtils.randomNumeric(5);
 		String id = RandomStringUtils.randomAlphanumeric(8);
 		Jwt jwt = Jwt.withTokenValue(
 			RandomStringUtils.randomAlphanumeric(8)
@@ -95,6 +107,8 @@ public class AuthorizeRestControllerTest {
 					HashMapBuilder.<String, Object>put(
 						"commercePaymentEntry",
 						HashMapBuilder.put(
+							"commercePaymentEntryId", commercePaymentEntryId
+						).put(
 							"payload",
 							new JSONObject(
 								Collections.singletonMap("id", id)
@@ -129,6 +143,12 @@ public class AuthorizeRestControllerTest {
 			headlessServerAuthorization,
 			authorizations.get(
 				"/o/c/n1a0adyenwebhooks/by-external-reference-code/" + id));
+
+		Assert.assertEquals(
+			Collections.singletonList(
+				Collections.singletonMap(
+					"commercePaymentEntryId", commercePaymentEntryId)),
+			logs);
 
 		Assert.assertEquals(
 			authorizations.toString(), 1, authorizations.size());

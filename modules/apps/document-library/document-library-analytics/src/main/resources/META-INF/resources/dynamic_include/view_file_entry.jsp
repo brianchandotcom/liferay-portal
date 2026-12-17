@@ -22,10 +22,10 @@ FileEntry fileEntry = (FileEntry)request.getAttribute(WebKeys.DOCUMENT_LIBRARY_F
 		if (window.Analytics) {
 			Analytics.send('documentPreviewed', 'Document', {
 				externalReferenceCode:
-					'<%= fileEntry.getExternalReferenceCode() %>',
+					'<%= HtmlUtil.escapeJS(fileEntry.getExternalReferenceCode()) %>',
 				fileEntryId: '<%= fileEntry.getFileEntryId() %>',
 				groupId: '<%= fileEntry.getGroupId() %>',
-				fileEntryUUID: '<%= fileEntry.getUuid() %>',
+				fileEntryUUID: '<%= HtmlUtil.escapeJS(fileEntry.getUuid()) %>',
 				title: '<%= HtmlUtil.escapeJS(fileEntry.getTitle()) %>',
 				version: '<%= fileEntry.getVersion() %>',
 			});

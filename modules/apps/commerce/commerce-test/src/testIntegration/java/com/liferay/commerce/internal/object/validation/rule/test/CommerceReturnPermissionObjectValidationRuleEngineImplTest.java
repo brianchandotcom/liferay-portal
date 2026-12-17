@@ -152,6 +152,28 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 	}
 
 	@Test
+	public void testAddReturn() throws Exception {
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_AUTHORIZED));
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_DRAFT));
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_PROCESSING));
+
+		_userLocalService.addRoleUser(_role.getRoleId(), user);
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(user));
+
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_AUTHORIZED));
+	}
+
+	@Test
 	public void testUpdateExternalReferenceCode() throws Exception {
 		Map<String, Object> results = _objectValidationRuleEngine.execute(
 			HashMapBuilder.<String, Object>put(

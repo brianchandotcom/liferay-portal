@@ -55,6 +55,18 @@ public class TestCommercePaymentMethod implements CommercePaymentMethod {
 	}
 
 	@Override
+	public CommercePaymentResult completeRecurringPayment(
+			CommercePaymentRequest commercePaymentRequest)
+		throws Exception {
+
+		return new CommercePaymentResult(
+			commercePaymentRequest.getTransactionId(),
+			commercePaymentRequest.getCommerceOrderId(),
+			CommerceOrderPaymentConstants.STATUS_COMPLETED, false, null, null,
+			Collections.emptyList(), true);
+	}
+
+	@Override
 	public String getDescription(Locale locale) {
 		return "TestMethod";
 	}
@@ -86,6 +98,11 @@ public class TestCommercePaymentMethod implements CommercePaymentMethod {
 
 	@Override
 	public boolean isCompleteEnabled() {
+		return true;
+	}
+
+	@Override
+	public boolean isCompleteRecurringEnabled() {
 		return true;
 	}
 

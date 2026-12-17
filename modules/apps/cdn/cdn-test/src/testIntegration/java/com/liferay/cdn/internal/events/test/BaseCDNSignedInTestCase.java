@@ -108,8 +108,6 @@ public abstract class BaseCDNSignedInTestCase {
 			String value)
 		throws Exception {
 
-		List<String> setCookieHeaders = new ArrayList<>();
-
 		Http.Options options = new Http.Options();
 
 		options.setCookieSpec(Http.CookieSpec.IGNORE_COOKIES);
@@ -118,6 +116,9 @@ public abstract class BaseCDNSignedInTestCase {
 			StringBundler.concat(
 				"http://localhost:", PortalUtil.getPortalServerPort(false),
 				"/web", _group.getFriendlyURL(), _layout.getFriendlyURL()));
+
+		List<String> setCookieHeaders = new ArrayList<>();
+
 		options.setResponse(
 			new Http.Response() {
 

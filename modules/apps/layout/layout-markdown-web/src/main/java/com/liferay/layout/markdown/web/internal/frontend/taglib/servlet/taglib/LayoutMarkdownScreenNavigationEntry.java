@@ -6,7 +6,6 @@
 package com.liferay.layout.markdown.web.internal.frontend.taglib.servlet.taglib;
 
 import com.liferay.frontend.taglib.servlet.taglib.ScreenNavigationEntry;
-import com.liferay.frontend.taglib.servlet.taglib.util.JSPRenderer;
 import com.liferay.layout.admin.constants.LayoutScreenNavigationEntryConstants;
 import com.liferay.layout.markdown.web.internal.constants.LayoutMarkdownWebKeys;
 import com.liferay.layout.markdown.web.internal.display.context.LayoutMarkdownDisplayContext;
@@ -19,6 +18,7 @@ import com.liferay.portal.kernel.security.permission.PermissionCheckerFactory;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.permission.LayoutPermission;
+import com.liferay.portal.kernel.servlet.RequestDispatcherUtil;
 import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -109,15 +109,12 @@ public class LayoutMarkdownScreenNavigationEntry
 				_permissionCheckerFactory, _portal, _prefsProps,
 				_stagingGroupHelper, _userLocalService));
 
-		_jspRenderer.renderJSP(
-			_servletContext, httpServletRequest, httpServletResponse,
-			"/layout/screen/navigation/entries/markdown.jsp");
+		RequestDispatcherUtil.include(
+			httpServletRequest, httpServletResponse,
+			"/layout/screen/navigation/entries/markdown.jsp", _servletContext);
 	}
 
 	private static final String _ENTRY_KEY_MARKDOWN = "markdown";
-
-	@Reference
-	private JSPRenderer _jspRenderer;
 
 	@Reference
 	private Language _language;

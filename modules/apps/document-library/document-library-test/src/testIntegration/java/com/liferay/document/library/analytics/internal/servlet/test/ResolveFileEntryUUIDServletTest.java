@@ -6,12 +6,18 @@
 package com.liferay.document.library.analytics.internal.servlet.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.document.library.constants.DLPortletKeys;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
+import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.portlet.LiferayWindowState;
+import com.liferay.portal.kernel.portlet.PortletURLFactory;
+import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -22,13 +28,21 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portal.osgi.web.portlet.container.test.util.PortletContainerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
+import jakarta.portlet.PortletRequest;
+
 import jakarta.servlet.Servlet;
+
+import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -112,6 +126,64 @@ public class ResolveFileEntryUUIDServletTest {
 			fileEntry.getFileEntryId(), jsonObject.getLong("fileEntryId"));
 	}
 
+	@Test
+	@TestInfo("LPD-120858")
+	public void testViewFileEntry() throws Exception {
+		String uuid = "<b>" + RandomTestUtil.randomString() + "</b>";
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		serviceContext.setUuid(uuid);
+
+		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
+			uuid, TestPropsValues.getUserId(), _group.getGroupId(), 0,
+			RandomTestUtil.randomString(), ContentTypes.TEXT_PLAIN,
+			RandomTestUtil.randomString(), StringPool.BLANK, StringPool.BLANK,
+			StringPool.BLANK, RandomTestUtil.randomBytes(), null, null, null,
+			serviceContext);
+
+		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
+
+		LayoutTestUtil.addPortletToLayout(
+			TestPropsValues.getUserId(), layout,
+			DLPortletKeys.DOCUMENT_LIBRARY_ADMIN, "column-1", null);
+
+		PortletContainerTestUtil.Response response =
+			PortletContainerTestUtil.request(
+				PortletURLBuilder.create(
+					_portletURLFactory.create(
+						PortletContainerTestUtil.getHttpServletRequest(
+							_group, layout),
+						DLPortletKeys.DOCUMENT_LIBRARY_ADMIN, layout.getPlid(),
+						PortletRequest.RENDER_PHASE)
+				).setMVCRenderCommandName(
+					"/document_library/view_file_entry"
+				).setParameter(
+					"fileEntryId", fileEntry.getFileEntryId()
+				).setWindowState(
+					LiferayWindowState.EXCLUSIVE
+				).buildString(),
+				HashMapBuilder.put(
+					"Authorization",
+					() -> {
+						User user = TestPropsValues.getUser();
+
+						String credentials =
+							user.getEmailAddress() + ":" +
+								TestPropsValues.USER_PASSWORD;
+
+						return Collections.singletonList(
+							"Basic " + Base64.encode(credentials.getBytes()));
+					}
+				).build());
+
+		String body = response.getBody();
+
+		Assert.assertTrue(body.contains(HtmlUtil.escapeJS(uuid)));
+		Assert.assertFalse(body.contains(uuid));
+	}
+
 	private FileEntry _addFileEntry(boolean viewableByGuest) throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
@@ -169,6 +241,9 @@ public class ResolveFileEntryUUIDServletTest {
 
 	@Inject
 	private JSONFactory _jsonFactory;
+
+	@Inject
+	private PortletURLFactory _portletURLFactory;
 
 	@Inject(
 		filter = "osgi.http.whiteboard.servlet.name=com.liferay.document.library.analytics.internal.servlet.ResolveFileEntryUUIDServlet"

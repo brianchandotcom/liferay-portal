@@ -12,6 +12,7 @@ import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.exception.CommerceOrderPaymentMethodException;
 import com.liferay.commerce.inventory.model.CommerceInventoryWarehouse;
+import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderType;
 import com.liferay.commerce.order.engine.CommerceOrderEngine;
@@ -30,6 +31,7 @@ import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceCatalogLocalServiceUtil;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceAddressRestrictionLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceOrderTypeLocalService;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
@@ -37,17 +39,22 @@ import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.commerce.util.CommerceGroupThreadLocal;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.AssertUtils;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -353,21 +360,40 @@ public class CommercePaymentEngineTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120951")
 	public void testCompletePaymentWithoutAvailablePaymentMethods()
 		throws Exception {
 
 		frutillaRule.scenario(
-			"When no active payment method of the channel is available for " +
-				"an order, the payment should be completed without a payment " +
-					"method"
+			"When the channel has active payment methods, the payment should " +
+				"not be completed even if none is available for the order"
 		).given(
-			"An order without a payment method whose order type is not " +
-				"qualified for the active payment method of the channel"
+			"An order without a payment method for which no active payment " +
+				"method of the channel is available"
 		).when(
 			"I complete the order payment"
 		).then(
-			"The order payment status should be 'paid'"
+			"The order payment status should not be 'paid'"
 		);
+
+		CommerceAddress commerceAddress =
+			CommerceTestUtil.addUserCommerceAddress(
+				_commerceChannel.getGroupId(), _user.getUserId());
+
+		_commerceAddressRestrictionLocalService.addCommerceAddressRestriction(
+			_user.getUserId(), _commerceChannel.getGroupId(),
+			CommercePaymentMethodGroupRel.class.getName(),
+			_commercePaymentMethodGroupRel.getCommercePaymentMethodGroupRelId(),
+			commerceAddress.getCountryId());
+
+		CommerceOrder commerceOrder = _addCommerceOrder(
+			StringPool.BLANK, BigDecimal.valueOf(RandomTestUtil.randomInt()));
+
+		commerceOrder.setBillingAddressId(
+			commerceAddress.getCommerceAddressId());
+
+		_testCompletePaymentFailure(
+			_commerceOrderLocalService.updateCommerceOrder(commerceOrder));
 
 		_commercePaymentMethodGroupRelQualifierLocalService.
 			addCommercePaymentMethodGroupRelQualifier(
@@ -384,24 +410,24 @@ public class CommercePaymentEngineTest {
 
 		_commerceOrderTypes.add(commerceOrderType);
 
-		CommerceOrder commerceOrder = _addCommerceOrder(
+		commerceOrder = _addCommerceOrder(
 			StringPool.BLANK, BigDecimal.valueOf(RandomTestUtil.randomInt()));
 
 		commerceOrder.setCommerceOrderTypeId(
 			commerceOrderType.getCommerceOrderTypeId());
 
-		commerceOrder = _commerceOrderLocalService.updateCommerceOrder(
-			commerceOrder);
+		_testCompletePaymentFailure(
+			_commerceOrderLocalService.updateCommerceOrder(commerceOrder));
 
-		_commercePaymentEngine.completePayment(
-			commerceOrder.getCommerceOrderId(), null, _httpServletRequest);
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, CommercePaymentMethodGroupRel.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				_commercePaymentMethodGroupRel.
+					getCommercePaymentMethodGroupRelId()),
+			ActionKeys.VIEW);
 
-		commerceOrder = _commerceOrderLocalService.getCommerceOrder(
-			commerceOrder.getCommerceOrderId());
-
-		Assert.assertEquals(
-			CommerceOrderPaymentConstants.STATUS_COMPLETED,
-			commerceOrder.getPaymentStatus());
+		_testCompletePaymentFailure(StringPool.BLANK);
 	}
 
 	@Test
@@ -536,12 +562,8 @@ public class CommercePaymentEngineTest {
 		return _commerceOrderLocalService.updateCommerceOrder(commerceOrder);
 	}
 
-	private void _testCompletePaymentFailure(String commercePaymentMethodKey)
+	private void _testCompletePaymentFailure(CommerceOrder commerceOrder)
 		throws Exception {
-
-		CommerceOrder commerceOrder = _addCommerceOrder(
-			commercePaymentMethodKey,
-			BigDecimal.valueOf(RandomTestUtil.randomInt()));
 
 		long commerceOrderId = commerceOrder.getCommerceOrderId();
 
@@ -558,6 +580,19 @@ public class CommercePaymentEngineTest {
 			CommerceOrderPaymentConstants.STATUS_PENDING,
 			commerceOrder.getPaymentStatus());
 	}
+
+	private void _testCompletePaymentFailure(String commercePaymentMethodKey)
+		throws Exception {
+
+		_testCompletePaymentFailure(
+			_addCommerceOrder(
+				commercePaymentMethodKey,
+				BigDecimal.valueOf(RandomTestUtil.randomInt())));
+	}
+
+	@Inject
+	private CommerceAddressRestrictionLocalService
+		_commerceAddressRestrictionLocalService;
 
 	@DeleteAfterTestRun
 	private CommerceChannel _commerceChannel;

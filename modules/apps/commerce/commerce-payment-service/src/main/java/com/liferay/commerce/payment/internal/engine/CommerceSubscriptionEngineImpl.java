@@ -8,6 +8,7 @@ package com.liferay.commerce.payment.internal.engine;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.constants.CommerceOrderPaymentConstants;
 import com.liferay.commerce.constants.CommerceSubscriptionEntryConstants;
+import com.liferay.commerce.exception.CommercePaymentEngineException;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.model.CommerceSubscriptionEntry;
@@ -28,6 +29,7 @@ import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.Transactional;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -198,6 +200,14 @@ public class CommerceSubscriptionEngineImpl
 		CommerceOrder commerceOrder =
 			_commerceOrderLocalService.getCommerceOrder(commerceOrderId);
 
+		if (Validator.isNull(transactionId) ||
+			!Objects.equals(transactionId, commerceOrder.getTransactionId())) {
+
+			throw new CommercePaymentEngineException(
+				"Unable to complete recurring payment for commerce order " +
+					commerceOrderId);
+		}
+
 		CommercePaymentRequest commercePaymentRequest =
 			_commercePaymentHelper.getCommercePaymentRequest(
 				commerceOrder, _portal.getLocale(httpServletRequest),
@@ -206,6 +216,12 @@ public class CommerceSubscriptionEngineImpl
 		CommercePaymentResult commercePaymentResult =
 			commercePaymentMethod.completeRecurringPayment(
 				commercePaymentRequest);
+
+		if (!commercePaymentResult.isSuccess()) {
+			throw new CommercePaymentEngineException(
+				"Unable to complete recurring payment for commerce order " +
+					commerceOrderId);
+		}
 
 		commerceOrder =
 			_commerceOrderLocalService.updatePaymentStatusAndTransactionId(

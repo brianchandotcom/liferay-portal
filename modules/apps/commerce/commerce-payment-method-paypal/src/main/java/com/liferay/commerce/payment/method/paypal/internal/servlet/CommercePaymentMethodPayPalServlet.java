@@ -15,6 +15,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.servlet.PortalSessionThreadLocal;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.servlet.Servlet;
 import jakarta.servlet.ServletException;
@@ -25,6 +26,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 import java.net.URL;
+
+import java.nio.charset.StandardCharsets;
+
+import java.security.MessageDigest;
 
 import java.util.Objects;
 
@@ -85,9 +90,20 @@ public class CommercePaymentMethodPayPalServlet extends HttpServlet {
 					httpServletRequest);
 			}
 			else {
+				String token = ParamUtil.getString(httpServletRequest, "token");
+
+				String transactionId = commerceOrder.getTransactionId();
+
+				if (Validator.isNull(token) ||
+					!MessageDigest.isEqual(
+						token.getBytes(StandardCharsets.UTF_8),
+						transactionId.getBytes(StandardCharsets.UTF_8))) {
+
+					throw new ServletException();
+				}
+
 				String orderType = ParamUtil.getString(
 					httpServletRequest, "orderType");
-				String token = ParamUtil.getString(httpServletRequest, "token");
 
 				if (orderType.equals("normal")) {
 					_commercePaymentEngine.completePayment(

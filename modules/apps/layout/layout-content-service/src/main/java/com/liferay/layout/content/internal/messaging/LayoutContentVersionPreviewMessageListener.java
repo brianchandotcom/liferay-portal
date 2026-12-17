@@ -7,8 +7,7 @@ package com.liferay.layout.content.internal.messaging;
 
 import com.liferay.layout.content.constants.LayoutContentVersionPreviewConstants;
 import com.liferay.layout.content.internal.constants.LayoutContentVersionPreviewDestinationNames;
-import com.liferay.layout.content.model.LayoutContentVersion;
-import com.liferay.layout.content.service.LayoutContentVersionLocalService;
+import com.liferay.layout.content.model.LayoutContentVersionPreview;
 import com.liferay.layout.content.service.LayoutContentVersionPreviewLocalService;
 import com.liferay.layout.provider.LayoutStructureProvider;
 import com.liferay.layout.renderer.LayoutPreviewRenderer;
@@ -47,7 +46,10 @@ import com.liferay.segments.service.SegmentsExperienceLocalService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -64,15 +66,24 @@ public class LayoutContentVersionPreviewMessageListener
 
 	@Override
 	protected void doReceive(Message message) throws Exception {
+		long layoutContentVersionId = message.getLong("layoutContentVersionId");
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(
+					layoutContentVersionId,
+					LayoutContentVersionPreviewConstants.STATUS_PENDING);
+
+		if (ListUtil.isEmpty(layoutContentVersionPreviews)) {
+			return;
+		}
+
 		long plid = message.getLong("plid");
 
 		Layout layout = _layoutLocalService.getLayout(plid);
 
-		LayoutContentVersion layoutContentVersion =
-			_layoutContentVersionLocalService.getLayoutContentVersion(
-				message.getLong("layoutContentVersionId"));
-
-		long userId = message.getLong("userId");
+		Map<String, SegmentsExperience> segmentsExperienceMap =
+			_toSegmentsExperienceMap(layout);
 
 		try (AutoCloseable autoCloseable =
 				_layoutServiceContextHelper.getServiceContextAutoCloseable(
@@ -91,97 +102,12 @@ public class LayoutContentVersionPreviewMessageListener
 
 			serviceContext.setRequest(dynamicServletRequest);
 
-			for (SegmentsExperience segmentsExperience :
-					_segmentsExperienceLocalService.getSegmentsExperiences(
-						layout.getGroupId(), layout.getPlid())) {
+			for (LayoutContentVersionPreview layoutContentVersionPreview :
+					layoutContentVersionPreviews) {
 
-				_addLayoutContentVersionPreviews(
-					layout, layoutContentVersion, segmentsExperience,
-					serviceContext, userId);
-			}
-		}
-		catch (Exception exception) {
-			if (_log.isWarnEnabled()) {
-				_log.warn(
-					"Unable to add layout content version previews for PLID " +
-						layout.getPlid(),
-					exception);
-			}
-		}
-	}
-
-	private String _addCommonStylesCSS(String css, String html) {
-		if (Validator.isNull(css)) {
-			return html;
-		}
-
-		return StringUtil.replaceFirst(
-			html, "</head>", "<style>" + css + "</style></head>");
-	}
-
-	private void _addLayoutContentVersionPreviews(
-		Layout layout, LayoutContentVersion layoutContentVersion,
-		SegmentsExperience segmentsExperience, ServiceContext serviceContext,
-		long userId) {
-
-		String css = null;
-
-		LayoutStructure layoutStructure =
-			_layoutStructureProvider.getLayoutStructure(
-				layout.getPlid(), segmentsExperience.getSegmentsExperienceId());
-
-		if (layoutStructure != null) {
-			css = CommonStylesUtil.getCSS(layout, layoutStructure, false);
-		}
-
-		for (Locale locale :
-				_language.getAvailableLocales(layout.getGroupId())) {
-
-			String html = StringPool.BLANK;
-			int status = LayoutContentVersionPreviewConstants.STATUS_COMPLETED;
-
-			try {
-				html = _addCommonStylesCSS(
-					css,
-					_layoutPreviewRenderer.render(
-						layout, locale,
-						segmentsExperience.getSegmentsExperienceId(),
-						serviceContext));
-			}
-			catch (Exception exception) {
-				if (_log.isWarnEnabled()) {
-					_log.warn(
-						StringBundler.concat(
-							"Unable to render layout content version preview ",
-							"for language ID ", LocaleUtil.toLanguageId(locale),
-							", PLID ", layout.getPlid(),
-							", and segments experience ",
-							segmentsExperience.getSegmentsExperienceId()),
-						exception);
-				}
-
-				status = LayoutContentVersionPreviewConstants.STATUS_FAILED;
-			}
-
-			try {
-				_layoutContentVersionPreviewLocalService.
-					addLayoutContentVersionPreview(
-						userId,
-						layoutContentVersion.getLayoutContentVersionId(), html,
-						LocaleUtil.toLanguageId(locale),
-						segmentsExperience.getExternalReferenceCode(), status);
-			}
-			catch (Exception exception) {
-				if (_log.isWarnEnabled()) {
-					_log.warn(
-						StringBundler.concat(
-							"Unable to persist layout content version preview ",
-							"for language ID ", LocaleUtil.toLanguageId(locale),
-							", PLID ", layout.getPlid(),
-							", and segments experience ",
-							segmentsExperience.getSegmentsExperienceId()),
-						exception);
-				}
+				_processLayoutContentVersionPreview(
+					layout, layoutContentVersionPreview, segmentsExperienceMap,
+					serviceContext);
 			}
 		}
 	}
@@ -245,14 +171,158 @@ public class LayoutContentVersionPreviewMessageListener
 				"p_l_id", layout.getPlid()));
 	}
 
+	private void _processLayoutContentVersionPreview(
+		Layout layout, LayoutContentVersionPreview layoutContentVersionPreview,
+		Map<String, SegmentsExperience> segmentsExperienceMap,
+		ServiceContext serviceContext) {
+
+		try {
+			layoutContentVersionPreview =
+				_layoutContentVersionPreviewLocalService.
+					updateLayoutContentVersionPreview(
+						layoutContentVersionPreview.getLayoutContentVersionId(),
+						StringPool.BLANK,
+						layoutContentVersionPreview.getLanguageId(),
+						layoutContentVersionPreview.getSegmentsExperienceERC(),
+						LayoutContentVersionPreviewConstants.STATUS_PENDING,
+						LayoutContentVersionPreviewConstants.
+							STATUS_IN_PROGRESS);
+
+			if (layoutContentVersionPreview.getStatus() !=
+					LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS) {
+
+				return;
+			}
+
+			String html = null;
+
+			try {
+				html = _render(
+					layout, layoutContentVersionPreview, segmentsExperienceMap,
+					serviceContext);
+			}
+			catch (Exception exception) {
+				if (_log.isWarnEnabled()) {
+					_log.warn(
+						StringBundler.concat(
+							"Unable to render preview for layout content ",
+							"version ",
+							layoutContentVersionPreview.
+								getLayoutContentVersionId(),
+							" language ",
+							layoutContentVersionPreview.getLanguageId(),
+							" experience ",
+							layoutContentVersionPreview.
+								getSegmentsExperienceERC()),
+						exception);
+				}
+			}
+
+			if (html == null) {
+				if (_log.isWarnEnabled()) {
+					_log.warn(
+						StringBundler.concat(
+							"Marking preview as failed for layout content ",
+							"version ",
+							layoutContentVersionPreview.
+								getLayoutContentVersionId(),
+							" language ",
+							layoutContentVersionPreview.getLanguageId(),
+							" experience ",
+							layoutContentVersionPreview.
+								getSegmentsExperienceERC(),
+							" because the renderer returned no HTML"));
+				}
+
+				_layoutContentVersionPreviewLocalService.
+					updateLayoutContentVersionPreview(
+						layoutContentVersionPreview.getLayoutContentVersionId(),
+						StringPool.BLANK,
+						layoutContentVersionPreview.getLanguageId(),
+						layoutContentVersionPreview.getSegmentsExperienceERC(),
+						LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
+						LayoutContentVersionPreviewConstants.STATUS_FAILED);
+
+				return;
+			}
+
+			_layoutContentVersionPreviewLocalService.
+				updateLayoutContentVersionPreview(
+					layoutContentVersionPreview.getLayoutContentVersionId(),
+					html, layoutContentVersionPreview.getLanguageId(),
+					layoutContentVersionPreview.getSegmentsExperienceERC(),
+					LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
+					LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+		}
+		catch (Exception exception) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to persist preview for layout content version ",
+						layoutContentVersionPreview.getLayoutContentVersionId(),
+						" language ",
+						layoutContentVersionPreview.getLanguageId(),
+						" experience ",
+						layoutContentVersionPreview.getSegmentsExperienceERC()),
+					exception);
+			}
+		}
+	}
+
+	private String _render(
+			Layout layout,
+			LayoutContentVersionPreview layoutContentVersionPreview,
+			Map<String, SegmentsExperience> segmentsExperienceMap,
+			ServiceContext serviceContext)
+		throws Exception {
+
+		SegmentsExperience segmentsExperience = segmentsExperienceMap.get(
+			layoutContentVersionPreview.getSegmentsExperienceERC());
+
+		Locale locale = LocaleUtil.fromLanguageId(
+			layoutContentVersionPreview.getLanguageId());
+
+		String html = _layoutPreviewRenderer.render(
+			layout, locale, segmentsExperience.getSegmentsExperienceId(),
+			serviceContext);
+
+		LayoutStructure layoutStructure =
+			_layoutStructureProvider.getLayoutStructure(
+				layout.getPlid(), segmentsExperience.getSegmentsExperienceId());
+
+		if (layoutStructure == null) {
+			return html;
+		}
+
+		String css = CommonStylesUtil.getCSS(layout, layoutStructure, false);
+
+		if (Validator.isNull(css)) {
+			return html;
+		}
+
+		return StringUtil.replaceFirst(
+			html, "</head>", "<style>" + css + "</style></head>");
+	}
+
+	private Map<String, SegmentsExperience> _toSegmentsExperienceMap(
+		Layout layout) {
+
+		Map<String, SegmentsExperience> segmentsExperienceMap = new HashMap<>();
+
+		for (SegmentsExperience segmentsExperience :
+				_segmentsExperienceLocalService.getSegmentsExperiences(
+					layout.getGroupId(), layout.getPlid())) {
+
+			segmentsExperienceMap.put(
+				segmentsExperience.getExternalReferenceCode(),
+				segmentsExperience);
+		}
+
+		return segmentsExperienceMap;
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		LayoutContentVersionPreviewMessageListener.class);
-
-	@Reference
-	private Language _language;
-
-	@Reference
-	private LayoutContentVersionLocalService _layoutContentVersionLocalService;
 
 	@Reference
 	private LayoutContentVersionPreviewLocalService

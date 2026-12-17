@@ -27,6 +27,7 @@ import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporaryS
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.NoSuchUserException;
+import com.liferay.portal.kernel.exception.RoleAssignmentException;
 import com.liferay.portal.kernel.exception.UserEmailAddressException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -320,7 +321,7 @@ public class AccountEntryUserRelLocalServiceTest {
 	public void testAddAccountEntryUserRelByEmailAddressForExistingUser()
 		throws Exception {
 
-		AccountRole accountRole = _accountRoleLocalService.addAccountRole(
+		AccountRole accountRole1 = _accountRoleLocalService.addAccountRole(
 			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
 			_accountEntry.getAccountEntryId(), RandomTestUtil.randomString(),
 			null, null);
@@ -335,7 +336,7 @@ public class AccountEntryUserRelLocalServiceTest {
 			_accountEntryUserRelLocalService.
 				addAccountEntryUserRelByEmailAddress(
 					_accountEntry.getAccountEntryId(), _userInfo.emailAddress,
-					new long[] {accountRole.getAccountRoleId()}, null,
+					new long[] {accountRole1.getAccountRoleId()}, null,
 					ServiceContextTestUtil.getServiceContext());
 
 		Assert.assertEquals(
@@ -344,7 +345,29 @@ public class AccountEntryUserRelLocalServiceTest {
 		Assert.assertTrue(
 			_accountRoleLocalService.hasUserAccountRole(
 				_accountEntry.getAccountEntryId(),
-				accountRole.getAccountRoleId(), user.getUserId()));
+				accountRole1.getAccountRoleId(), user.getUserId()));
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry();
+
+		AccountRole accountRole2 = _accountRoleLocalService.addAccountRole(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			accountEntry.getAccountEntryId(), RandomTestUtil.randomString(),
+			null, null);
+
+		Assert.assertThrows(
+			RoleAssignmentException.class,
+			() ->
+				_accountEntryUserRelLocalService.
+					addAccountEntryUserRelByEmailAddress(
+						_accountEntry.getAccountEntryId(),
+						_userInfo.emailAddress,
+						new long[] {accountRole2.getAccountRoleId()}, null,
+						ServiceContextTestUtil.getServiceContext()));
+
+		Assert.assertFalse(
+			_accountRoleLocalService.hasUserAccountRole(
+				_accountEntry.getAccountEntryId(),
+				accountRole2.getAccountRoleId(), user.getUserId()));
 	}
 
 	@Test
@@ -443,7 +466,13 @@ public class AccountEntryUserRelLocalServiceTest {
 
 	@Test
 	public void testAddUserInvitationTicket() throws Exception {
-		long[] accountRoleIds = {RandomTestUtil.randomLong()};
+		AccountRole accountRole1 = _accountRoleLocalService.addAccountRole(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			_accountEntry.getAccountEntryId(), RandomTestUtil.randomString(),
+			null, null);
+
+		long[] accountRoleIds = {accountRole1.getAccountRoleId()};
+
 		String emailAddress =
 			"A" + RandomTestUtil.randomString() + "@liferay.com";
 		int initialInboxSize = MailServiceTestUtil.getInboxSize();
@@ -471,6 +500,20 @@ public class AccountEntryUserRelLocalServiceTest {
 
 		Assert.assertEquals(
 			initialInboxSize, MailServiceTestUtil.getInboxSize());
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry();
+
+		AccountRole accountRole2 = _accountRoleLocalService.addAccountRole(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			accountEntry.getAccountEntryId(), RandomTestUtil.randomString(),
+			null, null);
+
+		Assert.assertThrows(
+			RoleAssignmentException.class,
+			() -> _accountEntryUserRelLocalService.addUserInvitationTicket(
+				_accountEntry.getAccountEntryId(),
+				new long[] {accountRole2.getAccountRoleId()}, emailAddress,
+				TestPropsValues.getUser(), serviceContext));
 	}
 
 	@Test
@@ -632,6 +675,26 @@ public class AccountEntryUserRelLocalServiceTest {
 		Assert.assertTrue(
 			mailMessageBody.contains(
 				"Follow the link below to set up your account"));
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry();
+
+		AccountRole accountRole = _accountRoleLocalService.addAccountRole(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			accountEntry.getAccountEntryId(), RandomTestUtil.randomString(),
+			null, null);
+
+		Assert.assertThrows(
+			RoleAssignmentException.class,
+			() -> _accountEntryUserRelLocalService.inviteUser(
+				_accountEntry.getAccountEntryId(),
+				new long[] {accountRole.getAccountRoleId()},
+				user.getEmailAddress(), TestPropsValues.getUser(),
+				ServiceContextTestUtil.getServiceContext()));
+
+		Assert.assertFalse(
+			_accountRoleLocalService.hasUserAccountRole(
+				_accountEntry.getAccountEntryId(),
+				accountRole.getAccountRoleId(), user.getUserId()));
 	}
 
 	@Test

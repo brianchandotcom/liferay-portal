@@ -9,26 +9,31 @@ import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
+import com.liferay.account.service.AccountEntryUserRelLocalService;
 import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.headless.commerce.admin.account.client.dto.v1_0.AccountMember;
 import com.liferay.headless.commerce.admin.account.client.dto.v1_0.AccountRole;
 import com.liferay.headless.commerce.admin.account.client.problem.Problem;
 import com.liferay.headless.commerce.admin.account.client.resource.v1_0.AccountMemberResource;
+import com.liferay.petra.function.UnsafeBiConsumer;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.AssertUtils;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -39,8 +44,10 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -51,6 +58,18 @@ import org.junit.runner.RunWith;
 @RunWith(Arquillian.class)
 public class AccountMemberResourceTest
 	extends BaseAccountMemberResourceTestCase {
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		BaseAccountMemberResourceTestCase.setUpClass();
+
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	@Override
@@ -202,6 +221,13 @@ public class AccountMemberResourceTest
 
 		_testPatchAccountByExternalReferenceCodeAccountMember();
 		_testPatchAccountByExternalReferenceCodeAccountMemberWithPermission();
+
+		_assertAccountMemberFromAnotherCompany(
+			(accountMember, user) ->
+				accountMemberResource.
+					patchAccountByExternalReferenceCodeAccountMember(
+						_accountEntry.getExternalReferenceCode(),
+						user.getUserId(), accountMember));
 	}
 
 	@Override
@@ -209,6 +235,12 @@ public class AccountMemberResourceTest
 	public void testPatchAccountIdAccountMember() throws Exception {
 		_testPatchAccountIdAccountMember();
 		_testPatchAccountIdAccountMemberWithPermission();
+
+		_assertAccountMemberFromAnotherCompany(
+			(accountMember, user) ->
+				accountMemberResource.patchAccountIdAccountMember(
+					_accountEntry.getAccountEntryId(), user.getUserId(),
+					accountMember));
 	}
 
 	@Override
@@ -234,6 +266,13 @@ public class AccountMemberResourceTest
 					accountMember1.getUserId());
 
 		assertEquals(accountMember1, accountMember2);
+
+		_assertAccountMemberFromAnotherCompany(
+			(accountMember, user) ->
+				accountMemberResource.
+					postAccountByExternalReferenceCodeAccountMember(
+						_accountEntry.getExternalReferenceCode(),
+						accountMember));
 	}
 
 	@Override
@@ -257,6 +296,11 @@ public class AccountMemberResourceTest
 		_assertAccountRole(
 			accountMember -> accountMemberResource.postAccountIdAccountMember(
 				_accountEntry.getAccountEntryId(), accountMember));
+
+		_assertAccountMemberFromAnotherCompany(
+			(accountMember, user) ->
+				accountMemberResource.postAccountIdAccountMember(
+					_accountEntry.getAccountEntryId(), accountMember));
 	}
 
 	@Override
@@ -389,6 +433,42 @@ public class AccountMemberResourceTest
 			user.getUserId(), _PASSWORD, _PASSWORD, false, true);
 
 		return user;
+	}
+
+	private void _assertAccountMemberFromAnotherCompany(
+			UnsafeBiConsumer<AccountMember, User, Exception> unsafeBiConsumer)
+		throws Exception {
+
+		User user = UserTestUtil.addUser(_company);
+
+		com.liferay.account.model.AccountRole serviceBuilderAccountRole =
+			_accountRoleLocalService.addAccountRole(
+				null, _serviceContext.getUserId(),
+				_accountEntry.getAccountEntryId(),
+				StringUtil.toLowerCase(RandomTestUtil.randomString()), null,
+				null);
+
+		_assertProblemException(
+			"NOT_FOUND",
+			() -> unsafeBiConsumer.accept(
+				new AccountMember() {
+					{
+						accountRoles = new AccountRole[] {
+							_toAccountRole(serviceBuilderAccountRole)
+						};
+						email = StringPool.SPACE;
+						userId = user.getUserId();
+					}
+				},
+				user));
+
+		Assert.assertNull(
+			_accountEntryUserRelLocalService.fetchAccountEntryUserRel(
+				_accountEntry.getAccountEntryId(), user.getUserId()));
+		Assert.assertNull(
+			_userGroupRoleLocalService.fetchUserGroupRole(
+				user.getUserId(), _accountEntry.getAccountEntryGroupId(),
+				serviceBuilderAccountRole.getRoleId()));
 	}
 
 	private void _assertAccountRole(
@@ -727,10 +807,18 @@ public class AccountMemberResourceTest
 
 	private static final String _PASSWORD = RandomTestUtil.randomString();
 
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
 	private AccountEntry _accountEntry;
 
 	@Inject
 	private AccountEntryLocalService _accountEntryLocalService;
+
+	@Inject
+	private AccountEntryUserRelLocalService _accountEntryUserRelLocalService;
 
 	@Inject
 	private AccountRoleLocalService _accountRoleLocalService;

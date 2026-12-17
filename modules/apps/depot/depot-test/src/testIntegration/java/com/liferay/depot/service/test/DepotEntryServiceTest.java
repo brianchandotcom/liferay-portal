@@ -10,14 +10,17 @@ import com.liferay.depot.constants.DepotActionKeys;
 import com.liferay.depot.constants.DepotConstants;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryService;
+import com.liferay.depot.test.util.DepotStagingTestUtil;
 import com.liferay.depot.test.util.DepotTestUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -30,6 +33,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -175,6 +179,12 @@ public class DepotEntryServiceTest {
 	}
 
 	@Test
+	public void testUpdateDepotEntryStagingTypeSettings() throws Exception {
+		_testUpdateDepotEntryStagingTypeSettingsWithLocalStaging();
+		_testUpdateDepotEntryStagingTypeSettingsWithoutStaging();
+	}
+
+	@Test
 	public void testUpdateDepotEntryWithPermissions() throws Exception {
 		DepotEntry depotEntry = _addDepotEntry(TestPropsValues.getUser());
 
@@ -217,6 +227,26 @@ public class DepotEntryServiceTest {
 		return _addDepotEntry(
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId(), user.getUserId()));
+	}
+
+	private UnicodeProperties _getTypeSettingsUnicodeProperties() {
+		return UnicodePropertiesBuilder.create(
+			true
+		).put(
+			"remoteAddress", RandomTestUtil.randomString()
+		).put(
+			"remoteGroupId", RandomTestUtil.randomLong()
+		).put(
+			"remoteGroupUUID", RandomTestUtil.randomString()
+		).put(
+			"remotePort", RandomTestUtil.randomInt()
+		).put(
+			"staged", false
+		).put(
+			"stagedRemotely", true
+		).put(
+			"trashEnabled", false
+		).build();
 	}
 
 	private void _testAddDepotEntryWithServiceContext() throws Exception {
@@ -274,7 +304,78 @@ public class DepotEntryServiceTest {
 			});
 	}
 
-	private DepotEntry _updateDepotEntry(DepotEntry depotEntry, User user)
+	private void _testUpdateDepotEntryStagingTypeSettingsWithLocalStaging()
+		throws Exception {
+
+		DepotEntry depotEntry = _addDepotEntry(TestPropsValues.getUser());
+
+		DepotStagingTestUtil.enableLocalStaging(depotEntry);
+
+		_updateDepotEntry(
+			depotEntry, _getTypeSettingsUnicodeProperties(),
+			TestPropsValues.getUser());
+
+		Group group = _groupLocalService.getGroup(depotEntry.getGroupId());
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertEquals(
+			"false",
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"false", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		Assert.assertTrue(group.hasStagingGroup());
+		Assert.assertTrue(group.isStaged());
+		Assert.assertFalse(group.isStagedRemotely());
+	}
+
+	private void _testUpdateDepotEntryStagingTypeSettingsWithoutStaging()
+		throws Exception {
+
+		DepotEntry depotEntry = _addDepotEntry(TestPropsValues.getUser());
+
+		_updateDepotEntry(
+			depotEntry, _getTypeSettingsUnicodeProperties(),
+			TestPropsValues.getUser());
+
+		Group group = _groupLocalService.getGroup(depotEntry.getGroupId());
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertNull(typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"false", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		Assert.assertFalse(group.isStaged());
+		Assert.assertFalse(group.isStagedRemotely());
+	}
+
+	private DepotEntry _updateDepotEntry(
+			DepotEntry depotEntry,
+			UnicodeProperties typeSettingsUnicodeProperties, User user)
 		throws PortalException {
 
 		return _depotEntryService.updateDepotEntry(
@@ -283,9 +384,15 @@ public class DepotEntryServiceTest {
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
 			Collections.singletonMap(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			Collections.emptyMap(), null, new UnicodeProperties(),
+			Collections.emptyMap(), null, typeSettingsUnicodeProperties,
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId(), user.getUserId()));
+	}
+
+	private DepotEntry _updateDepotEntry(DepotEntry depotEntry, User user)
+		throws PortalException {
+
+		return _updateDepotEntry(depotEntry, new UnicodeProperties(), user);
 	}
 
 	@DeleteAfterTestRun
@@ -296,6 +403,9 @@ public class DepotEntryServiceTest {
 
 	@Inject
 	private DepotEntryService _depotEntryService;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 	private String _originalName;
 

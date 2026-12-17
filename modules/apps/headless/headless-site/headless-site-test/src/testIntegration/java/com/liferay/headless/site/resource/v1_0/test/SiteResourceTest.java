@@ -259,6 +259,7 @@ public class SiteResourceTest extends BaseSiteResourceTestCase {
 		_testPutSiteBatchWithParentSiteExternalReferenceCode();
 		_testPutSiteWithExcludedTypeSettings();
 		_testPutSiteWithParentSiteExternalReferenceCode();
+		_testPutSiteWithStagingTypeSettings();
 		_testPutSiteWithoutUpdatePermission();
 	}
 
@@ -1440,6 +1441,46 @@ public class SiteResourceTest extends BaseSiteResourceTestCase {
 
 		Assert.assertEquals(
 			StringPool.BLANK, putSite.getParentSiteExternalReferenceCode());
+	}
+
+	private void _testPutSiteWithStagingTypeSettings() throws Exception {
+		Site postSite = testPutSite_addSite();
+
+		Site randomSite = randomSite();
+
+		randomSite.setExternalReferenceCode(
+			postSite.getExternalReferenceCode());
+
+		Map<String, String> randomSiteTypeSettings =
+			randomSite.getTypeSettings();
+
+		randomSiteTypeSettings.put(
+			"remoteAddress", RandomTestUtil.randomString());
+		randomSiteTypeSettings.put(
+			"remoteGroupId", String.valueOf(RandomTestUtil.randomLong()));
+		randomSiteTypeSettings.put(
+			"remoteGroupUUID", RandomTestUtil.randomString());
+		randomSiteTypeSettings.put(
+			"remotePort", String.valueOf(RandomTestUtil.randomInt()));
+		randomSiteTypeSettings.put("staged", "true");
+		randomSiteTypeSettings.put("stagedRemotely", "true");
+
+		siteResource.putSite(randomSite);
+
+		Group group = _groupLocalService.getGroupByExternalReferenceCode(
+			postSite.getExternalReferenceCode(),
+			TestPropsValues.getCompanyId());
+
+		UnicodeProperties unicodeProperties = group.getTypeSettingsProperties();
+
+		Assert.assertNull(unicodeProperties.get("remoteAddress"));
+		Assert.assertNull(unicodeProperties.get("remoteGroupId"));
+		Assert.assertNull(unicodeProperties.get("remoteGroupUUID"));
+		Assert.assertNull(unicodeProperties.get("remotePort"));
+		Assert.assertNull(unicodeProperties.get("staged"));
+		Assert.assertNull(unicodeProperties.get("stagedRemotely"));
+
+		Assert.assertFalse(group.isStaged());
 	}
 
 	private void _testPutSiteWithoutUpdatePermission() throws Exception {

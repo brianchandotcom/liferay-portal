@@ -64,6 +64,8 @@ import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LanguageIds;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -128,6 +130,40 @@ public class GroupServiceTest {
 		Assert.assertTrue(_group.isCompanyStagingGroup());
 
 		Assert.assertEquals(companyGroup.getGroupId(), _group.getLiveGroupId());
+	}
+
+	@Test
+	public void testAddGroupStagingTypeSettings() throws Exception {
+		Group group = _groupService.addGroup(
+			RandomTestUtil.randomString(),
+			GroupConstants.DEFAULT_PARENT_GROUP_ID,
+			GroupConstants.DEFAULT_LIVE_GROUP_ID,
+			RandomTestUtil.randomLocaleStringMap(), null,
+			GroupConstants.TYPE_SITE_OPEN,
+			_getTypeSettings(true, new UnicodeProperties(true)), true,
+			GroupConstants.DEFAULT_MEMBERSHIP_RESTRICTION, null, true, false,
+			true, ServiceContextTestUtil.getServiceContext());
+
+		_groups.addFirst(group);
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertNull(typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		Assert.assertFalse(group.isStaged());
 	}
 
 	@Test(expected = PrincipalException.class)
@@ -1332,6 +1368,12 @@ public class GroupServiceTest {
 	}
 
 	@Test
+	public void testUpdateGroupStagingTypeSettings() throws Exception {
+		_testUpdateGroupStagingTypeSettingsWithLocalStaging();
+		_testUpdateGroupStagingTypeSettingsWithoutStaging();
+	}
+
+	@Test
 	public void testUpdateGroupWithDifferentDefaultLocale() throws Exception {
 		_testUpdateGroupWithDifferentDefaultLocale(
 			"Spanish",
@@ -1443,6 +1485,28 @@ public class GroupServiceTest {
 			).build());
 	}
 
+	private String _getTypeSettings(
+		boolean trashEnabled, UnicodeProperties unicodeProperties) {
+
+		return UnicodePropertiesBuilder.create(
+			unicodeProperties, true
+		).put(
+			"remoteAddress", RandomTestUtil.randomString()
+		).put(
+			"remoteGroupId", RandomTestUtil.randomLong()
+		).put(
+			"remoteGroupUUID", RandomTestUtil.randomString()
+		).put(
+			"remotePort", RandomTestUtil.randomInt()
+		).put(
+			"staged", true
+		).put(
+			"stagedRemotely", true
+		).put(
+			"trashEnabled", trashEnabled
+		).buildString();
+	}
+
 	private void _testSelectableParentSites(boolean staging) throws Exception {
 		_group = GroupTestUtil.addGroup();
 
@@ -1518,6 +1582,117 @@ public class GroupServiceTest {
 				TestPropsValues.getCompanyId(), availableLocales,
 				LocaleUtil.getDefault());
 		}
+	}
+
+	private void _testUpdateGroupStagingTypeSettingsWithLocalStaging()
+		throws Exception {
+
+		Group group = GroupTestUtil.addGroup();
+
+		_groups.addFirst(group);
+
+		GroupTestUtil.enableLocalStaging(group);
+
+		group = _groupLocalService.getGroup(group.getGroupId());
+
+		group = _groupService.updateGroup(
+			group.getGroupId(),
+			_getTypeSettings(false, group.getTypeSettingsProperties()));
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertEquals(
+			"false",
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"false", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		group = _groupService.updateGroup(
+			group.getGroupId(),
+			UnicodePropertiesBuilder.create(
+				true
+			).put(
+				"trashEnabled", true
+			).buildString());
+
+		typeSettingsUnicodeProperties = group.getTypeSettingsProperties();
+
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertEquals(
+			"false",
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		Assert.assertTrue(group.hasStagingGroup());
+		Assert.assertTrue(group.isStaged());
+	}
+
+	private void _testUpdateGroupStagingTypeSettingsWithoutStaging()
+		throws Exception {
+
+		Group group = GroupTestUtil.addGroup();
+
+		_groups.addFirst(group);
+
+		group = _groupService.updateGroup(
+			group.getGroupId(),
+			_getTypeSettings(false, group.getTypeSettingsProperties()));
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertNull(typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"false", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		group = _groupService.updateGroup(
+			group.getGroupId(), group.getParentGroupId(), group.getNameMap(),
+			group.getDescriptionMap(), group.getType(),
+			_getTypeSettings(true, group.getTypeSettingsProperties()),
+			group.isManualMembership(), group.getMembershipRestriction(),
+			group.getFriendlyURL(), group.isInheritContent(), group.isActive(),
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+		typeSettingsUnicodeProperties = group.getTypeSettingsProperties();
+
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteAddress"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupId"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remoteGroupUUID"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("remotePort"));
+		Assert.assertNull(typeSettingsUnicodeProperties.getProperty("staged"));
+		Assert.assertNull(
+			typeSettingsUnicodeProperties.getProperty("stagedRemotely"));
+		Assert.assertEquals(
+			"true", typeSettingsUnicodeProperties.getProperty("trashEnabled"));
+
+		Assert.assertFalse(group.isStaged());
 	}
 
 	private void _testUpdateGroupWithDifferentDefaultLocale(

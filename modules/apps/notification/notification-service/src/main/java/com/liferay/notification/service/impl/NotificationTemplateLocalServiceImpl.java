@@ -386,9 +386,16 @@ public class NotificationTemplateLocalServiceImpl
 			notificationContext.getNotificationTemplate();
 
 		String name = notificationTemplate.getName();
+		boolean system = notificationTemplate.isSystem();
 
 		notificationTemplate = notificationTemplatePersistence.findByPrimaryKey(
 			notificationTemplate.getNotificationTemplateId());
+
+		if (!notificationTemplate.isSystem()) {
+			NotificationTemplateUtil.validateInvokerBundle(
+				"Only allowed bundles can update system notification templates",
+				system);
+		}
 
 		_validate(notificationContext);
 

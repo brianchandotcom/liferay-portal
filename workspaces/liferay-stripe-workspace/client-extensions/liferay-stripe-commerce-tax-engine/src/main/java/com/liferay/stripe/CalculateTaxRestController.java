@@ -5,8 +5,6 @@
 
 package com.liferay.stripe;
 
-import com.liferay.client.extension.util.spring.boot.BaseRestController;
-
 import com.stripe.model.tax.Calculation;
 import com.stripe.net.RequestOptions;
 import com.stripe.param.tax.CalculationCreateParams;

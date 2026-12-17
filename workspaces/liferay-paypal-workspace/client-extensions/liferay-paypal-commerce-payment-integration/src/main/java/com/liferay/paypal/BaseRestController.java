@@ -11,13 +11,18 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import java.util.Map;
+
+import org.apache.commons.logging.Log;
 import org.apache.tomcat.util.codec.binary.Base64;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -75,6 +80,32 @@ public class BaseRestController
 		BigDecimal payPalValue = value.setScale(2, RoundingMode.HALF_EVEN);
 
 		return payPalValue.toPlainString();
+	}
+
+	@Override
+	protected void log(Jwt jwt, Log log, String json) {
+		if (!log.isInfoEnabled()) {
+			return;
+		}
+
+		try {
+			JSONObject jsonObject = new JSONObject(json);
+
+			JSONObject commercePaymentEntryJSONObject =
+				jsonObject.getJSONObject("commercePaymentEntry");
+
+			log(
+				jwt, log,
+				Map.of(
+					"commercePaymentEntryId",
+					commercePaymentEntryJSONObject.optString(
+						"commercePaymentEntryId")));
+		}
+		catch (JSONException jsonException) {
+			log.error("Unable to parse JSON", jsonException);
+
+			log(jwt, log);
+		}
 	}
 
 	@Autowired

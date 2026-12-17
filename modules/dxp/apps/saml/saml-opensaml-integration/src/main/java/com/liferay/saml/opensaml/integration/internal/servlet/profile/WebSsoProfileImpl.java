@@ -527,7 +527,8 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 						"Unable to send authentication request because ",
 						"assertion consumer service location ",
 						assertionConsumerService.getLocation(),
-						" is not on an allowed host"));
+						" is not on an allowed host. Add the host to Hosts ",
+						"Allowed in SAML Admin."));
 			}
 
 			return;

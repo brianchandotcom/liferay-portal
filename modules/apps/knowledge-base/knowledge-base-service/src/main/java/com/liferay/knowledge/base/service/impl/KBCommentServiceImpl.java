@@ -8,11 +8,13 @@ package com.liferay.knowledge.base.service.impl;
 import com.liferay.knowledge.base.constants.KBActionKeys;
 import com.liferay.knowledge.base.constants.KBArticleConstants;
 import com.liferay.knowledge.base.constants.KBConstants;
+import com.liferay.knowledge.base.exception.NoSuchArticleException;
 import com.liferay.knowledge.base.model.KBArticle;
 import com.liferay.knowledge.base.model.KBComment;
 import com.liferay.knowledge.base.service.KBArticleLocalService;
 import com.liferay.knowledge.base.service.base.KBCommentServiceBaseImpl;
 import com.liferay.knowledge.base.service.persistence.KBArticlePersistence;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
@@ -20,6 +22,7 @@ import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermi
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Collections;
@@ -224,8 +227,17 @@ public class KBCommentServiceImpl extends KBCommentServiceBaseImpl {
 			int status, ServiceContext serviceContext)
 		throws PortalException {
 
+		KBComment kbComment = kbCommentPersistence.findByPrimaryKey(
+			kbCommentId);
+
 		_kbCommentModelResourcePermission.check(
-			getPermissionChecker(), kbCommentId, KBActionKeys.UPDATE);
+			getPermissionChecker(), kbComment, KBActionKeys.UPDATE);
+
+		if ((classNameId != kbComment.getClassNameId()) ||
+			(classPK != kbComment.getClassPK())) {
+
+			_checkKBArticle(classNameId, classPK, kbComment.getGroupId());
+		}
 
 		return kbCommentLocalService.updateKBComment(
 			kbCommentId, classNameId, classPK, content, status, serviceContext);
@@ -255,6 +267,28 @@ public class KBCommentServiceImpl extends KBCommentServiceBaseImpl {
 
 		return kbCommentLocalService.updateStatus(
 			getUserId(), kbCommentId, status, serviceContext);
+	}
+
+	private void _checkKBArticle(long classNameId, long classPK, long groupId)
+		throws PortalException {
+
+		if (classNameId != _portal.getClassNameId(KBArticle.class)) {
+			throw new IllegalArgumentException(
+				"Only KB articles support suggestions");
+		}
+
+		KBArticle kbArticle = _kbArticleLocalService.getLatestKBArticle(
+			classPK, WorkflowConstants.STATUS_ANY);
+
+		if (kbArticle.getGroupId() != groupId) {
+			throw new NoSuchArticleException(
+				StringBundler.concat(
+					"No KB article exists with resource primary key ", classPK,
+					" in group ", groupId));
+		}
+
+		_kbArticleModelResourcePermission.check(
+			getPermissionChecker(), kbArticle, KBActionKeys.VIEW);
 	}
 
 	private boolean _containsViewSuggestionPermission(
@@ -306,6 +340,9 @@ public class KBCommentServiceImpl extends KBCommentServiceBaseImpl {
 	)
 	private ModelResourcePermission<KBComment>
 		_kbCommentModelResourcePermission;
+
+	@Reference
+	private Portal _portal;
 
 	@Reference(
 		target = "(resource.name=" + KBConstants.RESOURCE_NAME_ADMIN + ")"

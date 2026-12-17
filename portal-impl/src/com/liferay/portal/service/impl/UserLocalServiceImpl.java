@@ -210,6 +210,8 @@ import jakarta.mail.internet.InternetAddress;
 
 import jakarta.portlet.PortletPreferences;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import java.io.IOException;
 import java.io.Serializable;
 
@@ -3895,7 +3897,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			serviceContext);
 
 		String verifyEmailAddressURL = StringBundler.concat(
-			serviceContext.getPortalURL(), serviceContext.getPathMain(),
+			_getPortalURL(serviceContext), _getPathMain(serviceContext),
 			"/portal/verify_email_address?ticketKey=", ticket.getKey());
 
 		long plid = serviceContext.getPlid();
@@ -3956,7 +3958,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		mailTemplateContextBuilder.put(
 			"[$FROM_NAME$]", new EscapableObject<>(fromName));
 		mailTemplateContextBuilder.put(
-			"[$PORTAL_URL$]", serviceContext.getPortalURL());
+			"[$PORTAL_URL$]", _getPortalURL(serviceContext));
 		mailTemplateContextBuilder.put(
 			"[$REMOTE_ADDRESS$]", serviceContext.getRemoteAddr());
 		mailTemplateContextBuilder.put(
@@ -6590,7 +6592,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		String fromName = PrefsPropsUtil.getString(
 			user.getCompanyId(), PropsKeys.ADMIN_EMAIL_FROM_NAME);
 		String passwordResetURL = StringPool.BLANK;
-		String portalURL = serviceContext.getPortalURL();
 
 		PortletPreferences companyPortletPreferences =
 			PrefsPropsUtil.getPreferences(user.getCompanyId());
@@ -6646,7 +6647,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 				serviceContext);
 
 			passwordResetURL = StringBundler.concat(
-				serviceContext.getPortalURL(), serviceContext.getPathMain(),
+				_getPortalURL(serviceContext), _getPathMain(serviceContext),
 				updatePasswordURL, "&ticketId=", ticket.getTicketId(),
 				"&ticketKey=", ticket.getKey());
 
@@ -6672,7 +6673,8 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		mailTemplateContextBuilder.put("[$FROM_ADDRESS$]", fromAddress);
 		mailTemplateContextBuilder.put(
 			"[$FROM_NAME$]", new EscapableObject<>(fromName));
-		mailTemplateContextBuilder.put("[$PORTAL_URL$]", portalURL);
+		mailTemplateContextBuilder.put(
+			"[$PORTAL_URL$]", _getPortalURL(serviceContext));
 		mailTemplateContextBuilder.put(
 			"[$TO_ADDRESS$]", user.getEmailAddress());
 		mailTemplateContextBuilder.put(
@@ -6845,7 +6847,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		mailTemplateContextBuilder.put(
 			"[$PASSWORD_RESET_URL$]", passwordResetURL);
 		mailTemplateContextBuilder.put(
-			"[$PORTAL_URL$]", serviceContext.getPortalURL());
+			"[$PORTAL_URL$]", _getPortalURL(serviceContext));
 		mailTemplateContextBuilder.put(
 			"[$REMOTE_ADDRESS$]", serviceContext.getRemoteAddr());
 		mailTemplateContextBuilder.put(
@@ -7457,6 +7459,24 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		}
 
 		return localizedValueMap.get(fallbackLocale);
+	}
+
+	private String _getPathMain(ServiceContext serviceContext) {
+		if (serviceContext.getRequest() != null) {
+			return PortalUtil.getPathMain();
+		}
+
+		return serviceContext.getPathMain();
+	}
+
+	private String _getPortalURL(ServiceContext serviceContext) {
+		HttpServletRequest httpServletRequest = serviceContext.getRequest();
+
+		if (httpServletRequest != null) {
+			return PortalUtil.getPortalURL(httpServletRequest);
+		}
+
+		return serviceContext.getPortalURL();
 	}
 
 	private void _invalidateTicket(User user) throws PortalException {

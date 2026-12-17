@@ -54,6 +54,7 @@ import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.comparator.GroupIdComparator;
 import com.liferay.portal.security.membershippolicy.SiteMembershipPolicyUtil;
 import com.liferay.portal.security.permission.UserBagFactoryUtil;
@@ -115,6 +116,11 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 			GroupPermissionUtil.check(
 				getPermissionChecker(), parentGroupId,
 				ActionKeys.ADD_COMMUNITY);
+		}
+
+		if (Validator.isNotNull(typeSettings)) {
+			typeSettings = _getTypeSettings(
+				new UnicodeProperties(true), typeSettings);
 		}
 
 		Group group = groupLocalService.addGroup(
@@ -1071,6 +1077,11 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 
 		_checkDefaultSiteRoleIds(group, typeSettings);
 
+		if (Validator.isNotNull(typeSettings)) {
+			typeSettings = _getTypeSettings(
+				group.getTypeSettingsProperties(), typeSettings);
+		}
+
 		if (group.getParentGroupId() != parentGroupId) {
 			if (parentGroupId == GroupConstants.DEFAULT_PARENT_GROUP_ID) {
 				PortalPermissionUtil.check(
@@ -1135,6 +1146,9 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 			getPermissionChecker(), group, ActionKeys.UPDATE);
 
 		_checkDefaultSiteRoleIds(group, typeSettings);
+
+		typeSettings = _getTypeSettings(
+			group.getTypeSettingsProperties(), typeSettings);
 
 		if (group.isSite()) {
 			Group oldGroup = group;
@@ -1235,6 +1249,38 @@ public class GroupServiceImpl extends GroupServiceBaseImpl {
 				rolePersistence.findByPrimaryKey(defaultSiteRoleId));
 		}
 	}
+
+	private String _getTypeSettings(
+		UnicodeProperties oldTypeSettingsUnicodeProperties,
+		String typeSettings) {
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			UnicodePropertiesBuilder.create(
+				true
+			).load(
+				typeSettings
+			).build();
+
+		for (String key : _STAGING_TYPE_SETTINGS_KEYS) {
+			String value = oldTypeSettingsUnicodeProperties.getProperty(key);
+
+			if (value == null) {
+				typeSettingsUnicodeProperties.remove(key);
+			}
+			else {
+				typeSettingsUnicodeProperties.setProperty(key, value);
+			}
+		}
+
+		return typeSettingsUnicodeProperties.toString();
+	}
+
+	private static final String[] _STAGING_TYPE_SETTINGS_KEYS = {
+		"branchingPrivate", "branchingPublic", "overrideRemoteSiteURL",
+		"remoteAddress", "remoteGroupExternalReferenceCode", "remoteGroupId",
+		"remoteGroupUUID", "remotePathContext", "remotePort", "remoteSiteURL",
+		"secureConnection", "staged", "stagedRemotely"
+	};
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		GroupServiceImpl.class);

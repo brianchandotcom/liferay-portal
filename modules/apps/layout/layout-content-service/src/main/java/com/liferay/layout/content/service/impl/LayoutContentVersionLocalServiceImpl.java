@@ -5,6 +5,7 @@
 
 package com.liferay.layout.content.service.impl;
 
+import com.liferay.layout.content.constants.LayoutContentVersionPreviewConstants;
 import com.liferay.layout.content.exception.DuplicateLayoutContentVersionExternalReferenceCodeException;
 import com.liferay.layout.content.exception.LayoutContentVersionExternalReferenceCodeException;
 import com.liferay.layout.content.exception.LayoutContentVersionNameException;
@@ -18,9 +19,13 @@ import com.liferay.layout.content.util.comparator.LayoutContentVersionVersionCom
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
+import com.liferay.portal.kernel.language.Language;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.messaging.Message;
 import com.liferay.portal.kernel.messaging.MessageBus;
 import com.liferay.portal.kernel.model.Layout;
@@ -31,14 +36,18 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.transaction.TransactionCommitCallbackUtil;
 import com.liferay.portal.kernel.util.DigesterUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.segments.model.SegmentsExperience;
+import com.liferay.segments.service.SegmentsExperienceLocalService;
 
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -114,6 +123,8 @@ public class LayoutContentVersionLocalServiceImpl
 		layoutContentVersion = layoutContentVersionPersistence.update(
 			layoutContentVersion);
 
+		_addLayoutContentVersionPreviews(layout, layoutContentVersion);
+
 		long layoutContentVersionId =
 			layoutContentVersion.getLayoutContentVersionId();
 
@@ -123,7 +134,6 @@ public class LayoutContentVersionLocalServiceImpl
 
 				message.put("layoutContentVersionId", layoutContentVersionId);
 				message.put("plid", plid);
-				message.put("userId", userId);
 
 				_messageBus.sendMessage(
 					LayoutContentVersionPreviewDestinationNames.
@@ -306,6 +316,47 @@ public class LayoutContentVersionLocalServiceImpl
 		return layoutContentVersionPersistence.update(layoutContentVersion);
 	}
 
+	private void _addLayoutContentVersionPreviews(
+			Layout layout, LayoutContentVersion layoutContentVersion)
+		throws PortalException {
+
+		long layoutContentVersionId =
+			layoutContentVersion.getLayoutContentVersionId();
+		long userId = layoutContentVersion.getUserId();
+
+		Set<Locale> availableLocales = _language.getAvailableLocales(
+			layout.getGroupId());
+
+		for (SegmentsExperience segmentsExperience :
+				_segmentsExperienceLocalService.getSegmentsExperiences(
+					layout.getGroupId(), layout.getPlid())) {
+
+			for (Locale locale : availableLocales) {
+				try {
+					_layoutContentVersionPreviewLocalService.
+						addLayoutContentVersionPreview(
+							userId, layoutContentVersionId, StringPool.BLANK,
+							LocaleUtil.toLanguageId(locale),
+							segmentsExperience.getExternalReferenceCode(),
+							LayoutContentVersionPreviewConstants.
+								STATUS_PENDING);
+				}
+				catch (PortalException portalException) {
+					if (_log.isWarnEnabled()) {
+						_log.warn(
+							StringBundler.concat(
+								"Unable to add preview for layout content ",
+								"version ", layoutContentVersionId,
+								" language ", LocaleUtil.toLanguageId(locale),
+								" experience ",
+								segmentsExperience.getExternalReferenceCode()),
+							portalException);
+					}
+				}
+			}
+		}
+	}
+
 	private int _getNextVersion(long plid) {
 		LayoutContentVersion layoutContentVersion =
 			layoutContentVersionPersistence.fetchByPlid_First(
@@ -363,6 +414,12 @@ public class LayoutContentVersionLocalServiceImpl
 		}
 	}
 
+	private static final Log _log = LogFactoryUtil.getLog(
+		LayoutContentVersionLocalServiceImpl.class);
+
+	@Reference
+	private Language _language;
+
 	@Reference
 	private LayoutContentVersionPreviewLocalService
 		_layoutContentVersionPreviewLocalService;
@@ -376,6 +433,9 @@ public class LayoutContentVersionLocalServiceImpl
 
 	@Reference
 	private MessageBus _messageBus;
+
+	@Reference
+	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

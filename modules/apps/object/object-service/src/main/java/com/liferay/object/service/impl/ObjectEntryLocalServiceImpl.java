@@ -8964,7 +8964,6 @@ public class ObjectEntryLocalServiceImpl
 		throws PortalException {
 
 		List<String> columnNames = new ArrayList<>();
-		int count = 0;
 
 		StringBundler sb = new StringBundler();
 
@@ -8976,6 +8975,7 @@ public class ObjectEntryLocalServiceImpl
 			dynamicObjectDefinitionTable.getObjectFields();
 
 		boolean staticValues = true;
+		List<ObjectField> updatedObjectFields = new ArrayList<>();
 
 		for (ObjectField objectField : objectFields) {
 			if (objectField.compareBusinessType(
@@ -8996,12 +8996,12 @@ public class ObjectEntryLocalServiceImpl
 				continue;
 			}
 
+			updatedObjectFields.add(objectField);
+
 			for (String dbColumnName : objectField.getDBColumnNames()) {
 				columnNames.add(dbColumnName);
 
-				count++;
-
-				if (count > 1) {
+				if (columnNames.size() > 1) {
 					sb.append(", ");
 				}
 
@@ -9010,7 +9010,7 @@ public class ObjectEntryLocalServiceImpl
 			}
 		}
 
-		if (count == 0) {
+		if (columnNames.isEmpty()) {
 			if (_log.isDebugEnabled()) {
 				_log.debug(
 					"No values were provided for object entry " +
@@ -9043,19 +9043,7 @@ public class ObjectEntryLocalServiceImpl
 
 			int index = 1;
 
-			for (ObjectField objectField : objectFields) {
-				if (!objectField.hasUpdateValues() ||
-					objectField.isLocalized()) {
-
-					continue;
-				}
-
-				if (!values.containsKey(objectField.getName()) &&
-					!_processMissingObjectField(objectField, partialUpdate)) {
-
-					continue;
-				}
-
+			for (ObjectField objectField : updatedObjectFields) {
 				for (String dbColumnName : objectField.getDBColumnNames()) {
 					_setColumn(
 						dynamicObjectDefinitionTable.getColumn(dbColumnName),

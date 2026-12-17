@@ -12,6 +12,7 @@ import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.depot.constants.DepotConstants;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryLocalService;
+import com.liferay.depot.service.DepotEntryService;
 import com.liferay.document.library.kernel.model.DLFileEntryConstants;
 import com.liferay.document.library.kernel.model.DLFileEntryMetadata;
 import com.liferay.document.library.kernel.model.DLFileEntryType;
@@ -30,15 +31,19 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.DataGuard;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -326,8 +331,10 @@ public class TaxonomyVocabularyResourceTest
 		super.testPostSiteTaxonomyVocabulary();
 
 		_testPostSiteTaxonomyVocabulary();
+		_testPostSiteTaxonomyVocabularyAssetLibraryOfOtherCompany();
 		_testPostSiteTaxonomyVocabularyInvalidAssetTypeType();
 		_testPostSiteTaxonomyVocabularyInvalidAssetTypeSubtype();
+		_testPostSiteTaxonomyVocabularyProjectOfOtherCompany();
 	}
 
 	@Test
@@ -445,6 +452,22 @@ public class TaxonomyVocabularyResourceTest
 		throws Exception {
 
 		return testGetAssetLibraryTaxonomyVocabularyByExternalReferenceCode_addTaxonomyVocabulary();
+	}
+
+	private DepotEntry _addOtherCompanyDepotEntry(int type) throws Exception {
+		Company company = CompanyTestUtil.addCompany();
+
+		User user = UserTestUtil.getAdminUser(company.getCompanyId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			return _depotEntryService.addDepotEntry(
+				RandomTestUtil.randomLocaleStringMap(), null, type,
+				ServiceContextTestUtil.getServiceContext(
+					company.getCompanyId(), company.getGroupId(),
+					user.getUserId()));
+		}
 	}
 
 	private <T> void _assertSingletonArrayEquals(
@@ -712,6 +735,37 @@ public class TaxonomyVocabularyResourceTest
 		assertValid(postTaxonomyVocabulary);
 	}
 
+	private void _testPostSiteTaxonomyVocabularyAssetLibraryOfOtherCompany()
+		throws Exception {
+
+		Group group = _groupLocalService.getGroup(
+			testDepotEntryGroup.getCompanyId(), GroupConstants.CMS);
+
+		TaxonomyVocabulary taxonomyVocabulary1 = randomTaxonomyVocabulary();
+
+		DepotEntry depotEntry = _addOtherCompanyDepotEntry(
+			DepotConstants.TYPE_SPACE);
+
+		taxonomyVocabulary1.setAssetLibraries(
+			new AssetLibrary[] {
+				new AssetLibrary() {
+					{
+						id = depotEntry.getGroupId();
+					}
+				}
+			});
+
+		TaxonomyVocabulary taxonomyVocabulary2 =
+			taxonomyVocabularyResource.postSiteTaxonomyVocabulary(
+				group.getGroupId(), taxonomyVocabulary1);
+
+		_assertSingletonArrayEquals(
+			taxonomyVocabulary2.getAssetLibraries(),
+			GroupConstants.GROUP_ID_ALL, AssetLibrary::getId);
+
+		_companyLocalService.deleteCompany(depotEntry.getCompanyId());
+	}
+
 	private void _testPostSiteTaxonomyVocabularyInvalidAssetTypeSubtype()
 		throws Exception {
 
@@ -805,6 +859,37 @@ public class TaxonomyVocabularyResourceTest
 		Assert.assertFalse(assetType.getRequired());
 
 		Assert.assertEquals(assetTypes.toString(), 1, assetTypes.length);
+	}
+
+	private void _testPostSiteTaxonomyVocabularyProjectOfOtherCompany()
+		throws Exception {
+
+		Group group = _groupLocalService.getGroup(
+			testDepotEntryGroup.getCompanyId(), GroupConstants.CMS);
+
+		TaxonomyVocabulary taxonomyVocabulary1 = randomTaxonomyVocabulary();
+
+		DepotEntry depotEntry = _addOtherCompanyDepotEntry(
+			DepotConstants.TYPE_PROJECT);
+
+		taxonomyVocabulary1.setProjects(
+			new Project[] {
+				new Project() {
+					{
+						id = depotEntry.getGroupId();
+					}
+				}
+			});
+
+		TaxonomyVocabulary taxonomyVocabulary2 =
+			taxonomyVocabularyResource.postSiteTaxonomyVocabulary(
+				group.getGroupId(), taxonomyVocabulary1);
+
+		_assertSingletonArrayEquals(
+			taxonomyVocabulary2.getProjects(), GroupConstants.GROUP_ID_ALL,
+			Project::getId);
+
+		_companyLocalService.deleteCompany(depotEntry.getCompanyId());
 	}
 
 	private void _testPutSiteTaxonomyVocabularyByExternalReferenceCodeExternalReferenceCode()
@@ -1031,7 +1116,13 @@ public class TaxonomyVocabularyResourceTest
 	private ClassNameLocalService _classNameLocalService;
 
 	@Inject
+	private CompanyLocalService _companyLocalService;
+
+	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
+
+	@Inject
+	private DepotEntryService _depotEntryService;
 
 	@Inject
 	private DLFileEntryTypeService _dlFileEntryTypeService;

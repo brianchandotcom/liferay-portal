@@ -15,6 +15,7 @@ import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.CharPool;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.image.ImageToolUtil;
 import com.liferay.portal.kernel.audit.AuditMessage;
@@ -178,6 +179,8 @@ import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.ServiceRegistration;
 
+import org.springframework.mock.web.MockHttpServletRequest;
+
 /**
  * @author Michael C. Han
  */
@@ -256,6 +259,7 @@ public class UserLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120866")
 	public void testAddUser() throws Exception {
 		UserGroup userGroup = UserGroupTestUtil.addUserGroup();
 
@@ -273,6 +277,32 @@ public class UserLocalServiceTest {
 				TestPropsValues.getUserId()));
 
 		_assertSearchUserGroup(true, user, userGroup);
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext();
+
+		serviceContext.setPathMain("/" + RandomTestUtil.randomString());
+		serviceContext.setPortalURL("http://" + RandomTestUtil.randomString());
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		serviceContext.setRequest(mockHttpServletRequest);
+
+		_userLocalService.addUser(
+			TestPropsValues.getUserId(), TestPropsValues.getCompanyId(), true,
+			null, null, true, StringPool.BLANK,
+			RandomTestUtil.randomString() + "@liferay.com", LocaleUtil.US,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), 0, 0, true, 1, 1, 1970,
+			StringPool.BLANK, UserConstants.TYPE_REGULAR, null, null, null,
+			null, true, serviceContext);
+
+		Assert.assertTrue(
+			MailServiceTestUtil.lastMailMessageContains(
+				StringBundler.concat(
+					_portal.getPortalURL(mockHttpServletRequest),
+					_portal.getPathMain(), "/portal/update_password?")));
 	}
 
 	@Test
@@ -1750,6 +1780,44 @@ public class UserLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120866")
+	public void testSendEmailAddressVerification() throws Exception {
+		User user = UserTestUtil.addUser();
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext();
+
+		serviceContext.setPathMain("/" + RandomTestUtil.randomString());
+		serviceContext.setPortalURL("http://" + RandomTestUtil.randomString());
+
+		_userLocalService.sendEmailAddressVerification(
+			user, RandomTestUtil.randomString() + "@liferay.com",
+			serviceContext);
+
+		Assert.assertTrue(
+			MailServiceTestUtil.lastMailMessageContains(
+				StringBundler.concat(
+					serviceContext.getPortalURL(), serviceContext.getPathMain(),
+					"/portal/verify_email_address?ticketKey=")));
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		serviceContext.setRequest(mockHttpServletRequest);
+
+		_userLocalService.sendEmailAddressVerification(
+			user, RandomTestUtil.randomString() + "@liferay.com",
+			serviceContext);
+
+		Assert.assertTrue(
+			MailServiceTestUtil.lastMailMessageContains(
+				StringBundler.concat(
+					_portal.getPortalURL(mockHttpServletRequest),
+					_portal.getPathMain(),
+					"/portal/verify_email_address?ticketKey=")));
+	}
+
+	@Test
 	@TestInfo("LPD-105501")
 	public void testSendPasswordWithUserLanguageId() throws Exception {
 		int initialInboxSize = MailServiceTestUtil.getInboxSize();
@@ -2131,6 +2199,7 @@ public class UserLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120866")
 	public void testUpdatePassword() throws Exception {
 		User user = UserTestUtil.addUser();
 		String password = RandomTestUtil.randomString(
@@ -2181,6 +2250,34 @@ public class UserLocalServiceTest {
 		User curUser = _userLocalService.getUser(user.getUserId());
 
 		Assert.assertEquals(user.getPassword(), curUser.getPassword());
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				user.getGroupId(), user.getUserId());
+
+		serviceContext.setPortalURL("http://" + RandomTestUtil.randomString());
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		serviceContext.setRequest(mockHttpServletRequest);
+
+		try {
+			ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+			password = RandomTestUtil.randomString(
+				UniqueStringRandomizerBumper.INSTANCE);
+
+			_userLocalService.updatePassword(
+				user.getUserId(), password, password, false, false);
+
+			Assert.assertTrue(
+				MailServiceTestUtil.lastMailMessageContains(
+					_portal.getPortalURL(mockHttpServletRequest)));
+		}
+		finally {
+			ServiceContextThreadLocal.popServiceContext();
+		}
 	}
 
 	@Test

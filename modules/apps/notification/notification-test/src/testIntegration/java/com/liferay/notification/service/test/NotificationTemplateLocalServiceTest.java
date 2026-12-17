@@ -13,6 +13,7 @@ import com.liferay.notification.context.NotificationContext;
 import com.liferay.notification.exception.NotificationRecipientSettingNameException;
 import com.liferay.notification.exception.NotificationTemplateDescriptionException;
 import com.liferay.notification.exception.NotificationTemplateExternalReferenceCodeException;
+import com.liferay.notification.exception.NotificationTemplateSystemException;
 import com.liferay.notification.model.NotificationRecipient;
 import com.liferay.notification.model.NotificationRecipientSetting;
 import com.liferay.notification.model.NotificationTemplate;
@@ -30,6 +31,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.SystemProperties;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -206,6 +208,41 @@ public class NotificationTemplateLocalServiceTest {
 
 		_notificationTemplateLocalService.deleteNotificationTemplate(
 			notificationTemplate);
+	}
+
+	@Test
+	public void testUpdateNotificationTemplate() throws Exception {
+		NotificationContext notificationContext =
+			NotificationTemplateUtil.createNotificationContext(
+				TestPropsValues.getUser(), RandomTestUtil.randomString(),
+				NotificationConstants.TYPE_USER_NOTIFICATION);
+
+		NotificationTemplate notificationTemplate =
+			_notificationTemplateLocalService.addNotificationTemplate(
+				notificationContext);
+
+		notificationTemplate.setSystem(true);
+
+		notificationContext.setNotificationTemplate(notificationTemplate);
+
+		String liferayMode = SystemProperties.get("liferay.mode");
+
+		SystemProperties.clear("liferay.mode");
+
+		try {
+			AssertUtils.assertFailure(
+				NotificationTemplateSystemException.class,
+				"Only allowed bundles can update system notification templates",
+				() ->
+					_notificationTemplateLocalService.
+						updateNotificationTemplate(notificationContext));
+		}
+		finally {
+			SystemProperties.set("liferay.mode", liferayMode);
+		}
+
+		_notificationTemplateLocalService.deleteNotificationTemplate(
+			notificationTemplate.getNotificationTemplateId());
 	}
 
 	private void _assertNotificationRecipientSetting(

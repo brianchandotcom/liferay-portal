@@ -1445,7 +1445,6 @@ public class SiteResourceTest extends BaseSiteResourceTestCase {
 
 	private void _testPutSiteWithStagingTypeSettings() throws Exception {
 		Site postSite = testPutSite_addSite();
-
 		Site randomSite = randomSite();
 
 		randomSite.setExternalReferenceCode(

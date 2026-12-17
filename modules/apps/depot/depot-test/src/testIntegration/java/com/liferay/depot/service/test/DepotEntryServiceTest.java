@@ -179,12 +179,6 @@ public class DepotEntryServiceTest {
 	}
 
 	@Test
-	public void testUpdateDepotEntryStagingTypeSettings() throws Exception {
-		_testUpdateDepotEntryStagingTypeSettingsWithLocalStaging();
-		_testUpdateDepotEntryStagingTypeSettingsWithoutStaging();
-	}
-
-	@Test
 	public void testUpdateDepotEntryWithPermissions() throws Exception {
 		DepotEntry depotEntry = _addDepotEntry(TestPropsValues.getUser());
 
@@ -198,6 +192,9 @@ public class DepotEntryServiceTest {
 
 				Assert.assertNotNull(_updateDepotEntry(depotEntry, user));
 			});
+
+		_testUpdateDepotEntryStagingTypeSettingsWithLocalStaging();
+		_testUpdateDepotEntryStagingTypeSettingsWithoutStaging();
 	}
 
 	@Test(expected = PrincipalException.MustHavePermission.class)

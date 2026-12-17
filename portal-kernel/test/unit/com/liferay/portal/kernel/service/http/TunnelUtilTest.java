@@ -62,9 +62,9 @@ public class TunnelUtilTest {
 
 	@Test
 	public void testInvoke() throws Exception {
+		AtomicReference<Object> atomicReference = new AtomicReference<>();
 		HttpServer httpServer = HttpServer.create(
 			new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-		AtomicReference<Object> atomicReference = new AtomicReference<>();
 
 		httpServer.createContext(
 			"/api/liferay/do",

@@ -218,9 +218,7 @@ public class ObjectEntryVersionLocalServiceImpl
 		for (ObjectEntryVersion objectEntryVersion :
 				getObjectEntryVersions(objectEntry.getObjectEntryId())) {
 
-			expireObjectEntryVersion(
-				userId, objectEntry, objectEntryVersion.getVersion(),
-				serviceContext);
+			_expireObjectEntryVersion(userId, objectEntryVersion);
 		}
 	}
 

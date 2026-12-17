@@ -5,8 +5,6 @@
 
 package com.liferay.stripe;
 
-import com.liferay.client.extension.util.spring.boot3.BaseRestController;
-
 import com.stripe.model.checkout.Session;
 import com.stripe.net.RequestOptions;
 

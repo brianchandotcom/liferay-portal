@@ -72,6 +72,8 @@ import com.liferay.portal.kernel.lock.Lock;
 import com.liferay.portal.kernel.lock.LockManagerUtil;
 import com.liferay.portal.kernel.lock.NoSuchLockException;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Repository;
+import com.liferay.portal.kernel.portletfilerepository.PortletFileRepository;
 import com.liferay.portal.kernel.repository.LocalRepository;
 import com.liferay.portal.kernel.repository.RepositoryProviderUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
@@ -197,6 +199,26 @@ public class DLFileEntryLocalServiceTest {
 				ServiceContextTestUtil.getServiceContext(
 					_group.getGroupId(), TestPropsValues.getUserId()));
 		}
+	}
+
+	@Test(expected = NoSuchFolderException.class)
+	public void testAddFileEntryToDLFolderFromOtherRepository()
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		Folder folder = _addPortletFolder(serviceContext);
+
+		_dlFileEntryLocalService.addFileEntry(
+			null, TestPropsValues.getUserId(), _group.getGroupId(),
+			_group.getGroupId(), folder.getFolderId(),
+			RandomTestUtil.randomString(), ContentTypes.TEXT_PLAIN,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			StringPool.BLANK, StringPool.BLANK,
+			DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_BASIC_DOCUMENT,
+			new HashMap<>(), null, new ByteArrayInputStream(new byte[0]), 0,
+			null, null, null, serviceContext);
 	}
 
 	@Test
@@ -1633,6 +1655,29 @@ public class DLFileEntryLocalServiceTest {
 		Assert.assertEquals(ContentTypes.TEXT_PLAIN, fileEntry.getMimeType());
 	}
 
+	@Test(expected = NoSuchFolderException.class)
+	public void testMoveFileEntryToDLFolderFromOtherRepository()
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		DLFileEntry dlFileEntry = _dlFileEntryLocalService.addFileEntry(
+			null, TestPropsValues.getUserId(), _group.getGroupId(),
+			_group.getGroupId(), DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), ContentTypes.TEXT_PLAIN,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			StringPool.BLANK, StringPool.BLANK,
+			DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_BASIC_DOCUMENT,
+			new HashMap<>(), null, new ByteArrayInputStream(new byte[0]), 0,
+			null, null, null, serviceContext);
+		Folder folder = _addPortletFolder(serviceContext);
+
+		_dlFileEntryLocalService.moveFileEntry(
+			TestPropsValues.getUserId(), dlFileEntry.getFileEntryId(),
+			folder.getFolderId(), serviceContext);
+	}
+
 	@Test
 	public void testMoveFileEntryToFolderNotEmpty() throws Exception {
 		DLFolder originDLFolder = DLTestUtil.addDLFolder(_group.getGroupId());
@@ -2735,6 +2780,18 @@ public class DLFileEntryLocalServiceTest {
 		return dlFileEntry;
 	}
 
+	private Folder _addPortletFolder(ServiceContext serviceContext)
+		throws Exception {
+
+		Repository repository = _portletFileRepository.addPortletRepository(
+			_group.getGroupId(), RandomTestUtil.randomString(), serviceContext);
+
+		return _portletFileRepository.addPortletFolder(
+			TestPropsValues.getUserId(), repository.getRepositoryId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), serviceContext);
+	}
+
 	@Inject
 	private DDMStorageEngineManager _ddmStorageEngineManager;
 
@@ -2743,5 +2800,8 @@ public class DLFileEntryLocalServiceTest {
 
 	@DeleteAfterTestRun
 	private Group _group;
+
+	@Inject
+	private PortletFileRepository _portletFileRepository;
 
 }

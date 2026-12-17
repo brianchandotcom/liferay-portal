@@ -15,10 +15,14 @@ import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLFileShortcutLocalService;
 import com.liferay.document.library.test.util.DLTestUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Repository;
+import com.liferay.portal.kernel.portletfilerepository.PortletFileRepository;
+import com.liferay.portal.kernel.repository.model.Folder;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.test.rule.Inject;
@@ -102,6 +106,27 @@ public class DLFileShortcutLocalServiceTest {
 			dlFileEntry.getFileEntryId(), _serviceContext);
 	}
 
+	@Test(expected = NoSuchFolderException.class)
+	public void testAddDLFileShortcutWithDLFolderFromOtherRepository()
+		throws Exception {
+
+		Repository repository = _portletFileRepository.addPortletRepository(
+			_group.getGroupId(), RandomTestUtil.randomString(),
+			_serviceContext);
+
+		Folder folder = _portletFileRepository.addPortletFolder(
+			TestPropsValues.getUserId(), repository.getRepositoryId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), _serviceContext);
+
+		DLFileEntry dlFileEntry = _addDLFileEntry();
+
+		_dlFileShortcutLocalService.addFileShortcut(
+			null, TestPropsValues.getUserId(), _group.getGroupId(),
+			_group.getGroupId(), folder.getFolderId(),
+			dlFileEntry.getFileEntryId(), _serviceContext);
+	}
+
 	@Test(expected = NoSuchFileEntryException.class)
 	public void testAddDLFileShortcutWithInvalidDLFileEntry() throws Exception {
 		_dlFileShortcutLocalService.addFileShortcut(
@@ -138,6 +163,9 @@ public class DLFileShortcutLocalServiceTest {
 
 	@DeleteAfterTestRun
 	private Group _group;
+
+	@Inject
+	private PortletFileRepository _portletFileRepository;
 
 	private ServiceContext _serviceContext;
 

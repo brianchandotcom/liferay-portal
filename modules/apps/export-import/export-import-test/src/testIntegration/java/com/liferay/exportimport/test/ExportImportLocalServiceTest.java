@@ -132,7 +132,7 @@ public class ExportImportLocalServiceTest {
 	}
 
 	private void _addExpandoColumnElement(
-		Element expandoTableElement, long columnId, String name) {
+		long columnId, Element expandoTableElement, String name) {
 
 		Element expandoColumnElement = expandoTableElement.addElement(
 			"expando-column");
@@ -183,10 +183,10 @@ public class ExportImportLocalServiceTest {
 			"class-name", _defaultExpandoTable.getClassName());
 
 		_addExpandoColumnElement(
-			expandoTableElement, RandomTestUtil.randomLong(),
+			RandomTestUtil.randomLong(), expandoTableElement,
 			expandoColumnName);
 		_addExpandoColumnElement(
-			expandoTableElement, _expandoColumn.getColumnId(),
+			_expandoColumn.getColumnId(), expandoTableElement,
 			_expandoColumn.getName());
 
 		ZipWriter zipWriter = new ZipWriter(larFile);

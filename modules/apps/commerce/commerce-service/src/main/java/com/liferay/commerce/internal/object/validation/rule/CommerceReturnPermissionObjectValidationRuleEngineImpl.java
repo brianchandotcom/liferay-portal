@@ -36,6 +36,15 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImpl
 	protected boolean hasValidationCriteriaMet(Map<String, Object> inputObjects)
 		throws Exception {
 
+		Map<String, Object> entryDTO = (Map<String, Object>)inputObjects.get(
+			"entryDTO");
+
+		Map<String, Object> properties = (Map<String, Object>)entryDTO.get(
+			"properties");
+
+		Map<String, String> returnStatusMap =
+			(Map<String, String>)properties.get("returnStatus");
+
 		Map<String, Object> originalEntryDTO =
 			(Map<String, Object>)inputObjects.get("originalEntryDTO");
 
@@ -46,37 +55,22 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImpl
 		Map<String, Object> originalProperties =
 			(Map<String, Object>)originalEntryDTO.get("properties");
 
-		Map<String, String> returnItemStatusMap =
+		Map<String, String> originalReturnStatusMap =
 			(Map<String, String>)originalProperties.get("returnStatus");
-
-		Map<String, Object> entryDTO = (Map<String, Object>)inputObjects.get(
-			"entryDTO");
-
-		Map<String, Object> properties = (Map<String, Object>)entryDTO.get(
-			"properties");
-
-		if (StringUtil.equalsIgnoreCase(
-				returnItemStatusMap.get("key"),
-				CommerceReturnConstants.RETURN_STATUS_DRAFT)) {
-
-			if (StringUtil.equals(
-					GetterUtil.getString(entryDTO.get("externalReferenceCode")),
-					GetterUtil.getString(
-						originalEntryDTO.get("externalReferenceCode")))) {
-
-				return true;
-			}
-
-			return _portletResourcePermission.contains(
-				PermissionThreadLocal.getPermissionChecker(), null,
-				CommerceActionKeys.MANAGE_RETURNS);
-		}
 
 		if (StringUtil.equals(
 				GetterUtil.getString(entryDTO.get("externalReferenceCode")),
 				GetterUtil.getString(
 					originalEntryDTO.get("externalReferenceCode"))) &&
-			equals(originalProperties, properties, "returnStatus")) {
+			(StringUtil.equalsIgnoreCase(
+				originalReturnStatusMap.get("key"),
+				returnStatusMap.get("key")) ||
+			 (StringUtil.equalsIgnoreCase(
+				 originalReturnStatusMap.get("key"),
+				 CommerceReturnConstants.RETURN_STATUS_DRAFT) &&
+			  StringUtil.equalsIgnoreCase(
+				  returnStatusMap.get("key"),
+				  CommerceReturnConstants.RETURN_STATUS_PENDING)))) {
 
 			return true;
 		}

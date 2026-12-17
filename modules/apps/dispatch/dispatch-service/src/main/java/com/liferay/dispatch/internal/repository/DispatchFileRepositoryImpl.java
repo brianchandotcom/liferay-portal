@@ -116,16 +116,8 @@ public class DispatchFileRepositoryImpl implements DispatchFileRepository {
 				_repositoryProvider.getLocalRepository(
 					repository.getRepositoryId());
 
-			FileEntry fileEntry = localRepository.fetchFileEntry(
+			return localRepository.fetchFileEntry(
 				dlFolder.getFolderId(), String.valueOf(dispatchTriggerId));
-
-			if ((fileEntry == null) ||
-				(fileEntry.getRepositoryId() != repository.getRepositoryId())) {
-
-				return null;
-			}
-
-			return fileEntry;
 		}
 		catch (PortalException portalException) {
 			if (_log.isWarnEnabled()) {

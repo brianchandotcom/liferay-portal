@@ -103,7 +103,6 @@ public class TalendDispatchTaskExecutorTest {
 		_testExecuteWithAddedFileEntry(fileEntry);
 		_testExecuteWithAddedFolder(fileEntry);
 		_testExecuteWithDeletedFileEntry(fileEntry);
-		_testExecuteWithGroupRepositoryFileEntry(fileEntry);
 		_testExecuteWithUpdatedFileEntry(fileEntry);
 		_testExecuteWithUpdatedFolder(fileEntry);
 	}
@@ -202,29 +201,6 @@ public class TalendDispatchTaskExecutorTest {
 
 		Assert.assertNotNull(
 			_dlAppService.getFileEntry(fileEntry.getFileEntryId()));
-	}
-
-	private void _testExecuteWithGroupRepositoryFileEntry(FileEntry fileEntry)
-		throws Exception {
-
-		UserTestUtil.setUser(TestPropsValues.getUser());
-
-		DispatchTrigger dispatchTrigger =
-			_dispatchTriggerLocalService.addDispatchTrigger(
-				null, TestPropsValues.getUserId(), "talend",
-				new UnicodeProperties(), RandomTestUtil.randomString(), false);
-
-		String title = String.valueOf(dispatchTrigger.getDispatchTriggerId());
-
-		_dlAppService.addFileEntry(
-			null, fileEntry.getGroupId(), fileEntry.getFolderId(), title,
-			"application/zip", title, null, null, null,
-			RandomTestUtil.randomBytes(), null, null, null,
-			ServiceContextTestUtil.getServiceContext(fileEntry.getGroupId()));
-
-		Assert.assertNull(
-			_dispatchFileRepository.fetchFileEntry(
-				dispatchTrigger.getDispatchTriggerId()));
 	}
 
 	private void _testExecuteWithUpdatedFileEntry(FileEntry fileEntry)

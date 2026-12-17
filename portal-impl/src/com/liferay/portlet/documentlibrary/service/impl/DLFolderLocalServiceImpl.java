@@ -119,7 +119,7 @@ public class DLFolderLocalServiceImpl extends DLFolderLocalServiceBaseImpl {
 
 		User user = _userPersistence.findByPrimaryKey(userId);
 		parentFolderId = getParentFolderId(
-			groupId, repositoryId, parentFolderId);
+			groupId, repositoryId, mountPoint, parentFolderId);
 		Date date = new Date();
 
 		validateFolder(groupId, parentFolderId, name);
@@ -1206,7 +1206,8 @@ public class DLFolderLocalServiceImpl extends DLFolderLocalServiceBaseImpl {
 		throws PortalException {
 
 		parentFolderId = getParentFolderId(
-			dlFolder.getGroupId(), dlFolder.getRepositoryId(), parentFolderId);
+			dlFolder.getGroupId(), dlFolder.getRepositoryId(),
+			dlFolder.isMountPoint(), parentFolderId);
 
 		if (parentFolderId == DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) {
 			return parentFolderId;
@@ -1232,7 +1233,8 @@ public class DLFolderLocalServiceImpl extends DLFolderLocalServiceBaseImpl {
 	}
 
 	protected long getParentFolderId(
-			long groupId, long repositoryId, long parentFolderId)
+			long groupId, long repositoryId, boolean mountPoint,
+			long parentFolderId)
 		throws PortalException {
 
 		if (parentFolderId == DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) {
@@ -1250,18 +1252,12 @@ public class DLFolderLocalServiceImpl extends DLFolderLocalServiceBaseImpl {
 		}
 
 		if ((parentDLFolder.getRepositoryId() != repositoryId) &&
-			(parentDLFolder.getRepositoryId() != groupId)) {
+			(!mountPoint || (parentDLFolder.getRepositoryId() != groupId))) {
 
-			Repository repository = _repositoryPersistence.findByPrimaryKey(
-				repositoryId);
-
-			if (repository.getGroupId() != parentDLFolder.getGroupId()) {
-				throw new NoSuchFolderException(
-					String.format(
-						"No folder exists with the primary key %s in " +
-							"repository %s",
-						parentFolderId, repositoryId));
-			}
+			throw new NoSuchFolderException(
+				String.format(
+					"No folder exists with the primary key %s in repository %s",
+					parentFolderId, repositoryId));
 		}
 
 		return parentDLFolder.getFolderId();

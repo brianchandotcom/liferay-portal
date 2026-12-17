@@ -62,6 +62,8 @@ public class DLFileShortcutLocalServiceImpl
 
 		folderId = getFolderId(user.getCompanyId(), folderId);
 
+		_validateRepository(repositoryId, folderId);
+
 		validate(user, groupId, folderId, toFileEntryId);
 
 		long fileShortcutId = counterLocalService.increment();
@@ -372,6 +374,8 @@ public class DLFileShortcutLocalServiceImpl
 		DLFileShortcut fileShortcut =
 			dlFileShortcutPersistence.findByPrimaryKey(fileShortcutId);
 
+		_validateRepository(fileShortcut.getRepositoryId(), folderId);
+
 		validate(user, fileShortcut.getGroupId(), folderId, toFileEntryId);
 
 		fileShortcut.setFolderId(folderId);
@@ -498,6 +502,23 @@ public class DLFileShortcutLocalServiceImpl
 		if (user.getCompanyId() != fileEntry.getCompanyId()) {
 			throw new NoSuchFileEntryException(
 				"{fileEntryId=" + toFileEntryId + "}");
+		}
+	}
+
+	private void _validateRepository(long repositoryId, long folderId)
+		throws PortalException {
+
+		if (folderId == DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) {
+			return;
+		}
+
+		DLFolder dlFolder = _dlFolderPersistence.findByPrimaryKey(folderId);
+
+		if (dlFolder.getRepositoryId() != repositoryId) {
+			throw new NoSuchFolderException(
+				String.format(
+					"No folder exists with the primary key %s in repository %s",
+					folderId, repositoryId));
 		}
 	}
 

@@ -226,6 +226,8 @@ public class DLFileEntryLocalServiceImpl
 		folderId = DLFolderLocalServiceImpl.getFolderId(
 			_dlFolderPersistence, user.getCompanyId(), folderId);
 
+		_validateRepository(repositoryId, folderId);
+
 		String name = String.valueOf(
 			counterLocalService.increment(DLFileEntry.class.getName()));
 
@@ -3059,6 +3061,8 @@ public class DLFileEntryLocalServiceImpl
 
 		long oldDataRepositoryId = dlFileEntry.getDataRepositoryId();
 
+		_validateRepository(dlFileEntry.getRepositoryId(), newFolderId);
+
 		validateFile(
 			dlFileEntry.getGroupId(), newFolderId, dlFileEntry.getFileEntryId(),
 			dlFileEntry.getFileName(), dlFileEntry.getTitle());
@@ -4084,6 +4088,23 @@ public class DLFileEntryLocalServiceImpl
 		if (dlFolder != null) {
 			throw new DuplicateFolderNameException(
 				"A folder already exists with name " + title);
+		}
+	}
+
+	private void _validateRepository(long repositoryId, long folderId)
+		throws PortalException {
+
+		if (folderId == DLFolderConstants.DEFAULT_PARENT_FOLDER_ID) {
+			return;
+		}
+
+		DLFolder dlFolder = _dlFolderPersistence.findByPrimaryKey(folderId);
+
+		if (dlFolder.getRepositoryId() != repositoryId) {
+			throw new NoSuchFolderException(
+				String.format(
+					"No folder exists with the primary key %s in repository %s",
+					folderId, repositoryId));
 		}
 	}
 

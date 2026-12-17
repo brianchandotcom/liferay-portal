@@ -134,14 +134,17 @@ public class TaxonomyGroupUtil {
 
 		Group group = GroupLocalServiceUtil.fetchGroup(id);
 
-		if (group != null) {
-			return group;
+		if (group == null) {
+			DepotEntry depotEntry = DepotEntryLocalServiceUtil.fetchDepotEntry(
+				id);
+
+			if (depotEntry != null) {
+				group = depotEntry.getGroup();
+			}
 		}
 
-		DepotEntry depotEntry = DepotEntryLocalServiceUtil.fetchDepotEntry(id);
-
-		if (depotEntry != null) {
-			return depotEntry.getGroup();
+		if ((group != null) && (group.getCompanyId() == companyId)) {
+			return group;
 		}
 
 		return null;

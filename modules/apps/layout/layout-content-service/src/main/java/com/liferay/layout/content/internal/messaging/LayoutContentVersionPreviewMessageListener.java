@@ -7,13 +7,16 @@ package com.liferay.layout.content.internal.messaging;
 
 import com.liferay.layout.content.constants.LayoutContentVersionPreviewConstants;
 import com.liferay.layout.content.internal.constants.LayoutContentVersionPreviewDestinationNames;
+import com.liferay.layout.content.model.LayoutContentVersion;
 import com.liferay.layout.content.model.LayoutContentVersionPreview;
+import com.liferay.layout.content.service.LayoutContentVersionLocalService;
 import com.liferay.layout.content.service.LayoutContentVersionPreviewLocalService;
 import com.liferay.layout.provider.LayoutStructureProvider;
 import com.liferay.layout.renderer.LayoutPreviewRenderer;
 import com.liferay.layout.util.LayoutServiceContextHelper;
 import com.liferay.layout.util.structure.CommonStylesUtil;
 import com.liferay.layout.util.structure.LayoutStructure;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -47,9 +50,11 @@ import com.liferay.segments.service.SegmentsExperienceLocalService;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -68,6 +73,22 @@ public class LayoutContentVersionPreviewMessageListener
 	protected void doReceive(Message message) throws Exception {
 		long layoutContentVersionId = message.getLong("layoutContentVersionId");
 
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionLocalService.fetchLayoutContentVersion(
+				layoutContentVersionId);
+
+		if (layoutContentVersion == null) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(
+					StringBundler.concat(
+						"Skipping deferred preview generation because layout ",
+						"content version ", layoutContentVersionId,
+						" no longer exists"));
+			}
+
+			return;
+		}
+
 		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
 			_layoutContentVersionPreviewLocalService.
 				getLayoutContentVersionPreviews(
@@ -80,10 +101,69 @@ public class LayoutContentVersionPreviewMessageListener
 
 		long plid = message.getLong("plid");
 
-		Layout layout = _layoutLocalService.getLayout(plid);
+		Layout layout = _layoutLocalService.fetchLayout(plid);
+
+		if (layout == null) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(
+					StringBundler.concat(
+						"Skipping deferred preview generation for layout ",
+						"content version ", layoutContentVersionId,
+						" because layout with PLID ", plid,
+						" no longer exists"));
+			}
+
+			return;
+		}
+
+		if (!_isLatestLayoutContentVersionId(layoutContentVersionId, plid)) {
+			_layoutContentVersionPreviewLocalService.
+				updateLayoutContentVersionPreviews(
+					layoutContentVersionId,
+					LayoutContentVersionPreviewConstants.STATUS_PENDING,
+					LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
+
+			return;
+		}
 
 		Map<String, SegmentsExperience> segmentsExperienceMap =
 			_toSegmentsExperienceMap(layout);
+
+		Set<String> missingSegmentsExperienceERCs = new HashSet<>();
+
+		layoutContentVersionPreviews = TransformUtil.unsafeTransform(
+			layoutContentVersionPreviews,
+			layoutContentVersionPreview -> {
+				String segmentsExperienceERC =
+					layoutContentVersionPreview.getSegmentsExperienceERC();
+
+				if (segmentsExperienceMap.containsKey(segmentsExperienceERC)) {
+					return layoutContentVersionPreview;
+				}
+
+				missingSegmentsExperienceERCs.add(segmentsExperienceERC);
+
+				_layoutContentVersionPreviewLocalService.
+					updateLayoutContentVersionPreview(
+						layoutContentVersionPreview.getLayoutContentVersionId(),
+						StringPool.BLANK,
+						layoutContentVersionPreview.getLanguageId(),
+						segmentsExperienceERC,
+						LayoutContentVersionPreviewConstants.STATUS_PENDING,
+						LayoutContentVersionPreviewConstants.STATUS_FAILED);
+
+				return null;
+			});
+
+		if (!missingSegmentsExperienceERCs.isEmpty() && _log.isDebugEnabled()) {
+			_log.debug(
+				"Marking previews as failed for missing segments " +
+					"experiences: " + missingSegmentsExperienceERCs);
+		}
+
+		if (ListUtil.isEmpty(layoutContentVersionPreviews)) {
+			return;
+		}
 
 		try (AutoCloseable autoCloseable =
 				_layoutServiceContextHelper.getServiceContextAutoCloseable(
@@ -104,6 +184,19 @@ public class LayoutContentVersionPreviewMessageListener
 
 			for (LayoutContentVersionPreview layoutContentVersionPreview :
 					layoutContentVersionPreviews) {
+
+				if (!_isLatestLayoutContentVersionId(
+						layoutContentVersionId, plid)) {
+
+					_layoutContentVersionPreviewLocalService.
+						updateLayoutContentVersionPreviews(
+							layoutContentVersionId,
+							LayoutContentVersionPreviewConstants.STATUS_PENDING,
+							LayoutContentVersionPreviewConstants.
+								STATUS_SKIPPED);
+
+					return;
+				}
 
 				_processLayoutContentVersionPreview(
 					layout, layoutContentVersionPreview, segmentsExperienceMap,
@@ -169,6 +262,28 @@ public class LayoutContentVersionPreviewMessageListener
 					themeDisplay.getPortalURL(), _portal.getPathMain(),
 					"/portal/login"),
 				"p_l_id", layout.getPlid()));
+	}
+
+	private boolean _isLatestLayoutContentVersionId(
+		long layoutContentVersionId, long plid) {
+
+		long latestLayoutContentVersionId =
+			_layoutContentVersionLocalService.getLatestLayoutContentVersionId(
+				plid);
+
+		if (latestLayoutContentVersionId == layoutContentVersionId) {
+			return true;
+		}
+
+		if (_log.isDebugEnabled()) {
+			_log.debug(
+				StringBundler.concat(
+					"Cancelling deferred preview generation for layout ",
+					"content version ", layoutContentVersionId, " on PLID ",
+					plid, " because a newer layout content version exists"));
+		}
+
+		return false;
 	}
 
 	private void _processLayoutContentVersionPreview(
@@ -323,6 +438,9 @@ public class LayoutContentVersionPreviewMessageListener
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		LayoutContentVersionPreviewMessageListener.class);
+
+	@Reference
+	private LayoutContentVersionLocalService _layoutContentVersionLocalService;
 
 	@Reference
 	private LayoutContentVersionPreviewLocalService

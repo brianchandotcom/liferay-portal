@@ -387,6 +387,8 @@ public class AssetCategoryAdminPortletTest {
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
 		themeDisplay.setCompany(_company);
+		themeDisplay.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user));
 		themeDisplay.setScopeGroupId(_group1.getGroupId());
 		themeDisplay.setUser(_user);
 

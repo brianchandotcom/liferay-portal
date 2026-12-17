@@ -56,7 +56,10 @@ public class TunnelUtil {
 
 			objectOutputStream.writeObject(
 				new ObjectValuePair<HttpPrincipal, MethodHandler>(
-					httpPrincipal, methodHandler));
+					new HttpPrincipal(
+						httpPrincipal.getUrl(), httpPrincipal.getLogin(), null,
+						true),
+					methodHandler));
 		}
 		catch (SocketTimeoutException socketTimeoutException) {
 			_log.error(

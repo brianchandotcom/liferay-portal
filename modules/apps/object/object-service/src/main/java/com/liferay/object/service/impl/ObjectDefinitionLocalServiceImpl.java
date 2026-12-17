@@ -1293,7 +1293,8 @@ public class ObjectDefinitionLocalServiceImpl
 
 		_validateExternalReferenceCode(
 			externalReferenceCode, objectDefinition.isSystem());
-		_validateObjectFieldId(objectDefinition, titleObjectFieldId);
+		_validateObjectFieldId(
+			objectDefinition, titleObjectFieldId, "titleObjectFieldId");
 		_validateWorkflowDefinitionLinks(
 			objectDefinitionSettings, objectDefinition.getScope(),
 			workflowDefinitionLinks);
@@ -1334,7 +1335,8 @@ public class ObjectDefinitionLocalServiceImpl
 		ObjectDefinition objectDefinition =
 			objectDefinitionPersistence.fetchByPrimaryKey(objectDefinitionId);
 
-		_validateObjectFieldId(objectDefinition, titleObjectFieldId);
+		_validateObjectFieldId(
+			objectDefinition, titleObjectFieldId, "titleObjectFieldId");
 
 		objectDefinition.setTitleObjectFieldId(titleObjectFieldId);
 
@@ -2708,8 +2710,11 @@ public class ObjectDefinitionLocalServiceImpl
 		_validateAccountEntryRestrictedObjectFieldId(
 			accountEntryRestrictedObjectFieldId, accountEntryRestricted,
 			objectDefinition);
-		_validateObjectFieldId(objectDefinition, descriptionObjectFieldId);
-		_validateObjectFieldId(objectDefinition, titleObjectFieldId);
+		_validateObjectFieldId(
+			objectDefinition, descriptionObjectFieldId,
+			"descriptionObjectFieldId");
+		_validateObjectFieldId(
+			objectDefinition, titleObjectFieldId, "titleObjectFieldId");
 		_validateActive(active, status);
 
 		if (Validator.isNull(oldClassName)) {
@@ -3051,7 +3056,8 @@ public class ObjectDefinitionLocalServiceImpl
 			objectDefinition.getObjectDefinitionId(), titleObjectFieldName);
 
 		_validateObjectFieldId(
-			objectDefinition, objectField.getObjectFieldId());
+			objectDefinition, objectField.getObjectFieldId(),
+			"titleObjectFieldId");
 
 		objectDefinition.setTitleObjectFieldId(objectField.getObjectFieldId());
 
@@ -3823,7 +3829,8 @@ public class ObjectDefinitionLocalServiceImpl
 	}
 
 	private void _validateObjectFieldId(
-			ObjectDefinition objectDefinition, long objectFieldId)
+			ObjectDefinition objectDefinition, long objectFieldId,
+			String propertyName)
 		throws PortalException {
 
 		if (objectFieldId <= 0) {
@@ -3838,8 +3845,7 @@ public class ObjectDefinitionLocalServiceImpl
 				objectDefinition.getObjectDefinitionId())) {
 
 			_handleException(
-				new NoSuchObjectFieldException(), "titleObjectFieldId",
-				objectFieldId);
+				new NoSuchObjectFieldException(), propertyName, objectFieldId);
 
 			return;
 		}
@@ -3851,7 +3857,7 @@ public class ObjectDefinitionLocalServiceImpl
 				new ObjectFieldBusinessTypeException(
 					"Business type location cannot be used as the title " +
 						"object field"),
-				"titleObjectFieldId", objectFieldId);
+				propertyName, objectFieldId);
 		}
 
 		if (Validator.isNotNull(objectField.getRelationshipType())) {
@@ -3859,7 +3865,7 @@ public class ObjectDefinitionLocalServiceImpl
 				new ObjectFieldRelationshipTypeException(
 					"Description and title object fields cannot have a " +
 						"relationship type"),
-				"titleObjectFieldId", objectFieldId);
+				propertyName, objectFieldId);
 		}
 	}
 

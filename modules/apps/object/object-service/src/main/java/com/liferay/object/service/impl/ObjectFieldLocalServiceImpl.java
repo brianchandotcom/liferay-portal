@@ -395,16 +395,7 @@ public class ObjectFieldLocalServiceImpl
 				objectField.compareBusinessType(
 					ObjectFieldConstants.BUSINESS_TYPE_ATTACHMENT)) {
 
-				String attachmentDownloadActionKey =
-					objectField.getAttachmentDownloadActionKey();
-
-				_ploEntryLocalService.deletePLOEntries(
-					objectField.getCompanyId(),
-					"action." + attachmentDownloadActionKey);
-
-				_resourceActions.removeModelResource(
-					objectDefinition.getClassName(),
-					attachmentDownloadActionKey);
+				_deleteAttachmentDownloadAction(objectDefinition, objectField);
 			}
 
 			if (objectField.compareBusinessType(
@@ -1230,6 +1221,20 @@ public class ObjectFieldLocalServiceImpl
 		}
 	}
 
+	private void _deleteAttachmentDownloadAction(
+		ObjectDefinition objectDefinition, ObjectField objectField) {
+
+		String attachmentDownloadActionKey =
+			objectField.getAttachmentDownloadActionKey();
+
+		_ploEntryLocalService.deletePLOEntries(
+			objectField.getCompanyId(),
+			"action." + attachmentDownloadActionKey);
+
+		_resourceActions.removeModelResource(
+			objectDefinition.getClassName(), attachmentDownloadActionKey);
+	}
+
 	private ObjectField _deleteObjectField(
 			ObjectField objectField, boolean deleteRelationshipObjectField)
 		throws PortalException {
@@ -1304,16 +1309,7 @@ public class ObjectFieldLocalServiceImpl
 				ObjectFieldConstants.BUSINESS_TYPE_ATTACHMENT)) {
 
 			if (objectDefinition.isApproved()) {
-				String attachmentDownloadActionKey =
-					objectField.getAttachmentDownloadActionKey();
-
-				_ploEntryLocalService.deletePLOEntries(
-					objectField.getCompanyId(),
-					"action." + attachmentDownloadActionKey);
-
-				_resourceActions.removeModelResource(
-					objectDefinition.getClassName(),
-					attachmentDownloadActionKey);
+				_deleteAttachmentDownloadAction(objectDefinition, objectField);
 			}
 
 			ObjectFieldSetting objectFieldSetting =

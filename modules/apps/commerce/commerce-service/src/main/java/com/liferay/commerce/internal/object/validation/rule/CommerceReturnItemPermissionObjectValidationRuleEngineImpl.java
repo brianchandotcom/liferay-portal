@@ -40,11 +40,28 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImpl
 	protected boolean hasValidationCriteriaMet(
 		Map<String, Object> inputObjects) {
 
+		Map<String, Object> entryDTO = (Map<String, Object>)inputObjects.get(
+			"entryDTO");
+
+		Map<String, Object> properties = (Map<String, Object>)entryDTO.get(
+			"properties");
+
 		Map<String, Object> originalEntryDTO =
 			(Map<String, Object>)inputObjects.get("originalEntryDTO");
 
 		if (MapUtil.isEmpty(originalEntryDTO)) {
-			return true;
+			if ((GetterUtil.getDouble(properties.get("authorized")) == 0) &&
+				!GetterUtil.getBoolean(
+					properties.get(
+						"authorizeReturnWithoutReturningProducts")) &&
+				(GetterUtil.getDouble(properties.get("received")) == 0)) {
+
+				return true;
+			}
+
+			return _portletResourcePermission.contains(
+				PermissionThreadLocal.getPermissionChecker(), null,
+				CommerceActionKeys.MANAGE_RETURNS);
 		}
 
 		Map<String, Object> originalProperties =
@@ -62,12 +79,6 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImpl
 
 		String currentReturnStatus = GetterUtil.getString(
 			originalValues.get("returnStatus"));
-
-		Map<String, Object> entryDTO = (Map<String, Object>)inputObjects.get(
-			"entryDTO");
-
-		Map<String, Object> properties = (Map<String, Object>)entryDTO.get(
-			"properties");
 
 		if (StringUtil.equalsIgnoreCase(
 				currentReturnStatus,

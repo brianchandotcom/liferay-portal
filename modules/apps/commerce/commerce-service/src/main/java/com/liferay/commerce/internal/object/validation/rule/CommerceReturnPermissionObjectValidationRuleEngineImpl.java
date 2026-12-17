@@ -49,7 +49,16 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImpl
 			(Map<String, Object>)inputObjects.get("originalEntryDTO");
 
 		if (MapUtil.isEmpty(originalEntryDTO)) {
-			return true;
+			if (StringUtil.equalsIgnoreCase(
+					returnStatusMap.get("key"),
+					CommerceReturnConstants.RETURN_STATUS_DRAFT)) {
+
+				return true;
+			}
+
+			return _portletResourcePermission.contains(
+				PermissionThreadLocal.getPermissionChecker(), null,
+				CommerceActionKeys.MANAGE_RETURNS);
 		}
 
 		Map<String, Object> originalProperties =

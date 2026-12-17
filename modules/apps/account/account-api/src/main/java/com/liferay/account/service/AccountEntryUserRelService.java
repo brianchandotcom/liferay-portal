@@ -140,4 +140,4 @@ public interface AccountEntryUserRelService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1889984070
+// LIFERAY-SERVICE-BUILDER-HASH:-267806230

@@ -360,4 +360,4 @@ public interface AccountEntryUserRelLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1541720809
+// LIFERAY-SERVICE-BUILDER-HASH:-653926195

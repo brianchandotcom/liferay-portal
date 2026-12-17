@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 
 import java.util.Collections;
 import java.util.List;
@@ -244,8 +245,36 @@ public class DepotEntryServiceImpl extends DepotEntryServiceBaseImpl {
 
 		return depotEntryLocalService.updateDepotEntry(
 			depotEntryId, nameMap, descriptionMap, depotAppCustomizationMap,
-			friendlyURL, typeSettingsUnicodeProperties, serviceContext);
+			friendlyURL,
+			_getTypeSettingsUnicodeProperties(typeSettingsUnicodeProperties),
+			serviceContext);
 	}
+
+	private UnicodeProperties _getTypeSettingsUnicodeProperties(
+		UnicodeProperties typeSettingsUnicodeProperties) {
+
+		if (typeSettingsUnicodeProperties == null) {
+			return null;
+		}
+
+		UnicodeProperties newTypeSettingsUnicodeProperties =
+			UnicodePropertiesBuilder.create(
+				typeSettingsUnicodeProperties, true
+			).build();
+
+		for (String key : _STAGING_TYPE_SETTINGS_KEYS) {
+			newTypeSettingsUnicodeProperties.remove(key);
+		}
+
+		return newTypeSettingsUnicodeProperties;
+	}
+
+	private static final String[] _STAGING_TYPE_SETTINGS_KEYS = {
+		"branchingPrivate", "branchingPublic", "overrideRemoteSiteURL",
+		"remoteAddress", "remoteGroupExternalReferenceCode", "remoteGroupId",
+		"remoteGroupUUID", "remotePathContext", "remotePort", "remoteSiteURL",
+		"secureConnection", "staged", "stagedRemotely"
+	};
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		DepotEntryServiceImpl.class);

@@ -3530,6 +3530,8 @@ public class ObjectDefinitionLocalServiceImpl
 			_handleException(
 				new ObjectDefinitionNameException.MustNotBeNull(), "name",
 				name);
+
+			return;
 		}
 
 		if (_isUnmodifiableSystemObject(modifiable, system) &&

@@ -84,9 +84,9 @@ public class MinimumAmountCOREntryTypeImpl implements COREntryType {
 		if (!Objects.equals(
 				commerceCurrency.getCode(), orderCommerceCurrency.getCode())) {
 
+			applyToAmount = applyToAmount.multiply(commerceCurrency.getRate());
 			minimumAmount = minimumAmount.multiply(
 				orderCommerceCurrency.getRate());
-			applyToAmount = applyToAmount.multiply(commerceCurrency.getRate());
 		}
 
 		if (minimumAmount.compareTo(applyToAmount) > 0) {

@@ -64,6 +64,8 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.ByteArrayOutputStream;
 
+import java.net.IDN;
+
 import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
@@ -177,6 +179,12 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 			_companyLocalService.getCompany(Mockito.anyLong())
 		).thenReturn(
 			_company
+		);
+
+		Mockito.when(
+			_company.getVirtualHostname()
+		).thenReturn(
+			"localhost"
 		);
 
 		_samlSpAuthRequestLocalService = getMockPortletService(
@@ -1386,6 +1394,18 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 		);
 
 		_verifyDestination(host);
+
+		// Company virtual host in Unicode
+
+		String unicodeHost = "b\u00fccher" + RandomTestUtil.randomString();
+
+		Mockito.when(
+			_company.getVirtualHostname()
+		).thenReturn(
+			unicodeHost
+		);
+
+		_verifyDestination(IDN.toASCII(unicodeHost));
 
 		// Web server host
 

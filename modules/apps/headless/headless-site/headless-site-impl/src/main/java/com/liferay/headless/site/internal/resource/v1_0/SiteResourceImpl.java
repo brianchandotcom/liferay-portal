@@ -770,8 +770,12 @@ public class SiteResourceImpl extends BaseSiteResourceImpl {
 	}
 
 	private static final String[] _EXCLUDED_TYPE_SETTINGS = {
-		GooglePlacesWebKeys.GOOGLE_PLACES_API_KEY, "defaultSiteRoleIds",
-		"defaultTeamIds", "googleMapsAPIKey"
+		GooglePlacesWebKeys.GOOGLE_PLACES_API_KEY, "branchingPrivate",
+		"branchingPublic", "defaultSiteRoleIds", "defaultTeamIds",
+		"googleMapsAPIKey", "overrideRemoteSiteURL", "remoteAddress",
+		"remoteGroupExternalReferenceCode", "remoteGroupId", "remoteGroupUUID",
+		"remotePathContext", "remotePort", "remoteSiteURL", "secureConnection",
+		"staged", "stagedRemotely"
 	};
 
 	@Reference

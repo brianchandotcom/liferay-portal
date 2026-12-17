@@ -74,15 +74,17 @@ public abstract class BaseCDNSignedInTestCase {
 
 	@Test
 	@TestInfo("LPD-115501")
-	public void testWhenCDNIsDisabled() throws Exception {
-		_testWhenCDNIsDisabled();
+	public void testProcessLifecycleEventWhenCDNIsDisabled() throws Exception {
+		_testProcessLifecycleEventWhenCDNIsDisabled();
 	}
 
 	@FeatureFlag(enable = false, value = "LPD-107638")
 	@Test
 	@TestInfo("LPD-115501")
-	public void testWhenFeatureFlagIsDisabled() throws Exception {
-		_testWhenFeatureFlagIsDisabled();
+	public void testProcessLifecycleEventWhenFeatureFlagIsDisabled()
+		throws Exception {
+
+		_testProcessLifecycleEventWhenFeatureFlagIsDisabled();
 	}
 
 	protected void assertCookie(Cookie cookie) {
@@ -191,7 +193,9 @@ public abstract class BaseCDNSignedInTestCase {
 			).build());
 	}
 
-	private void _testWhenCDNIsDisabled() throws Exception {
+	private void _testProcessLifecycleEventWhenCDNIsDisabled()
+		throws Exception {
+
 		try (CompanyConfigurationTemporarySwapper
 				companyConfigurationTemporarySwapper =
 					_createCompanyConfigurationTemporarySwapper(false)) {
@@ -203,7 +207,9 @@ public abstract class BaseCDNSignedInTestCase {
 		}
 	}
 
-	private void _testWhenFeatureFlagIsDisabled() throws Exception {
+	private void _testProcessLifecycleEventWhenFeatureFlagIsDisabled()
+		throws Exception {
+
 		testGetSetCookieHeader(false, Assert::assertNull, "true");
 		testGetSetCookieHeader(false, Assert::assertNull, null);
 

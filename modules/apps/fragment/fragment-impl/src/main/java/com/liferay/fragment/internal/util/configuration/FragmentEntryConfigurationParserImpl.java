@@ -43,6 +43,7 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -494,6 +495,13 @@ public class FragmentEntryConfigurationParserImpl
 		}
 
 		if (StringUtil.equalsIgnoreCase(
+				fragmentConfigurationField.getType(), "select")) {
+
+			parsedValue = _getSelectValue(
+				fragmentConfigurationField, locale, parsedValue);
+		}
+
+		if (StringUtil.equalsIgnoreCase(
 				fragmentConfigurationField.getType(), "checkbox")) {
 
 			if (fragmentConfigurationField.isLocalizable() &&
@@ -890,6 +898,38 @@ public class FragmentEntryConfigurationParserImpl
 			fragmentEntryMenuDisplayConfiguration.getSiteNavigationMenuId());
 	}
 
+	private String _getSelectValue(
+		FragmentConfigurationField fragmentConfigurationField, Locale locale,
+		String value) {
+
+		if (fragmentConfigurationField.isLocalizable() && (locale == null) &&
+			JSONUtil.isJSONObject(value)) {
+
+			JSONObject valueJSONObject = _jsonFactory.safeCreateJSONObject(
+				value);
+
+			for (String languageId : valueJSONObject.keySet()) {
+				if (_isValidSelectValue(
+						fragmentConfigurationField,
+						valueJSONObject.getString(languageId))) {
+
+					continue;
+				}
+
+				valueJSONObject.put(
+					languageId, fragmentConfigurationField.getDefaultValue());
+			}
+
+			return valueJSONObject.toString();
+		}
+
+		if (_isValidSelectValue(fragmentConfigurationField, value)) {
+			return value;
+		}
+
+		return fragmentConfigurationField.getDefaultValue();
+	}
+
 	private Object _getURLValue(String value) {
 		if (Validator.isNull(value)) {
 			return null;
@@ -957,6 +997,27 @@ public class FragmentEntryConfigurationParserImpl
 		}
 
 		return false;
+	}
+
+	private boolean _isValidSelectValue(
+		FragmentConfigurationField fragmentConfigurationField, String value) {
+
+		JSONObject typeOptionsJSONObject =
+			fragmentConfigurationField.getTypeOptionsJSONObject();
+
+		if (typeOptionsJSONObject == null) {
+			return true;
+		}
+
+		JSONArray validValuesJSONArray = typeOptionsJSONObject.getJSONArray(
+			"validValues");
+
+		if (validValuesJSONArray == null) {
+			return true;
+		}
+
+		return ArrayUtil.contains(
+			JSONUtil.toStringArray(validValuesJSONArray, "value"), value);
 	}
 
 	private void _translateConfigurationField(

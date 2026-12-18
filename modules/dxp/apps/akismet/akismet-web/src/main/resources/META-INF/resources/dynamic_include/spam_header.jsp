@@ -11,7 +11,7 @@
 MBCategory category = (MBCategory)request.getAttribute("edit_message.jsp-category");
 %>
 
-<c:if test="<%= MBResourcePermission.contains(permissionChecker, scopeGroupId, ActionKeys.BAN_USER) %>">
+<c:if test="<%= MBResourcePermission.contains(ActionKeys.BAN_USER, scopeGroupId, permissionChecker) %>">
 	<div class="mt-8 spam">
 		<c:choose>
 			<c:when test="<%= spam %>">

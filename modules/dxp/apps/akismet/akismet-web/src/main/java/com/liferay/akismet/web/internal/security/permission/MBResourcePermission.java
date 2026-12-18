@@ -17,7 +17,7 @@ import com.liferay.portal.kernel.security.permission.resource.PortletResourcePer
 public class MBResourcePermission {
 
 	public static void check(
-			PermissionChecker permissionChecker, long groupId, String actionId)
+			String actionId, long groupId, PermissionChecker permissionChecker)
 		throws PrincipalException {
 
 		PortletResourcePermission portletResourcePermission =
@@ -27,7 +27,7 @@ public class MBResourcePermission {
 	}
 
 	public static boolean contains(
-		PermissionChecker permissionChecker, long groupId, String actionId) {
+		String actionId, long groupId, PermissionChecker permissionChecker) {
 
 		PortletResourcePermission portletResourcePermission =
 			_portletResourcePermissionSnapshot.get();

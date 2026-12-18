@@ -37,7 +37,7 @@ public class ModerationUtil {
 		throws PortalException {
 
 		MBResourcePermission.check(
-			permissionChecker, mbMessage.getGroupId(), ActionKeys.BAN_USER);
+			ActionKeys.BAN_USER, mbMessage.getGroupId(), permissionChecker);
 
 		Group group = GroupLocalServiceUtil.getGroup(scopeGroupId);
 

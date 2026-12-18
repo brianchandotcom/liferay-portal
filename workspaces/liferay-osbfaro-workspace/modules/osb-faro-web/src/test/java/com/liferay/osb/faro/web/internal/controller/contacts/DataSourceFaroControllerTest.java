@@ -8,6 +8,7 @@ package com.liferay.osb.faro.web.internal.controller.contacts;
 import com.liferay.osb.faro.engine.client.ContactsEngineClient;
 import com.liferay.osb.faro.engine.client.constants.FieldMappingConstants;
 import com.liferay.osb.faro.engine.client.model.ChannelsConfiguration;
+import com.liferay.osb.faro.engine.client.model.Credentials;
 import com.liferay.osb.faro.engine.client.model.DataSource;
 import com.liferay.osb.faro.engine.client.model.DataSourceEntity;
 import com.liferay.osb.faro.engine.client.model.DataSourceField;
@@ -17,6 +18,7 @@ import com.liferay.osb.faro.engine.client.model.Field;
 import com.liferay.osb.faro.engine.client.model.FieldMapping;
 import com.liferay.osb.faro.engine.client.model.Provider;
 import com.liferay.osb.faro.engine.client.model.Results;
+import com.liferay.osb.faro.engine.client.model.credentials.TokenCredentials;
 import com.liferay.osb.faro.engine.client.model.provider.ConnectorProvider;
 import com.liferay.osb.faro.engine.client.model.provider.SalesforceProvider;
 import com.liferay.osb.faro.engine.client.model.provider.StarredAccountsProvider;
@@ -30,6 +32,7 @@ import com.liferay.osb.faro.web.internal.model.display.FaroFDSResultsDisplay;
 import com.liferay.osb.faro.web.internal.model.display.contacts.DataSourceDisplay;
 import com.liferay.osb.faro.web.internal.model.display.contacts.DataSourceMappingDisplay;
 import com.liferay.osb.faro.web.internal.param.FaroParam;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -460,10 +463,11 @@ public class DataSourceFaroControllerTest {
 
 		Mockito.when(
 			_contactsEngineClient.addDataSource(
-				Mockito.eq(_faroProject), Mockito.isNull(), Mockito.isNull(),
-				Mockito.anyLong(), Mockito.eq(name), Mockito.isNull(),
-				Mockito.any(Provider.class), Mockito.isNull(), Mockito.isNull(),
-				Mockito.isNull(), Mockito.eq("ACTIVE"))
+				Mockito.eq(_faroProject), Mockito.isNull(),
+				Mockito.any(TokenCredentials.class), Mockito.anyLong(),
+				Mockito.eq(name), Mockito.isNull(), Mockito.any(Provider.class),
+				Mockito.isNull(), Mockito.isNull(), Mockito.isNull(),
+				Mockito.eq("ACTIVE"))
 		).thenReturn(
 			dataSource
 		);
@@ -494,14 +498,17 @@ public class DataSourceFaroControllerTest {
 			ReflectionTestUtil.getFieldValue(
 				dataSourceDisplay, "_providerType"));
 
+		ArgumentCaptor<Credentials> credentialsArgumentCaptor =
+			ArgumentCaptor.forClass(Credentials.class);
 		ArgumentCaptor<Provider> providerArgumentCaptor =
 			ArgumentCaptor.forClass(Provider.class);
 
 		Mockito.verify(
 			_contactsEngineClient
 		).addDataSource(
-			Mockito.eq(_faroProject), Mockito.isNull(), Mockito.isNull(),
-			Mockito.anyLong(), Mockito.eq(name), Mockito.isNull(),
+			Mockito.eq(_faroProject), Mockito.isNull(),
+			credentialsArgumentCaptor.capture(), Mockito.anyLong(),
+			Mockito.eq(name), Mockito.isNull(),
 			providerArgumentCaptor.capture(), Mockito.isNull(),
 			Mockito.isNull(), Mockito.isNull(), Mockito.eq("ACTIVE")
 		);
@@ -512,6 +519,12 @@ public class DataSourceFaroControllerTest {
 		Assert.assertSame(
 			channelsConfiguration,
 			starredAccountsProvider.getChannelsConfiguration());
+
+		TokenCredentials tokenCredentials =
+			(TokenCredentials)credentialsArgumentCaptor.getValue();
+
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPrivateKey());
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPublicKey());
 
 		Mockito.when(
 			_faroProject.getSubscriptionName()
@@ -1078,9 +1091,10 @@ public class DataSourceFaroControllerTest {
 		Mockito.when(
 			_contactsEngineClient.patchDataSource(
 				Mockito.eq(_faroProject), Mockito.eq(id), Mockito.isNull(),
+				Mockito.any(TokenCredentials.class), Mockito.isNull(),
 				Mockito.isNull(), Mockito.isNull(), Mockito.isNull(),
-				Mockito.isNull(), Mockito.isNull(), Mockito.any(Provider.class),
-				Mockito.isNull(), Mockito.isNull(), Mockito.anyLong())
+				Mockito.any(Provider.class), Mockito.isNull(), Mockito.isNull(),
+				Mockito.anyLong())
 		).thenReturn(
 			dataSource
 		);
@@ -1103,6 +1117,8 @@ public class DataSourceFaroControllerTest {
 				new FaroParam<>(channelsConfiguration), null, null);
 		}
 
+		ArgumentCaptor<Credentials> credentialsArgumentCaptor =
+			ArgumentCaptor.forClass(Credentials.class);
 		ArgumentCaptor<Provider> providerArgumentCaptor =
 			ArgumentCaptor.forClass(Provider.class);
 
@@ -1110,8 +1126,8 @@ public class DataSourceFaroControllerTest {
 			_contactsEngineClient
 		).patchDataSource(
 			Mockito.eq(_faroProject), Mockito.eq(id), Mockito.isNull(),
+			credentialsArgumentCaptor.capture(), Mockito.isNull(),
 			Mockito.isNull(), Mockito.isNull(), Mockito.isNull(),
-			Mockito.isNull(), Mockito.isNull(),
 			providerArgumentCaptor.capture(), Mockito.isNull(),
 			Mockito.isNull(), Mockito.anyLong()
 		);
@@ -1122,6 +1138,12 @@ public class DataSourceFaroControllerTest {
 		Assert.assertSame(
 			channelsConfiguration,
 			starredAccountsProvider.getChannelsConfiguration());
+
+		TokenCredentials tokenCredentials =
+			(TokenCredentials)credentialsArgumentCaptor.getValue();
+
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPrivateKey());
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPublicKey());
 	}
 
 	@Test
@@ -1289,9 +1311,10 @@ public class DataSourceFaroControllerTest {
 		Mockito.when(
 			_contactsEngineClient.updateDataSource(
 				Mockito.eq(_faroProject), Mockito.eq(id), Mockito.isNull(),
-				Mockito.isNull(), Mockito.isNull(), Mockito.isNull(),
-				Mockito.isNull(), Mockito.eq(name), Mockito.any(Provider.class),
-				Mockito.eq("ACTIVE"), Mockito.isNull(), Mockito.anyLong())
+				Mockito.any(TokenCredentials.class), Mockito.isNull(),
+				Mockito.isNull(), Mockito.isNull(), Mockito.eq(name),
+				Mockito.any(Provider.class), Mockito.eq("ACTIVE"),
+				Mockito.isNull(), Mockito.anyLong())
 		).thenReturn(
 			dataSource
 		);
@@ -1314,6 +1337,8 @@ public class DataSourceFaroControllerTest {
 				new FaroParam<>(channelsConfiguration), name, "ACTIVE");
 		}
 
+		ArgumentCaptor<Credentials> credentialsArgumentCaptor =
+			ArgumentCaptor.forClass(Credentials.class);
 		ArgumentCaptor<Provider> providerArgumentCaptor =
 			ArgumentCaptor.forClass(Provider.class);
 
@@ -1321,8 +1346,8 @@ public class DataSourceFaroControllerTest {
 			_contactsEngineClient
 		).updateDataSource(
 			Mockito.eq(_faroProject), Mockito.eq(id), Mockito.isNull(),
-			Mockito.isNull(), Mockito.isNull(), Mockito.isNull(),
-			Mockito.isNull(), Mockito.eq(name),
+			credentialsArgumentCaptor.capture(), Mockito.isNull(),
+			Mockito.isNull(), Mockito.isNull(), Mockito.eq(name),
 			providerArgumentCaptor.capture(), Mockito.eq("ACTIVE"),
 			Mockito.isNull(), Mockito.anyLong()
 		);
@@ -1333,6 +1358,12 @@ public class DataSourceFaroControllerTest {
 		Assert.assertSame(
 			channelsConfiguration,
 			starredAccountsProvider.getChannelsConfiguration());
+
+		TokenCredentials tokenCredentials =
+			(TokenCredentials)credentialsArgumentCaptor.getValue();
+
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPrivateKey());
+		Assert.assertEquals(StringPool.BLANK, tokenCredentials.getPublicKey());
 	}
 
 	private Field _createField(String name, String sourceName, String value) {

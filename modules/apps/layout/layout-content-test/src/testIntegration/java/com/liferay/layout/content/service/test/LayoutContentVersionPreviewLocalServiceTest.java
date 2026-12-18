@@ -158,10 +158,10 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 		_layoutContentVersionPreviewLocalService.
 			checkLayoutContentVersionPreviews(-1, -1);
 
-		_assertLayoutContentVersionPreviewCount(
-			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			2, LayoutContentVersionPreviewConstants.STATUS_FAILED);
+		_assertLayoutContentVersionPreviewsCount(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
 	}
 
 	@Test
@@ -302,9 +302,9 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 				LayoutContentVersionPreviewConstants.STATUS_PENDING,
 				LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 
 		_layoutContentVersionPreviewLocalService.
@@ -313,9 +313,9 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 				LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
 				LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 	}
 
@@ -348,13 +348,13 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 		}
 	}
 
-	private void _assertLayoutContentVersionPreviewCount(int status)
+	private void _assertLayoutContentVersionPreviewsCount(int status)
 		throws Exception {
 
-		_assertLayoutContentVersionPreviewCount(1, status);
+		_assertLayoutContentVersionPreviewsCount(1, status);
 	}
 
-	private void _assertLayoutContentVersionPreviewCount(
+	private void _assertLayoutContentVersionPreviewsCount(
 			int expectedCount, int status)
 		throws Exception {
 
@@ -401,12 +401,6 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 			_layoutContentVersion.getLayoutContentVersionId(),
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 			segmentsExperienceERC,
-			LayoutContentVersionPreviewConstants.STATUS_PENDING);
-		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
-			TestPropsValues.getUserId(),
-			_layoutContentVersion.getLayoutContentVersionId(),
-			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-			segmentsExperienceERC,
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
 		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
 			TestPropsValues.getUserId(),
@@ -414,13 +408,19 @@ public class LayoutContentVersionPreviewLocalServiceTest {
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 			segmentsExperienceERC,
 			LayoutContentVersionPreviewConstants.STATUS_FAILED);
+		_layoutContentVersionPreviewLocalService.addLayoutContentVersionPreview(
+			TestPropsValues.getUserId(),
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			segmentsExperienceERC,
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
-		_assertLayoutContentVersionPreviewCount(
-			LayoutContentVersionPreviewConstants.STATUS_PENDING);
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
-		_assertLayoutContentVersionPreviewCount(
+		_assertLayoutContentVersionPreviewsCount(
 			LayoutContentVersionPreviewConstants.STATUS_FAILED);
+		_assertLayoutContentVersionPreviewsCount(
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 	}
 
 	private void _testUpdateLayoutContentVersionPreviewWithMatchingFromStatus()

@@ -73,6 +73,9 @@ public interface LayoutContentVersionPreviewLocalService
 			String languageId, String segmentsExperienceERC, int status)
 		throws PortalException;
 
+	public void checkLayoutContentVersionPreviews(
+		long inProgressTimeoutMinutes, long pendingTimeoutMinutes);
+
 	/**
 	 * Creates a new layout content version preview with the primary key. Does not add the layout content version preview to the database.
 	 *
@@ -306,4 +309,4 @@ public interface LayoutContentVersionPreviewLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:361928628
+// LIFERAY-SERVICE-BUILDER-HASH:398807992

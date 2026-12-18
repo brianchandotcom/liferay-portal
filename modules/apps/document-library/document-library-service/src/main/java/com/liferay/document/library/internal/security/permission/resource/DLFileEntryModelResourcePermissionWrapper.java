@@ -231,11 +231,8 @@ public class DLFileEntryModelResourcePermissionWrapper
 
 					return false;
 				}
-
-				return null;
 			}
-
-			if (fileVersion.isPending()) {
+			else if (fileVersion.isPending()) {
 				Boolean hasPermission = WorkflowPermissionUtil.hasPermission(
 					permissionChecker, fileVersion.getCompanyId(),
 					fileVersion.getGroupId(), name,
@@ -248,22 +245,18 @@ public class DLFileEntryModelResourcePermissionWrapper
 				return false;
 			}
 
+			if (!actionId.equals(ActionKeys.UPDATE)) {
+				return null;
+			}
+
 			DLFileVersion latestFileVersion = dlFileEntry.getLatestFileVersion(
 				true);
 
-			if (latestFileVersion.isPending() &&
-				!actionId.equals(ActionKeys.VIEW)) {
-
-				Boolean hasPermission = WorkflowPermissionUtil.hasPermission(
+			if (latestFileVersion.isPending()) {
+				return WorkflowPermissionUtil.hasPermission(
 					permissionChecker, latestFileVersion.getCompanyId(),
 					latestFileVersion.getGroupId(), name,
 					latestFileVersion.getFileVersionId(), actionId);
-
-				if (hasPermission != null) {
-					return hasPermission;
-				}
-
-				return false;
 			}
 
 			return null;

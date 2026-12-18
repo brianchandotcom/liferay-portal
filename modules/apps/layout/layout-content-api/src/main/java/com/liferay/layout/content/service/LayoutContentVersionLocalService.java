@@ -125,6 +125,8 @@ public interface LayoutContentVersionLocalService
 			long layoutContentVersionId)
 		throws PortalException;
 
+	public void deleteLayoutContentVersions(long plid) throws PortalException;
+
 	/**
 	 * @throws PortalException
 	 */
@@ -222,6 +224,9 @@ public interface LayoutContentVersionLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public long getLatestApprovedLayoutContentVersionId(long plid);
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public long getLatestLayoutContentVersionId(long plid);
+
 	/**
 	 * Returns the layout content version with the primary key.
 	 *
@@ -300,4 +305,4 @@ public interface LayoutContentVersionLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1917404202
+// LIFERAY-SERVICE-BUILDER-HASH:-120801862

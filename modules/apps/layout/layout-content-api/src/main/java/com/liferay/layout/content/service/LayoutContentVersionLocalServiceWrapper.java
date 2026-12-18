@@ -140,6 +140,13 @@ public class LayoutContentVersionLocalServiceWrapper
 			layoutContentVersionId);
 	}
 
+	@Override
+	public void deleteLayoutContentVersions(long plid)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		_layoutContentVersionLocalService.deleteLayoutContentVersions(plid);
+	}
+
 	/**
 	 * @throws PortalException
 	 */
@@ -295,6 +302,12 @@ public class LayoutContentVersionLocalServiceWrapper
 			getLatestApprovedLayoutContentVersionId(plid);
 	}
 
+	@Override
+	public long getLatestLayoutContentVersionId(long plid) {
+		return _layoutContentVersionLocalService.
+			getLatestLayoutContentVersionId(plid);
+	}
+
 	/**
 	 * Returns the layout content version with the primary key.
 	 *
@@ -433,4 +446,4 @@ public class LayoutContentVersionLocalServiceWrapper
 	private LayoutContentVersionLocalService _layoutContentVersionLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-643647227
+// LIFERAY-SERVICE-BUILDER-HASH:-1098020818

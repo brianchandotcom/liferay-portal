@@ -6,6 +6,8 @@
 package com.liferay.product.navigation.personal.menu.web.internal.control.menu;
 
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.UserNotificationDeliveryConstants;
@@ -34,6 +36,7 @@ import org.osgi.service.component.annotations.Reference;
 @Component(
 	property = {
 		"product.navigation.control.menu.category.key=" + ProductNavigationControlMenuCategoryKeys.USER,
+		"product.navigation.control.menu.entry.cms:Boolean=true",
 		"product.navigation.control.menu.entry.order:Integer=700"
 	},
 	service = ProductNavigationControlMenuEntry.class
@@ -99,11 +102,16 @@ public class PersonalMenuProductNavigationControlMenuEntry
 				getCompanyPersonalMenuConfiguration(
 					themeDisplay.getCompanyId());
 
-		if (personalMenuConfiguration.showInControlMenu()) {
+		Group group = themeDisplay.getScopeGroup();
+		Layout layout = themeDisplay.getLayout();
+
+		if (personalMenuConfiguration.showInControlMenu() ||
+			(group.isCMS() && !layout.isDraftLayout() &&
+			 FeatureFlagManagerUtil.isEnabled(
+				 group.getCompanyId(), "LPD-88120"))) {
+
 			return true;
 		}
-
-		Layout layout = themeDisplay.getLayout();
 
 		if (!layout.isTypeControlPanel()) {
 			return false;

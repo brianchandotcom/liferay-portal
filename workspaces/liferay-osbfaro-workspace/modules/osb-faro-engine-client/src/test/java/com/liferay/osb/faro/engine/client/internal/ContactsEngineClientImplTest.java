@@ -313,6 +313,19 @@ public class ContactsEngineClientImplTest {
 	}
 
 	@Test
+	public void testGetStarredAccountsRequest() {
+		String dataSourceId = RandomTestUtil.randomString();
+		String requestId = RandomTestUtil.randomString();
+
+		_contactsEngineClientImpl.getStarredAccountsRequest(
+			_faroProject, dataSourceId, requestId);
+
+		Assert.assertEquals(Rels.STARRED_ACCOUNTS_REQUEST, _type);
+		Assert.assertEquals(dataSourceId, _uriVariables.get("dataSourceId"));
+		Assert.assertEquals(requestId, _uriVariables.get("requestId"));
+	}
+
+	@Test
 	public void testPatchAccountLifecycle() {
 		List<AccountLifecycleMetricDefinition>
 			accountLifecycleMetricDefinitions = Collections.singletonList(
@@ -409,6 +422,7 @@ public class ContactsEngineClientImplTest {
 				ParameterizedTypeReference<T> parameterizedTypeReference,
 				Map<String, Object> uriVariables) {
 
+				_type = type;
 				_uriVariables = uriVariables;
 
 				Type responseType = parameterizedTypeReference.getType();

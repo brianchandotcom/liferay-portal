@@ -20,7 +20,6 @@ import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.messaging.BaseMessageListener;
@@ -295,7 +294,7 @@ public class LayoutContentVersionPreviewMessageListener
 		if (_log.isDebugEnabled()) {
 			_log.debug(
 				StringBundler.concat(
-					"Canceling deferred preview generation for layout ",
+					"Cancelling deferred preview generation for layout ",
 					"content version ", layoutContentVersionId, " on PLID ",
 					plid, " because a newer layout content version exists"));
 		}

@@ -111,35 +111,33 @@ public class GetPageVersionPreviewStrutsAction implements StrutsAction {
 		int status = layoutContentVersionPreview.getStatus();
 
 		if (status != LayoutContentVersionPreviewConstants.STATUS_COMPLETED) {
-			Locale locale = LocaleUtil.fromLanguageId(
-				layoutContentVersionPreview.getLanguageId());
+			String messageKey =
+				"this-preview-is-not-available.-an-error-occurred-while-" +
+					"generating-the-preview-when-this-version-was-created";
+			String titleKey = "error";
 
 			if ((status ==
 					LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS) ||
 				(status ==
 					LayoutContentVersionPreviewConstants.STATUS_PENDING)) {
 
-				html = _getPreviewHTML(
-					locale,
-					"the-preview-is-being-generated.-reload-the-page-to-see-it",
-					"preview-generating");
+				messageKey =
+					"the-preview-is-being-generated.-reload-the-page-to-see-it";
+				titleKey = "preview-generating";
 			}
 			else if (status ==
 						LayoutContentVersionPreviewConstants.STATUS_SKIPPED) {
 
-				html = _getPreviewHTML(
-					locale,
+				messageKey =
 					"the-preview-was-skipped-because-a-newer-version-is-" +
-						"available",
-					"preview-skipped");
+						"available";
+				titleKey = "preview-skipped";
 			}
-			else {
-				html = _getPreviewHTML(
-					locale,
-					"this-preview-is-not-available.-an-error-occurred-while-" +
-						"generating-the-preview-when-this-version-was-created",
-					"error");
-			}
+
+			html = _getPreviewHTML(
+				LocaleUtil.fromLanguageId(
+					layoutContentVersionPreview.getLanguageId()),
+				messageKey, titleKey);
 		}
 
 		ServletResponseUtil.write(httpServletResponse, html);

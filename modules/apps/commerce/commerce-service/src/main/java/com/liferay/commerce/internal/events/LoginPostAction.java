@@ -5,9 +5,11 @@
 
 package com.liferay.commerce.internal.events;
 
+import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.constants.AccountRoleConstants;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.model.AccountEntryUserRel;
 import com.liferay.account.model.AccountRole;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryUserRelLocalService;
@@ -37,6 +39,7 @@ import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
+import com.liferay.portal.kernel.service.permission.PortalPermissionUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.Portal;
@@ -245,6 +248,21 @@ public class LoginPostAction extends Action {
 			StringUtil.extractLast(key, StringPool.POUND));
 	}
 
+	private boolean _isAddAccountEntryAllowed(User user) {
+		if (PortalPermissionUtil.contains(
+				PermissionCheckerFactoryUtil.create(user),
+				AccountActionKeys.ADD_ACCOUNT_ENTRY)) {
+
+			return true;
+		}
+
+		List<AccountEntryUserRel> accountEntryUserRels =
+			_accountEntryUserRelLocalService.
+				getAccountEntryUserRelsByAccountUserId(user.getUserId());
+
+		return accountEntryUserRels.isEmpty();
+	}
+
 	private Map<String, String> _parseAccountEntryInformation(
 		int commerceSiteType, String cookieValue, User user) {
 
@@ -337,7 +355,9 @@ public class LoginPostAction extends Action {
 				String userEmailAddress = accountEntryInformation.get(
 					"userEmailAddress");
 
-				if (userEmailAddress.equals(user.getEmailAddress())) {
+				if (userEmailAddress.equals(user.getEmailAddress()) &&
+					_isAddAccountEntryAllowed(user)) {
+
 					String accountEntryName = accountEntryInformation.get(
 						"accountEntryName");
 					String accountEntryType = accountEntryInformation.get(

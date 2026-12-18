@@ -88,7 +88,8 @@ public class CMSSidebarTemplateContextContributorTest {
 			"open");
 
 		Assert.assertEquals(
-			_bodyCssClass + " cms-unified-sidebar cms-sidebar-open",
+			_bodyCssClass +
+				" cms-unified-sidebar c-slideout-push c-slideout-shown",
 			_prepare(mockHttpServletRequest));
 
 		mockHttpServletRequest.setParameter("p_l_mode", Constants.EDIT);

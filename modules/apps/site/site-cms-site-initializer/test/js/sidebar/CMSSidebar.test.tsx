@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 
 // eslint-disable-next-line @liferay/portal/no-cross-module-deep-import
 import {checkAccessibility} from '@liferay/layout-js-components-web/test/__lib__/index';
-import {render, screen, waitFor, within} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -95,6 +95,24 @@ function renderComponent(
 describe('CMSSidebar', () => {
 	const util = Liferay.Util;
 
+	let liferayOnSpy: jest.SpyInstance;
+
+	function fireEndNavigate(event: {error?: Error}) {
+		liferayOnSpy.mock.calls
+			.filter(([eventName]) => eventName === 'endNavigate')
+			.forEach(([, handler]) =>
+				(handler as (event: {error?: Error}) => void)(event)
+			);
+	}
+
+	beforeAll(() => {
+		liferayOnSpy = jest.spyOn(Liferay, 'on');
+	});
+
+	afterAll(() => {
+		liferayOnSpy.mockRestore();
+	});
+
 	beforeEach(() => {
 		(window as any).IntersectionObserver = class {
 			disconnect() {}
@@ -141,28 +159,65 @@ describe('CMSSidebar', () => {
 			'c-slideout-transition',
 			'c-slideout-transition-in',
 			'c-slideout-transition-out',
-			'cms-sidebar-open'
+			'cms-sidebar-open',
+			'cms-unified-sidebar'
 		);
 
 		document.querySelector('.cms-control-menu')?.remove();
+		document.querySelector('.control-menu-level-1-heading')?.remove();
+
+		jest.useRealTimers();
 
 		Liferay.Util = util;
+	});
+
+	it('announces the header title only after a successful navigation', () => {
+		jest.useFakeTimers();
+
+		document.body.classList.add('cms-unified-sidebar');
+
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			'<span class="control-menu-level-1-heading"><h1 title="All">All</h1></span>'
+		);
+
+		renderComponent();
+
+		fireEndNavigate({});
+
+		act(() => {
+			jest.runOnlyPendingTimers();
+		});
+
+		expect(
+			screen.getByText('All', {selector: '[aria-live="polite"]'})
+		).toBeInTheDocument();
+
+		fireEndNavigate({});
+
+		act(() => {
+			jest.runOnlyPendingTimers();
+		});
+
+		expect(
+			screen.getAllByText('All', {selector: '[aria-live="polite"]'})
+		).toHaveLength(1);
+
+		fireEndNavigate({error: new Error('timeout')});
+
+		act(() => {
+			jest.runOnlyPendingTimers();
+		});
+
+		expect(
+			screen.queryByText('All', {selector: '[aria-live="polite"]'})
+		).not.toBeInTheDocument();
 	});
 
 	it('has no accessibility violations', async () => {
 		const {container} = renderComponent();
 
 		await checkAccessibility({bestPractices: true, context: container});
-	});
-
-	it('hides the page bar trigger while pinned', async () => {
-		renderComponent();
-
-		expect(getTrigger()).not.toBeVisible();
-
-		await userEvent.click(screen.getByLabelText('close-menu'));
-
-		expect(getTrigger()).toBeVisible();
 	});
 
 	it('keeps the focus on the toggle when unpinned from it', async () => {
@@ -257,7 +312,7 @@ describe('CMSSidebar', () => {
 	it('shows the CMS product icon in the header of the peek', async () => {
 		renderComponent({visible: false});
 
-		await userEvent.hover(getTrigger());
+		await userEvent.hover(screen.getByLabelText('pin-menu'));
 
 		expect(
 			screen.getByLabelText('pin-menu').querySelector('img')
@@ -265,19 +320,5 @@ describe('CMSSidebar', () => {
 			'src',
 			`${Liferay.ThemeDisplay.getPathThemeImages()}/product_icons/cms_sm.svg`
 		);
-	});
-
-	it('toggles from the page bar trigger', async () => {
-		renderComponent({visible: false});
-
-		const trigger = getTrigger();
-
-		expect(trigger).not.toBeDisabled();
-		expect(trigger).toHaveAttribute('aria-controls', 'navigationId');
-		expect(trigger).toHaveAttribute('aria-expanded', 'false');
-
-		await userEvent.click(trigger);
-
-		expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	});
 });

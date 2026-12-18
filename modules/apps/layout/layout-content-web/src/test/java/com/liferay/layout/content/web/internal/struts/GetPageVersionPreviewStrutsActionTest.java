@@ -186,19 +186,19 @@ public class GetPageVersionPreviewStrutsActionTest {
 			languageId
 		);
 
-		_testExecuteForStatus(
+		_testExecuteWithStatus(
 			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
 			"the-preview-is-being-generated.-reload-the-page-to-see-it");
 
-		_testExecuteForStatus(
+		_testExecuteWithStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING,
 			"the-preview-is-being-generated.-reload-the-page-to-see-it");
 
-		_testExecuteForStatus(
+		_testExecuteWithStatus(
 			LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
 			"the-preview-was-skipped-because-a-newer-version-is-available");
 
-		_testExecuteForStatus(
+		_testExecuteWithStatus(
 			LayoutContentVersionPreviewConstants.STATUS_FAILED,
 			"this-preview-is-not-available.-an-error-occurred-while-" +
 				"generating-the-preview-when-this-version-was-created");
@@ -360,7 +360,7 @@ public class GetPageVersionPreviewStrutsActionTest {
 		Assert.assertEquals(status, mockHttpServletResponse.getStatus());
 	}
 
-	private void _testExecuteForStatus(
+	private void _testExecuteWithStatus(
 			int previewStatus, String expectedContent)
 		throws Exception {
 

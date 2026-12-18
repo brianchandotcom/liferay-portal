@@ -574,7 +574,8 @@ public class WebServerServlet extends HttpServlet {
 						DLAppLocalServiceUtil.getFileEntryByUuidAndGroupId(
 							uuid, groupId);
 
-					_checkFileEntry(fileEntry, httpServletRequest);
+					_checkFileEntry(
+						ActionKeys.DOWNLOAD, fileEntry, httpServletRequest);
 
 					image = convertFileEntry(igSmallImage, fileEntry);
 				}
@@ -1052,7 +1053,7 @@ public class WebServerServlet extends HttpServlet {
 		FileEntry fileEntry = DLAppLocalServiceUtil.getFileEntry(
 			groupId, folderId, title);
 
-		_checkFileEntry(fileEntry, httpServletRequest);
+		_checkFileEntry(ActionKeys.DOWNLOAD, fileEntry, httpServletRequest);
 
 		httpServletResponse.setHeader(
 			HttpHeaders.CACHE_CONTROL,
@@ -1697,6 +1698,15 @@ public class WebServerServlet extends HttpServlet {
 			FileEntry fileEntry, HttpServletRequest httpServletRequest)
 		throws Exception {
 
+		_checkFileEntry(
+			_getActionId(httpServletRequest), fileEntry, httpServletRequest);
+	}
+
+	private void _checkFileEntry(
+			String actionId, FileEntry fileEntry,
+			HttpServletRequest httpServletRequest)
+		throws Exception {
+
 		if (fileEntry == null) {
 			return;
 		}
@@ -1712,8 +1722,7 @@ public class WebServerServlet extends HttpServlet {
 
 		try {
 			fileEntryModelResourcePermission.check(
-				permissionChecker, fileEntry.getFileEntryId(),
-				_getActionId(httpServletRequest));
+				permissionChecker, fileEntry.getFileEntryId(), actionId);
 		}
 		catch (PortalException portalException) {
 			User user = permissionChecker.getUser();
@@ -1892,6 +1901,12 @@ public class WebServerServlet extends HttpServlet {
 	}
 
 	private String _getActionId(HttpServletRequest httpServletRequest) {
+		if ((ParamUtil.getInteger(httpServletRequest, "height") > 0) ||
+			(ParamUtil.getInteger(httpServletRequest, "width") > 0)) {
+
+			return ActionKeys.DOWNLOAD;
+		}
+
 		boolean audioPreview = ParamUtil.getBoolean(
 			httpServletRequest, "audioPreview");
 		boolean imagePreview = ParamUtil.getBoolean(

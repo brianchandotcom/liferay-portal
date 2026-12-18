@@ -308,6 +308,87 @@ public class LayoutContentVersionPreviewUtil {
 	}
 
 	/**
+	 * Returns an ordered range of all the layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * <p>
+	 * Useful when paginating results. Returns a maximum of <code>end - start</code> instances. <code>start</code> and <code>end</code> are not primary keys, they are indexes in the result set. Thus, <code>0</code> refers to the first result in the set. Setting both <code>start</code> and <code>end</code> to <code>com.liferay.portal.kernel.dao.orm.QueryUtil#ALL_POS</code> will return the full result set. If <code>orderByComparator</code> is specified, then the query will include the given ORDER BY logic. If <code>orderByComparator</code> is absent, then the query will include the default ORDER BY logic from <code>com.liferay.layout.content.model.impl.LayoutContentVersionPreviewModelImpl</code>.
+	 * </p>
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param start the lower bound of the range of layout content version previews
+	 * @param end the upper bound of the range of layout content version previews (not inclusive)
+	 * @param orderByComparator the comparator to order the results by (optionally <code>null</code>)
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the ordered range of matching layout content version previews
+	 */
+	public static List<LayoutContentVersionPreview> findByLCVI_S(
+		long layoutContentVersionId, int status, int start, int end,
+		OrderByComparator<LayoutContentVersionPreview> orderByComparator,
+		boolean useFinderCache) {
+
+		return getPersistence().findByLCVI_S(
+			layoutContentVersionId, status, start, end, orderByComparator,
+			useFinderCache);
+	}
+
+	/**
+	 * Returns the first layout content version preview in the ordered set where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param orderByComparator the comparator to order the set by (optionally <code>null</code>)
+	 * @return the first matching layout content version preview
+	 * @throws NoSuchLayoutContentVersionPreviewException if a matching layout content version preview could not be found
+	 */
+	public static LayoutContentVersionPreview findByLCVI_S_First(
+			long layoutContentVersionId, int status,
+			OrderByComparator<LayoutContentVersionPreview> orderByComparator)
+		throws com.liferay.layout.content.exception.
+			NoSuchLayoutContentVersionPreviewException {
+
+		return getPersistence().findByLCVI_S_First(
+			layoutContentVersionId, status, orderByComparator);
+	}
+
+	/**
+	 * Returns the first layout content version preview in the ordered set where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param orderByComparator the comparator to order the set by (optionally <code>null</code>)
+	 * @return the first matching layout content version preview, or <code>null</code> if a matching layout content version preview could not be found
+	 */
+	public static LayoutContentVersionPreview fetchByLCVI_S_First(
+		long layoutContentVersionId, int status,
+		OrderByComparator<LayoutContentVersionPreview> orderByComparator) {
+
+		return getPersistence().fetchByLCVI_S_First(
+			layoutContentVersionId, status, orderByComparator);
+	}
+
+	/**
+	 * Removes all the layout content version previews where layoutContentVersionId = &#63; and status = &#63; from the database.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 */
+	public static void removeByLCVI_S(long layoutContentVersionId, int status) {
+		getPersistence().removeByLCVI_S(layoutContentVersionId, status);
+	}
+
+	/**
+	 * Returns the number of layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @return the number of matching layout content version previews
+	 */
+	public static int countByLCVI_S(long layoutContentVersionId, int status) {
+		return getPersistence().countByLCVI_S(layoutContentVersionId, status);
+	}
+
+	/**
 	 * Returns the layout content version preview where layoutContentVersionId = &#63; and languageId = &#63; and segmentsExperienceERC = &#63; or throws a <code>NoSuchLayoutContentVersionPreviewException</code> if it could not be found.
 	 *
 	 * @param layoutContentVersionId the layout content version ID
@@ -569,6 +650,61 @@ public class LayoutContentVersionPreviewUtil {
 			orderByComparator);
 	}
 
+	/**
+	 * Returns all the layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @return the matching layout content version previews
+	 */
+	public static List<LayoutContentVersionPreview> findByLCVI_S(
+		long layoutContentVersionId, int status) {
+
+		return getPersistence().findByLCVI_S(layoutContentVersionId, status);
+	}
+
+	/**
+	 * Returns a range of all the layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * <p>
+	 * Useful when paginating results. Returns a maximum of <code>end - start</code> instances. <code>start</code> and <code>end</code> are not primary keys, they are indexes in the result set. Thus, <code>0</code> refers to the first result in the set. Setting both <code>start</code> and <code>end</code> to <code>com.liferay.portal.kernel.dao.orm.QueryUtil#ALL_POS</code> will return the full result set. If <code>orderByComparator</code> is specified, then the query will include the given ORDER BY logic. If <code>orderByComparator</code> is absent, then the query will include the default ORDER BY logic from <code>com.liferay.layout.content.model.impl.LayoutContentVersionPreviewModelImpl</code>.
+	 * </p>
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param start the lower bound of the range of layout content version previews
+	 * @param end the upper bound of the range of layout content version previews (not inclusive)
+	 * @return the range of matching layout content version previews
+	 */
+	public static List<LayoutContentVersionPreview> findByLCVI_S(
+		long layoutContentVersionId, int status, int start, int end) {
+
+		return getPersistence().findByLCVI_S(
+			layoutContentVersionId, status, start, end);
+	}
+
+	/**
+	 * Returns an ordered range of all the layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * <p>
+	 * Useful when paginating results. Returns a maximum of <code>end - start</code> instances. <code>start</code> and <code>end</code> are not primary keys, they are indexes in the result set. Thus, <code>0</code> refers to the first result in the set. Setting both <code>start</code> and <code>end</code> to <code>com.liferay.portal.kernel.dao.orm.QueryUtil#ALL_POS</code> will return the full result set. If <code>orderByComparator</code> is specified, then the query will include the given ORDER BY logic. If <code>orderByComparator</code> is absent, then the query will include the default ORDER BY logic from <code>com.liferay.layout.content.model.impl.LayoutContentVersionPreviewModelImpl</code>.
+	 * </p>
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param start the lower bound of the range of layout content version previews
+	 * @param end the upper bound of the range of layout content version previews (not inclusive)
+	 * @param orderByComparator the comparator to order the results by (optionally <code>null</code>)
+	 * @return the ordered range of matching layout content version previews
+	 */
+	public static List<LayoutContentVersionPreview> findByLCVI_S(
+		long layoutContentVersionId, int status, int start, int end,
+		OrderByComparator<LayoutContentVersionPreview> orderByComparator) {
+
+		return getPersistence().findByLCVI_S(
+			layoutContentVersionId, status, start, end, orderByComparator);
+	}
+
 	public static LayoutContentVersionPreviewPersistence getPersistence() {
 		return _persistence;
 	}
@@ -582,4 +718,4 @@ public class LayoutContentVersionPreviewUtil {
 	private static volatile LayoutContentVersionPreviewPersistence _persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1113226171
+// LIFERAY-SERVICE-BUILDER-HASH:-914217943

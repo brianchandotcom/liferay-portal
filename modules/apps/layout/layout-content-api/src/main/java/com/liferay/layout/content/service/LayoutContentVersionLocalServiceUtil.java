@@ -128,6 +128,12 @@ public class LayoutContentVersionLocalServiceUtil {
 		return getService().deleteLayoutContentVersion(layoutContentVersionId);
 	}
 
+	public static void deleteLayoutContentVersions(long plid)
+		throws PortalException {
+
+		getService().deleteLayoutContentVersions(plid);
+	}
+
 	/**
 	 * @throws PortalException
 	 */
@@ -254,6 +260,10 @@ public class LayoutContentVersionLocalServiceUtil {
 		return getService().getLatestApprovedLayoutContentVersionId(plid);
 	}
 
+	public static long getLatestLayoutContentVersionId(long plid) {
+		return getService().getLatestLayoutContentVersionId(plid);
+	}
+
 	/**
 	 * Returns the layout content version with the primary key.
 	 *
@@ -361,4 +371,4 @@ public class LayoutContentVersionLocalServiceUtil {
 			LayoutContentVersionLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:59137004
+// LIFERAY-SERVICE-BUILDER-HASH:-687698887

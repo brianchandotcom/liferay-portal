@@ -249,6 +249,11 @@ public interface LayoutContentVersionPreviewLocalService
 			long layoutContentVersionId)
 		throws PortalException;
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public List<LayoutContentVersionPreview> getLayoutContentVersionPreviews(
+			long layoutContentVersionId, int status)
+		throws PortalException;
+
 	/**
 	 * Returns the number of layout content version previews.
 	 *
@@ -291,5 +296,14 @@ public interface LayoutContentVersionPreviewLocalService
 	public LayoutContentVersionPreview updateLayoutContentVersionPreview(
 		LayoutContentVersionPreview layoutContentVersionPreview);
 
+	public LayoutContentVersionPreview updateLayoutContentVersionPreview(
+			long layoutContentVersionId, String html, String languageId,
+			String segmentsExperienceERC, int fromStatus, int toStatus)
+		throws PortalException;
+
+	public void updateLayoutContentVersionPreviews(
+			long layoutContentVersionId, int fromStatus, int toStatus)
+		throws PortalException;
+
 }
-// LIFERAY-SERVICE-BUILDER-HASH:461762223
+// LIFERAY-SERVICE-BUILDER-HASH:361928628

@@ -65,6 +65,13 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			segmentsExperienceERC, status);
 	}
 
+	public static void checkLayoutContentVersionPreviews(
+		long inProgressTimeoutMinutes, long pendingTimeoutMinutes) {
+
+		getService().checkLayoutContentVersionPreviews(
+			inProgressTimeoutMinutes, pendingTimeoutMinutes);
+	}
+
 	/**
 	 * Creates a new layout content version preview with the primary key. Does not add the layout content version preview to the database.
 	 *
@@ -384,4 +391,4 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			LayoutContentVersionPreviewLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:714693679
+// LIFERAY-SERVICE-BUILDER-HASH:929841856

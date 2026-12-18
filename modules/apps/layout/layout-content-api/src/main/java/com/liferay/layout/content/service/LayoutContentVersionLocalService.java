@@ -305,4 +305,4 @@ public interface LayoutContentVersionLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-120801862
+// LIFERAY-SERVICE-BUILDER-HASH:-571270952

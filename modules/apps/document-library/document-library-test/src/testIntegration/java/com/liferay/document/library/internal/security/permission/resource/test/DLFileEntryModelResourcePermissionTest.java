@@ -34,7 +34,6 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
-import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.constants.TestDataConstants;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -45,17 +44,22 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.kernel.workflow.WorkflowTask;
+import com.liferay.portal.kernel.workflow.WorkflowTaskManager;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.io.ByteArrayInputStream;
 
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
@@ -77,7 +81,9 @@ public class DLFileEntryModelResourcePermissionTest {
 	@ClassRule
 	@Rule
 	public static final AggregateTestRule aggregateTestRule =
-		new LiferayIntegrationTestRule();
+		new AggregateTestRule(
+			new LiferayIntegrationTestRule(),
+			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Before
 	public void setUp() throws Exception {
@@ -199,124 +205,13 @@ public class DLFileEntryModelResourcePermissionTest {
 
 	@Test
 	@TestInfo("LPD-121848")
-	public void testContainsWithPendingFirstFileVersionAndRegularUser()
-		throws Exception {
+	public void testContains() throws Exception {
 
-		DLFolder dlFolder = DLTestUtil.addDLFolder(_group.getGroupId());
+		// Pending file version
 
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+		_testContainsWithPendingFileVersion();
 
-		serviceContext.setAttribute(
-			"restrictionType", DLFolderConstants.RESTRICTION_TYPE_WORKFLOW);
-		serviceContext.setAttribute(
-			"workflowDefinition" +
-				DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_ALL,
-			"Single Approver@1");
-
-		_dlAppLocalService.updateFolder(
-			dlFolder.getFolderId(), dlFolder.getParentFolderId(),
-			dlFolder.getName(), StringPool.BLANK, serviceContext);
-
-		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
-			null, TestPropsValues.getUserId(), _group.getGroupId(),
-			dlFolder.getFolderId(), StringUtil.randomString() + ".txt",
-			ContentTypes.TEXT_PLAIN, TestDataConstants.TEST_BYTE_ARRAY, null,
-			null, null, serviceContext);
-
-		DLFileEntry dlFileEntry = (DLFileEntry)fileEntry.getModel();
-
-		Role role = _roleLocalService.addRole(
-			null, TestPropsValues.getUserId(), null, 0,
-			RandomTestUtil.randomString(), null, null,
-			RoleConstants.TYPE_REGULAR, null, serviceContext);
-
-		_resourcePermissionLocalService.setResourcePermissions(
-			_group.getCompanyId(), DLFileEntry.class.getName(),
-			ResourceConstants.SCOPE_INDIVIDUAL,
-			String.valueOf(dlFileEntry.getFileEntryId()), role.getRoleId(),
-			new String[] {ActionKeys.VIEW});
-
-		_userLocalService.addRoleUser(role.getRoleId(), _user.getUserId());
-
-		_permissionChecker = PermissionCheckerFactoryUtil.create(_user);
-
-		Assert.assertFalse(
-			_dlFileEntryModelResourcePermission.contains(
-				_permissionChecker, dlFileEntry, ActionKeys.VIEW));
-	}
-
-	@Test
-	@TestInfo("LPD-121848")
-	public void testContainsWithPendingLaterFileVersionAndRegularUser()
-		throws Exception {
-
-		DLFolder dlFolder = DLTestUtil.addDLFolder(_group.getGroupId());
-
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
-
-		serviceContext.setAttribute(
-			"restrictionType", DLFolderConstants.RESTRICTION_TYPE_WORKFLOW);
-		serviceContext.setAttribute(
-			"workflowDefinition" +
-				DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_ALL,
-			"Single Approver@1");
-
-		_dlAppLocalService.updateFolder(
-			dlFolder.getFolderId(), dlFolder.getParentFolderId(),
-			dlFolder.getName(), StringPool.BLANK, serviceContext);
-
-		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
-			null, TestPropsValues.getUserId(), _group.getGroupId(),
-			dlFolder.getFolderId(), StringUtil.randomString() + ".txt",
-			ContentTypes.TEXT_PLAIN, TestDataConstants.TEST_BYTE_ARRAY, null,
-			null, null, serviceContext);
-
-		DLFileEntry dlFileEntry = (DLFileEntry)fileEntry.getModel();
-
-		_dlFileEntryLocalService.updateStatus(
-			TestPropsValues.getUserId(), dlFileEntry,
-			dlFileEntry.getLatestFileVersion(true),
-			WorkflowConstants.STATUS_APPROVED, serviceContext, new HashMap<>());
-
-		fileEntry = _dlAppLocalService.updateFileEntry(
-			TestPropsValues.getUserId(), fileEntry.getFileEntryId(),
-			fileEntry.getFileName(), ContentTypes.TEXT_PLAIN,
-			StringUtil.randomString(), StringUtil.randomString(),
-			StringPool.BLANK, StringPool.BLANK, DLVersionNumberIncrease.MINOR,
-			TestDataConstants.TEST_BYTE_ARRAY, null, null, null,
-			serviceContext);
-
-		dlFileEntry = _dlFileEntryLocalService.getDLFileEntry(
-			fileEntry.getFileEntryId());
-
-		Role role = _roleLocalService.addRole(
-			null, TestPropsValues.getUserId(), null, 0,
-			RandomTestUtil.randomString(), null, null,
-			RoleConstants.TYPE_REGULAR, null, serviceContext);
-
-		_resourcePermissionLocalService.setResourcePermissions(
-			_group.getCompanyId(), DLFileEntry.class.getName(),
-			ResourceConstants.SCOPE_INDIVIDUAL,
-			String.valueOf(dlFileEntry.getFileEntryId()), role.getRoleId(),
-			new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
-
-		_userLocalService.addRoleUser(role.getRoleId(), _user.getUserId());
-
-		_permissionChecker = PermissionCheckerFactoryUtil.create(_user);
-
-		Assert.assertFalse(
-			_dlFileEntryModelResourcePermission.contains(
-				_permissionChecker, dlFileEntry, ActionKeys.UPDATE));
-		Assert.assertTrue(
-			_dlFileEntryModelResourcePermission.contains(
-				_permissionChecker, dlFileEntry, ActionKeys.VIEW));
-	}
-
-	@Test
-	public void testContainsWithScheduledFileEntryAndRegularUser()
-		throws Exception {
+		// Scheduled file entry
 
 		DLFileEntry dlFileEntry = _dlFileEntryLocalService.addFileEntry(
 			null, TestPropsValues.getUserId(), _group.getGroupId(),
@@ -344,6 +239,19 @@ public class DLFileEntryModelResourcePermissionTest {
 				_permissionChecker, dlFileEntry, ActionKeys.VIEW));
 	}
 
+	private WorkflowTask _assignWorkflowTask(User user) throws Exception {
+		List<WorkflowTask> workflowTasks =
+			_workflowTaskManager.getWorkflowTasksBySubmittingUser(
+				_group.getCompanyId(), _user.getUserId(), false, 0, 1, null);
+
+		WorkflowTask workflowTask = workflowTasks.get(0);
+
+		return _workflowTaskManager.assignWorkflowTaskToUser(
+			_group.getCompanyId(), TestPropsValues.getUserId(),
+			workflowTask.getWorkflowTaskId(), user.getUserId(),
+			StringPool.BLANK, null, null);
+	}
+
 	private void _clearPermissionChecksMap() {
 		Map<Object, Object> permissionChecksMap =
 			_permissionChecker.getPermissionChecksMap();
@@ -365,6 +273,92 @@ public class DLFileEntryModelResourcePermissionTest {
 			ResourceConstants.SCOPE_INDIVIDUAL,
 			String.valueOf(dlFolder.getFolderId()), guestRole.getRoleId(),
 			ActionKeys.VIEW);
+	}
+
+	private void _testContainsWithPendingFileVersion() throws Exception {
+		DLFolder dlFolder = DLTestUtil.addDLFolder(_group.getGroupId());
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		serviceContext.setAttribute(
+			"restrictionType", DLFolderConstants.RESTRICTION_TYPE_WORKFLOW);
+		serviceContext.setAttribute(
+			"workflowDefinition" +
+				DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_ALL,
+			"Single Approver@1");
+
+		_dlAppLocalService.updateFolder(
+			dlFolder.getFolderId(), dlFolder.getParentFolderId(),
+			dlFolder.getName(), StringPool.BLANK, serviceContext);
+
+		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
+			null, _user.getUserId(), _group.getGroupId(),
+			dlFolder.getFolderId(), StringUtil.randomString() + ".txt",
+			ContentTypes.TEXT_PLAIN, TestDataConstants.TEST_BYTE_ARRAY, null,
+			null, null, serviceContext);
+
+		DLFileEntry dlFileEntry = (DLFileEntry)fileEntry.getModel();
+
+		_reviewerUser = UserTestUtil.addUser();
+
+		Assert.assertFalse(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_reviewerUser), dlFileEntry,
+				ActionKeys.VIEW));
+
+		Assert.assertFalse(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_user), dlFileEntry,
+				ActionKeys.UPDATE));
+
+		WorkflowTask workflowTask = _assignWorkflowTask(_reviewerUser);
+
+		Assert.assertTrue(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_reviewerUser), dlFileEntry,
+				ActionKeys.UPDATE));
+
+		_workflowTaskManager.completeWorkflowTask(
+			_group.getCompanyId(), _reviewerUser.getUserId(),
+			workflowTask.getWorkflowTaskId(), Constants.APPROVE,
+			StringPool.BLANK, null);
+
+		_dlAppLocalService.updateFileEntry(
+			_user.getUserId(), fileEntry.getFileEntryId(),
+			fileEntry.getFileName(), ContentTypes.TEXT_PLAIN,
+			StringUtil.randomString(), StringUtil.randomString(),
+			StringPool.BLANK, StringPool.BLANK, DLVersionNumberIncrease.MINOR,
+			TestDataConstants.TEST_BYTE_ARRAY, null, null, null,
+			serviceContext);
+
+		dlFileEntry = _dlFileEntryLocalService.getDLFileEntry(
+			fileEntry.getFileEntryId());
+
+		Assert.assertTrue(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_reviewerUser), dlFileEntry,
+				ActionKeys.VIEW));
+
+		Assert.assertTrue(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_user), dlFileEntry,
+				ActionKeys.ADD_DISCUSSION));
+		Assert.assertFalse(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_user), dlFileEntry,
+				ActionKeys.UPDATE));
+
+		_assignWorkflowTask(_reviewerUser);
+
+		Assert.assertFalse(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_reviewerUser), dlFileEntry,
+				ActionKeys.DELETE));
+		Assert.assertTrue(
+			_dlFileEntryModelResourcePermission.contains(
+				PermissionCheckerFactoryUtil.create(_reviewerUser), dlFileEntry,
+				ActionKeys.UPDATE));
 	}
 
 	@Inject
@@ -395,6 +389,9 @@ public class DLFileEntryModelResourcePermissionTest {
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
 
+	@DeleteAfterTestRun
+	private User _reviewerUser;
+
 	@Inject
 	private RoleLocalService _roleLocalService;
 
@@ -404,6 +401,6 @@ public class DLFileEntryModelResourcePermissionTest {
 	private User _user;
 
 	@Inject
-	private UserLocalService _userLocalService;
+	private WorkflowTaskManager _workflowTaskManager;
 
 }

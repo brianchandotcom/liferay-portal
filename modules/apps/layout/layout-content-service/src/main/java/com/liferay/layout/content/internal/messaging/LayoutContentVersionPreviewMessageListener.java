@@ -127,7 +127,7 @@ public class LayoutContentVersionPreviewMessageListener
 		}
 
 		Map<String, SegmentsExperience> segmentsExperienceMap =
-			_toSegmentsExperienceMap(layout);
+			_getSegmentsExperienceMap(layout);
 
 		Set<String> missingSegmentsExperienceERCs = new HashSet<>();
 
@@ -205,6 +205,23 @@ public class LayoutContentVersionPreviewMessageListener
 		}
 	}
 
+	private Map<String, SegmentsExperience> _getSegmentsExperienceMap(
+		Layout layout) {
+
+		Map<String, SegmentsExperience> segmentsExperienceMap = new HashMap<>();
+
+		for (SegmentsExperience segmentsExperience :
+				_segmentsExperienceLocalService.getSegmentsExperiences(
+					layout.getGroupId(), layout.getPlid())) {
+
+			segmentsExperienceMap.put(
+				segmentsExperience.getExternalReferenceCode(),
+				segmentsExperience);
+		}
+
+		return segmentsExperienceMap;
+	}
+
 	private void _initThemeDisplay(
 			HttpServletRequest httpServletRequest, Layout layout)
 		throws PortalException {
@@ -278,7 +295,7 @@ public class LayoutContentVersionPreviewMessageListener
 		if (_log.isDebugEnabled()) {
 			_log.debug(
 				StringBundler.concat(
-					"Cancelling deferred preview generation for layout ",
+					"Canceling deferred preview generation for layout ",
 					"content version ", layoutContentVersionId, " on PLID ",
 					plid, " because a newer layout content version exists"));
 		}
@@ -417,23 +434,6 @@ public class LayoutContentVersionPreviewMessageListener
 
 		return StringUtil.replaceFirst(
 			html, "</head>", "<style>" + css + "</style></head>");
-	}
-
-	private Map<String, SegmentsExperience> _toSegmentsExperienceMap(
-		Layout layout) {
-
-		Map<String, SegmentsExperience> segmentsExperienceMap = new HashMap<>();
-
-		for (SegmentsExperience segmentsExperience :
-				_segmentsExperienceLocalService.getSegmentsExperiences(
-					layout.getGroupId(), layout.getPlid())) {
-
-			segmentsExperienceMap.put(
-				segmentsExperience.getExternalReferenceCode(),
-				segmentsExperience);
-		}
-
-		return segmentsExperienceMap;
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

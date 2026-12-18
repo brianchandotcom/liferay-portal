@@ -2090,7 +2090,7 @@ public class JournalArticleServiceTest {
 	}
 
 	@Test
-	@TestInfo("LPD-121353")
+	@TestInfo({"LPD-120437", "LPD-121353"})
 	public void testUpdateArticle() throws Exception {
 		_article.setDisplayDate(new Date());
 
@@ -2134,6 +2134,7 @@ public class JournalArticleServiceTest {
 
 		Assert.assertEquals(1.2, _article.getVersion(), 0);
 
+		_testUpdateArticleWithPermissionData();
 		_testUpdateArticleWithSmallImageFileEntryWithoutViewPermission();
 	}
 
@@ -2216,20 +2217,14 @@ public class JournalArticleServiceTest {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user, _permissionCheckerFactory.create(user))) {
 
-			_assertMustHaveAddArticlePermission(
+			_assertMustHavePermission(
+				ActionKeys.ADD_ARTICLE,
 				() -> _journalArticleService.updateArticle(
 					_group.getGroupId(), journalFolder.getFolderId(),
 					journalArticle.getArticleId(), journalArticle.getVersion(),
 					journalArticle.getContent(), serviceContext));
-			_assertMustHaveAddArticlePermission(
-				() -> _journalArticleService.updateArticle(
-					user.getUserId(), _group.getGroupId(),
-					journalFolder.getFolderId(), journalArticle.getArticleId(),
-					journalArticle.getVersion(), journalArticle.getTitleMap(),
-					journalArticle.getDescriptionMap(),
-					journalArticle.getContent(), journalArticle.getLayoutUuid(),
-					serviceContext));
-			_assertMustHaveAddArticlePermission(
+			_assertMustHavePermission(
+				ActionKeys.ADD_ARTICLE,
 				() -> _journalArticleService.updateArticle(
 					_group.getGroupId(), journalFolder.getFolderId(),
 					journalArticle.getArticleId(), journalArticle.getVersion(),
@@ -2241,6 +2236,15 @@ public class JournalArticleServiceTest {
 					journalArticle.getLayoutUuid(), 0, 0, 0, 0, 0, 0, 0, 0, 0,
 					0, true, 0, 0, 0, 0, 0, true, true, false, 0, 0, null, null,
 					null, null, serviceContext));
+			_assertMustHavePermission(
+				ActionKeys.ADD_ARTICLE,
+				() -> _journalArticleService.updateArticle(
+					user.getUserId(), _group.getGroupId(),
+					journalFolder.getFolderId(), journalArticle.getArticleId(),
+					journalArticle.getVersion(), journalArticle.getTitleMap(),
+					journalArticle.getDescriptionMap(),
+					journalArticle.getContent(), journalArticle.getLayoutUuid(),
+					serviceContext));
 		}
 
 		JournalArticle latestJournalArticle =
@@ -2665,8 +2669,8 @@ public class JournalArticleServiceTest {
 				_group.getGroupId(), journalFolder.getFolderId(), status));
 	}
 
-	private void _assertMustHaveAddArticlePermission(
-			UnsafeRunnable<Exception> unsafeRunnable)
+	private void _assertMustHavePermission(
+			String actionId, UnsafeRunnable<Exception> unsafeRunnable)
 		throws Exception {
 
 		try {
@@ -2677,8 +2681,7 @@ public class JournalArticleServiceTest {
 		catch (PrincipalException.MustHavePermission principalException) {
 			String message = principalException.getMessage();
 
-			Assert.assertTrue(
-				message, message.contains(ActionKeys.ADD_ARTICLE));
+			Assert.assertTrue(message.contains(actionId));
 		}
 	}
 
@@ -2736,6 +2739,19 @@ public class JournalArticleServiceTest {
 		finally {
 			ServiceContextThreadLocal.popServiceContext();
 		}
+	}
+
+	private boolean _hasGuestViewPermission(JournalArticle journalArticle)
+		throws Exception {
+
+		Role role = _roleLocalService.getRole(
+			journalArticle.getCompanyId(), RoleConstants.GUEST);
+
+		return _resourcePermissionLocalService.hasResourcePermission(
+			journalArticle.getCompanyId(), JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle.getResourcePrimKey()),
+			role.getRoleId(), ActionKeys.VIEW);
 	}
 
 	private void _removeJournalArticleRoleResourcePermission(
@@ -3072,6 +3088,99 @@ public class JournalArticleServiceTest {
 			"Title", latestJournalArticle.getTitle(LocaleUtil.getDefault()));
 	}
 
+	private void _testUpdateArticleWithPermissionData() throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		serviceContext.setAddGroupPermissions(false);
+		serviceContext.setAddGuestPermissions(false);
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			_group.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID, serviceContext);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle.getResourcePrimKey()),
+			role.getRoleId(),
+			new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
+
+		User user = UserTestUtil.addUser();
+
+		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, _permissionCheckerFactory.create(user))) {
+
+			journalArticle = _journalArticleService.updateArticle(
+				_group.getGroupId(), journalArticle.getFolderId(),
+				journalArticle.getArticleId(), journalArticle.getVersion(),
+				journalArticle.getContent(), serviceContext);
+
+			Assert.assertEquals(1.1, journalArticle.getVersion(), 0);
+			Assert.assertFalse(_hasGuestViewPermission(journalArticle));
+
+			serviceContext.setAddGroupPermissions(true);
+			serviceContext.setAddGuestPermissions(true);
+
+			JournalArticle finalJournalArticle = journalArticle;
+
+			_assertMustHavePermission(
+				ActionKeys.PERMISSIONS,
+				() -> _journalArticleService.updateArticle(
+					_group.getGroupId(), finalJournalArticle.getFolderId(),
+					finalJournalArticle.getArticleId(),
+					finalJournalArticle.getVersion(),
+					finalJournalArticle.getContent(), serviceContext));
+			_assertMustHavePermission(
+				ActionKeys.PERMISSIONS,
+				() -> _journalArticleService.updateArticle(
+					_group.getGroupId(), finalJournalArticle.getFolderId(),
+					finalJournalArticle.getArticleId(),
+					finalJournalArticle.getVersion(),
+					finalJournalArticle.getTitleMap(),
+					finalJournalArticle.getDescriptionMap(),
+					finalJournalArticle.getFriendlyURLMap(),
+					finalJournalArticle.getContent(),
+					finalJournalArticle.getDDMTemplateKey(),
+					finalJournalArticle.getLayoutUuid(), 0, 0, 0, 0, 0, 0, 0, 0,
+					0, 0, true, 0, 0, 0, 0, 0, true, true, false, 0, 0, null,
+					null, null, null, serviceContext));
+			_assertMustHavePermission(
+				ActionKeys.PERMISSIONS,
+				() -> _journalArticleService.updateArticle(
+					user.getUserId(), _group.getGroupId(),
+					finalJournalArticle.getFolderId(),
+					finalJournalArticle.getArticleId(),
+					finalJournalArticle.getVersion(),
+					finalJournalArticle.getTitleMap(),
+					finalJournalArticle.getDescriptionMap(),
+					finalJournalArticle.getContent(),
+					finalJournalArticle.getLayoutUuid(), serviceContext));
+
+			Assert.assertFalse(_hasGuestViewPermission(journalArticle));
+
+			_resourcePermissionLocalService.setResourcePermissions(
+				TestPropsValues.getCompanyId(), JournalArticle.class.getName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(journalArticle.getResourcePrimKey()),
+				role.getRoleId(),
+				new String[] {
+					ActionKeys.PERMISSIONS, ActionKeys.UPDATE, ActionKeys.VIEW
+				});
+
+			journalArticle = _journalArticleService.updateArticle(
+				_group.getGroupId(), journalArticle.getFolderId(),
+				journalArticle.getArticleId(), journalArticle.getVersion(),
+				journalArticle.getContent(), serviceContext);
+		}
+
+		Assert.assertTrue(_hasGuestViewPermission(journalArticle));
+	}
+
 	private void _testUpdateArticleWithSmallImageFileEntryWithoutViewPermission()
 		throws Exception {
 
@@ -3085,7 +3194,7 @@ public class JournalArticleServiceTest {
 
 		_addRoleUser(
 			journalArticle.getResourcePrimKey(), JournalArticle.class.getName(),
-			user, ActionKeys.UPDATE, ActionKeys.VIEW);
+			user, ActionKeys.PERMISSIONS, ActionKeys.UPDATE, ActionKeys.VIEW);
 
 		JournalArticle updatedJournalArticle;
 

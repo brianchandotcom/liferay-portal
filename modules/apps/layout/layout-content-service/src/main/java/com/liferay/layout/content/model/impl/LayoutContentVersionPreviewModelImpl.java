@@ -130,11 +130,17 @@ public class LayoutContentVersionPreviewModelImpl
 	public static final long SEGMENTSEXPERIENCEERC_COLUMN_BITMASK = 4L;
 
 	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long STATUS_COLUMN_BITMASK = 8L;
+
+	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
 	 *		#getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long CREATEDATE_COLUMN_BITMASK = 8L;
+	public static final long CREATEDATE_COLUMN_BITMASK = 16L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), with no direct replacement
@@ -612,6 +618,16 @@ public class LayoutContentVersionPreviewModelImpl
 		_status = status;
 	}
 
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public int getOriginalStatus() {
+		return GetterUtil.getInteger(
+			this.<Integer>getColumnOriginalValue("status"));
+	}
+
 	public long getColumnBitmask() {
 		if (_columnBitmask > 0) {
 			return _columnBitmask;
@@ -1046,4 +1062,4 @@ public class LayoutContentVersionPreviewModelImpl
 	private LayoutContentVersionPreview _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:2071108346
+// LIFERAY-SERVICE-BUILDER-HASH:-1814136399

@@ -145,6 +145,9 @@ public class SynchronousDestinationTestRule
 				DestinationNames.COMMERCE_SUBSCRIPTION_STATUS);
 			Filter ddmStructureReindexFilter = _registerDestinationFilter(
 				"liferay/ddm_structure_reindex");
+			Filter layoutContentVersionPreviewGenerationFilter =
+				_registerDestinationFilter(
+					"liferay/layout_content_version_preview_generation");
 			Filter mailFilter = _registerDestinationFilter(
 				DestinationNames.MAIL);
 			Filter pdfProcessorFilter = _registerDestinationFilter(
@@ -165,10 +168,11 @@ public class SynchronousDestinationTestRule
 				backgroundTaskStatusFilter, commerceBasePriceListFilter,
 				commerceOrderFilter, commercePaymentFilter,
 				commerceShipmentFilter, commerceSubscriptionFilter,
-				ddmStructureReindexFilter, mailFilter, pdfProcessorFilter,
-				rawMetaDataProcessorFilter, segmentsEntryReindexFilter,
-				subscrpitionSenderFilter, tensorflowModelDownloadFilter,
-				videoProcessorFilter);
+				ddmStructureReindexFilter,
+				layoutContentVersionPreviewGenerationFilter, mailFilter,
+				pdfProcessorFilter, rawMetaDataProcessorFilter,
+				segmentsEntryReindexFilter, subscrpitionSenderFilter,
+				tensorflowModelDownloadFilter, videoProcessorFilter);
 
 			_bufferedIncrementForceSyncSafeCloseable =
 				BufferedIncrementThreadLocal.setForceSyncWithSafeCloseable(
@@ -195,6 +199,8 @@ public class SynchronousDestinationTestRule
 			replaceDestination("liferay/asset_auto_tagger");
 			replaceDestination("liferay/asset_category_asset_entries_reindex");
 			replaceDestination("liferay/ddm_structure_reindex");
+			replaceDestination(
+				"liferay/layout_content_version_preview_generation");
 			replaceDestination("liferay/report_request");
 			replaceDestination("liferay/reports_admin");
 			replaceDestination("liferay/segments_entry_reindex");

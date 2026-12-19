@@ -268,6 +268,100 @@ public class LayoutContentVersionPreviewPersistenceImpl
 			new Object[] {layoutContentVersionId, segmentsExperienceERC});
 	}
 
+	private CollectionPersistenceFinder
+		<LayoutContentVersionPreview,
+		 NoSuchLayoutContentVersionPreviewException>
+			_collectionPersistenceFinderByLCVI_S;
+
+	/**
+	 * Returns an ordered range of all the layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * <p>
+	 * Useful when paginating results. Returns a maximum of <code>end - start</code> instances. <code>start</code> and <code>end</code> are not primary keys, they are indexes in the result set. Thus, <code>0</code> refers to the first result in the set. Setting both <code>start</code> and <code>end</code> to <code>com.liferay.portal.kernel.dao.orm.QueryUtil#ALL_POS</code> will return the full result set. If <code>orderByComparator</code> is specified, then the query will include the given ORDER BY logic. If <code>orderByComparator</code> is absent, then the query will include the default ORDER BY logic from <code>LayoutContentVersionPreviewModelImpl</code>.
+	 * </p>
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param start the lower bound of the range of layout content version previews
+	 * @param end the upper bound of the range of layout content version previews (not inclusive)
+	 * @param orderByComparator the comparator to order the results by (optionally <code>null</code>)
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the ordered range of matching layout content version previews
+	 */
+	@Override
+	public List<LayoutContentVersionPreview> findByLCVI_S(
+		long layoutContentVersionId, int status, int start, int end,
+		OrderByComparator<LayoutContentVersionPreview> orderByComparator,
+		boolean useFinderCache) {
+
+		return _collectionPersistenceFinderByLCVI_S.find(
+			finderCache, new Object[] {layoutContentVersionId, status}, start,
+			end, orderByComparator, useFinderCache);
+	}
+
+	/**
+	 * Returns the first layout content version preview in the ordered set where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param orderByComparator the comparator to order the set by (optionally <code>null</code>)
+	 * @return the first matching layout content version preview
+	 * @throws NoSuchLayoutContentVersionPreviewException if a matching layout content version preview could not be found
+	 */
+	@Override
+	public LayoutContentVersionPreview findByLCVI_S_First(
+			long layoutContentVersionId, int status,
+			OrderByComparator<LayoutContentVersionPreview> orderByComparator)
+		throws NoSuchLayoutContentVersionPreviewException {
+
+		return _collectionPersistenceFinderByLCVI_S.findFirst(
+			finderCache, new Object[] {layoutContentVersionId, status},
+			orderByComparator);
+	}
+
+	/**
+	 * Returns the first layout content version preview in the ordered set where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @param orderByComparator the comparator to order the set by (optionally <code>null</code>)
+	 * @return the first matching layout content version preview, or <code>null</code> if a matching layout content version preview could not be found
+	 */
+	@Override
+	public LayoutContentVersionPreview fetchByLCVI_S_First(
+		long layoutContentVersionId, int status,
+		OrderByComparator<LayoutContentVersionPreview> orderByComparator) {
+
+		return _collectionPersistenceFinderByLCVI_S.fetchFirst(
+			finderCache, new Object[] {layoutContentVersionId, status},
+			orderByComparator);
+	}
+
+	/**
+	 * Removes all the layout content version previews where layoutContentVersionId = &#63; and status = &#63; from the database.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 */
+	@Override
+	public void removeByLCVI_S(long layoutContentVersionId, int status) {
+		_collectionPersistenceFinderByLCVI_S.remove(
+			finderCache, new Object[] {layoutContentVersionId, status});
+	}
+
+	/**
+	 * Returns the number of layout content version previews where layoutContentVersionId = &#63; and status = &#63;.
+	 *
+	 * @param layoutContentVersionId the layout content version ID
+	 * @param status the status
+	 * @return the number of matching layout content version previews
+	 */
+	@Override
+	public int countByLCVI_S(long layoutContentVersionId, int status) {
+		return _collectionPersistenceFinderByLCVI_S.count(
+			finderCache, new Object[] {layoutContentVersionId, status});
+	}
+
 	private UniquePersistenceFinder
 		<LayoutContentVersionPreview,
 		 NoSuchLayoutContentVersionPreviewException>
@@ -655,6 +749,42 @@ public class LayoutContentVersionPreviewPersistenceImpl
 					FinderColumn.Type.STRING, "=", true, true,
 					LayoutContentVersionPreview::getSegmentsExperienceERC));
 
+		_collectionPersistenceFinderByLCVI_S =
+			new CollectionPersistenceFinder<>(
+				this,
+				new FinderPath(
+					FINDER_CLASS_NAME_LIST_WITH_PAGINATION, "findByLCVI_S",
+					new String[] {
+						Long.class.getName(), Integer.class.getName(),
+						Integer.class.getName(), Integer.class.getName(),
+						OrderByComparator.class.getName()
+					},
+					new String[] {"layoutContentVersionId", "status"}, true),
+				new FinderPath(
+					FINDER_CLASS_NAME_LIST_WITHOUT_PAGINATION, "findByLCVI_S",
+					new String[] {
+						Long.class.getName(), Integer.class.getName()
+					},
+					new String[] {"layoutContentVersionId", "status"}, true),
+				new FinderPath(
+					FINDER_CLASS_NAME_LIST_WITHOUT_PAGINATION, "countByLCVI_S",
+					new String[] {
+						Long.class.getName(), Integer.class.getName()
+					},
+					new String[] {"layoutContentVersionId", "status"}, false),
+				_SQL_SELECT_LAYOUTCONTENTVERSIONPREVIEW_WHERE,
+				_SQL_COUNT_LAYOUTCONTENTVERSIONPREVIEW_WHERE,
+				LayoutContentVersionPreviewModelImpl.ORDER_BY_JPQL,
+				_ENTITY_ALIAS_PREFIX, "", "", null,
+				new FinderColumn<>(
+					"layoutContentVersionPreview.", "layoutContentVersionId",
+					FinderColumn.Type.LONG, "=", true, true,
+					LayoutContentVersionPreview::getLayoutContentVersionId),
+				new FinderColumn<>(
+					"layoutContentVersionPreview.", "status",
+					FinderColumn.Type.INTEGER, "=", true, true,
+					LayoutContentVersionPreview::getStatus));
+
 		_uniquePersistenceFinderByLCVI_L_SEERC = new UniquePersistenceFinder<>(
 			this,
 			createUniqueFinderPath(
@@ -747,4 +877,4 @@ public class LayoutContentVersionPreviewPersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1010067484
+// LIFERAY-SERVICE-BUILDER-HASH:242161843

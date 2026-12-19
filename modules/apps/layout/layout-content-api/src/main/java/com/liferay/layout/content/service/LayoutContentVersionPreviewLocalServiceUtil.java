@@ -65,6 +65,13 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			segmentsExperienceERC, status);
 	}
 
+	public static void checkLayoutContentVersionPreviews(
+		long inProgressTimeoutMinutes, long pendingTimeoutMinutes) {
+
+		getService().checkLayoutContentVersionPreviews(
+			inProgressTimeoutMinutes, pendingTimeoutMinutes);
+	}
+
 	/**
 	 * Creates a new layout content version preview with the primary key. Does not add the layout content version preview to the database.
 	 *
@@ -295,6 +302,15 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			layoutContentVersionId);
 	}
 
+	public static List<LayoutContentVersionPreview>
+			getLayoutContentVersionPreviews(
+				long layoutContentVersionId, int status)
+		throws PortalException {
+
+		return getService().getLayoutContentVersionPreviews(
+			layoutContentVersionId, status);
+	}
+
 	/**
 	 * Returns the number of layout content version previews.
 	 *
@@ -347,6 +363,24 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			layoutContentVersionPreview);
 	}
 
+	public static LayoutContentVersionPreview updateLayoutContentVersionPreview(
+			long layoutContentVersionId, String html, String languageId,
+			String segmentsExperienceERC, int fromStatus, int toStatus)
+		throws PortalException {
+
+		return getService().updateLayoutContentVersionPreview(
+			layoutContentVersionId, html, languageId, segmentsExperienceERC,
+			fromStatus, toStatus);
+	}
+
+	public static void updateLayoutContentVersionPreviews(
+			long layoutContentVersionId, int fromStatus, int toStatus)
+		throws PortalException {
+
+		getService().updateLayoutContentVersionPreviews(
+			layoutContentVersionId, fromStatus, toStatus);
+	}
+
 	public static LayoutContentVersionPreviewLocalService getService() {
 		return _serviceSnapshot.get();
 	}
@@ -357,4 +391,4 @@ public class LayoutContentVersionPreviewLocalServiceUtil {
 			LayoutContentVersionPreviewLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1238411858
+// LIFERAY-SERVICE-BUILDER-HASH:929841856

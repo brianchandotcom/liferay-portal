@@ -17,6 +17,7 @@ import com.liferay.layout.content.exception.LayoutContentVersionExternalReferenc
 import com.liferay.layout.content.exception.LayoutContentVersionNameException;
 import com.liferay.layout.content.exception.RequiredLayoutContentVersionException;
 import com.liferay.layout.content.exception.UnsupportedLayoutLayoutContentVersionException;
+import com.liferay.layout.content.internal.constants.LayoutContentVersionPreviewDestinationNames;
 import com.liferay.layout.content.model.LayoutContentVersion;
 import com.liferay.layout.content.model.LayoutContentVersionPreview;
 import com.liferay.layout.content.service.LayoutContentVersionLocalService;
@@ -38,12 +39,14 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.messaging.MessageListener;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.ModelHintsUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.servlet.HttpMethods;
@@ -63,12 +66,11 @@ import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.Http;
+import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
-import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.ScopeUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
-import com.liferay.portal.spring.aop.AopInvocationHandler;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LanguageIds;
@@ -82,6 +84,7 @@ import jakarta.portlet.ActionResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -180,10 +183,70 @@ public class LayoutContentVersionLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-118218")
+	public void testDeleteLayoutCascadesLayoutContentVersionsAndPreviews()
+		throws Exception {
+
+		LayoutContentVersion approvedLayoutContentVersion =
+			_addLayoutContentVersion(WorkflowConstants.STATUS_APPROVED);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			approvedLayoutContentVersion.getLayoutContentVersionId());
+
+		LayoutContentVersion draftLayoutContentVersion =
+			_addLayoutContentVersion(WorkflowConstants.STATUS_DRAFT);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			draftLayoutContentVersion.getLayoutContentVersionId());
+
+		long approvedLayoutContentVersionId =
+			approvedLayoutContentVersion.getLayoutContentVersionId();
+		long draftLayoutContentVersionId =
+			draftLayoutContentVersion.getLayoutContentVersionId();
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			new ArrayList<>(
+				_layoutContentVersionPreviewLocalService.
+					getLayoutContentVersionPreviews(
+						approvedLayoutContentVersionId));
+
+		layoutContentVersionPreviews.addAll(
+			_layoutContentVersionPreviewLocalService.
+				getLayoutContentVersionPreviews(draftLayoutContentVersionId));
+
+		Assert.assertFalse(ListUtil.isEmpty(layoutContentVersionPreviews));
+
+		_layoutLocalService.deleteLayout(_layout);
+
+		Assert.assertNull(
+			_layoutContentVersionLocalService.fetchLayoutContentVersion(
+				approvedLayoutContentVersionId));
+		Assert.assertNull(
+			_layoutContentVersionLocalService.fetchLayoutContentVersion(
+				draftLayoutContentVersionId));
+
+		for (LayoutContentVersionPreview layoutContentVersionPreview :
+				layoutContentVersionPreviews) {
+
+			Assert.assertNull(
+				_layoutContentVersionPreviewLocalService.
+					fetchLayoutContentVersionPreview(
+						layoutContentVersionPreview.
+							getLayoutContentVersionPreviewId()));
+		}
+	}
+
+	@Test
 	@TestInfo("LPD-90030")
 	public void testDeleteLayoutContentVersion() throws Exception {
 		LayoutContentVersion approvedLayoutContentVersion =
 			_addLayoutContentVersion(WorkflowConstants.STATUS_APPROVED);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			approvedLayoutContentVersion.getLayoutContentVersionId());
 
 		LayoutContentVersionPreview approvedLayoutContentVersionPreview =
 			_addLayoutContentVersionPreview(
@@ -192,12 +255,20 @@ public class LayoutContentVersionLocalServiceTest {
 		LayoutContentVersion latestApprovedLayoutContentVersion =
 			_addLayoutContentVersion(WorkflowConstants.STATUS_APPROVED);
 
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			latestApprovedLayoutContentVersion.getLayoutContentVersionId());
+
 		LayoutContentVersionPreview latestApprovedLayoutContentVersionPreview =
 			_addLayoutContentVersionPreview(
 				latestApprovedLayoutContentVersion.getLayoutContentVersionId());
 
 		LayoutContentVersion draftLayoutContentVersion =
 			_addLayoutContentVersion(WorkflowConstants.STATUS_DRAFT);
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			draftLayoutContentVersion.getLayoutContentVersionId());
 
 		LayoutContentVersionPreview draftLayoutContentVersionPreview =
 			_addLayoutContentVersionPreview(
@@ -436,6 +507,10 @@ public class LayoutContentVersionLocalServiceTest {
 			Set<SegmentsExperience> segmentsExperiences)
 		throws Exception {
 
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_FAILED,
+			layoutContentVersion.getLayoutContentVersionId());
+
 		for (SegmentsExperience segmentsExperience : segmentsExperiences) {
 			for (Locale locale :
 					new Locale[] {LocaleUtil.SPAIN, LocaleUtil.US}) {
@@ -469,6 +544,10 @@ public class LayoutContentVersionLocalServiceTest {
 			Map<SegmentsExperience, JSONObject>
 				segmentsExperienceJSONObjectsMap)
 		throws Exception {
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			layoutContentVersion.getLayoutContentVersionId());
 
 		for (Map.Entry<SegmentsExperience, JSONObject> entry :
 				segmentsExperienceJSONObjectsMap.entrySet()) {
@@ -511,24 +590,21 @@ public class LayoutContentVersionLocalServiceTest {
 			layoutContentVersionPreviews.size());
 	}
 
-	private void _assertLayoutContentVersionPreviewsPortalURL(
-			long layoutContentVersionId, String portalURL)
+	private void _assertLayoutContentVersionPreviewsStatus(
+			int expectedStatus, long layoutContentVersionId)
 		throws Exception {
 
 		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
 			_layoutContentVersionPreviewLocalService.
 				getLayoutContentVersionPreviews(layoutContentVersionId);
 
-		Assert.assertFalse(
-			layoutContentVersionPreviews.toString(),
-			layoutContentVersionPreviews.isEmpty());
+		Assert.assertFalse(layoutContentVersionPreviews.isEmpty());
 
 		for (LayoutContentVersionPreview layoutContentVersionPreview :
 				layoutContentVersionPreviews) {
 
-			String html = layoutContentVersionPreview.getHtml();
-
-			Assert.assertTrue(html, html.contains(portalURL));
+			Assert.assertEquals(
+				expectedStatus, layoutContentVersionPreview.getStatus());
 		}
 	}
 
@@ -552,6 +628,10 @@ public class LayoutContentVersionLocalServiceTest {
 			LayoutContentVersion layoutContentVersion,
 			SegmentsExperience segmentsExperience)
 		throws Exception {
+
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
+			layoutContentVersion.getLayoutContentVersionId());
 
 		LayoutContentVersionPreview layoutContentVersionPreview =
 			_layoutContentVersionPreviewLocalService.
@@ -631,16 +711,10 @@ public class LayoutContentVersionLocalServiceTest {
 	}
 
 	private SafeCloseable _swapLayoutPreviewRendererWithSafeCloseable() {
-		AopInvocationHandler aopInvocationHandler =
-			(AopInvocationHandler)ProxyUtil.getInvocationHandler(
-				_layoutContentVersionLocalService);
-
-		Object layoutContentVersionLocalServiceImpl =
-			aopInvocationHandler.getTarget();
-
 		LayoutPreviewRenderer originalLayoutPreviewRenderer =
 			ReflectionTestUtil.getAndSetFieldValue(
-				layoutContentVersionLocalServiceImpl, "_layoutPreviewRenderer",
+				_layoutContentVersionPreviewMessageListener,
+				"_layoutPreviewRenderer",
 				new LayoutPreviewRenderer() {
 
 					@Override
@@ -684,8 +758,8 @@ public class LayoutContentVersionLocalServiceTest {
 				});
 
 		return () -> ReflectionTestUtil.setFieldValue(
-			layoutContentVersionLocalServiceImpl, "_layoutPreviewRenderer",
-			originalLayoutPreviewRenderer);
+			_layoutContentVersionPreviewMessageListener,
+			"_layoutPreviewRenderer", originalLayoutPreviewRenderer);
 	}
 
 	private void _testAddLayoutContentVersion() throws Exception {
@@ -718,9 +792,6 @@ public class LayoutContentVersionLocalServiceTest {
 			_assertLayoutContentVersionPreviews(
 				fragmentEntry.getCss(), draftLayoutContentVersion,
 				segmentsExperienceJSONObjectsMap);
-			_assertLayoutContentVersionPreviewsPortalURL(
-				draftLayoutContentVersion.getLayoutContentVersionId(),
-				portalURL);
 
 			try (SafeCloseable safeCloseable =
 					_swapLayoutPreviewRendererWithSafeCloseable()) {
@@ -745,16 +816,15 @@ public class LayoutContentVersionLocalServiceTest {
 	}
 
 	private void _testAddLayoutContentVersionPublishLayout() throws Exception {
-		String portalURL = _getRandomPortalURL();
-
 		ContentLayoutTestUtil.publishLayout(
 			_draftLayout, _layout,
-			_getServiceContext(_getThemeDisplay(portalURL)));
+			_getServiceContext(_getThemeDisplay(_getRandomPortalURL())));
 
-		_assertLayoutContentVersionPreviewsPortalURL(
+		_assertLayoutContentVersionPreviewsStatus(
+			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
 			_layoutContentVersionLocalService.
-				getLatestApprovedLayoutContentVersionId(_draftLayout.getPlid()),
-			portalURL);
+				getLatestApprovedLayoutContentVersionId(
+					_draftLayout.getPlid()));
 	}
 
 	private void _testAddLayoutContentVersionWithCommonStyles()
@@ -771,22 +841,24 @@ public class LayoutContentVersionLocalServiceTest {
 		LayoutContentVersion layoutContentVersion1 = _addLayoutContentVersion(
 			WorkflowConstants.STATUS_APPROVED);
 
-		String backgroundColor2 = "#FF0000";
-
-		String itemId2 = _addContainerToLayout(
-			backgroundColor2, segmentsExperience);
-
-		LayoutContentVersion layoutContentVersion2 = _addLayoutContentVersion(
-			WorkflowConstants.STATUS_APPROVED);
-
 		String css1 = _getContainerCSS(backgroundColor1, itemId1);
-		String css2 = _getContainerCSS(backgroundColor2, itemId2);
 
 		String html1 = _getPreviewHTML(
 			layoutContentVersion1, segmentsExperience);
 
 		Assert.assertTrue(html1, html1.contains(css1));
+
+		String backgroundColor2 = "#FF0000";
+
+		String itemId2 = _addContainerToLayout(
+			backgroundColor2, segmentsExperience);
+
+		String css2 = _getContainerCSS(backgroundColor2, itemId2);
+
 		Assert.assertFalse(html1, html1.contains(css2));
+
+		LayoutContentVersion layoutContentVersion2 = _addLayoutContentVersion(
+			WorkflowConstants.STATUS_APPROVED);
 
 		String html2 = _getPreviewHTML(
 			layoutContentVersion2, segmentsExperience);
@@ -909,6 +981,14 @@ public class LayoutContentVersionLocalServiceTest {
 	@Inject
 	private LayoutContentVersionPreviewLocalService
 		_layoutContentVersionPreviewLocalService;
+
+	@Inject(
+		filter = "destination.name=" + LayoutContentVersionPreviewDestinationNames.LAYOUT_CONTENT_VERSION_PREVIEW_GENERATION
+	)
+	private MessageListener _layoutContentVersionPreviewMessageListener;
+
+	@Inject
+	private LayoutLocalService _layoutLocalService;
 
 	@Inject
 	private LayoutStructureProvider _layoutStructureProvider;

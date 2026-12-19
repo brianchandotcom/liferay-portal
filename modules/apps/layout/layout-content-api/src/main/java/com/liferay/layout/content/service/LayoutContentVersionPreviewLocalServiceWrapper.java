@@ -64,6 +64,15 @@ public class LayoutContentVersionPreviewLocalServiceWrapper
 				segmentsExperienceERC, status);
 	}
 
+	@Override
+	public void checkLayoutContentVersionPreviews(
+		long inProgressTimeoutMinutes, long pendingTimeoutMinutes) {
+
+		_layoutContentVersionPreviewLocalService.
+			checkLayoutContentVersionPreviews(
+				inProgressTimeoutMinutes, pendingTimeoutMinutes);
+	}
+
 	/**
 	 * Creates a new layout content version preview with the primary key. Does not add the layout content version preview to the database.
 	 *
@@ -338,6 +347,17 @@ public class LayoutContentVersionPreviewLocalServiceWrapper
 			getLayoutContentVersionPreviews(layoutContentVersionId);
 	}
 
+	@Override
+	public java.util.List
+		<com.liferay.layout.content.model.LayoutContentVersionPreview>
+				getLayoutContentVersionPreviews(
+					long layoutContentVersionId, int status)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _layoutContentVersionPreviewLocalService.
+			getLayoutContentVersionPreviews(layoutContentVersionId, status);
+	}
+
 	/**
 	 * Returns the number of layout content version previews.
 	 *
@@ -402,6 +422,29 @@ public class LayoutContentVersionPreviewLocalServiceWrapper
 	}
 
 	@Override
+	public com.liferay.layout.content.model.LayoutContentVersionPreview
+			updateLayoutContentVersionPreview(
+				long layoutContentVersionId, String html, String languageId,
+				String segmentsExperienceERC, int fromStatus, int toStatus)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreview(
+				layoutContentVersionId, html, languageId, segmentsExperienceERC,
+				fromStatus, toStatus);
+	}
+
+	@Override
+	public void updateLayoutContentVersionPreviews(
+			long layoutContentVersionId, int fromStatus, int toStatus)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		_layoutContentVersionPreviewLocalService.
+			updateLayoutContentVersionPreviews(
+				layoutContentVersionId, fromStatus, toStatus);
+	}
+
+	@Override
 	public BasePersistence<?> getBasePersistence() {
 		return _layoutContentVersionPreviewLocalService.getBasePersistence();
 	}
@@ -424,4 +467,4 @@ public class LayoutContentVersionPreviewLocalServiceWrapper
 		_layoutContentVersionPreviewLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1511556285
+// LIFERAY-SERVICE-BUILDER-HASH:-1643385209

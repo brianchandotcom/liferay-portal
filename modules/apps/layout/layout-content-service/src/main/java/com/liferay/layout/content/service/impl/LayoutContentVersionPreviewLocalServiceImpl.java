@@ -5,6 +5,7 @@
 
 package com.liferay.layout.content.service.impl;
 
+import com.liferay.layout.content.constants.LayoutContentVersionPreviewConstants;
 import com.liferay.layout.content.exception.DuplicateLayoutContentVersionPreviewException;
 import com.liferay.layout.content.model.LayoutContentVersion;
 import com.liferay.layout.content.model.LayoutContentVersionPreview;
@@ -16,13 +17,17 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.UserLocalService;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -80,6 +85,69 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 	}
 
 	@Override
+	public void checkLayoutContentVersionPreviews(
+		long inProgressTimeoutMinutes, long pendingTimeoutMinutes) {
+
+		long now = System.currentTimeMillis();
+
+		Date inProgressCutoffDate = new Date(
+			now - TimeUnit.MINUTES.toMillis(inProgressTimeoutMinutes));
+		Date pendingCutoffDate = new Date(
+			now - TimeUnit.MINUTES.toMillis(pendingTimeoutMinutes));
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			layoutContentVersionPreviewPersistence.dslQuery(
+				DSLQueryFactoryUtil.select(
+					LayoutContentVersionPreviewTable.INSTANCE
+				).from(
+					LayoutContentVersionPreviewTable.INSTANCE
+				).where(
+					LayoutContentVersionPreviewTable.INSTANCE.status.eq(
+						LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS
+					).and(
+						LayoutContentVersionPreviewTable.INSTANCE.modifiedDate.
+							lt(inProgressCutoffDate)
+					).or(
+						LayoutContentVersionPreviewTable.INSTANCE.status.eq(
+							LayoutContentVersionPreviewConstants.STATUS_PENDING
+						).and(
+							LayoutContentVersionPreviewTable.INSTANCE.
+								modifiedDate.lt(pendingCutoffDate)
+						)
+					)
+				));
+
+		for (LayoutContentVersionPreview layoutContentVersionPreview :
+				layoutContentVersionPreviews) {
+
+			try {
+				layoutContentVersionPreview.setStatus(
+					LayoutContentVersionPreviewConstants.STATUS_FAILED);
+
+				layoutContentVersionPreview =
+					layoutContentVersionPreviewPersistence.update(
+						layoutContentVersionPreview);
+			}
+			catch (Exception exception) {
+				if (_log.isWarnEnabled()) {
+					_log.warn(
+						StringBundler.concat(
+							"Unable to fail expired preview for layout ",
+							"content version ",
+							layoutContentVersionPreview.
+								getLayoutContentVersionId(),
+							" language ",
+							layoutContentVersionPreview.getLanguageId(),
+							" experience ",
+							layoutContentVersionPreview.
+								getSegmentsExperienceERC()),
+						exception);
+				}
+			}
+		}
+	}
+
+	@Override
 	public void deleteLayoutContentVersionPreviews(long layoutContentVersionId)
 		throws PortalException {
 
@@ -128,6 +196,22 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 	}
 
 	@Override
+	public List<LayoutContentVersionPreview> getLayoutContentVersionPreviews(
+			long layoutContentVersionId, int status)
+		throws PortalException {
+
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionPersistence.findByPrimaryKey(
+				layoutContentVersionId);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersion.getCompanyId(), "LPD-10622");
+
+		return layoutContentVersionPreviewPersistence.findByLCVI_S(
+			layoutContentVersionId, status);
+	}
+
+	@Override
 	public Map<String, List<String>> getSegmentsExperienceERCsLanguageIds(
 			long layoutContentVersionId)
 		throws PortalException {
@@ -168,6 +252,60 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 		return segmentsExperienceERCsLanguageIds;
 	}
 
+	@Override
+	public LayoutContentVersionPreview updateLayoutContentVersionPreview(
+			long layoutContentVersionId, String html, String languageId,
+			String segmentsExperienceERC, int fromStatus, int toStatus)
+		throws PortalException {
+
+		LayoutContentVersionPreview layoutContentVersionPreview =
+			layoutContentVersionPreviewPersistence.findByLCVI_L_SEERC(
+				layoutContentVersionId, languageId, segmentsExperienceERC);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersionPreview.getCompanyId(), "LPD-10622");
+
+		if (layoutContentVersionPreview.getStatus() != fromStatus) {
+			return layoutContentVersionPreview;
+		}
+
+		layoutContentVersionPreview.setHtml(html);
+		layoutContentVersionPreview.setStatus(toStatus);
+
+		return layoutContentVersionPreviewPersistence.update(
+			layoutContentVersionPreview);
+	}
+
+	@Override
+	public void updateLayoutContentVersionPreviews(
+			long layoutContentVersionId, int fromStatus, int toStatus)
+		throws PortalException {
+
+		if (fromStatus == toStatus) {
+			return;
+		}
+
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionPersistence.findByPrimaryKey(
+				layoutContentVersionId);
+
+		FeatureFlagManagerUtil.checkEnabled(
+			layoutContentVersion.getCompanyId(), "LPD-10622");
+
+		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
+			layoutContentVersionPreviewPersistence.findByLCVI_S(
+				layoutContentVersionId, fromStatus);
+
+		for (LayoutContentVersionPreview layoutContentVersionPreview :
+				layoutContentVersionPreviews) {
+
+			layoutContentVersionPreview.setStatus(toStatus);
+
+			layoutContentVersionPreviewPersistence.update(
+				layoutContentVersionPreview);
+		}
+	}
+
 	private void _validate(
 			long layoutContentVersionId, String languageId,
 			String segmentsExperienceERC)
@@ -189,6 +327,9 @@ public class LayoutContentVersionPreviewLocalServiceImpl
 				", and segments experience external reference code ",
 				segmentsExperienceERC));
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		LayoutContentVersionPreviewLocalServiceImpl.class);
 
 	@Reference
 	private LayoutContentVersionPersistence _layoutContentVersionPersistence;

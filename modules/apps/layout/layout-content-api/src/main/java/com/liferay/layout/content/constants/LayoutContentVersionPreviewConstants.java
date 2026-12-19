@@ -14,6 +14,10 @@ public class LayoutContentVersionPreviewConstants {
 
 	public static final int STATUS_FAILED = 1;
 
+	public static final int STATUS_IN_PROGRESS = 4;
+
 	public static final int STATUS_PENDING = 2;
+
+	public static final int STATUS_SKIPPED = 3;
 
 }

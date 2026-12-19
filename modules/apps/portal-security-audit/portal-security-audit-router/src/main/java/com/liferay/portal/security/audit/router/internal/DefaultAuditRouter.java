@@ -16,6 +16,8 @@ import com.liferay.portal.kernel.audit.AuditException;
 import com.liferay.portal.kernel.audit.AuditMessage;
 import com.liferay.portal.kernel.audit.AuditRouter;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -28,12 +30,16 @@ import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.AuditMessageProcessor;
 import com.liferay.portal.security.audit.configuration.AuditConfiguration;
 import com.liferay.portal.security.audit.constants.AuditEventConstants;
+import com.liferay.portal.security.audit.context.AuditMessageContext;
+import com.liferay.portal.security.audit.context.AuditMessageContextRegistry;
+import com.liferay.portal.security.audit.context.AuditMessageFieldDataType;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
 import com.liferay.portal.security.audit.router.internal.constants.AuditConstants;
 import com.liferay.portal.security.permission.UserBagFactoryUtil;
@@ -183,6 +189,18 @@ public class DefaultAuditRouter implements AuditRouter {
 				AuditEventConstants.CONTEXT_NAME_INSTANCE);
 		}
 
+		String contextName = auditMessage.getContextName();
+
+		AuditMessageContext auditMessageContext =
+			_auditMessageContextRegistry.getAuditMessageContext(contextName);
+
+		if ((auditMessageContext != null) &&
+			!contextName.equals(AuditEventConstants.CONTEXT_NAME_INSTANCE)) {
+
+			_validateAdditionalInfo(
+				auditMessage.getAdditionalInfo(), auditMessageContext);
+		}
+
 		if (Validator.isNull(auditMessage.getRoles()) &&
 			(auditMessage.getUserId() > 0)) {
 
@@ -240,8 +258,60 @@ public class DefaultAuditRouter implements AuditRouter {
 
 		auditMessage.setResourceAction(
 			StringBundler.concat(
-				StringUtil.toLowerCase(auditMessage.getContextName()),
-				StringPool.PERIOD, resourceType, StringPool.PERIOD, action));
+				StringUtil.toLowerCase(contextName), StringPool.PERIOD,
+				resourceType, StringPool.PERIOD, action));
+	}
+
+	private void _validateAdditionalInfo(
+			JSONObject additionalInfoJSONObject,
+			AuditMessageContext auditMessageContext)
+		throws AuditException {
+
+		if (additionalInfoJSONObject == null) {
+			return;
+		}
+
+		Map<String, AuditMessageFieldDataType>
+			additionalInfoAuditMessageFieldDataTypes =
+				auditMessageContext.
+					getAdditionalInfoAuditMessageFieldDataTypes();
+
+		for (String key : additionalInfoJSONObject.keySet()) {
+			if (_baselineFieldNames.contains(key)) {
+				throw new AuditException(
+					StringBundler.concat(
+						"Additional info field ", key, " is a baseline field"));
+			}
+
+			AuditMessageFieldDataType auditMessageFieldDataType =
+				additionalInfoAuditMessageFieldDataTypes.get(key);
+
+			if ((auditMessageFieldDataType == null) ||
+				additionalInfoJSONObject.isNull(key)) {
+
+				continue;
+			}
+
+			Object value = additionalInfoJSONObject.get(key);
+
+			if ((auditMessageFieldDataType ==
+					AuditMessageFieldDataType.NUMBER) &&
+				(value instanceof String) &&
+				Validator.isNumber((String)value)) {
+
+				continue;
+			}
+
+			Class<?> clazz = _auditMessageFieldDataTypeClasses.get(
+				auditMessageFieldDataType);
+
+			if (!clazz.isInstance(value)) {
+				throw new AuditException(
+					StringBundler.concat(
+						"Additional info field ", key, " is not of type ",
+						auditMessageFieldDataType));
+			}
+		}
 	}
 
 	private void _validateResourceAction(String resourceAction)
@@ -261,10 +331,48 @@ public class DefaultAuditRouter implements AuditRouter {
 	private static final Log _log = LogFactoryUtil.getLog(
 		DefaultAuditRouter.class);
 
+	private static final Map<AuditMessageFieldDataType, Class<?>>
+		_auditMessageFieldDataTypeClasses =
+			HashMapBuilder.<AuditMessageFieldDataType, Class<?>>put(
+				AuditMessageFieldDataType.ARRAY, JSONArray.class
+			).put(
+				AuditMessageFieldDataType.BOOLEAN, Boolean.class
+			).put(
+				AuditMessageFieldDataType.NUMBER, Number.class
+			).put(
+				AuditMessageFieldDataType.OBJECT, JSONObject.class
+			).put(
+				AuditMessageFieldDataType.STRING, String.class
+			).build();
+
+	private static final Set<String> _baselineFieldNames = new TreeSet<>(
+		String.CASE_INSENSITIVE_ORDER) {
+
+		{
+			addAll(
+				Set.of(
+					"accountEntryId", "action", "additionalInfo",
+					"auditEventId", "className", "classPK", "clientHost",
+					"clientIP", "companyId", "contextName", "correlationId",
+					"createDate", "eventType", "featureContext", "groupId",
+					"httpMethod", "impersonated",
+					"impersonatedUserEmailAddress", "impersonatedUserId",
+					"impersonatedUserName", "message", "objectName",
+					"requestId", "requestIdGenerated", "resourceAction",
+					"resourceType", "roles", "serverName", "serverPort",
+					"sessionID", "timestamp", "userAccountEntryIds",
+					"userAgent", "userEmailAddress", "userId", "userLogin",
+					"userName", "xRequestId"));
+		}
+	};
+
 	private static final Pattern _resourceActionPattern = Pattern.compile(
 		"[a-z0-9_]+\\.[a-z0-9_]+\\.[a-z0-9_]+");
 
 	private volatile boolean _auditEnabled;
+
+	@Reference
+	private AuditMessageContextRegistry _auditMessageContextRegistry;
 
 	@Reference
 	private RoleLocalService _roleLocalService;

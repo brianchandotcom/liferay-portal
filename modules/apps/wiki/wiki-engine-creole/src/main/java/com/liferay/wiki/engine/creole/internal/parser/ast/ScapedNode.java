@@ -12,17 +12,6 @@ import com.liferay.wiki.engine.creole.internal.parser.visitor.ASTVisitor;
  */
 public class ScapedNode extends ASTNode {
 
-	public ScapedNode() {
-	}
-
-	public ScapedNode(int tokenType) {
-		super(tokenType);
-	}
-
-	public ScapedNode(String content) {
-		_content = content;
-	}
-
 	@Override
 	public void accept(ASTVisitor astVisitor) {
 		astVisitor.visit(this);

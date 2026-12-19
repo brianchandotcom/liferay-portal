@@ -13,15 +13,8 @@ import com.liferay.wiki.engine.creole.internal.parser.ast.CollectionNode;
  */
 public abstract class TableCellNode extends BaseParentableNode {
 
-	public TableCellNode() {
-	}
-
 	public TableCellNode(CollectionNode collectionNode) {
 		super(collectionNode);
-	}
-
-	public TableCellNode(int tokenType) {
-		super(tokenType);
 	}
 
 }

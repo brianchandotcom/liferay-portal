@@ -13,15 +13,8 @@ import com.liferay.wiki.engine.creole.internal.parser.visitor.ASTVisitor;
  */
 public class TableHeaderNode extends TableCellNode {
 
-	public TableHeaderNode() {
-	}
-
 	public TableHeaderNode(CollectionNode cellsNode) {
 		super(cellsNode);
-	}
-
-	public TableHeaderNode(int token) {
-		super(token);
 	}
 
 	@Override

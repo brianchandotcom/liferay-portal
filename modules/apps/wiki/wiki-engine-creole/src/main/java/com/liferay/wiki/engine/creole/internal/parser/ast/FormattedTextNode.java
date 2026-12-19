@@ -16,14 +16,6 @@ public class FormattedTextNode extends TextNode {
 		super(astNode);
 	}
 
-	public FormattedTextNode(int tokenType) {
-		super(tokenType);
-	}
-
-	public FormattedTextNode(String content) {
-		super(content);
-	}
-
 	@Override
 	public void accept(ASTVisitor astVisitor) {
 		astVisitor.visit(this);

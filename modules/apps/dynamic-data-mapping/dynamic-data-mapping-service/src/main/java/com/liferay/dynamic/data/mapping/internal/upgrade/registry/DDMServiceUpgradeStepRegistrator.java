@@ -54,6 +54,7 @@ import com.liferay.dynamic.data.mapping.internal.upgrade.v5_4_5.DDMTemplateLinkU
 import com.liferay.dynamic.data.mapping.internal.upgrade.v5_5_1.DDMFieldAttributeUpgradeProcess;
 import com.liferay.dynamic.data.mapping.internal.upgrade.v7_0_4.PollsToDDMUpgradeProcess;
 import com.liferay.dynamic.data.mapping.internal.upgrade.v7_1_0.DDMFacetTemplateVersionUpgradeProcess;
+import com.liferay.dynamic.data.mapping.internal.upgrade.v7_1_3.DDMTemplateScriptUpgradeProcess;
 import com.liferay.dynamic.data.mapping.io.DDMFormDeserializer;
 import com.liferay.dynamic.data.mapping.io.DDMFormLayoutDeserializer;
 import com.liferay.dynamic.data.mapping.io.DDMFormLayoutSerializer;
@@ -716,6 +717,9 @@ public class DDMServiceUpgradeStepRegistrator
 				"DDMStructure", "name", "TEXT null"),
 			UpgradeProcessFactory.alterColumnType(
 				"DDMStructureVersion", "name", "TEXT null"));
+
+		registry.register(
+			"7.1.2", "7.1.3", new DDMTemplateScriptUpgradeProcess());
 	}
 
 	@Activate

@@ -60,7 +60,7 @@ public interface VelocityEngineConfiguration {
 	public String[] restrictedPackages();
 
 	@Meta.AD(
-		deflt = "httpUtil|httpUtilUnsafe|portal|portalUtil|portletConfig|prefsPropsUtil|propsUtil|saxReaderUtil|serviceLocator|staticFieldGetter",
+		deflt = "auditMessageFactoryUtil|auditRouterUtil|colorScheme|httpUtil|httpUtilUnsafe|imageToolUtil|layoutTypePortlet|localeUtil|navItems|portal|portalUtil|portletConfig|portletDisplay|portletRequestModelFactory|prefsPropsUtil|propsUtil|random|realUser|saxReaderUtil|serviceLocator|staticFieldGetter|timeZoneUtil|xmlRequest",
 		name = "restricted-variables", required = false
 	)
 	public String[] restrictedVariables();

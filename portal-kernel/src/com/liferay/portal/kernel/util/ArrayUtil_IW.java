@@ -323,6 +323,7 @@ public class ArrayUtil_IW {
 		return ArrayUtil.filter(array, predicate);
 	}
 
+	@java.lang.SuppressWarnings(value = "unchecked")
 	public <T> T[] filter(T[] array,
 		java.util.function.Predicate<T> filterPredicate) {
 		return ArrayUtil.filter(array, filterPredicate);

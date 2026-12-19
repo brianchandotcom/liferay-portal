@@ -829,7 +829,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 			sourceFolderId, destinationParentFolderId,
 			getRepository(sourceRepositoryId),
 			getRepository(destinationRepositoryId), fileEntryTypeIds, groupIds,
-			serviceContext);
+			false, serviceContext);
 	}
 
 	/**
@@ -3462,7 +3462,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 	protected Folder copyFolder(
 			long sourceFolderId, long parentFolderId, Repository fromRepository,
 			Repository toRepository, Map<Long, Long> fileEntryTypeIds,
-			long[] groupIds, ServiceContext serviceContext)
+			long[] groupIds, boolean move, ServiceContext serviceContext)
 		throws PortalException {
 
 		Folder targetFolder = null;
@@ -3490,7 +3490,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 
 			copyFolderDependencies(
 				sourceFolder, targetFolder, fromRepository, toRepository,
-				fileEntryTypeIds, groupIds, serviceContext);
+				fileEntryTypeIds, groupIds, move, serviceContext);
 
 			return targetFolder;
 		}
@@ -3577,7 +3577,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 	protected void copyFolderDependencies(
 			Folder sourceFolder, Folder targetFolder, Repository fromRepository,
 			Repository toRepository, Map<Long, Long> fileEntryTypeIds,
-			long[] groupIds, ServiceContext serviceContext)
+			long[] groupIds, boolean move, ServiceContext serviceContext)
 		throws PortalException {
 
 		List<RepositoryEntry> repositoryEntries =
@@ -3588,6 +3588,29 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 		for (RepositoryEntry repositoryEntry : repositoryEntries) {
 			if (repositoryEntry instanceof FileEntry) {
 				FileEntry fileEntry = (FileEntry)repositoryEntry;
+
+				ModelResourcePermission<FileEntry>
+					fileEntryModelResourcePermission =
+						ModelResourcePermissionRegistryUtil.
+							getModelResourcePermission(
+								FileEntry.class.getName());
+
+				if (move) {
+					fileEntryModelResourcePermission.check(
+						getPermissionChecker(), fileEntry, ActionKeys.DOWNLOAD);
+				}
+				else if (!fileEntryModelResourcePermission.contains(
+							getPermissionChecker(), fileEntry,
+							ActionKeys.DOWNLOAD)) {
+
+					_log.error(
+						StringBundler.concat(
+							"Unable to copy file entry ",
+							fileEntry.getFileEntryId(), " without ",
+							ActionKeys.DOWNLOAD, " permission"));
+
+					continue;
+				}
 
 				long[] assetCategoryIds = serviceContext.getAssetCategoryIds();
 				String[] assetTagNames = serviceContext.getAssetTagNames();
@@ -3640,7 +3663,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 
 				copyFolderDependencies(
 					currentFolder, newFolder, fromRepository, toRepository,
-					fileEntryTypeIds, groupIds, serviceContext);
+					fileEntryTypeIds, groupIds, move, serviceContext);
 			}
 		}
 	}
@@ -3724,6 +3747,13 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 			throw new FileEntryLockException.MustBeUnlocked();
 		}
 
+		ModelResourcePermission<FileEntry> fileEntryModelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				FileEntry.class.getName());
+
+		fileEntryModelResourcePermission.check(
+			getPermissionChecker(), sourceFileEntry, ActionKeys.DOWNLOAD);
+
 		FileEntry destinationFileEntry = copyFileEntry(
 			toRepository, sourceFileEntry, newFolderId, serviceContext);
 
@@ -3741,7 +3771,7 @@ public class DLAppServiceImpl extends DLAppServiceBaseImpl {
 
 		Folder newFolder = copyFolder(
 			folderId, parentFolderId, fromRepository, toRepository,
-			new HashMap<>(), null, serviceContext);
+			new HashMap<>(), null, true, serviceContext);
 
 		fromRepository.deleteFolder(folderId);
 

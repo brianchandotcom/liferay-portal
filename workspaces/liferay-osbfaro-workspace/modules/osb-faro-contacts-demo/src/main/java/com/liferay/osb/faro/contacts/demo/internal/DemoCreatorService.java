@@ -45,6 +45,7 @@ import com.liferay.osb.faro.service.FaroChannelLocalService;
 import com.liferay.osb.faro.service.FaroProjectLocalService;
 import com.liferay.osb.faro.service.FaroUserLocalService;
 import com.liferay.osb.faro.util.FaroPropsValues;
+import com.liferay.osb.faro.util.WorkspaceSiteUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -57,6 +58,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.site.initializer.SiteInitializer;
 
 import java.util.Collections;
 import java.util.Date;
@@ -188,6 +190,8 @@ public abstract class DemoCreatorService {
 			_objectMapper.writeValueAsString(faroSubscriptionDisplay), "UTC",
 			null);
 
+		WorkspaceSiteUtil.initialize(faroProject, siteInitializer);
+
 		faroProject.setWeDeployKey(FaroPropsValues.FARO_DEFAULT_WE_DEPLOY_KEY);
 
 		String weDeployKey =
@@ -313,6 +317,11 @@ public abstract class DemoCreatorService {
 
 	@Reference
 	protected RoleLocalService roleLocalService;
+
+	@Reference(
+		target = "(site.initializer.key=com.liferay.osb.faro.workspace.site.initializer)"
+	)
+	protected SiteInitializer siteInitializer;
 
 	@Reference
 	protected UserLocalService userLocalService;

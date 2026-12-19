@@ -14,6 +14,7 @@ import com.liferay.osb.faro.model.FaroProject;
 import com.liferay.osb.faro.provisioning.client.constants.ProductConstants;
 import com.liferay.osb.faro.service.FaroProjectLocalService;
 import com.liferay.osb.faro.service.FaroUserLocalService;
+import com.liferay.osb.faro.util.WorkspaceSiteUtil;
 import com.liferay.petra.io.unsync.UnsyncByteArrayInputStream;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -34,6 +35,7 @@ import com.liferay.portal.test.mail.MailServiceTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.SynchronousMailTestRule;
+import com.liferay.site.initializer.SiteInitializer;
 
 import jakarta.mail.internet.MimeUtility;
 
@@ -56,12 +58,6 @@ public class FaroProjectLocalServiceTest {
 	public static final AggregateTestRule aggregateTestRule =
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(), SynchronousMailTestRule.INSTANCE);
-
-	@Test
-	public void testAddFaroProject() throws Exception {
-		_testAddFaroProject();
-		_testAddFaroProjectWithLDPPlan();
-	}
 
 	@Test
 	public void testSendCreatedWorkspaceEmail() throws Exception {
@@ -120,51 +116,14 @@ public class FaroProjectLocalServiceTest {
 			faviconFileEntryERC, layout.getFaviconFileEntryERC());
 	}
 
-	private void _testAddFaroProject() throws Exception {
-		FaroProject faroProject = _faroProjectLocalService.addFaroProject(
-			TestPropsValues.getUserId(), RandomTestUtil.randomString(), null,
-			null, null, null, Collections.emptyList(), null, null, null, null,
-			null, FaroProjectConstants.STATE_READY, StringPool.BLANK,
-			StringPool.UTC, null);
-
-		_assertFaviconFileEntryERC(
-			"AC_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-editor-master");
-		_assertFaviconFileEntryERC(
-			"AC_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-master");
-		_assertFaviconFileEntryERC(
-			"AC_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-settings-master");
-	}
-
-	private void _testAddFaroProjectWithLDPPlan() throws Exception {
-		FaroProject faroProject = _faroProjectLocalService.addFaroProject(
-			TestPropsValues.getUserId(), RandomTestUtil.randomString(), null,
-			null, null, null, Collections.emptyList(), null, null, null, null,
-			null, FaroProjectConstants.STATE_READY,
-			JSONUtil.put(
-				"name", ProductConstants.PRODUCT_ENTRY_NAME_DATA_PLATFORM
-			).toString(),
-			StringPool.UTC, null);
-
-		_assertFaviconFileEntryERC(
-			"LDP_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-editor-master");
-		_assertFaviconFileEntryERC(
-			"LDP_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-master");
-		_assertFaviconFileEntryERC(
-			"LDP_FAVICON", faroProject.getGroupId(),
-			"liferay-data-platform-settings-master");
-	}
-
 	private void _testUpdateFaroProject() throws Exception {
 		FaroProject faroProject = _faroProjectLocalService.addFaroProject(
 			TestPropsValues.getUserId(), RandomTestUtil.randomString(), null,
 			null, null, null, Collections.emptyList(), null, null, null, null,
 			null, FaroProjectConstants.STATE_READY, StringPool.BLANK,
 			StringPool.UTC, null);
+
+		WorkspaceSiteUtil.initialize(faroProject, _siteInitializer);
 
 		_assertFaviconFileEntryERC(
 			"AC_FAVICON", faroProject.getGroupId(),
@@ -215,6 +174,8 @@ public class FaroProjectLocalServiceTest {
 			null, FaroProjectConstants.STATE_READY, StringPool.BLANK,
 			StringPool.UTC, null);
 
+		WorkspaceSiteUtil.initialize(faroProject, _siteInitializer);
+
 		faroProject = _faroProjectLocalService.updateSubscription(
 			faroProject.getFaroProjectId(),
 			JSONUtil.put(
@@ -247,5 +208,10 @@ public class FaroProjectLocalServiceTest {
 
 	@Inject
 	private RoleLocalService _roleLocalService;
+
+	@Inject(
+		filter = "site.initializer.key=com.liferay.osb.faro.workspace.site.initializer"
+	)
+	private SiteInitializer _siteInitializer;
 
 }

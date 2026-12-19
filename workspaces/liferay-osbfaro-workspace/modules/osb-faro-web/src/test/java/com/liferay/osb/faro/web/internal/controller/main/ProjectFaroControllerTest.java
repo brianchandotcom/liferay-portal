@@ -24,6 +24,7 @@ import com.liferay.osb.faro.service.FaroUserLocalService;
 import com.liferay.osb.faro.service.FaroUserLocalServiceUtil;
 import com.liferay.osb.faro.util.FaroProjectUtil;
 import com.liferay.osb.faro.util.FaroPropsValues;
+import com.liferay.osb.faro.util.WorkspaceSiteUtil;
 import com.liferay.osb.faro.web.internal.exception.FaroException;
 import com.liferay.osb.faro.web.internal.exception.FaroValidationException;
 import com.liferay.osb.faro.web.internal.model.display.contacts.ProjectDisplay;
@@ -818,7 +819,9 @@ public class ProjectFaroControllerTest {
 			_projectFaroController, "contactsEngineClient",
 			Mockito.mock(ContactsEngineClient.class));
 
-		try {
+		try (MockedStatic<WorkspaceSiteUtil> workspaceSiteUtilMockedStatic =
+				Mockito.mockStatic(WorkspaceSiteUtil.class)) {
+
 			ReflectionTestUtils.invokeMethod(
 				_projectFaroController, "_create",
 				RandomTestUtil.randomString(), corpProjectUuid,

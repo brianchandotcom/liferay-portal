@@ -8,6 +8,9 @@ package com.liferay.configuration.admin.web.internal.portlet.action.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.configuration.admin.constants.ConfigurationAdminPortletKeys;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
+import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.portlet.PortletConfigFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCRenderCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
@@ -15,6 +18,7 @@ import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -59,7 +63,9 @@ public class EditConfigurationMVCRenderCommandTest {
 			).build());
 
 		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
-			_getMockLiferayPortletRenderRequest();
+			_getMockLiferayPortletRenderRequest(
+				ConfigurationAdminPortletKeys.INSTANCE_SETTINGS,
+				_getThemeDisplay());
 
 		mockLiferayPortletRenderRequest.setParameter(
 			"factoryPid",
@@ -73,10 +79,13 @@ public class EditConfigurationMVCRenderCommandTest {
 				new MockLiferayPortletRenderResponse()));
 
 		configuration.delete();
+
+		_testRenderWithCompanyConfiguration();
+		_testRenderWithGroupConfiguration();
 	}
 
-	private MockLiferayPortletRenderRequest
-			_getMockLiferayPortletRenderRequest()
+	private MockLiferayPortletRenderRequest _getMockLiferayPortletRenderRequest(
+			String portletId, ThemeDisplay themeDisplay)
 		throws Exception {
 
 		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
@@ -85,11 +94,9 @@ public class EditConfigurationMVCRenderCommandTest {
 		mockLiferayPortletRenderRequest.setAttribute(
 			JavaConstants.JAKARTA_PORTLET_CONFIG,
 			PortletConfigFactoryUtil.create(
-				_portletLocalService.getPortletById(
-					ConfigurationAdminPortletKeys.INSTANCE_SETTINGS),
-				null));
+				_portletLocalService.getPortletById(portletId), null));
 		mockLiferayPortletRenderRequest.setAttribute(
-			WebKeys.THEME_DISPLAY, _getThemeDisplay());
+			WebKeys.THEME_DISPLAY, themeDisplay);
 
 		return mockLiferayPortletRenderRequest;
 	}
@@ -100,9 +107,89 @@ public class EditConfigurationMVCRenderCommandTest {
 		themeDisplay.setCompany(
 			_companyLocalService.getCompany(TestPropsValues.getCompanyId()));
 		themeDisplay.setLocale(LocaleUtil.US);
+		themeDisplay.setUser(TestPropsValues.getUser());
 
 		return themeDisplay;
 	}
+
+	private String _render(
+			String pid, String portletId, ThemeDisplay themeDisplay)
+		throws Exception {
+
+		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
+			_getMockLiferayPortletRenderRequest(portletId, themeDisplay);
+
+		mockLiferayPortletRenderRequest.setParameter(
+			"factoryPid", _COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID);
+		mockLiferayPortletRenderRequest.setParameter("pid", pid);
+
+		return _mvcRenderCommand.render(
+			mockLiferayPortletRenderRequest,
+			new MockLiferayPortletRenderResponse());
+	}
+
+	private void _testRenderWithCompanyConfiguration() throws Exception {
+		String pid = ConfigurationTestUtil.createFactoryConfiguration(
+			_COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID + ".scoped",
+			HashMapDictionaryBuilder.<String, Object>put(
+				ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
+				TestPropsValues.getCompanyId()
+			).put(
+				"enabled", true
+			).build());
+
+		try {
+			Assert.assertEquals(
+				"/edit_configuration.jsp",
+				_render(
+					pid, ConfigurationAdminPortletKeys.INSTANCE_SETTINGS,
+					_getThemeDisplay()));
+		}
+		finally {
+			ConfigurationTestUtil.deleteFactoryConfiguration(
+				pid,
+				_COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID + ".scoped");
+		}
+	}
+
+	private void _testRenderWithGroupConfiguration() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		String pid = ConfigurationTestUtil.createFactoryConfiguration(
+			_COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID + ".scoped",
+			HashMapDictionaryBuilder.<String, Object>put(
+				ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
+				group.getCompanyId()
+			).put(
+				ExtendedObjectClassDefinition.Scope.GROUP.getPropertyKey(),
+				group.getGroupId()
+			).put(
+				"enabled", true
+			).build());
+
+		try {
+			ThemeDisplay themeDisplay = _getThemeDisplay();
+
+			themeDisplay.setScopeGroupId(group.getGroupId());
+
+			Assert.assertEquals(
+				"/edit_configuration.jsp",
+				_render(
+					pid, ConfigurationAdminPortletKeys.SITE_SETTINGS,
+					themeDisplay));
+		}
+		finally {
+			ConfigurationTestUtil.deleteFactoryConfiguration(
+				pid,
+				_COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID + ".scoped");
+
+			GroupTestUtil.deleteGroup(group);
+		}
+	}
+
+	private static final String _COOKIES_PREFERENCE_HANDLING_CONFIGURATION_PID =
+		"com.liferay.cookies.configuration." +
+			"CookiesPreferenceHandlingConfiguration";
 
 	private static final String _PID =
 		"com.liferay.portal.template.freemarker.configuration." +

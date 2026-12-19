@@ -3783,6 +3783,17 @@ public class ContactsEngineClientImpl
 	}
 
 	@Override
+	public List<String> getProviderTypes(FaroProject faroProject) {
+		return TransformUtil.transform(
+			get(
+				faroProject, Rels.DATA_SOURCES_PROVIDER_TYPES,
+				new ParameterizedTypeReference<List<String>>() {
+				},
+				getUriVariables(faroProject)),
+			ProviderTypeUtil::toFaroProviderType);
+	}
+
+	@Override
 	public long getReportsExportCSVCount(
 			FaroProject faroProject, String path,
 			Map<String, List<String>> queryParameters)

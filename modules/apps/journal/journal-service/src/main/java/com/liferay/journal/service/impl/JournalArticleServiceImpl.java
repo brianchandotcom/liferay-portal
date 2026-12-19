@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.WorkflowDefinitionLink;
 import com.liferay.portal.kernel.portlet.PortletRequestModel;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
@@ -265,6 +266,15 @@ public class JournalArticleServiceImpl extends JournalArticleServiceBaseImpl {
 
 		_ddmStructureModelResourcePermission.check(
 			getPermissionChecker(), ddmStructure, ActionKeys.UPDATE);
+
+		if (smallImage && (smallImageId > 0) &&
+			(smallImageSource ==
+				JournalArticleConstants.
+					SMALL_IMAGE_SOURCE_DOCUMENTS_AND_MEDIA)) {
+
+			_fileEntryModelResourcePermission.check(
+				getPermissionChecker(), smallImageId, ActionKeys.VIEW);
+		}
 
 		_checkClassNameIdAndClassPK(classNameId, classPK, ddmStructureId);
 
@@ -2291,6 +2301,15 @@ public class JournalArticleServiceImpl extends JournalArticleServiceBaseImpl {
 		_ddmStructureModelResourcePermission.check(
 			getPermissionChecker(), ddmStructure, ActionKeys.UPDATE);
 
+		if (smallImage && (smallImageId > 0) &&
+			(smallImageSource ==
+				JournalArticleConstants.
+					SMALL_IMAGE_SOURCE_DOCUMENTS_AND_MEDIA)) {
+
+			_fileEntryModelResourcePermission.check(
+				getPermissionChecker(), smallImageId, ActionKeys.VIEW);
+		}
+
 		_checkClassNameIdAndClassPK(
 			journalArticle.getClassNameId(), journalArticle.getClassPK(),
 			journalArticle.getDDMStructureId());
@@ -2461,6 +2480,12 @@ public class JournalArticleServiceImpl extends JournalArticleServiceBaseImpl {
 
 	@Reference
 	private DDMStructureService _ddmStructureService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.journal.model.JournalArticle)"

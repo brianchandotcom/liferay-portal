@@ -14,7 +14,9 @@ import com.liferay.exportimport.kernel.lar.ExportImportClassedModelUtil;
 import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.exportimport.kernel.lar.StagedModelDataHandler;
 import com.liferay.exportimport.kernel.lar.StagedModelDataHandlerRegistryUtil;
+import com.liferay.exportimport.kernel.lar.StagedModelDataHandlerUtil;
 import com.liferay.exportimport.test.util.lar.BaseWorkflowedStagedModelDataHandlerTestCase;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Group;
@@ -26,10 +28,15 @@ import com.liferay.portal.kernel.service.RepositoryLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LogEntry;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.ratings.kernel.model.RatingsEntry;
@@ -98,6 +105,51 @@ public class WikiPageStagedModelDataHandlerTest
 
 		Assert.assertEquals(
 			0, importedWikiPage.getAttachmentsFileEntriesCount());
+	}
+
+	@Test
+	@TestInfo("LPD-120451")
+	public void testImportStagedModelWithOtherGroup() throws Exception {
+		Map<String, List<StagedModel>> dependentStagedModelsMap =
+			addDependentStagedModelsMap(stagingGroup);
+
+		WikiPage wikiPage = (WikiPage)addStagedModel(
+			stagingGroup, dependentStagedModelsMap);
+
+		exportStagedModel(wikiPage);
+
+		_group = GroupTestUtil.addGroup();
+
+		WikiNode wikiNode = WikiTestUtil.addNode(_group.getGroupId());
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.wiki.internal.exportimport.data.handler." +
+					"WikiPageStagedModelDataHandler",
+				LoggerTestUtil.WARN);
+			SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
+
+			WikiPage exportedWikiPage = (WikiPage)readExportedStagedModel(
+				wikiPage);
+
+			exportedWikiPage.setNodeId(wikiNode.getNodeId());
+
+			StagedModelDataHandlerUtil.importStagedModel(
+				portletDataContext, exportedWikiPage);
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			String message = logEntry.getMessage();
+
+			Assert.assertTrue(message.endsWith(" is outside the import scope"));
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
+
+		Assert.assertEquals(
+			0,
+			WikiPageLocalServiceUtil.getPagesCount(wikiNode.getNodeId(), true));
 	}
 
 	@Test
@@ -423,6 +475,9 @@ public class WikiPageStagedModelDataHandlerTest
 		Assert.assertEquals(
 			page.getRedirectTitle(), importedPage.getRedirectTitle());
 	}
+
+	@DeleteAfterTestRun
+	private Group _group;
 
 	@Inject
 	private RatingsEntryLocalService _ratingsEntryLocalService;

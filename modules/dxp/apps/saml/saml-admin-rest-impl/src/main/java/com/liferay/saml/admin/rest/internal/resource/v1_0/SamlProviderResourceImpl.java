@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.kernel.util.Validator;
@@ -222,6 +223,11 @@ public class SamlProviderResourceImpl extends BaseSamlProviderResourceImpl {
 				setAssertionSignatureRequired(
 					samlProviderConfiguration::assertionSignatureRequired);
 				setClockSkew(samlProviderConfiguration::clockSkew);
+				setHostsAllowed(
+					() -> transform(
+						StringUtil.split(
+							samlProviderConfiguration.hostsAllowed()),
+						String::trim, String.class));
 				setLdapImportEnabled(
 					samlProviderConfiguration::ldapImportEnabled);
 				setSignAuthnRequest(
@@ -365,6 +371,10 @@ public class SamlProviderResourceImpl extends BaseSamlProviderResourceImpl {
 			samlProviderConfiguration::clockSkew,
 			PortletPropsKeys.SAML_SP_CLOCK_SKEW, unicodeProperties,
 			_toNullableString(sp.getClockSkew()));
+		_setProperty(
+			samlProviderConfiguration::hostsAllowed,
+			PortletPropsKeys.SAML_SP_HOSTS_ALLOWED, unicodeProperties,
+			StringUtil.merge(sp.getHostsAllowed()));
 		_setProperty(
 			samlProviderConfiguration::ldapImportEnabled,
 			PortletPropsKeys.SAML_SP_LDAP_IMPORT_ENABLED, unicodeProperties,

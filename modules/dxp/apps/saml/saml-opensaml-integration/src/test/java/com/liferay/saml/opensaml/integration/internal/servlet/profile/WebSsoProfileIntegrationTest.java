@@ -8,11 +8,13 @@ package com.liferay.saml.opensaml.integration.internal.servlet.profile;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.cookies.CookiesManager;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.security.fips.FIPSAuditEvent;
 import com.liferay.portal.kernel.security.fips.FIPSAuditUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
@@ -61,6 +63,8 @@ import com.liferay.saml.runtime.exception.SubjectException;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.ByteArrayOutputStream;
+
+import java.net.IDN;
 
 import java.nio.charset.StandardCharsets;
 
@@ -171,6 +175,18 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 	public void setUp() throws Exception {
 		super.setUp();
 
+		Mockito.when(
+			_companyLocalService.getCompany(Mockito.anyLong())
+		).thenReturn(
+			_company
+		);
+
+		Mockito.when(
+			_company.getVirtualHostname()
+		).thenReturn(
+			"localhost"
+		);
+
 		_samlSpAuthRequestLocalService = getMockPortletService(
 			SamlSpAuthRequestLocalServiceUtil.class,
 			SamlSpAuthRequestLocalService.class);
@@ -197,6 +213,8 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 		ReflectionTestUtil.setFieldValue(
 			_webSsoProfileImpl, "samlSpSessionLocalService",
 			_samlSpSessionLocalService);
+		ReflectionTestUtil.setFieldValue(
+			_webSsoProfileImpl, "_companyLocalService", _companyLocalService);
 		ReflectionTestUtil.setFieldValue(
 			_webSsoProfileImpl, "_samlSpAuthRequestLocalService",
 			_samlSpAuthRequestLocalService);
@@ -817,6 +835,32 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 	}
 
 	@Test
+	public void testDoSendAuthnRequest() throws Exception {
+		String host = RandomTestUtil.randomString();
+
+		Mockito.when(
+			samlProviderConfiguration.hostsAllowed()
+		).thenReturn(
+			host
+		);
+
+		MockHttpServletResponse mockHttpServletResponse = _sendAuthnRequest(
+			host);
+
+		Assert.assertNotNull(mockHttpServletResponse.getRedirectedUrl());
+
+		Mockito.when(
+			samlProviderConfiguration.hostsAllowed()
+		).thenReturn(
+			RandomTestUtil.randomString()
+		);
+
+		mockHttpServletResponse = _sendAuthnRequest(host);
+
+		Assert.assertNull(mockHttpServletResponse.getRedirectedUrl());
+	}
+
+	@Test
 	public void testForceAuthn() throws Exception {
 		SamlSpIdpConnection samlSpIdpConnection = new SamlSpIdpConnectionImpl();
 
@@ -1338,6 +1382,41 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 		samlBindingContext.setBindingUri(SAMLConstants.SAML2_POST_BINDING_URI);
 
 		_webSsoProfileImpl.verifyDestination(messageContext, ACS_URL);
+
+		// Company virtual host
+
+		String host = RandomTestUtil.randomString();
+
+		Mockito.when(
+			_company.getVirtualHostname()
+		).thenReturn(
+			host
+		);
+
+		_verifyDestination(host);
+
+		// Company virtual host in Unicode
+
+		String unicodeHost = "b\u00fccher" + RandomTestUtil.randomString();
+
+		Mockito.when(
+			_company.getVirtualHostname()
+		).thenReturn(
+			unicodeHost
+		);
+
+		_verifyDestination(IDN.toASCII(unicodeHost));
+
+		// Web server host
+
+		host = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"WEB_SERVER_HOST", host)) {
+
+			_verifyDestination(host);
+		}
 	}
 
 	@Test
@@ -1354,6 +1433,46 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 			DestinationException.class,
 			() -> _webSsoProfileImpl.verifyDestination(
 				messageContext, "http://www.fail.com/c/portal/saml/acs"));
+
+		// Hosts allowed
+
+		String host = RandomTestUtil.randomString();
+
+		Mockito.when(
+			samlProviderConfiguration.hostsAllowed()
+		).thenReturn(
+			RandomTestUtil.randomString() + ", " + host
+		);
+
+		_verifyDestination(host);
+
+		Mockito.when(
+			samlProviderConfiguration.hostsAllowed()
+		).thenReturn(
+			RandomTestUtil.randomString()
+		);
+
+		Assert.assertThrows(
+			DestinationException.class, () -> _verifyDestination(host));
+
+		// Valid hosts
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"VIRTUAL_HOSTS_VALID_HOSTS", new String[] {host})) {
+
+			_verifyDestination(host);
+		}
+
+		// Wildcard valid hosts
+
+		try (SafeCloseable safeCloseable =
+				PropsValuesTestUtil.swapWithSafeCloseable(
+					"VIRTUAL_HOSTS_VALID_HOSTS", new String[] {"*"})) {
+
+			Assert.assertThrows(
+				DestinationException.class, () -> _verifyDestination(host));
+		}
 	}
 
 	@Test
@@ -1794,6 +1913,32 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 		return messageContext.getSubcontext(subcontextClass, false);
 	}
 
+	private MockHttpServletResponse _sendAuthnRequest(String host)
+		throws Exception {
+
+		_setUpPortalURL("http://" + host);
+
+		SamlSpIdpConnection samlSpIdpConnection = new SamlSpIdpConnectionImpl();
+
+		samlSpIdpConnection.setSamlIdpEntityId(IDP_ENTITY_ID);
+
+		_setUpWebSsoProfilerImpl(samlSpIdpConnection);
+
+		MockHttpServletRequest mockHttpServletRequest =
+			getMockHttpServletRequest(LOGIN_URL);
+
+		mockHttpServletRequest.setAttribute(
+			SamlWebKeys.SAML_SP_IDP_CONNECTION, samlSpIdpConnection);
+
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		_webSsoProfileImpl.doSendAuthnRequest(
+			mockHttpServletRequest, mockHttpServletResponse, RELAY_STATE);
+
+		return mockHttpServletResponse;
+	}
+
 	private void _setSamlSsoRequestContexts(
 		HttpSession httpSession,
 		ObjectValuePair<String, SamlSsoRequestContext>... objectValuePairs) {
@@ -1810,6 +1955,15 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 
 		httpSession.setAttribute(
 			SamlWebKeys.SAML_SSO_REQUEST_CONTEXT, samlSsoRequestContexts);
+	}
+
+	private void _setUpPortalURL(String portalURL) {
+		Mockito.when(
+			portal.getPortalURL(
+				Mockito.any(MockHttpServletRequest.class), Mockito.eq(false))
+		).thenReturn(
+			portalURL
+		);
 	}
 
 	private void _setUpWebSsoProfilerImpl(
@@ -1891,11 +2045,32 @@ public class WebSsoProfileIntegrationTest extends BaseSamlTestCase {
 			_webSsoProfileImpl.getSignatureTrustEngine());
 	}
 
+	private void _verifyDestination(String host) throws Exception {
+		String portalURL = "http://" + host;
+
+		_setUpPortalURL(portalURL);
+
+		String acsURL = portalURL + "/c/portal/saml/acs";
+
+		MessageContext<?> messageContext = _webSsoProfileImpl.getMessageContext(
+			getMockHttpServletRequest(acsURL), new MockHttpServletResponse());
+
+		SAMLBindingContext samlBindingContext = messageContext.getSubcontext(
+			SAMLBindingContext.class);
+
+		samlBindingContext.setBindingUri(SAMLConstants.SAML2_POST_BINDING_URI);
+
+		_webSsoProfileImpl.verifyDestination(messageContext, acsURL);
+	}
+
 	private static final BundleContext _bundleContext =
 		SystemBundleUtil.getBundleContext();
 	private static ServiceRegistration<CookiesManager>
 		_cookiesManagerServiceRegistration;
 
+	private final Company _company = Mockito.mock(Company.class);
+	private final CompanyLocalService _companyLocalService = Mockito.mock(
+		CompanyLocalService.class);
 	private SamlSpAuthRequestLocalService _samlSpAuthRequestLocalService;
 	private SamlSpSessionLocalService _samlSpSessionLocalService;
 

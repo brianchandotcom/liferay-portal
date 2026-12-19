@@ -3062,6 +3062,12 @@ test('Verify SSO login and logout mechanism works the same when having multiple 
 
 	await waitForAlert(siteSettingsPage.page);
 
+	// In Secondary SP, allow both site virtual hostnames
+
+	await configureServiceProvider(secondarySpAdminPage, {
+		hostsAllowed: `${site1VirtualHostName},${site2VirtualHostName}`,
+	});
+
 	// Create users for both IdP virtual instances
 
 	const idp1User = await createUser(idpAdminPage, DEFAULT_IDP_NAME);
@@ -3340,6 +3346,12 @@ test('Verify the SAML configuration is not applied to the sites when ACS is disa
 
 	await waitForAlert(siteSettingsPage.page);
 
+	// Allow site virtual hostname on SP
+
+	await configureServiceProvider(spAdminPage, {
+		hostsAllowed: siteVirtualHostName,
+	});
+
 	// Create IdP user
 
 	const userAccount = await createUser(idpAdminPage, DEFAULT_IDP_NAME);
@@ -3372,7 +3384,7 @@ test('Verify the SAML configuration is not applied to the sites when ACS is disa
 	);
 
 	await expect(
-		await spInstancePage.getByRole('button', {name: 'Sign In'})
+		await spInstancePage.getByRole('button', {name: 'Sign In'}).last()
 	).toBeVisible();
 
 	// Remove site from SP instance

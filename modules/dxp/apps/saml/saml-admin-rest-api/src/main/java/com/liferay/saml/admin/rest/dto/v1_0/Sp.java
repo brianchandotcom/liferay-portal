@@ -186,6 +186,47 @@ public class Sp implements Serializable {
 	@JsonIgnore
 	private Supplier<Long> _clockSkewSupplier;
 
+	@io.swagger.v3.oas.annotations.media.Schema
+	public String[] getHostsAllowed() {
+		if (_hostsAllowedSupplier != null) {
+			hostsAllowed = _hostsAllowedSupplier.get();
+
+			_hostsAllowedSupplier = null;
+		}
+
+		return hostsAllowed;
+	}
+
+	public void setHostsAllowed(String[] hostsAllowed) {
+		this.hostsAllowed = hostsAllowed;
+
+		_hostsAllowedSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setHostsAllowed(
+		UnsafeSupplier<String[], Exception> hostsAllowedUnsafeSupplier) {
+
+		_hostsAllowedSupplier = () -> {
+			try {
+				return hostsAllowedUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected String[] hostsAllowed;
+
+	@JsonIgnore
+	private Supplier<String[]> _hostsAllowedSupplier;
+
 	@io.swagger.v3.oas.annotations.media.Schema(format = "password")
 	public String getKeyStoreEncryptionCredentialPassword() {
 		if (_keyStoreEncryptionCredentialPasswordSupplier != null) {
@@ -377,6 +418,32 @@ public class Sp implements Serializable {
 			sb.append(clockSkew);
 		}
 
+		String[] hostsAllowed = getHostsAllowed();
+
+		if (hostsAllowed != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"hostsAllowed\": ");
+
+			sb.append("[");
+
+			for (int i = 0; i < hostsAllowed.length; i++) {
+				sb.append("\"");
+
+				sb.append(_escape(hostsAllowed[i]));
+
+				sb.append("\"");
+
+				if ((i + 1) < hostsAllowed.length) {
+					sb.append(", ");
+				}
+			}
+
+			sb.append("]");
+		}
+
 		String keyStoreEncryptionCredentialPassword =
 			getKeyStoreEncryptionCredentialPassword();
 
@@ -540,4 +607,4 @@ public class Sp implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-267892
+// LIFERAY-REST-BUILDER-HASH:15255278

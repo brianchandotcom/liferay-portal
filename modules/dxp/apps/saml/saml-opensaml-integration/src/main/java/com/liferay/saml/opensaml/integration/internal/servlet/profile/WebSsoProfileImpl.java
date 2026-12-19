@@ -8,6 +8,7 @@ package com.liferay.saml.opensaml.integration.internal.servlet.profile;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.petra.concurrent.DCLSingleton;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.cookies.CookiesManagerUtil;
@@ -15,17 +16,22 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.servlet.HttpHeaders;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.LRUMap;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.URLCodec;
 import com.liferay.portal.kernel.util.Validator;
@@ -79,6 +85,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+
+import java.net.IDN;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -501,15 +509,6 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 		MessageContext<?> messageContext = getMessageContext(
 			httpServletRequest, httpServletResponse, entityId);
 
-		InOutOperationContext<?, AuthnRequest> inOutOperationContext =
-			new InOutOperationContext(
-				new MessageContext(), new MessageContext());
-
-		messageContext.addSubcontext(inOutOperationContext);
-
-		MessageContext<AuthnRequest> outboundMessageContext =
-			inOutOperationContext.getOutboundMessageContext();
-
 		SAMLSelfEntityContext samlSelfEntityContext =
 			messageContext.getSubcontext(SAMLSelfEntityContext.class);
 
@@ -518,6 +517,33 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 
 		SPSSODescriptor spSSODescriptor =
 			(SPSSODescriptor)samlSelfMetadataContext.getRoleDescriptor();
+
+		AssertionConsumerService assertionConsumerService =
+			SamlUtil.getAssertionConsumerServiceForBinding(
+				spSSODescriptor, SAMLConstants.SAML2_POST_BINDING_URI);
+
+		if (!_isHostAllowed(assertionConsumerService.getLocation())) {
+			if (_log.isWarnEnabled()) {
+				_log.warn(
+					StringBundler.concat(
+						"Unable to send authentication request because ",
+						"assertion consumer service location ",
+						assertionConsumerService.getLocation(),
+						" is not on an allowed host. Add the host to Hosts ",
+						"Allowed in SAML Admin."));
+			}
+
+			return;
+		}
+
+		InOutOperationContext<?, AuthnRequest> inOutOperationContext =
+			new InOutOperationContext(
+				new MessageContext(), new MessageContext());
+
+		messageContext.addSubcontext(inOutOperationContext);
+
+		MessageContext<AuthnRequest> outboundMessageContext =
+			inOutOperationContext.getOutboundMessageContext();
 
 		SAMLPeerEntityContext samlPeerEntityContext =
 			messageContext.getSubcontext(SAMLPeerEntityContext.class);
@@ -540,9 +566,7 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 		nameIDPolicy.setFormat(_getNameIdFormat(entityId));
 
 		AuthnRequest authnRequest = OpenSamlUtil.buildAuthnRequest(
-			samlSelfEntityContext.getEntityId(),
-			SamlUtil.getAssertionConsumerServiceForBinding(
-				spSSODescriptor, SAMLConstants.SAML2_POST_BINDING_URI),
+			samlSelfEntityContext.getEntityId(), assertionConsumerService,
 			singleSignOnService, nameIDPolicy);
 
 		if (samlSpIdpConnection.isForceAuthn() ||
@@ -800,6 +824,13 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 
 			if (destination.equals(assertionConsumerService.getLocation()) &&
 				binding.equals(samlBindingContext.getBindingUri())) {
+
+				if (!_isHostAllowed(destination)) {
+					throw new DestinationException(
+						StringBundler.concat(
+							"Destination ", destination,
+							" is not on an allowed host"));
+				}
 
 				return;
 			}
@@ -1675,6 +1706,36 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 		return false;
 	}
 
+	private boolean _isHostAllowed(String url) throws PortalException {
+		String domain = HttpComponentsUtil.getDomain(url);
+
+		if (Validator.isNull(domain)) {
+			return false;
+		}
+
+		Company company = _companyLocalService.getCompany(
+			CompanyThreadLocal.getCompanyId());
+		SamlProviderConfiguration samlProviderConfiguration =
+			samlProviderConfigurationHelper.getSamlProviderConfiguration();
+
+		if (StringUtil.equalsIgnoreCase(
+				IDN.toUnicode(domain),
+				IDN.toUnicode(company.getVirtualHostname())) ||
+			StringUtil.equalsIgnoreCase(domain, PropsValues.WEB_SERVER_HOST) ||
+			ArrayUtil.contains(
+				PropsValues.VIRTUAL_HOSTS_VALID_HOSTS, domain, true) ||
+			ArrayUtil.contains(
+				TransformUtil.transform(
+					StringUtil.split(samlProviderConfiguration.hostsAllowed()),
+					String::trim, String.class),
+				domain, true)) {
+
+			return true;
+		}
+
+		return false;
+	}
+
 	private void _processAuthnRequest(
 			HttpServletRequest httpServletRequest,
 			HttpServletResponse httpServletResponse)
@@ -2362,6 +2423,9 @@ public class WebSsoProfileImpl extends BaseProfile implements WebSsoProfile {
 
 	private static final SAMLSignatureProfileValidator
 		_samlSignatureProfileValidator = new SAMLSignatureProfileValidator();
+
+	@Reference
+	private CompanyLocalService _companyLocalService;
 
 	private final DCLSingleton<Decrypter> _decrypterDCLSingleton =
 		new DCLSingleton<>();

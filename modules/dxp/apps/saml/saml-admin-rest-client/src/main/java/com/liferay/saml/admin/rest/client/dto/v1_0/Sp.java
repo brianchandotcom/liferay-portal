@@ -96,6 +96,27 @@ public class Sp implements Cloneable, Serializable {
 
 	protected Long clockSkew;
 
+	public String[] getHostsAllowed() {
+		return hostsAllowed;
+	}
+
+	public void setHostsAllowed(String[] hostsAllowed) {
+		this.hostsAllowed = hostsAllowed;
+	}
+
+	public void setHostsAllowed(
+		UnsafeSupplier<String[], Exception> hostsAllowedUnsafeSupplier) {
+
+		try {
+			hostsAllowed = hostsAllowedUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected String[] hostsAllowed;
+
 	public String getKeyStoreEncryptionCredentialPassword() {
 		return keyStoreEncryptionCredentialPassword;
 	}
@@ -196,4 +217,4 @@ public class Sp implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1759865152
+// LIFERAY-REST-BUILDER-HASH:2053073460

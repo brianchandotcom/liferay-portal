@@ -9,6 +9,70 @@ templates:
     -   templates/compositions.yaml
 tests:
     -   asserts:
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: backupRestoreRole := .env.backupRestoreRole
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: roles/storagetransfer.user
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: ProjectIAMCustomRole
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: roles/cloudsql.admin
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: roles/storagetransfer.admin
+        it: Binds the backup restore identity to a shared least privilege role
+    -   asserts:
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: backupRestoreCondition := printf .*resource.name.startsWith.*instances/%s-
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: backupRestoreCondition := printf .* .env.projectId .projectId
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: backupRestoreCondition := printf .*databaseInstanceNamePrefix
+        it: Confines the backup restore identity to the database instances of its own project
+    -   asserts:
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: if not .env.projectId
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: fail .*backup restore role name has no project to name
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: liferaycloud.backup_restore
+            -   documentIndex: 0
+                notMatchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: backupRestoreRole := dig
+        it: Fails the composition when the backup restore role name cannot be built
+    -   asserts:
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: hasPrefix .printf ..s-. .projectId
+            -   documentIndex: 0
+                matchRegex:
+                    path: spec.pipeline[1].input.inline.template
+                    pattern: fail .printf .*does not start with its project id
+        it: Fails the composition when the infrastructure name does not carry the project id
+    -   asserts:
             -   hasDocuments:
                     count: 2
             -   documentIndex: 0

@@ -117,6 +117,7 @@ spec:
                 name: database-scripts
                 namespace: {{ $namespace }}
 {{- range $dataPlane := $dataPlanes }}
+{{- $isActiveDataPlane := eq $dataPlane $activeDataPlane }}
 ---
 apiVersion: sql.gcp.m.upbound.io/v1beta1
 kind: Database
@@ -180,23 +181,27 @@ spec:
             databaseFlags:
                 -   name: {{ eq $env.databaseEngine "mysql" | ternary "cloudsql_iam_authentication" "cloudsql.iam_authentication" }}
                     value: "on"
-            deletionProtectionEnabled: {{ and $database.deletionProtection (eq $dataPlane $activeDataPlane) }}
+            deletionProtectionEnabled: {{ and $database.deletionProtection $isActiveDataPlane }}
             diskSize: {{ $database.storageGB }}
             diskType: PD_SSD
             edition: {{ hasPrefix "db-perf-optimized-" $instanceType | ternary "ENTERPRISE_PLUS" "ENTERPRISE" }}
             finalBackupConfig:
-                enabled: {{ and $retainData (eq $dataPlane $activeDataPlane) }}
+                {{- if and $retainData $isActiveDataPlane }}
+                enabled: true
                 retentionDays: 365
+                {{- else }}
+                enabled: false
+                {{- end }}
             insightsConfig:
                 queryInsightsEnabled: true
             ipConfiguration:
                 ipv4Enabled: false
                 privateNetwork: projects/{{ $env.projectId }}/global/networks/{{ $env.vpcName }}
                 sslMode: TRUSTED_CLIENT_CERTIFICATE_REQUIRED
-            retainBackupsOnDelete: true
+            retainBackupsOnDelete: {{ or $retainData (not $isActiveDataPlane) }}
             tier: {{ $instanceType }}
             userLabels:
-                {{- merge (dict "active" (eq $dataPlane $activeDataPlane | toString)) $backupTargetLabels | toYaml | nindent 16 }}
+                {{- merge (dict "active" ($isActiveDataPlane | toString)) $backupTargetLabels | toYaml | nindent 16 }}
 {{- end }}
 {{- if not (and (eq $dataPlane $targetActiveDataPlane) (eq $restorePhase "provisioning")) }}
 {{- if $databaseBootstrapEmail }}

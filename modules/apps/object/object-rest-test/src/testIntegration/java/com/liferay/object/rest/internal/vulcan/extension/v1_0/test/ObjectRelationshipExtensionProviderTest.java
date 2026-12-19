@@ -273,7 +273,7 @@ public class ObjectRelationshipExtensionProviderTest {
 			userSystemObjectDefinition.getObjectDefinitionId(), 0,
 			ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-			StringUtil.randomId(), false, type, null);
+			StringUtil.randomId(), 0, false, type, null);
 	}
 
 	private ObjectEntry _addRelatedObjectEntry(
@@ -387,7 +387,7 @@ public class ObjectRelationshipExtensionProviderTest {
 				cpDefinitionObjectDefinition.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false,
+				StringUtil.randomId(), 0, false,
 				ObjectRelationshipConstants.TYPE_MANY_TO_MANY, null);
 
 		ObjectRelationshipLocalServiceUtil.

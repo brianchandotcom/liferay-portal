@@ -814,7 +814,7 @@ public class ObjectDefinitionResourceTest
 				postObjectDefinition.getId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				"a" + RandomTestUtil.randomString(), false,
+				"a" + RandomTestUtil.randomString(), 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null));
 
 		postObjectDefinition = objectDefinitionResource.getObjectDefinition(

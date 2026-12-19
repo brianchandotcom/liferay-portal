@@ -284,7 +284,7 @@ public class BoundObjectDefinitionsExportImportTest
 			objectRelationship.getObjectRelationshipId(),
 			objectRelationship.getParameterObjectFieldId(),
 			objectRelationship.getDeletionType(), null, false,
-			objectRelationship.getLabelMap(), null);
+			objectRelationship.getLabelMap(), 0, null);
 
 		_objectDefinitionLocalService.deleteObjectDefinition(
 			objectDefinition.getObjectDefinitionId());

@@ -16,6 +16,7 @@ import com.liferay.object.dynamic.data.mapping.expression.ObjectEntryDDMExpressi
 import com.liferay.object.entry.util.ObjectEntryThreadLocal;
 import com.liferay.object.exception.ObjectFieldReadOnlyException;
 import com.liferay.object.field.setting.util.ObjectFieldSettingUtil;
+import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.model.ObjectFieldSetting;
@@ -84,7 +85,7 @@ public class ObjectFieldUtil {
 			objectField.getDBType(), objectField.getDescriptionMap(),
 			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
 			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
-			objectField.isLocalized(), objectField.getName(),
+			objectField.isLocalized(), objectField.getName(), 0,
 			objectField.getReadOnly(),
 			objectField.getReadOnlyConditionExpression(),
 			objectField.isRequired(), objectField.isState(),
@@ -300,6 +301,28 @@ public class ObjectFieldUtil {
 		return DateUtil.ISO_8601_PATTERN;
 	}
 
+	public static int getMaxMetadataPriority(long objectDefinitionId) {
+		List<Integer> priorities = ObjectFieldLocalServiceUtil.dslQuery(
+			DSLQueryFactoryUtil.select(
+				DSLFunctionFactoryUtil.max(
+					ObjectFieldTable.INSTANCE.priority
+				).as(
+					"maxPriority"
+				)
+			).from(
+				ObjectFieldTable.INSTANCE
+			).where(
+				ObjectFieldTable.INSTANCE.objectDefinitionId.eq(
+					objectDefinitionId
+				).and(
+					ObjectFieldTable.INSTANCE.name.in(
+						_metadataObjectFieldNames.toArray(new String[0]))
+				)
+			));
+
+		return GetterUtil.getInteger(priorities.get(0));
+	}
+
 	public static int getMaxPriority(long objectDefinitionId) {
 		List<Integer> priorities = ObjectFieldLocalServiceUtil.dslQuery(
 			DSLQueryFactoryUtil.select(
@@ -320,6 +343,18 @@ public class ObjectFieldUtil {
 
 	public static JSONArray getMetadataObjectFieldNamesJSONArray() {
 		return JSONUtil.putAll(_metadataObjectFieldNames.toArray());
+	}
+
+	public static int getPriority(
+		ObjectDefinition objectDefinition, ObjectField objectField) {
+
+		if (objectDefinition.isUnmodifiableSystemObject() ||
+			objectField.isMetadata()) {
+
+			return 0;
+		}
+
+		return objectField.getPriority();
 	}
 
 	public static boolean isImmutable(ObjectField objectField) {

@@ -70,7 +70,7 @@ public class AccountValidatorResultUpgradeProcessTest {
 			_objectRelationship.getObjectRelationshipId(),
 			_objectRelationship.getParameterObjectFieldId(),
 			ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null,
-			_objectRelationship.isEdge(), _objectRelationship.getLabelMap(),
+			_objectRelationship.isEdge(), _objectRelationship.getLabelMap(), 0,
 			null);
 
 		_runUpgrade();

@@ -2916,7 +2916,7 @@ public class ObjectDefinitionTreeUtilTest {
 				objectRelationship.getExternalReferenceCode(),
 				objectRelationship.getObjectRelationshipId(), 0,
 				objectRelationship.getDeletionType(), null, false,
-				objectRelationship.getLabelMap(), null);
+				objectRelationship.getLabelMap(), 0, null);
 
 		Assert.assertFalse(objectRelationship.isEdge());
 	}

@@ -840,6 +840,10 @@ public class ObjectDefinitionLocalServiceTest {
 			_objectDefinitionLocalService,
 			new String[] {"C_A", "C_AA", "C_AAA", "C_AAB", "C_AB"},
 			_objectEntryLocalService, _objectRelationshipLocalService);
+
+		// Priority
+
+		_testAddObjectDefinitionWithPriority(false);
 	}
 
 	@Test
@@ -2665,6 +2669,10 @@ public class ObjectDefinitionLocalServiceTest {
 
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 
+		// Priority
+
+		_testAddObjectDefinitionWithPriority(true);
+
 		// Publish modifiable system object definition
 
 		_testPublishModifiableSystemObjectDefinition(false);
@@ -2906,7 +2914,7 @@ public class ObjectDefinitionLocalServiceTest {
 				childCustomObjectDefinition.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, true,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false,
+				StringUtil.randomId(), 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 			ObjectDefinition modifiableSystemObjectDefinition =
@@ -3295,7 +3303,7 @@ public class ObjectDefinitionLocalServiceTest {
 				ObjectRelationshipConstants.DELETION_TYPE_PREVENT,
 				Collections.emptyMap(), false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false,
+				StringUtil.randomId(), 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY,
 				new ObjectFieldBuilder(
 				).labelMap(
@@ -3600,7 +3608,7 @@ public class ObjectDefinitionLocalServiceTest {
 					objectDefinition.getObjectDefinitionId(), 0,
 					ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null,
 					false, RandomTestUtil.randomLocaleStringMap(),
-					StringUtil.randomId(), false,
+					StringUtil.randomId(), 0, false,
 					ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 			objectDefinition =
@@ -3640,7 +3648,7 @@ public class ObjectDefinitionLocalServiceTest {
 					false,
 					LocalizedMapUtil.getLocalizedMap(
 						RandomTestUtil.randomString()),
-					StringUtil.randomId(), false,
+					StringUtil.randomId(), 0, false,
 					ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null)));
 	}
 
@@ -4558,6 +4566,8 @@ public class ObjectDefinitionLocalServiceTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 
 		_objectFolderLocalService.deleteObjectFolder(objectFolder);
+
+		_testUpdateObjectDefinitionWithPriority(false);
 	}
 
 	@Test
@@ -4663,7 +4673,7 @@ public class ObjectDefinitionLocalServiceTest {
 		objectDefinition = _updateCustomObjectDefinition(
 			objectDefinition.getClassName(),
 			objectDefinition.getDescriptionMap(), friendlyURLSeparator,
-			objectDefinition, Collections.emptyList());
+			objectDefinition, Collections.emptyList(), Collections.emptyList());
 
 		ClusterRequest clusterRequest = clusterRequests.get(0);
 
@@ -4701,7 +4711,7 @@ public class ObjectDefinitionLocalServiceTest {
 			objectDefinition.getClassName(),
 			objectDefinition.getDescriptionMap(),
 			objectDefinition.getFriendlyURLSeparator(), objectDefinition,
-			Collections.emptyList());
+			Collections.emptyList(), Collections.emptyList());
 
 		clusterRequest = clusterRequests.get(0);
 
@@ -5264,6 +5274,10 @@ public class ObjectDefinitionLocalServiceTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition2);
 
 		_objectFolderLocalService.deleteObjectFolder(objectFolder);
+
+		// Priority
+
+		_testUpdateObjectDefinitionWithPriority(true);
 	}
 
 	@Test
@@ -5455,14 +5469,32 @@ public class ObjectDefinitionLocalServiceTest {
 	}
 
 	private ObjectDefinition _addUnmodifiableSystemObjectDefinition(
-			String label, String name, String pluralLabel)
+			String name, List<ObjectField> objectFields)
+		throws Exception {
+
+		return _addUnmodifiableSystemObjectDefinition(
+			RandomTestUtil.randomString(), name, objectFields,
+			RandomTestUtil.randomString());
+	}
+
+	private ObjectDefinition _addUnmodifiableSystemObjectDefinition(
+			String label, String name, List<ObjectField> objectFields,
+			String pluralLabel)
 		throws Exception {
 
 		return ObjectDefinitionTestUtil.addUnmodifiableSystemObjectDefinition(
 			null, TestPropsValues.getUserId(), name, null,
 			LocalizedMapUtil.getLocalizedMap(label), name, null, null,
 			LocalizedMapUtil.getLocalizedMap(pluralLabel),
-			ObjectDefinitionConstants.SCOPE_COMPANY, null, 1,
+			ObjectDefinitionConstants.SCOPE_COMPANY, null, 1, objectFields);
+	}
+
+	private ObjectDefinition _addUnmodifiableSystemObjectDefinition(
+			String label, String name, String pluralLabel)
+		throws Exception {
+
+		return _addUnmodifiableSystemObjectDefinition(
+			label, name,
 			Arrays.asList(
 				new TextObjectFieldBuilder(
 				).labelMap(
@@ -5470,7 +5502,8 @@ public class ObjectDefinitionLocalServiceTest {
 						RandomTestUtil.randomString())
 				).name(
 					StringUtil.randomId()
-				).build()));
+				).build()),
+			pluralLabel);
 	}
 
 	private void _assertAttachmentObjectFieldPLOEntries(
@@ -5995,6 +6028,62 @@ public class ObjectDefinitionLocalServiceTest {
 		}
 	}
 
+	private void _testAddObjectDefinitionWithPriority(boolean system)
+		throws Exception {
+
+		ObjectField objectField1 = new TextObjectFieldBuilder(
+		).labelMap(
+			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString())
+		).name(
+			"a" + RandomTestUtil.randomString()
+		).build();
+
+		int priority = RandomTestUtil.randomInt(100000, 200000);
+
+		ObjectField objectField2 = new TextObjectFieldBuilder(
+		).labelMap(
+			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString())
+		).name(
+			"b" + RandomTestUtil.randomString()
+		).priority(
+			priority
+		).build();
+
+		ObjectDefinition objectDefinition = null;
+
+		if (system) {
+			objectDefinition = _addUnmodifiableSystemObjectDefinition(
+				ObjectDefinitionTestUtil.getRandomName(),
+				Arrays.asList(objectField1, objectField2));
+		}
+		else {
+			objectDefinition =
+				ObjectDefinitionTestUtil.addCustomObjectDefinition(
+					Arrays.asList(objectField1, objectField2));
+		}
+
+		objectField1 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), objectField1.getName());
+		int objectFieldsCount = _objectFieldLocalService.getObjectFieldsCount(
+			objectDefinition.getObjectDefinitionId());
+
+		Assert.assertEquals(
+			(objectFieldsCount - 1) * 1000, objectField1.getPriority());
+
+		objectField2 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), objectField2.getName());
+
+		if (system) {
+			Assert.assertEquals(
+				objectField1.getPriority() + 1000, objectField2.getPriority());
+		}
+		else {
+			Assert.assertEquals(priority, objectField2.getPriority());
+		}
+
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
+	}
+
 	private void _testDeleteCustomObjectDefinitionWithAssetListEntry()
 		throws Exception {
 
@@ -6485,7 +6574,7 @@ public class ObjectDefinitionLocalServiceTest {
 		objectDefinition = _updateCustomObjectDefinition(
 			objectDefinition.getClassName(), descriptionMap,
 			objectDefinition.getFriendlyURLSeparator(), objectDefinition,
-			Collections.emptyList());
+			Collections.emptyList(), Collections.emptyList());
 
 		Assert.assertEquals(
 			"This is the description of an object definition.",
@@ -6519,7 +6608,7 @@ public class ObjectDefinitionLocalServiceTest {
 				objectDefinition2.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false,
+				StringUtil.randomId(), 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		try {
@@ -6586,6 +6675,81 @@ public class ObjectDefinitionLocalServiceTest {
 					NAME_ALLOW_STANDALONE_OBJECT_ENTRY);
 
 		Assert.assertEquals(value, objectDefinitionSetting.getValue());
+	}
+
+	private void _testUpdateObjectDefinitionWithPriority(boolean system)
+		throws Exception {
+
+		List<ObjectField> objectFields = Arrays.asList(
+			new TextObjectFieldBuilder(
+			).labelMap(
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString())
+			).name(
+				"able"
+			).build());
+
+		ObjectDefinition objectDefinition = null;
+
+		if (system) {
+			objectDefinition = _addUnmodifiableSystemObjectDefinition(
+				ObjectDefinitionTestUtil.getRandomName(), objectFields);
+		}
+		else {
+			objectDefinition =
+				ObjectDefinitionTestUtil.addCustomObjectDefinition(
+					objectFields);
+		}
+
+		ObjectField objectField1 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "able");
+
+		int priority1 = objectField1.getPriority();
+
+		objectField1.setPriority(priority1 + 1000);
+
+		ObjectField objectField2 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "createDate");
+
+		int priority2 = objectField2.getPriority();
+
+		objectField2.setPriority(priority2 + 1000);
+
+		objectDefinition = _updateObjectDefinition(
+			objectDefinition, Arrays.asList(objectField1, objectField2),
+			system);
+
+		objectField1 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "able");
+
+		if (system) {
+			Assert.assertEquals(priority1, objectField1.getPriority());
+		}
+		else {
+			Assert.assertEquals(priority1 + 1000, objectField1.getPriority());
+		}
+
+		objectField2 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "createDate");
+
+		Assert.assertEquals(priority2, objectField2.getPriority());
+
+		objectField1.setPriority(0);
+
+		objectDefinition = _updateObjectDefinition(
+			objectDefinition, Arrays.asList(objectField1, objectField2),
+			system);
+
+		objectField1 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "able");
+
+		if (system) {
+			Assert.assertEquals(priority1, objectField1.getPriority());
+		}
+		else {
+			Assert.assertEquals(priority1 + 1000, objectField1.getPriority());
+		}
+
+		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}
 
 	private void
@@ -6702,7 +6866,8 @@ public class ObjectDefinitionLocalServiceTest {
 	private ObjectDefinition _updateCustomObjectDefinition(
 			String className, Map<Locale, String> descriptionMap,
 			String friendlyURLSeparator, ObjectDefinition objectDefinition,
-			List<ObjectDefinitionSetting> objectDefinitionSettings)
+			List<ObjectDefinitionSetting> objectDefinitionSettings,
+			List<ObjectField> objectFields)
 		throws Exception {
 
 		return _objectDefinitionLocalService.updateCustomObjectDefinition(
@@ -6730,8 +6895,8 @@ public class ObjectDefinitionLocalServiceTest {
 			objectDefinition.getPanelCategoryKey(),
 			objectDefinition.isPortlet(), objectDefinition.getPluralLabelMap(),
 			objectDefinition.getScope(), objectDefinition.getStatus(),
-			objectDefinitionSettings, Collections.emptyList(),
-			Collections.emptyList(), new ServiceContext());
+			objectDefinitionSettings, objectFields, Collections.emptyList(),
+			new ServiceContext());
 	}
 
 	private ObjectDefinition _updateCustomObjectDefinition(
@@ -6749,7 +6914,28 @@ public class ObjectDefinitionLocalServiceTest {
 
 		return _updateCustomObjectDefinition(
 			className, null, objectDefinition.getFriendlyURLSeparator(),
-			objectDefinition, objectDefinitionSettings);
+			objectDefinition, objectDefinitionSettings,
+			Collections.emptyList());
+	}
+
+	private ObjectDefinition _updateObjectDefinition(
+			ObjectDefinition objectDefinition, List<ObjectField> objectFields,
+			boolean system)
+		throws Exception {
+
+		if (system) {
+			return _objectDefinitionLocalService.updateSystemObjectDefinition(
+				objectDefinition.getExternalReferenceCode(),
+				objectDefinition.getObjectDefinitionId(),
+				objectDefinition.getObjectFolderId(),
+				objectDefinition.getTitleObjectFieldId(),
+				Collections.emptyList(), objectFields, Collections.emptyList());
+		}
+
+		return _updateCustomObjectDefinition(
+			null, objectDefinition.getDescriptionMap(),
+			objectDefinition.getFriendlyURLSeparator(), objectDefinition,
+			Collections.emptyList(), objectFields);
 	}
 
 	private static ObjectFolder _defaultObjectFolder;

@@ -12,6 +12,7 @@ import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
+import com.liferay.object.service.ObjectFieldLocalServiceUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.model.WorkflowDefinitionLink;
 import com.liferay.portal.kernel.portlet.constants.FriendlyURLResolverConstants;
@@ -175,6 +176,24 @@ public class ObjectDefinitionTestUtil {
 			pkObjectFieldName, pluralLabelMap, false, scope,
 			titleObjectFieldName, version, WorkflowConstants.STATUS_APPROVED,
 			Collections.emptyList(), objectFields, Collections.emptyList());
+	}
+
+	public static int getMaxMetadataPriority(long objectDefinitionId) {
+		int maxMetadataPriority = 0;
+
+		for (ObjectField objectField :
+				ObjectFieldLocalServiceUtil.getObjectFields(
+					objectDefinitionId)) {
+
+			if (!objectField.isMetadata()) {
+				continue;
+			}
+
+			maxMetadataPriority = Math.max(
+				maxMetadataPriority, objectField.getPriority());
+		}
+
+		return maxMetadataPriority;
 	}
 
 	public static String getRandomModifiableSystemObjectDefinitionName() {

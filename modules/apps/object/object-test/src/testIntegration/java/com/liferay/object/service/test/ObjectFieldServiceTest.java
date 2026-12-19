@@ -213,7 +213,7 @@ public class ObjectFieldServiceTest {
 				ObjectFieldConstants.BUSINESS_TYPE_TEXT,
 				ObjectFieldConstants.DB_TYPE_STRING, null, false, false, null,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				false, StringUtil.randomId(),
+				false, StringUtil.randomId(), 0,
 				ObjectFieldConstants.READ_ONLY_FALSE, null, true, false,
 				Collections.emptyList());
 		}
@@ -272,7 +272,7 @@ public class ObjectFieldServiceTest {
 				StringPool.BLANK, objectField.getObjectFieldId(), 0, "Text",
 				ObjectFieldConstants.DB_TYPE_STRING, null, true, false,
 				LanguageUtil.getLanguageId(LocaleUtil.getDefault()),
-				LocalizedMapUtil.getLocalizedMap("baker"), false, "baker",
+				LocalizedMapUtil.getLocalizedMap("baker"), false, "baker", 0,
 				ObjectFieldConstants.READ_ONLY_FALSE, null, true, false,
 				Collections.emptyList());
 		}

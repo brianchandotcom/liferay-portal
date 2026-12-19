@@ -1303,6 +1303,7 @@
 		<exception>ObjectFieldListTypeDefinitionId</exception>
 		<exception>ObjectFieldLocalized</exception>
 		<exception>ObjectFieldName</exception>
+		<exception>ObjectFieldPriority</exception>
 		<exception>ObjectFieldReadOnly</exception>
 		<exception>ObjectFieldReadOnlyConditionExpression</exception>
 		<exception>ObjectFieldRelationshipType</exception>
@@ -1321,6 +1322,7 @@
 		<exception>ObjectRelationshipEdge</exception>
 		<exception>ObjectRelationshipName</exception>
 		<exception>ObjectRelationshipParameterObjectFieldId</exception>
+		<exception>ObjectRelationshipPriority</exception>
 		<exception>ObjectRelationshipReverse</exception>
 		<exception>ObjectRelationshipSystem</exception>
 		<exception>ObjectRelationshipType</exception>

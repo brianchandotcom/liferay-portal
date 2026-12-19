@@ -29,6 +29,7 @@ import com.liferay.object.exception.ObjectFieldLabelException;
 import com.liferay.object.exception.ObjectFieldListTypeDefinitionIdException;
 import com.liferay.object.exception.ObjectFieldLocalizedException;
 import com.liferay.object.exception.ObjectFieldNameException;
+import com.liferay.object.exception.ObjectFieldPriorityException;
 import com.liferay.object.exception.ObjectFieldReadOnlyConditionExpressionException;
 import com.liferay.object.exception.ObjectFieldReadOnlyException;
 import com.liferay.object.exception.ObjectFieldRelationshipTypeException;
@@ -416,7 +417,7 @@ public class ObjectFieldLocalServiceTest {
 				objectDefinition3.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				objectRelationshipName, false,
+				objectRelationshipName, 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		AssertUtils.assertFailure(
@@ -515,7 +516,7 @@ public class ObjectFieldLocalServiceTest {
 				objectDefinition3.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				objectRelationshipName, false,
+				objectRelationshipName, 0, false,
 				ObjectRelationshipConstants.TYPE_MANY_TO_MANY, null);
 
 		AssertUtils.assertFailure(
@@ -1222,7 +1223,7 @@ public class ObjectFieldLocalServiceTest {
 			relatedObjectDefinition.getObjectDefinitionId(), 0,
 			ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-			"oneToManyRelationshipName", false,
+			"oneToManyRelationshipName", 0, false,
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		_assertReadOnly(
@@ -1246,7 +1247,7 @@ public class ObjectFieldLocalServiceTest {
 				relatedObjectDefinition.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				"relationship", false,
+				"relationship", 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		ObjectField relationshipObjectField =
@@ -1414,6 +1415,7 @@ public class ObjectFieldLocalServiceTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(
 			modifiableSystemObjectDefinition.getObjectDefinitionId());
 
+		_testAddOrUpdateSystemObjectFieldWithPriority();
 		_testAddOrUpdateSystemObjectFieldWithUnmodifiableSystemObjectDefinition();
 	}
 
@@ -2999,6 +3001,7 @@ public class ObjectFieldLocalServiceTest {
 		_testUpdateObjectFieldDescriptionMap(null);
 		_testUpdateObjectFieldLabelMap();
 		_testUpdateObjectFieldWithObjectFieldMetadata();
+		_testUpdateObjectFieldWithPriority();
 	}
 
 	@Test
@@ -3016,7 +3019,7 @@ public class ObjectFieldLocalServiceTest {
 				objectDefinition2.getObjectDefinitionId(), 0,
 				ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-				StringUtil.randomId(), false,
+				StringUtil.randomId(), 0, false,
 				ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		ObjectField objectField = _objectFieldLocalService.updateRequired(
@@ -3031,7 +3034,7 @@ public class ObjectFieldLocalServiceTest {
 			objectRelationship.getObjectRelationshipId(),
 			objectRelationship.getParameterObjectFieldId(),
 			ObjectRelationshipConstants.DELETION_TYPE_DISASSOCIATE, null, false,
-			objectRelationship.getLabelMap(), null);
+			objectRelationship.getLabelMap(), 0, null);
 
 		objectField = _objectFieldLocalService.fetchObjectField(
 			objectRelationship.getObjectFieldId2());
@@ -3052,7 +3055,7 @@ public class ObjectFieldLocalServiceTest {
 			objectRelationship.getObjectRelationshipId(),
 			objectRelationship.getParameterObjectFieldId(),
 			ObjectRelationshipConstants.DELETION_TYPE_PREVENT, null, false,
-			objectRelationship.getLabelMap(), null);
+			objectRelationship.getLabelMap(), 0, null);
 
 		objectField = _objectFieldLocalService.updateRequired(
 			objectRelationship.getObjectFieldId2(), true);
@@ -3254,7 +3257,7 @@ public class ObjectFieldLocalServiceTest {
 			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
 			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
 			objectField.isLocalized(), objectField.getName(),
-			objectField.getReadOnly(),
+			objectField.getPriority(), objectField.getReadOnly(),
 			objectField.getReadOnlyConditionExpression(),
 			objectField.isRequired(), objectField.isState(),
 			objectField.getObjectFieldSettings());
@@ -3280,11 +3283,24 @@ public class ObjectFieldLocalServiceTest {
 			objectField.getDBType(), objectField.getDescriptionMap(),
 			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
 			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
-			objectField.isLocalized(), objectField.getName(),
+			objectField.isLocalized(), objectField.getName(), 0,
 			objectField.getReadOnly(),
 			objectField.getReadOnlyConditionExpression(),
 			objectField.isRequired(), objectField.isState(),
 			objectFieldSettings);
+	}
+
+	private ObjectField _addOrUpdateSystemObjectField(
+			long objectDefinitionId, String name, int priority)
+		throws Exception {
+
+		return _objectFieldLocalService.addOrUpdateSystemObjectField(
+			null, TestPropsValues.getUserId(), 0L, objectDefinitionId,
+			ObjectFieldConstants.BUSINESS_TYPE_TEXT, null, null,
+			ObjectFieldConstants.DB_TYPE_STRING, null, false, false, "",
+			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
+			false, name, priority, ObjectFieldConstants.READ_ONLY_FALSE, null,
+			false, false, Collections.emptyList());
 	}
 
 	private ObjectField _addOrUpdateSystemObjectField(
@@ -3299,8 +3315,8 @@ public class ObjectFieldLocalServiceTest {
 			externalReferenceCode, TestPropsValues.getUserId(), 0L,
 			objectDefinitionId, businessType, dbColumnName, dbTableName, dbType,
 			descriptionMap, indexed, indexedAsKeyword, "", labelMap, localized,
-			name, ObjectFieldConstants.READ_ONLY_FALSE, null, required, false,
-			Collections.emptyList());
+			name, 0, ObjectFieldConstants.READ_ONLY_FALSE, null, required,
+			false, Collections.emptyList());
 	}
 
 	private ObjectField _addPicklistObjectField(
@@ -3422,7 +3438,7 @@ public class ObjectFieldLocalServiceTest {
 			null, TestPropsValues.getUserId(), 0L, objectDefinitionId,
 			ObjectFieldConstants.BUSINESS_TYPE_TEXT, null, null,
 			ObjectFieldConstants.DB_TYPE_STRING, null, false, true, "",
-			LocalizedMapUtil.getLocalizedMap(name), false, name,
+			LocalizedMapUtil.getLocalizedMap(name), false, name, 0,
 			ObjectFieldConstants.READ_ONLY_FALSE, null, false, false,
 			objectFieldSettings);
 	}
@@ -3862,7 +3878,7 @@ public class ObjectFieldLocalServiceTest {
 			objectDefinition2.getObjectDefinitionId(), 0,
 			ObjectRelationshipConstants.DELETION_TYPE_CASCADE, null, false,
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
-			"oneToManyRelationshipName", false,
+			"oneToManyRelationshipName", 0, false,
 			ObjectRelationshipConstants.TYPE_ONE_TO_MANY, null);
 
 		_assertReadOnlyTrue(
@@ -3946,6 +3962,47 @@ public class ObjectFieldLocalServiceTest {
 		ObjectDefinition objectDefinition =
 			ObjectDefinitionTestUtil.addCustomObjectDefinition();
 
+		int maxMetadataPriority =
+			ObjectDefinitionTestUtil.getMaxMetadataPriority(
+				objectDefinition.getObjectDefinitionId());
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority must be greater than the highest metadata object field " +
+				"priority of " + maxMetadataPriority,
+			() -> _addCustomObjectField(
+				new TextObjectFieldBuilder(
+				).labelMap(
+					LocalizedMapUtil.getLocalizedMap(
+						RandomTestUtil.randomString())
+				).name(
+					"a" + RandomTestUtil.randomString()
+				).objectDefinitionId(
+					objectDefinition.getObjectDefinitionId()
+				).priority(
+					maxMetadataPriority
+				).build()));
+
+		ObjectDefinition unmodifiableSystemObjectDefinition =
+			_addUnmodifiableSystemObjectDefinition();
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority is not allowed for object fields of unmodifiable " +
+				"system object definitions",
+			() -> _addCustomObjectField(
+				new TextObjectFieldBuilder(
+				).labelMap(
+					LocalizedMapUtil.getLocalizedMap(
+						RandomTestUtil.randomString())
+				).name(
+					"a" + RandomTestUtil.randomString()
+				).objectDefinitionId(
+					unmodifiableSystemObjectDefinition.getObjectDefinitionId()
+				).priority(
+					RandomTestUtil.randomInt()
+				).build()));
+
 		ObjectField objectField1 = _addCustomObjectField(
 			new TextObjectFieldBuilder(
 			).labelMap(
@@ -3955,6 +4012,7 @@ public class ObjectFieldLocalServiceTest {
 			).objectDefinitionId(
 				objectDefinition.getObjectDefinitionId()
 			).build());
+
 		ObjectField objectField2 = _addCustomObjectField(
 			new TextObjectFieldBuilder(
 			).labelMap(
@@ -3963,19 +4021,12 @@ public class ObjectFieldLocalServiceTest {
 				"a" + RandomTestUtil.randomString()
 			).objectDefinitionId(
 				objectDefinition.getObjectDefinitionId()
+			).priority(
+				objectField1.getPriority() + 2000
 			).build());
 
 		Assert.assertEquals(
-			objectField1.getPriority() + 1000, objectField2.getPriority());
-
-		ObjectRelationship objectRelationship =
-			ObjectRelationshipTestUtil.addObjectRelationship(
-				_objectRelationshipLocalService, objectDefinition,
-				ObjectDefinitionTestUtil.addCustomObjectDefinition());
-
-		Assert.assertEquals(
-			objectField2.getPriority() + 1000,
-			objectRelationship.getPriority());
+			objectField1.getPriority() + 2000, objectField2.getPriority());
 
 		ObjectField objectField3 = _addCustomObjectField(
 			new TextObjectFieldBuilder(
@@ -3988,8 +4039,30 @@ public class ObjectFieldLocalServiceTest {
 			).build());
 
 		Assert.assertEquals(
+			objectField2.getPriority() + 1000, objectField3.getPriority());
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectRelationshipLocalService, objectDefinition,
+				ObjectDefinitionTestUtil.addCustomObjectDefinition());
+
+		Assert.assertEquals(
+			objectField3.getPriority() + 1000,
+			objectRelationship.getPriority());
+
+		ObjectField objectField4 = _addCustomObjectField(
+			new TextObjectFieldBuilder(
+			).labelMap(
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString())
+			).name(
+				"a" + RandomTestUtil.randomString()
+			).objectDefinitionId(
+				objectDefinition.getObjectDefinitionId()
+			).build());
+
+		Assert.assertEquals(
 			objectRelationship.getPriority() + 1000,
-			objectField3.getPriority());
+			objectField4.getPriority());
 	}
 
 	private void _testAddOrUpdateCustomObjectField(
@@ -4099,6 +4172,71 @@ public class ObjectFieldLocalServiceTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 	}
 
+	private void _testAddOrUpdateSystemObjectFieldWithPriority()
+		throws Exception {
+
+		ObjectDefinition modifiableSystemObjectDefinition =
+			ObjectDefinitionTestUtil.addModifiableSystemObjectDefinition(
+				TestPropsValues.getUserId(), null,
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
+				ObjectDefinitionTestUtil.
+					getRandomModifiableSystemObjectDefinitionName(),
+				null, null,
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
+				ObjectDefinitionConstants.SCOPE_SITE, null, 1,
+				Collections.emptyList());
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority is not allowed for metadata object fields",
+			() -> _addOrUpdateSystemObjectField(
+				modifiableSystemObjectDefinition.getObjectDefinitionId(),
+				"createDate", RandomTestUtil.randomInt()));
+
+		int maxMetadataPriority =
+			ObjectDefinitionTestUtil.getMaxMetadataPriority(
+				modifiableSystemObjectDefinition.getObjectDefinitionId());
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority must be greater than the highest metadata object field " +
+				"priority of " + maxMetadataPriority,
+			() -> _addOrUpdateSystemObjectField(
+				modifiableSystemObjectDefinition.getObjectDefinitionId(),
+				"a" + RandomTestUtil.randomString(), maxMetadataPriority));
+
+		ObjectField objectField1 = _addOrUpdateSystemObjectField(
+			modifiableSystemObjectDefinition.getObjectDefinitionId(),
+			"a" + RandomTestUtil.randomString(), maxMetadataPriority + 2000);
+
+		Assert.assertEquals(
+			maxMetadataPriority + 2000, objectField1.getPriority());
+
+		ObjectField objectField2 = _addOrUpdateSystemObjectField(
+			modifiableSystemObjectDefinition.getObjectDefinitionId(),
+			"a" + RandomTestUtil.randomString(), 0);
+
+		Assert.assertEquals(
+			objectField1.getPriority() + 1000, objectField2.getPriority());
+
+		objectField1 = _addOrUpdateSystemObjectField(
+			modifiableSystemObjectDefinition.getObjectDefinitionId(),
+			objectField1.getName(), objectField2.getPriority() + 1000);
+
+		Assert.assertEquals(
+			objectField2.getPriority() + 1000, objectField1.getPriority());
+
+		objectField1 = _addOrUpdateSystemObjectField(
+			modifiableSystemObjectDefinition.getObjectDefinitionId(),
+			objectField1.getName(), 0);
+
+		Assert.assertEquals(
+			objectField2.getPriority() + 1000, objectField1.getPriority());
+
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			modifiableSystemObjectDefinition.getObjectDefinitionId());
+	}
+
 	private void _testAddOrUpdateSystemObjectFieldWithUnmodifiableSystemObjectDefinition()
 		throws Exception {
 
@@ -4152,7 +4290,7 @@ public class ObjectFieldLocalServiceTest {
 			objectField.getBusinessType(), objectField.getDBColumnName(),
 			objectField.getDBTableName(), objectField.getDBType(),
 			descriptionMap, false, false, null, objectField.getLabelMap(),
-			false, objectField.getName(), objectField.getReadOnly(), null,
+			false, objectField.getName(), 0, objectField.getReadOnly(), null,
 			false, false, false, Collections.emptyList());
 
 		Assert.assertEquals(
@@ -4184,7 +4322,7 @@ public class ObjectFieldLocalServiceTest {
 			objectField.getBusinessType(), objectField.getDBColumnName(),
 			objectField.getDBTableName(), objectField.getDBType(),
 			objectField.getDescriptionMap(), false, false, null, labelMap,
-			false, objectField.getName(), objectField.getReadOnly(), null,
+			false, objectField.getName(), 0, objectField.getReadOnly(), null,
 			false, false, false, Collections.emptyList());
 
 		Assert.assertEquals(labelMap, objectField.getLabelMap());
@@ -4211,7 +4349,7 @@ public class ObjectFieldLocalServiceTest {
 			).build(),
 			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
 			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
-			objectField.isLocalized(), objectField.getName(),
+			objectField.isLocalized(), objectField.getName(), 0,
 			objectField.getReadOnly(),
 			objectField.getReadOnlyConditionExpression(),
 			objectField.isRequired(), objectField.isState(), true,
@@ -4219,6 +4357,106 @@ public class ObjectFieldLocalServiceTest {
 
 		Assert.assertEquals(
 			StringPool.BLANK, objectField.getDescription(LocaleUtil.US));
+	}
+
+	private void _testUpdateObjectFieldWithPriority() throws Exception {
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.addCustomObjectDefinition();
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority is not allowed for metadata object fields",
+			() -> _updateObjectField(
+				_objectFieldLocalService.getObjectField(
+					objectDefinition.getObjectDefinitionId(), "createDate"),
+				RandomTestUtil.randomInt()));
+
+		int maxMetadataPriority =
+			ObjectDefinitionTestUtil.getMaxMetadataPriority(
+				objectDefinition.getObjectDefinitionId());
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority must be greater than the highest metadata object field " +
+				"priority of " + maxMetadataPriority,
+			() -> _updateObjectField(
+				_addCustomObjectField(
+					new TextObjectFieldBuilder(
+					).labelMap(
+						LocalizedMapUtil.getLocalizedMap(
+							RandomTestUtil.randomString())
+					).name(
+						"a" + RandomTestUtil.randomString()
+					).objectDefinitionId(
+						objectDefinition.getObjectDefinitionId()
+					).build()),
+				maxMetadataPriority));
+
+		ObjectDefinition unmodifiableSystemObjectDefinition =
+			_addUnmodifiableSystemObjectDefinition(
+				ObjectFieldUtil.createObjectField(
+					ObjectFieldConstants.BUSINESS_TYPE_TEXT,
+					ObjectFieldConstants.DB_TYPE_STRING, "Able", "able"));
+
+		AssertUtils.assertFailure(
+			ObjectFieldPriorityException.class,
+			"Priority is not allowed for object fields of unmodifiable " +
+				"system object definitions",
+			() -> _updateObjectField(
+				_objectFieldLocalService.getObjectField(
+					unmodifiableSystemObjectDefinition.getObjectDefinitionId(),
+					"able"),
+				RandomTestUtil.randomInt()));
+
+		ObjectField objectField1 = _objectFieldLocalService.getObjectField(
+			objectDefinition.getObjectDefinitionId(), "createDate");
+
+		int priority = objectField1.getPriority();
+
+		objectField1 = _updateObjectField(objectField1, priority);
+
+		Assert.assertEquals(priority, objectField1.getPriority());
+
+		ObjectField objectField2 = _addCustomObjectField(
+			new TextObjectFieldBuilder(
+			).labelMap(
+				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString())
+			).name(
+				"a" + RandomTestUtil.randomString()
+			).objectDefinitionId(
+				objectDefinition.getObjectDefinitionId()
+			).build());
+
+		objectField2 = _updateObjectField(
+			objectField2, maxMetadataPriority + 2000);
+
+		Assert.assertEquals(
+			maxMetadataPriority + 2000, objectField2.getPriority());
+
+		objectField2 = _updateObjectField(objectField2, 0);
+
+		Assert.assertEquals(
+			maxMetadataPriority + 2000, objectField2.getPriority());
+	}
+
+	private ObjectField _updateObjectField(
+			ObjectField objectField, int priority)
+		throws Exception {
+
+		return _objectFieldLocalService.updateObjectField(
+			objectField.getExternalReferenceCode(),
+			objectField.getObjectFieldId(), TestPropsValues.getUserId(),
+			objectField.getListTypeDefinitionId(),
+			objectField.getObjectDefinitionId(), objectField.getBusinessType(),
+			objectField.getDBColumnName(), objectField.getDBTableName(),
+			objectField.getDBType(), objectField.getDescriptionMap(),
+			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
+			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
+			objectField.isLocalized(), objectField.getName(), priority,
+			objectField.getReadOnly(),
+			objectField.getReadOnlyConditionExpression(),
+			objectField.isRequired(), objectField.isState(),
+			objectField.isSystem(), objectField.getObjectFieldSettings());
 	}
 
 	private ObjectField _updateReadOnlyObjectField(
@@ -4234,7 +4472,7 @@ public class ObjectFieldLocalServiceTest {
 			objectField.getDBType(), objectField.getDescriptionMap(),
 			objectField.isIndexed(), objectField.isIndexedAsKeyword(),
 			objectField.getIndexedLanguageId(), objectField.getLabelMap(),
-			objectField.isLocalized(), objectField.getName(), readOnly,
+			objectField.isLocalized(), objectField.getName(), 0, readOnly,
 			readOnlyConditionExpression, objectField.isRequired(),
 			objectField.isState(), objectField.getObjectFieldSettings());
 	}

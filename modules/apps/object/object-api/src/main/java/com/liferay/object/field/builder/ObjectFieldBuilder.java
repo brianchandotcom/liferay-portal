@@ -131,6 +131,12 @@ public class ObjectFieldBuilder {
 		return this;
 	}
 
+	public ObjectFieldBuilder priority(int priority) {
+		objectField.setPriority(priority);
+
+		return this;
+	}
+
 	public ObjectFieldBuilder readOnly(String readOnly) {
 		objectField.setReadOnly(readOnly);
 

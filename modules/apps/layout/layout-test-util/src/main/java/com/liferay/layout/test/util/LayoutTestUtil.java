@@ -53,6 +53,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.junit.Assert;
+
 /**
  * @author Manuel de la Peña
  * @author Máté Thurzó
@@ -79,7 +81,8 @@ public class LayoutTestUtil {
 			layout.getDescriptionMap(), layout.getKeywordsMap(),
 			layout.getRobotsMap(), layout.getType(), layout.getTypeSettings(),
 			true, true, Collections.emptyMap(),
-			layout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(), serviceContext);
 	}
 
 	public static LayoutPrototype addLayoutPrototype(String name)
@@ -202,7 +205,7 @@ public class LayoutTestUtil {
 			Collections.emptyMap(), Collections.emptyMap(),
 			Collections.emptyMap(), Collections.emptyMap(),
 			LayoutConstants.TYPE_CONTENT, StringPool.BLANK, false, system,
-			Collections.emptyMap(), masterLayoutPageTemplateEntryERC,
+			Collections.emptyMap(), masterLayoutPageTemplateEntryERC, null,
 			ServiceContextTestUtil.getServiceContext(
 				group.getGroupId(), TestPropsValues.getUserId()));
 	}
@@ -232,7 +235,7 @@ public class LayoutTestUtil {
 			Collections.emptyMap(), Collections.emptyMap(),
 			Collections.emptyMap(), Collections.emptyMap(),
 			LayoutConstants.TYPE_CONTENT, StringPool.BLANK, false, false,
-			Collections.emptyMap(), null,
+			Collections.emptyMap(), null, null,
 			ServiceContextTestUtil.getServiceContext(
 				group.getGroupId(), TestPropsValues.getUserId()));
 	}
@@ -639,6 +642,19 @@ public class LayoutTestUtil {
 		return LayoutLocalServiceUtil.fetchLayout(layout.getPlid());
 	}
 
+	public static void assertMasterLayout(
+		Layout layout, String masterLayoutPageTemplateEntryERC,
+		String masterLayoutPageTemplateEntryScopeERC, long masterLayoutPlid) {
+
+		Assert.assertEquals(
+			masterLayoutPageTemplateEntryERC,
+			layout.getMasterLayoutPageTemplateEntryERC());
+		Assert.assertEquals(
+			masterLayoutPageTemplateEntryScopeERC,
+			layout.getMasterLayoutPageTemplateEntryScopeERC());
+		Assert.assertEquals(masterLayoutPlid, layout.getMasterLayoutPlid());
+	}
+
 	public static String getLayoutTemplateId(Layout layout) {
 		LayoutTypePortlet layoutTypePortlet =
 			(LayoutTypePortlet)layout.getLayoutType();
@@ -692,6 +708,7 @@ public class LayoutTestUtil {
 			layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
 			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(),
 			ServiceContextTestUtil.getServiceContext(
 				layout.getGroupId(), TestPropsValues.getUserId()));
 	}

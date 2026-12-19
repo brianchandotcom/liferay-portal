@@ -7,7 +7,11 @@ package com.liferay.layout.utility.page.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
+import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
+import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.test.util.LayoutPageTemplateTestUtil;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
+import com.liferay.layout.test.util.DesignLibraryTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.layout.utility.page.constants.LayoutUtilityPageActionKeys;
 import com.liferay.layout.utility.page.exception.LayoutUtilityPageEntryPlidException;
@@ -16,6 +20,7 @@ import com.liferay.layout.utility.page.model.LayoutUtilityPageEntry;
 import com.liferay.layout.utility.page.service.LayoutUtilityPageEntryLocalService;
 import com.liferay.layout.utility.page.service.LayoutUtilityPageEntryService;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.exception.MasterLayoutException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -37,9 +42,11 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
@@ -50,6 +57,7 @@ import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -98,16 +106,25 @@ public class LayoutUtilityPageEntryServiceTest {
 		ServiceContextThreadLocal.popServiceContext();
 	}
 
+	@FeatureFlag("LPD-57283")
 	@Test
+	@TestInfo("LPD-109973")
 	public void testAddLayoutUtilityPageEntry() throws Exception {
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		_testAddLayoutUtilityPageEntryWithDesignLibraryMasterLayout();
 		_testAddLayoutUtilityPageEntryWithLayoutFromDifferentGroup();
 		_testAddLayoutUtilityPageEntryWithPreviewFileEntryFromDifferentGroup();
 		_testAddLayoutUtilityPageEntryWithoutAddPermission();
 	}
 
+	@FeatureFlag("LPD-57283")
 	@Test
+	@TestInfo("LPD-109973")
 	public void testCopyLayoutUtilityPageEntry() throws Exception {
 		_testCopyLayoutUtilityPageEntry();
+		_testCopyLayoutUtilityPageEntryWithDesignLibraryMasterLayout();
 		_testCopyLayoutUtilityPageEntryWithServiceContextFromDifferentGroup();
 		_testCopyLayoutUtilityPageEntryWithoutPermissions();
 	}
@@ -126,7 +143,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		LayoutUtilityPageEntry curLayoutUtilityPageEntry =
 			_layoutUtilityPageEntryService.
@@ -169,12 +186,14 @@ public class LayoutUtilityPageEntryServiceTest {
 		LayoutUtilityPageEntry layoutUtilityPageEntry1 =
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
-				RandomTestUtil.randomString(), type, null, _serviceContext);
+				RandomTestUtil.randomString(), type, null, null,
+				_serviceContext);
 
 		LayoutUtilityPageEntry layoutUtilityPageEntry2 =
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, false,
-				RandomTestUtil.randomString(), type, null, _serviceContext);
+				RandomTestUtil.randomString(), type, null, null,
+				_serviceContext);
 
 		Layout layout = _layoutLocalService.getLayout(
 			layoutUtilityPageEntry2.getPlid());
@@ -243,7 +262,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
@@ -306,6 +325,71 @@ public class LayoutUtilityPageEntryServiceTest {
 			ContentTypes.IMAGE_PNG, false);
 	}
 
+	private void _testAddLayoutUtilityPageEntryWithDesignLibraryMasterLayout()
+		throws Exception {
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
+
+		LayoutPageTemplateEntry designLibraryMasterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
+				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, false,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				designLibraryMasterLayoutPageTemplateEntry.
+					getExternalReferenceCode(),
+				designLibraryGroup.getExternalReferenceCode(), _serviceContext);
+
+		LayoutTestUtil.assertMasterLayout(
+			_layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()),
+			designLibraryMasterLayoutPageTemplateEntry.
+				getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode(),
+			designLibraryMasterLayoutPageTemplateEntry.getPlid());
+
+		LayoutPageTemplateEntry designLibraryBasicLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.BASIC,
+				WorkflowConstants.STATUS_APPROVED);
+
+		Assert.assertThrows(
+			MasterLayoutException.class,
+			() -> _layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
+				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, false,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				designLibraryBasicLayoutPageTemplateEntry.
+					getExternalReferenceCode(),
+				designLibraryGroup.getExternalReferenceCode(),
+				_serviceContext));
+
+		Group disconnectedDesignLibraryGroup =
+			DesignLibraryTestUtil.addDesignLibraryGroup(
+				_group.getGroupId(), false);
+
+		LayoutPageTemplateEntry
+			disconnectedDesignLibraryMasterLayoutPageTemplateEntry =
+				LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+					disconnectedDesignLibraryGroup.getGroupId(),
+					LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+					WorkflowConstants.STATUS_APPROVED);
+
+		Assert.assertThrows(
+			MasterLayoutException.class,
+			() -> _layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
+				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, false,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				disconnectedDesignLibraryMasterLayoutPageTemplateEntry.
+					getExternalReferenceCode(),
+				disconnectedDesignLibraryGroup.getExternalReferenceCode(),
+				_serviceContext));
+	}
+
 	private void _testAddLayoutUtilityPageEntryWithLayoutFromDifferentGroup()
 		throws Exception {
 
@@ -316,7 +400,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(),
 				layout.getPlid(), 0, false, RandomTestUtil.randomString(),
-				RandomTestUtil.randomString(), null, _serviceContext);
+				RandomTestUtil.randomString(), null, null, _serviceContext);
 
 			Assert.fail();
 		}
@@ -340,7 +424,7 @@ public class LayoutUtilityPageEntryServiceTest {
 				RandomTestUtil.randomString(), _group.getGroupId(), 0,
 				fileEntry.getFileEntryId(), false,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 			Assert.fail();
 		}
@@ -362,7 +446,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 			Assert.fail();
 		}
@@ -378,7 +462,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		FileEntry fileEntry = _addPreviewFileEntry(_group);
 
@@ -436,6 +520,42 @@ public class LayoutUtilityPageEntryServiceTest {
 			copiedLayoutUtilityPageEntry.getType());
 	}
 
+	private void _testCopyLayoutUtilityPageEntryWithDesignLibraryMasterLayout()
+		throws Exception {
+
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
+				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+				designLibraryGroup.getExternalReferenceCode(), _serviceContext);
+
+		LayoutUtilityPageEntry copiedLayoutUtilityPageEntry =
+			_layoutUtilityPageEntryService.copyLayoutUtilityPageEntry(
+				_group.getGroupId(),
+				layoutUtilityPageEntry.getLayoutUtilityPageEntryId(),
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
+
+		LayoutTestUtil.assertMasterLayout(
+			_layoutLocalService.getLayout(
+				copiedLayoutUtilityPageEntry.getPlid()),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode(),
+			masterLayoutPageTemplateEntry.getPlid());
+	}
+
 	private void _testCopyLayoutUtilityPageEntryWithServiceContextFromDifferentGroup()
 		throws Exception {
 
@@ -443,7 +563,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		Group group = GroupTestUtil.addGroup();
 
@@ -469,7 +589,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		User user = UserTestUtil.addUser();
 
@@ -511,7 +631,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
@@ -556,7 +676,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, false,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		_resourcePermissionLocalService.setResourcePermissions(
 			_group.getCompanyId(), LayoutUtilityPageEntry.class.getName(),
@@ -584,7 +704,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
@@ -615,7 +735,7 @@ public class LayoutUtilityPageEntryServiceTest {
 			_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 				RandomTestUtil.randomString(), _group.getGroupId(), 0, 0, true,
 				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				null, _serviceContext);
+				null, null, _serviceContext);
 
 		layoutUtilityPageEntry =
 			_layoutUtilityPageEntryLocalService.updateLayoutUtilityPageEntry(
@@ -647,7 +767,7 @@ public class LayoutUtilityPageEntryServiceTest {
 				_layoutUtilityPageEntryService.addLayoutUtilityPageEntry(
 					RandomTestUtil.randomString(), _group.getGroupId(), 0, 0,
 					false, RandomTestUtil.randomString(),
-					RandomTestUtil.randomString(), null, _serviceContext);
+					RandomTestUtil.randomString(), null, null, _serviceContext);
 
 			_layoutUtilityPageEntryService.updateLayoutUtilityPageEntry(
 				layoutUtilityPageEntry.getLayoutUtilityPageEntryId(),

@@ -214,6 +214,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 	 *         FriendlyURLNormalizerUtil#normalize(String)}.
 	 * @param  masterLayoutPageTemplateEntryERC the external reference code of
 	 *         the master layout page template entry
+	 * @param  masterLayoutPageTemplateEntryScopeERC the scope external
+	 *         reference code of the master layout page template entry
 	 * @param  serviceContext the service context to be applied. Must set the
 	 *         UUID for the layout. Can set the creation date, modification
 	 *         date, and expando bridge attributes for the layout. For layouts
@@ -241,6 +243,7 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			String type, String typeSettings, boolean hidden, boolean system,
 			Map<Locale, String> friendlyURLMap,
 			String masterLayoutPageTemplateEntryERC,
+			String masterLayoutPageTemplateEntryScopeERC,
 			ServiceContext serviceContext)
 		throws PortalException {
 
@@ -361,9 +364,6 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 		layout.setPriority(priority);
 		layout.setMasterLayoutPageTemplateEntryERC(
 			masterLayoutPageTemplateEntryERC);
-
-		String masterLayoutPageTemplateEntryScopeERC = ParamUtil.getString(
-			serviceContext, "masterLayoutPageTemplateEntryScopeERC");
 
 		if (Validator.isNotNull(masterLayoutPageTemplateEntryERC) &&
 			Validator.isNotNull(masterLayoutPageTemplateEntryScopeERC)) {
@@ -523,7 +523,9 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 				layout.getPlid(), nameMap, titleMap, descriptionMap,
 				keywordsMap, robotsMap, type, typeSettings, true, true,
 				Collections.emptyMap(),
-				layout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+				layout.getMasterLayoutPageTemplateEntryERC(),
+				layout.getMasterLayoutPageTemplateEntryScopeERC(),
+				serviceContext);
 		}
 
 		return layoutLocalService.getLayout(layout.getPlid());
@@ -592,7 +594,7 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			externalReferenceCode, userId, groupId, privateLayout,
 			parentLayoutId, 0, 0, nameMap, titleMap, descriptionMap,
 			keywordsMap, robotsMap, type, typeSettings, hidden, system,
-			friendlyURLMap, null, serviceContext);
+			friendlyURLMap, null, null, serviceContext);
 	}
 
 	/**
@@ -807,6 +809,7 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			long userId, long plid, Map<Locale, String> nameMap, String type,
 			long classNameId, long classPK,
 			String masterLayoutPageTemplateEntryERC,
+			String masterLayoutPageTemplateEntryScopeERC,
 			ServiceContext serviceContext)
 		throws Exception {
 
@@ -864,10 +867,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			layout.isIconImage(), null, layout.getStyleBookEntryERC(),
 			layout.getStyleBookEntryScopeERC(), layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
-			masterLayoutPageTemplateEntryERC, serviceContext);
-
-		String masterLayoutPageTemplateEntryScopeERC = ParamUtil.getString(
-			serviceContext, "masterLayoutPageTemplateEntryScopeERC");
+			masterLayoutPageTemplateEntryERC,
+			masterLayoutPageTemplateEntryScopeERC, serviceContext);
 
 		if (Validator.isNotNull(masterLayoutPageTemplateEntryERC) &&
 			Validator.isNotNull(masterLayoutPageTemplateEntryScopeERC)) {
@@ -911,7 +912,7 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 				layout.getDescriptionMap(), layout.getKeywordsMap(),
 				layout.getRobotsMap(), type, layout.getTypeSettings(), true,
 				true, Collections.emptyMap(), masterLayoutPageTemplateEntryERC,
-				serviceContext);
+				masterLayoutPageTemplateEntryScopeERC, serviceContext);
 		}
 
 		return layout;
@@ -938,6 +939,15 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 
 		sourceUnicodeProperties.putAll(typeSettingsUnicodeProperties);
 
+		String masterLayoutPageTemplateEntryScopeERC = null;
+
+		if ((groupId == sourceLayout.getGroupId()) &&
+			(sourceLayout.getMasterLayoutPlid() > 0)) {
+
+			masterLayoutPageTemplateEntryScopeERC =
+				sourceLayout.getMasterLayoutPageTemplateEntryScopeERC();
+		}
+
 		Layout targetLayout = layoutLocalService.addLayout(
 			null, userId, groupId, privateLayout,
 			sourceLayout.getParentLayoutId(), sourceLayout.getClassNameId(),
@@ -945,7 +955,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			sourceLayout.getDescriptionMap(), sourceLayout.getKeywordsMap(),
 			sourceLayout.getRobotsMap(), sourceLayout.getType(),
 			sourceUnicodeProperties.toString(), hidden, system, new HashMap<>(),
-			sourceLayout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+			sourceLayout.getMasterLayoutPageTemplateEntryERC(),
+			masterLayoutPageTemplateEntryScopeERC, serviceContext);
 
 		if (copyPermissions) {
 			_resourceLocalService.deleteResource(
@@ -955,6 +966,23 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			_resourceLocalService.copyModelResources(
 				sourceLayout.getCompanyId(), Layout.class.getName(),
 				sourceLayout.getPlid(), targetLayout.getPlid());
+		}
+
+		if (Validator.isNull(masterLayoutPageTemplateEntryScopeERC) &&
+			Validator.isNotNull(
+				sourceLayout.getMasterLayoutPageTemplateEntryScopeERC())) {
+
+			Layout draftLayout = targetLayout.fetchDraftLayout();
+
+			if (draftLayout != null) {
+				draftLayout.setMasterLayoutPageTemplateEntryScopeERC(
+					sourceLayout.getMasterLayoutPageTemplateEntryScopeERC());
+
+				layoutLocalService.updateLayout(draftLayout);
+			}
+
+			targetLayout.setMasterLayoutPageTemplateEntryScopeERC(
+				sourceLayout.getMasterLayoutPageTemplateEntryScopeERC());
 		}
 
 		UnicodeProperties targetUnicodeProperties =
@@ -3121,6 +3149,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 	 *         code of the layout's new favicon
 	 * @param  masterLayoutPageTemplateEntryERC the external reference code of
 	 *         the master layout page template entry
+	 * @param  masterLayoutPageTemplateEntryScopeERC the scope external
+	 *         reference code of the master layout page template entry
 	 * @param  serviceContext the service context to be applied. Can set the
 	 *         modification date and expando bridge attributes for the layout.
 	 *         For layouts that are linked to a layout prototype, attributes
@@ -3144,6 +3174,7 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			String styleBookEntryScopeERC, String faviconFileEntryERC,
 			String faviconFileEntryScopeERC,
 			String masterLayoutPageTemplateEntryERC,
+			String masterLayoutPageTemplateEntryScopeERC,
 			ServiceContext serviceContext)
 		throws PortalException {
 
@@ -3184,7 +3215,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			groupId, privateLayout, layoutId, parentLayoutId);
 
 		_validateMasterLayoutPageTemplateEntryERC(
-			layout, masterLayoutPageTemplateEntryERC, null);
+			layout, masterLayoutPageTemplateEntryERC,
+			masterLayoutPageTemplateEntryScopeERC);
 
 		if (parentLayoutId != layout.getParentLayoutId()) {
 			layout.setParentPlid(
@@ -3217,8 +3249,10 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 		layout.setFaviconFileEntryERC(faviconFileEntryERC);
 		layout.setFaviconFileEntryScopeERC(faviconFileEntryScopeERC);
 
-		_updateMasterLayoutPageTemplateEntryERC(
-			layout, masterLayoutPageTemplateEntryERC);
+		layout.setMasterLayoutPageTemplateEntryERC(
+			masterLayoutPageTemplateEntryERC);
+		layout.setMasterLayoutPageTemplateEntryScopeERC(
+			masterLayoutPageTemplateEntryScopeERC);
 
 		boolean layoutUpdateable = ParamUtil.getBoolean(
 			serviceContext, Sites.LAYOUT_UPDATEABLE, true);
@@ -3309,7 +3343,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			String colorSchemeId, String styleBookEntryERC,
 			String styleBookEntryScopeERC, String css,
 			String faviconFileEntryERC, String faviconFileEntryScopeERC,
-			String masterLayoutPageTemplateEntryERC)
+			String masterLayoutPageTemplateEntryERC,
+			String masterLayoutPageTemplateEntryScopeERC)
 		throws PortalException {
 
 		Layout layout = layoutPersistence.findByG_P_L(
@@ -3323,7 +3358,8 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 		validateTypeSettingsProperties(layout, typeSettingsUnicodeProperties);
 
 		_validateMasterLayoutPageTemplateEntryERC(
-			layout, masterLayoutPageTemplateEntryERC, null);
+			layout, masterLayoutPageTemplateEntryERC,
+			masterLayoutPageTemplateEntryScopeERC);
 
 		layout.setModifiedDate(new Date());
 		layout.setTypeSettings(typeSettingsUnicodeProperties.toString());
@@ -3335,8 +3371,10 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 		layout.setFaviconFileEntryERC(faviconFileEntryERC);
 		layout.setFaviconFileEntryScopeERC(faviconFileEntryScopeERC);
 
-		_updateMasterLayoutPageTemplateEntryERC(
-			layout, masterLayoutPageTemplateEntryERC);
+		layout.setMasterLayoutPageTemplateEntryERC(
+			masterLayoutPageTemplateEntryERC);
+		layout.setMasterLayoutPageTemplateEntryScopeERC(
+			masterLayoutPageTemplateEntryScopeERC);
 
 		PortalUtil.updateImageId(
 			layout.getCompanyId(), layout.getIconImageId(),
@@ -3402,29 +3440,6 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 			masterLayoutPageTemplateEntryScopeERC);
 
 		return layoutPersistence.update(layout);
-	}
-
-	/**
-	 * Updates the layout replacing its master layout page template entry
-	 * external reference code
-	 *
-	 * @param  groupId the primary key of the group
-	 * @param  privateLayout whether the layout is private to the group
-	 * @param  layoutId the layout ID of the layout
-	 * @param  masterLayoutPageTemplateEntryERC the external reference code of
-	 *         the master layout page template entry
-	 * @return the updated layout
-	 * @throws PortalException if a portal exception occurred
-	 */
-	@Override
-	public Layout updateMasterLayoutPageTemplateEntryERC(
-			long groupId, boolean privateLayout, long layoutId,
-			String masterLayoutPageTemplateEntryERC)
-		throws PortalException {
-
-		return layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			groupId, privateLayout, layoutId, masterLayoutPageTemplateEntryERC,
-			StringPool.BLANK);
 	}
 
 	/**
@@ -4656,20 +4671,6 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 
 			portalPreferences.resetValues(namespace);
 		}
-	}
-
-	private void _updateMasterLayoutPageTemplateEntryERC(
-		Layout layout, String masterLayoutPageTemplateEntryERC) {
-
-		if (!Objects.equals(
-				layout.getMasterLayoutPageTemplateEntryERC(),
-				masterLayoutPageTemplateEntryERC)) {
-
-			layout.setMasterLayoutPageTemplateEntryScopeERC(StringPool.BLANK);
-		}
-
-		layout.setMasterLayoutPageTemplateEntryERC(
-			masterLayoutPageTemplateEntryERC);
 	}
 
 	private void _validateMasterLayoutPageTemplateEntryERC(

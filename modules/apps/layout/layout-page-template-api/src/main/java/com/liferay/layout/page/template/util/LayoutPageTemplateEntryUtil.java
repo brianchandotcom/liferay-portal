@@ -9,17 +9,26 @@ import com.liferay.design.library.util.DesignLibraryUtil;
 import com.liferay.info.item.InfoItemFormVariation;
 import com.liferay.info.item.InfoItemServiceRegistryUtil;
 import com.liferay.info.item.provider.InfoItemFormVariationsProvider;
+import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
+import com.liferay.layout.page.template.kernel.provider.util.LayoutPageTemplateEntryLayoutProviderUtil;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryServiceUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.exception.MasterLayoutException;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Locale;
 
@@ -50,6 +59,42 @@ public class LayoutPageTemplateEntryUtil {
 				LayoutPageTemplateEntryLocalServiceUtil.
 					fetchDefaultLayoutPageTemplateEntry(
 						designLibraryGroupId, classNameId, classTypeKey);
+
+			if (layoutPageTemplateEntry != null) {
+				return layoutPageTemplateEntry;
+			}
+		}
+
+		return null;
+	}
+
+	public static LayoutPageTemplateEntry
+		fetchDefaultMasterLayoutPageTemplateEntry(
+			long companyId, long groupId) {
+
+		if (!FeatureFlagManagerUtil.isEnabled(companyId, "LPD-81022")) {
+			return fetchDefaultMasterLayoutPageTemplateEntry(
+				new long[0], groupId);
+		}
+
+		return fetchDefaultMasterLayoutPageTemplateEntry(
+			DesignLibraryUtil.fetchConnectedDesignLibraryGroupIds(groupId),
+			groupId);
+	}
+
+	public static LayoutPageTemplateEntry
+		fetchDefaultMasterLayoutPageTemplateEntry(
+			long[] designLibraryGroupIds, long groupId) {
+
+		for (long curGroupId :
+				ArrayUtil.append(new long[] {groupId}, designLibraryGroupIds)) {
+
+			LayoutPageTemplateEntry layoutPageTemplateEntry =
+				LayoutPageTemplateEntryServiceUtil.
+					fetchDefaultLayoutPageTemplateEntry(
+						curGroupId,
+						LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+						WorkflowConstants.STATUS_APPROVED);
 
 			if (layoutPageTemplateEntry != null) {
 				return layoutPageTemplateEntry;
@@ -181,6 +226,44 @@ public class LayoutPageTemplateEntryUtil {
 			}
 
 			return StringPool.BLANK;
+		}
+	}
+
+	public static void validateMasterLayoutPageTemplateEntry(
+			long companyId, long groupId,
+			String masterLayoutPageTemplateEntryERC,
+			String masterLayoutPageTemplateEntryScopeERC, long plid)
+		throws PortalException {
+
+		if (Validator.isNull(masterLayoutPageTemplateEntryERC)) {
+			return;
+		}
+
+		Layout masterLayout =
+			LayoutPageTemplateEntryLayoutProviderUtil.
+				getLayoutPageTemplateEntryLayout(
+					companyId, masterLayoutPageTemplateEntryERC, groupId,
+					masterLayoutPageTemplateEntryScopeERC, plid);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry = null;
+
+		if (masterLayout != null) {
+			layoutPageTemplateEntry =
+				LayoutPageTemplateEntryLocalServiceUtil.
+					fetchLayoutPageTemplateEntryByPlid(masterLayout.getPlid());
+		}
+
+		if ((layoutPageTemplateEntry == null) ||
+			(layoutPageTemplateEntry.getType() !=
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT)) {
+
+			throw new MasterLayoutException(
+				StringBundler.concat(
+					"Unable to find master page with external reference code ",
+					masterLayoutPageTemplateEntryERC,
+					" and scope external reference code ",
+					masterLayoutPageTemplateEntryScopeERC, " for group ",
+					groupId));
 		}
 	}
 

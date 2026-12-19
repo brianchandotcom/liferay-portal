@@ -10,6 +10,8 @@ import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
 import com.liferay.depot.service.DepotEntryLocalService;
+import com.liferay.exportimport.kernel.service.StagingLocalService;
+import com.liferay.exportimport.kernel.staging.LayoutStagingUtil;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.model.FragmentEntry;
@@ -149,9 +151,11 @@ public class LayoutLocalServiceTest {
 		_testAddLayoutWithTypePortletAndExternalReferenceCode();
 	}
 
+	@FeatureFlag("LPD-57283")
 	@Test
-	@TestInfo({"LPD-64609", "LPD-72013"})
+	@TestInfo({"LPD-64609", "LPD-72013", "LPD-109973"})
 	public void testConvertEmptyLayout() throws Exception {
+		_testConvertEmptyLayoutWithBranchingAndDesignLibraryMasterLayout();
 		_testConvertEmptyLayoutWithTypeContent();
 		_testConvertEmptyLayoutWithTypePortlet();
 	}
@@ -412,7 +416,7 @@ public class LayoutLocalServiceTest {
 				publishedLayout.getRobotsMap(), publishedLayout.getType(),
 				unicodeProperties.toString(), true, true,
 				Collections.emptyMap(),
-				publishedLayout.getMasterLayoutPageTemplateEntryERC(),
+				publishedLayout.getMasterLayoutPageTemplateEntryERC(), null,
 				serviceContext);
 
 			draftLayout = _layoutLocalService.copyLayoutContent(
@@ -556,47 +560,8 @@ public class LayoutLocalServiceTest {
 	@Test
 	@TestInfo("LPD-108822")
 	public void testUpdateMasterLayoutPageTemplateEntry() throws Exception {
-		FeatureFlagTestUtil.invokeFeatureFlagListeners(
-			_group.getCompanyId(), true, "LPD-57283");
-
-		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
-			_group.getGroupId(), false);
-
-		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				designLibraryGroup.getGroupId(),
-				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
-				WorkflowConstants.STATUS_APPROVED);
-
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		layout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			layout.getGroupId(), layout.isPrivateLayout(), layout.getLayoutId(),
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			designLibraryGroup.getExternalReferenceCode());
-
-		Assert.assertEquals(
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			layout.getMasterLayoutPageTemplateEntryERC());
-		Assert.assertEquals(
-			designLibraryGroup.getExternalReferenceCode(),
-			layout.getMasterLayoutPageTemplateEntryScopeERC());
-		Assert.assertEquals(0, layout.getMasterLayoutPlid());
-
-		DepotEntry depotEntry = _depotEntryLocalService.getGroupDepotEntry(
-			designLibraryGroup.getGroupId());
-
-		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
-			depotEntry.getDepotEntryId(), _group.getGroupId());
-
-		Assert.assertEquals(
-			masterLayoutPageTemplateEntry.getPlid(),
-			layout.getMasterLayoutPlid());
-	}
-
-	@Test
-	public void testUpdateMasterLayoutPageTemplateEntryERC() throws Exception {
-		_testUpdateMasterLayoutPageTemplateEntryERCWithInvalidMasterLayoutPageTemplateEntryERC();
+		_testUpdateMasterLayoutPageTemplateEntry();
+		_testUpdateMasterLayoutPageTemplateEntryWithInvalidMasterLayoutPageTemplateEntryERC();
 	}
 
 	@Test
@@ -1114,6 +1079,58 @@ public class LayoutLocalServiceTest {
 			externalReferenceCode, layout.getExternalReferenceCode());
 	}
 
+	private void _testConvertEmptyLayoutWithBranchingAndDesignLibraryMasterLayout()
+		throws Exception {
+
+		Group group = GroupTestUtil.addGroup();
+
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			group.getCompanyId(), true, "LPD-57283");
+
+		ServiceContext serviceContext = _getServiceContext(group);
+
+		_stagingLocalService.enableLocalStaging(
+			TestPropsValues.getUserId(), group, true, false, serviceContext);
+
+		serviceContext.setSignedIn(true);
+
+		Group stagingGroup = group.getStagingGroup();
+
+		Layout layout = null;
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			layout = _layoutLocalService.getOrAddEmptyLayout(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				stagingGroup.getGroupId(), false);
+		}
+
+		Assert.assertTrue(LayoutStagingUtil.isBranchingLayout(layout));
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			stagingGroup.getGroupId(), true);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_layoutLocalService.convertEmptyLayout(
+			TestPropsValues.getUserId(), layout.getPlid(),
+			RandomTestUtil.randomLocaleStringMap(),
+			LayoutConstants.TYPE_PORTLET, 0, 0,
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode(), serviceContext);
+
+		LayoutTestUtil.assertMasterLayout(
+			_layoutLocalService.getLayout(layout.getPlid()),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode(),
+			masterLayoutPageTemplateEntry.getPlid());
+	}
+
 	private void _testConvertEmptyLayoutWithTypeContent() throws Exception {
 		Layout layout = _addEmptyLayout();
 
@@ -1132,7 +1149,9 @@ public class LayoutLocalServiceTest {
 				layout.getStyleBookEntryScopeERC(),
 				layout.getFaviconFileEntryERC(),
 				layout.getFaviconFileEntryScopeERC(),
-				layout.getMasterLayoutPageTemplateEntryERC(), _serviceContext);
+				layout.getMasterLayoutPageTemplateEntryERC(),
+				layout.getMasterLayoutPageTemplateEntryScopeERC(),
+				_serviceContext);
 
 			Assert.fail();
 		}
@@ -1149,7 +1168,8 @@ public class LayoutLocalServiceTest {
 			layout = _layoutLocalService.convertEmptyLayout(
 				TestPropsValues.getUserId(), layout.getPlid(),
 				RandomTestUtil.randomLocaleStringMap(),
-				LayoutConstants.TYPE_CONTENT, 0, 0, null, _serviceContext);
+				LayoutConstants.TYPE_CONTENT, 0, 0, null, null,
+				_serviceContext);
 		}
 		finally {
 			_serviceContext.removeAttribute("layout.instanceable.allowed");
@@ -1165,7 +1185,7 @@ public class LayoutLocalServiceTest {
 		layout = _layoutLocalService.convertEmptyLayout(
 			TestPropsValues.getUserId(), layout.getPlid(),
 			RandomTestUtil.randomLocaleStringMap(),
-			LayoutConstants.TYPE_PORTLET, 0, 0, null, _serviceContext);
+			LayoutConstants.TYPE_PORTLET, 0, 0, null, null, _serviceContext);
 
 		Assert.assertTrue(layout.isTypePortlet());
 	}
@@ -1223,7 +1243,9 @@ public class LayoutLocalServiceTest {
 			layout1.getStyleBookEntryScopeERC(),
 			layout1.getFaviconFileEntryERC(),
 			layout1.getFaviconFileEntryScopeERC(),
-			layout1.getMasterLayoutPageTemplateEntryERC(), _serviceContext);
+			layout1.getMasterLayoutPageTemplateEntryERC(),
+			layout1.getMasterLayoutPageTemplateEntryScopeERC(),
+			_serviceContext);
 
 		Layout layout2 = _layoutLocalService.addLayout(
 			null, TestPropsValues.getUserId(), _group.getGroupId(), false,
@@ -1538,7 +1560,8 @@ public class LayoutLocalServiceTest {
 			false, null, layout.getStyleBookEntryERC(),
 			layout.getStyleBookEntryScopeERC(), layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
-			layout.getMasterLayoutPageTemplateEntryERC(), _serviceContext);
+			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(), _serviceContext);
 
 		Layout draftLayout = layout.fetchDraftLayout();
 
@@ -1553,7 +1576,9 @@ public class LayoutLocalServiceTest {
 			draftLayout.getStyleBookEntryScopeERC(),
 			draftLayout.getFaviconFileEntryERC(),
 			draftLayout.getFaviconFileEntryScopeERC(),
-			draftLayout.getMasterLayoutPageTemplateEntryERC(), _serviceContext);
+			draftLayout.getMasterLayoutPageTemplateEntryERC(),
+			draftLayout.getMasterLayoutPageTemplateEntryScopeERC(),
+			_serviceContext);
 	}
 
 	private void _testUpdateLayoutWithEmptyDefaultFriendlyURL()
@@ -1579,7 +1604,8 @@ public class LayoutLocalServiceTest {
 			false, null, layout.getStyleBookEntryERC(),
 			layout.getStyleBookEntryScopeERC(), layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
-			layout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(), serviceContext);
 
 		Assert.assertEquals("/home", layout.getFriendlyURL(LocaleUtil.US));
 	}
@@ -1610,7 +1636,7 @@ public class LayoutLocalServiceTest {
 			layout.getTitleMap(), layout.getDescriptionMap(),
 			layout.getKeywordsMap(), layout.getRobotsMap(), layout.getType(),
 			layout.isHidden(), friendlyURLMap, layout.getIconImage(), null,
-			null, null, null, null, null, serviceContext);
+			null, null, null, null, null, null, serviceContext);
 
 		Assert.assertEquals(
 			friendlyURL, layout.getFriendlyURL(LocaleUtil.GERMANY));
@@ -1643,7 +1669,7 @@ public class LayoutLocalServiceTest {
 				layout.getStyleBookEntryScopeERC(),
 				layout.getFaviconFileEntryERC(),
 				layout.getFaviconFileEntryScopeERC(),
-				layoutPageTemplateEntry.getExternalReferenceCode(),
+				layoutPageTemplateEntry.getExternalReferenceCode(), null,
 				_serviceContext);
 
 			Assert.fail();
@@ -1671,7 +1697,7 @@ public class LayoutLocalServiceTest {
 			layout.getTitleMap(), layout.getDescriptionMap(),
 			layout.getKeywordsMap(), layout.getRobotsMap(), layout.getType(),
 			layout.isHidden(), layout.getFriendlyURLMap(),
-			layout.getIconImage(), null, null, null, null, null, null,
+			layout.getIconImage(), null, null, null, null, null, null, null,
 			serviceContext);
 
 		Layout updatedLayout = _layoutLocalService.getLayout(layout.getPlid());
@@ -1700,7 +1726,7 @@ public class LayoutLocalServiceTest {
 			).put(
 				LocaleUtil.US, "/englishurl"
 			).build(),
-			null, _serviceContext);
+			null, null, _serviceContext);
 
 		Map<Locale, String> friendlyURLMap = layout.getFriendlyURLMap();
 
@@ -1717,7 +1743,8 @@ public class LayoutLocalServiceTest {
 			layout.getStyleBookEntryERC(), layout.getStyleBookEntryScopeERC(),
 			layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
-			layout.getMasterLayoutPageTemplateEntryERC(), _serviceContext);
+			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(), _serviceContext);
 
 		friendlyURLMap = layout.getFriendlyURLMap();
 
@@ -1727,7 +1754,42 @@ public class LayoutLocalServiceTest {
 			friendlyURLMap.get(LocaleUtil.US));
 	}
 
-	private void _testUpdateMasterLayoutPageTemplateEntryERCWithInvalidMasterLayoutPageTemplateEntryERC()
+	private void _testUpdateMasterLayoutPageTemplateEntry() throws Exception {
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), false);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		layout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
+			layout.getGroupId(), layout.isPrivateLayout(), layout.getLayoutId(),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode());
+
+		LayoutTestUtil.assertMasterLayout(
+			layout, masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode(), 0);
+
+		DepotEntry depotEntry = _depotEntryLocalService.getGroupDepotEntry(
+			designLibraryGroup.getGroupId());
+
+		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
+			depotEntry.getDepotEntryId(), _group.getGroupId());
+
+		Assert.assertEquals(
+			masterLayoutPageTemplateEntry.getPlid(),
+			layout.getMasterLayoutPlid());
+	}
+
+	private void _testUpdateMasterLayoutPageTemplateEntryWithInvalidMasterLayoutPageTemplateEntryERC()
 		throws Exception {
 
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
@@ -1743,10 +1805,10 @@ public class LayoutLocalServiceTest {
 			layoutPageTemplateEntry.getPlid());
 
 		try {
-			_layoutLocalService.updateMasterLayoutPageTemplateEntryERC(
+			_layoutLocalService.updateMasterLayoutPageTemplateEntry(
 				_group.getGroupId(), layout.isPrivateLayout(),
 				layout.getLayoutId(),
-				layoutPageTemplateEntry.getExternalReferenceCode());
+				layoutPageTemplateEntry.getExternalReferenceCode(), null);
 
 			Assert.fail();
 		}
@@ -1834,6 +1896,9 @@ public class LayoutLocalServiceTest {
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 	private ServiceContext _serviceContext;
+
+	@Inject
+	private StagingLocalService _stagingLocalService;
 
 	@Inject
 	private SystemEventLocalService _systemEventLocalService;

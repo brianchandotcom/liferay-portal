@@ -224,6 +224,7 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 
 		if (plid == 0) {
 			String masterLayoutPageTemplateEntryERC = null;
+			String masterLayoutPageTemplateEntryScopeERC = null;
 
 			if (masterLayoutPlid != 0) {
 				LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
@@ -233,13 +234,17 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 					masterLayoutPageTemplateEntryERC =
 						masterLayoutPageTemplateEntry.
 							getExternalReferenceCode();
+					masterLayoutPageTemplateEntryScopeERC =
+						LayoutPageTemplateEntryUtil.getScopeERC(
+							LayoutPageTemplateEntryUtil.fetchDesignLibraryGroup(
+								groupId, masterLayoutPageTemplateEntry));
 				}
 			}
 
 			Layout layout = _addLayout(
 				layoutPageTemplateEntry.getExternalReferenceCode() + "-layout",
 				userId, groupId, name, type, masterLayoutPageTemplateEntryERC,
-				status, serviceContext);
+				masterLayoutPageTemplateEntryScopeERC, status, serviceContext);
 
 			if (layout != null) {
 				plid = layout.getPlid();
@@ -874,7 +879,9 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 			draftLayout.getStyleBookEntryScopeERC(),
 			draftLayout.getFaviconFileEntryERC(),
 			draftLayout.getFaviconFileEntryScopeERC(),
-			draftLayout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+			draftLayout.getMasterLayoutPageTemplateEntryERC(),
+			draftLayout.getMasterLayoutPageTemplateEntryScopeERC(),
+			serviceContext);
 
 		Layout layout = _layoutLocalService.getLayout(
 			layoutPageTemplateEntry.getPlid());
@@ -888,7 +895,8 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 			layout.getStyleBookEntryERC(), layout.getStyleBookEntryScopeERC(),
 			layout.getFaviconFileEntryERC(),
 			layout.getFaviconFileEntryScopeERC(),
-			layout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+			layout.getMasterLayoutPageTemplateEntryERC(),
+			layout.getMasterLayoutPageTemplateEntryScopeERC(), serviceContext);
 
 		return layoutPageTemplateEntry;
 	}
@@ -926,7 +934,8 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 	private Layout _addLayout(
 			String externalReferenceCode, long userId, long groupId,
 			String name, int type, String masterLayoutPageTemplateEntryERC,
-			int status, ServiceContext serviceContext)
+			String masterLayoutPageTemplateEntryScopeERC, int status,
+			ServiceContext serviceContext)
 		throws PortalException {
 
 		boolean privateLayout = false;
@@ -977,7 +986,8 @@ public class LayoutPageTemplateEntryLocalServiceImpl
 				externalReferenceCode),
 			userId, groupId, privateLayout, 0, 0, 0, titleMap, titleMap, null,
 			null, null, layoutType, typeSettings, true, true, new HashMap<>(),
-			masterLayoutPageTemplateEntryERC, serviceContext);
+			masterLayoutPageTemplateEntryERC,
+			masterLayoutPageTemplateEntryScopeERC, serviceContext);
 
 		Layout draftLayout = layout.fetchDraftLayout();
 

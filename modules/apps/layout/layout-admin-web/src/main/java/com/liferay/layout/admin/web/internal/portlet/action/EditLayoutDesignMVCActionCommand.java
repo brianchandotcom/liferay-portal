@@ -13,6 +13,7 @@ import com.liferay.client.extension.service.ClientExtensionEntryRelLocalService;
 import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
 import com.liferay.layout.constants.LayoutTypeSettingsConstants;
+import com.liferay.layout.page.template.util.LayoutPageTemplateEntryUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.LayoutJavaScriptException;
 import com.liferay.portal.kernel.exception.LayoutNameException;
@@ -33,6 +34,7 @@ import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.upload.UploadPortletRequest;
 import com.liferay.portal.kernel.util.FileUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PropertiesParamUtil;
@@ -46,6 +48,8 @@ import com.liferay.sites.kernel.util.Sites;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
+
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -228,6 +232,37 @@ public class EditLayoutDesignMVCActionCommand extends BaseMVCActionCommand {
 				uploadPortletRequest, "masterLayoutPageTemplateEntryERC",
 				layout.getMasterLayoutPageTemplateEntryERC());
 
+			String masterLayoutPageTemplateEntryScopeERC = StringPool.BLANK;
+
+			if (Objects.equals(
+					masterLayoutPageTemplateEntryERC,
+					layout.getMasterLayoutPageTemplateEntryERC())) {
+
+				masterLayoutPageTemplateEntryScopeERC =
+					layout.getMasterLayoutPageTemplateEntryScopeERC();
+			}
+
+			masterLayoutPageTemplateEntryScopeERC = ParamUtil.getString(
+				uploadPortletRequest, "masterLayoutPageTemplateEntryScopeERC",
+				masterLayoutPageTemplateEntryScopeERC);
+
+			if (!Objects.equals(
+					GetterUtil.getString(masterLayoutPageTemplateEntryERC),
+					GetterUtil.getString(
+						layout.getMasterLayoutPageTemplateEntryERC())) ||
+				!Objects.equals(
+					GetterUtil.getString(masterLayoutPageTemplateEntryScopeERC),
+					GetterUtil.getString(
+						layout.getMasterLayoutPageTemplateEntryScopeERC()))) {
+
+				LayoutPageTemplateEntryUtil.
+					validateMasterLayoutPageTemplateEntry(
+						layout.getCompanyId(), layout.getGroupId(),
+						masterLayoutPageTemplateEntryERC,
+						masterLayoutPageTemplateEntryScopeERC,
+						layout.getPlid());
+			}
+
 			ServiceContext serviceContext = ServiceContextFactory.getInstance(
 				Layout.class.getName(), actionRequest);
 
@@ -263,7 +298,7 @@ public class EditLayoutDesignMVCActionCommand extends BaseMVCActionCommand {
 				!deleteLogo, iconBytes, styleBookEntryERC,
 				styleBookEntryScopeERC, faviconFileEntryERC,
 				faviconFileEntryScopeERC, masterLayoutPageTemplateEntryERC,
-				serviceContext);
+				masterLayoutPageTemplateEntryScopeERC, serviceContext);
 
 			_updateClientExtensionEntryRels(
 				actionRequest, layout, themeDisplay.getUserId());
@@ -291,6 +326,7 @@ public class EditLayoutDesignMVCActionCommand extends BaseMVCActionCommand {
 					styleBookEntryERC, styleBookEntryScopeERC,
 					faviconFileEntryERC, faviconFileEntryScopeERC,
 					draftLayout.getMasterLayoutPageTemplateEntryERC(),
+					draftLayout.getMasterLayoutPageTemplateEntryScopeERC(),
 					serviceContext);
 
 				_updateClientExtensionEntryRels(

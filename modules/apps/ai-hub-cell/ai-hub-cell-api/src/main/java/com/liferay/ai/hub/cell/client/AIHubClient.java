@@ -23,4 +23,15 @@ public interface AIHubClient {
 
 	public boolean isAIHubCellConfigured(long companyId);
 
+	public JSONObject postAIHubAgentInstanceAsServiceAccount(
+			String aiHubAgentDefinitionExternalReferenceCode, long companyId,
+			JSONObject contextJSONObject, int timeout)
+		throws Exception;
+
+	public JSONObject postAIHubAgentInstanceAsUser(
+			String aiHubAgentDefinitionExternalReferenceCode, long companyId,
+			JSONObject contextJSONObject, String portalURL, int timeout,
+			long userId)
+		throws Exception;
+
 }

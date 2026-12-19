@@ -495,7 +495,16 @@ public class ResourceThresholdMonitorTest
 
 		monitorProperties.setProperty("monitor[a].threshold[warn]", "50");
 
-		_newMonitor(monitorProperties);
+		try {
+			_newMonitor(monitorProperties);
+
+			Assert.fail();
+		}
+		catch (RuntimeException runtimeException) {
+			Throwable throwable = runtimeException.getCause();
+
+			Assert.assertTrue(throwable instanceof IllegalArgumentException);
+		}
 	}
 
 	private void _assertIndeterminate(Properties monitorProperties) {

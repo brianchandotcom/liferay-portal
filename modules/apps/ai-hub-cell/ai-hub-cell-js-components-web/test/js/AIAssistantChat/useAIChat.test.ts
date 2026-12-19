@@ -12,7 +12,6 @@ import {
 	postChatByExternalReferenceCodeMessage,
 } from '../../../src/main/resources/META-INF/resources/js/AIAssistantChat/api';
 import useAIChat from '../../../src/main/resources/META-INF/resources/js/AIAssistantChat/useAIChat';
-import {ChatNotFoundError} from '../../../src/main/resources/META-INF/resources/js/AIAssistantChat/utils/chatErrors';
 
 jest.mock(
 	'../../../src/main/resources/META-INF/resources/js/AIAssistantChat/api',
@@ -529,7 +528,7 @@ describe('useAIChat with saved chats', () => {
 	it('starts empty without an error when the stored chat is not found', async () => {
 		window.localStorage.setItem(STORAGE_KEY, 'chat-1');
 
-		mockGetMessagesPage.mockRejectedValue(new ChatNotFoundError('404'));
+		mockGetMessagesPage.mockResolvedValue(null);
 
 		const {result} = await renderSubscribed();
 

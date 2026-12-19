@@ -9,7 +9,6 @@ import {fetch} from 'frontend-js-web';
 import postAuthorizationToken from '../utils/postAuthorizationToken';
 import throwIfRequestTooLarge from '../utils/throwIfRequestTooLarge';
 import {HttpRequestAction, StoredChatMessage} from './types';
-import {ChatNotFoundError} from './utils/chatErrors';
 
 const AI_HUB_ENDPOINT = '/o/ai-hub/v1.0';
 
@@ -82,7 +81,7 @@ export async function getChatByExternalReferenceCodeMessagesPage({
 }: {
 	chatExternalReferenceCode: string;
 	pageSize: number;
-}): Promise<StoredChatMessage[]> {
+}): Promise<StoredChatMessage[] | null> {
 	const authorizationToken = await postAuthorizationToken();
 
 	if (!authorizationToken) {
@@ -102,9 +101,7 @@ export async function getChatByExternalReferenceCodeMessagesPage({
 	);
 
 	if (response.status === 400 || response.status === 404) {
-		throw new ChatNotFoundError(
-			`Unable to find the chat: ${response.status}`
-		);
+		return null;
 	}
 
 	if (!response.ok) {

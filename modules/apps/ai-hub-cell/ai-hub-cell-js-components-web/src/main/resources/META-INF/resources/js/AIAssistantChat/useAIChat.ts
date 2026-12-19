@@ -29,7 +29,6 @@ import {subscribeToServerEvents} from './serverEvents';
 import {ChatMessageSentData, Message} from './types';
 import buildAssistantMessage from './utils/buildAssistantMessage';
 import buildRestoredMessages from './utils/buildRestoredMessages';
-import {ChatNotFoundError} from './utils/chatErrors';
 import {
 	getStoredChatExternalReferenceCode,
 	removeStoredChatExternalReferenceCode,
@@ -357,6 +356,16 @@ export default function useAIChat({
 					return;
 				}
 
+				if (!storedChatMessages) {
+					chatRef.current = null;
+
+					removeStoredChatExternalReferenceCode(
+						chatbotExternalReferenceCode
+					);
+
+					return;
+				}
+
 				setMessages((previousMessages) => [
 					...buildRestoredMessages(storedChatMessages),
 					...previousMessages,
@@ -364,16 +373,6 @@ export default function useAIChat({
 			})
 			.catch((error) => {
 				if (!isCurrentRestore()) {
-					return;
-				}
-
-				if (error instanceof ChatNotFoundError) {
-					chatRef.current = null;
-
-					removeStoredChatExternalReferenceCode(
-						chatbotExternalReferenceCode
-					);
-
 					return;
 				}
 

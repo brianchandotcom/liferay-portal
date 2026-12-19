@@ -548,6 +548,7 @@ describe('useAIChat with saved chats', () => {
 		const {result} = await renderSubscribed();
 
 		expect(consoleWarn).toHaveBeenCalledWith('500');
+		expect(result.current.isRestoring).toBe(false);
 		expect(result.current.messages).toEqual([
 			{
 				error: true,
@@ -555,7 +556,6 @@ describe('useAIChat with saved chats', () => {
 				text: 'an-unexpected-error-occurred',
 			},
 		]);
-		expect(result.current.isRestoring).toBe(false);
 		expect(window.localStorage.getItem(STORAGE_KEY)).toBe('chat-1');
 
 		consoleWarn.mockRestore();
@@ -661,7 +661,7 @@ describe('useAIChat with saved chats', () => {
 			resolveRestore([{text: 'old question', type: 'user'}] as never);
 		});
 
-		expect(result.current.messages).toEqual([]);
 		expect(result.current.isRestoring).toBe(false);
+		expect(result.current.messages).toEqual([]);
 	});
 });

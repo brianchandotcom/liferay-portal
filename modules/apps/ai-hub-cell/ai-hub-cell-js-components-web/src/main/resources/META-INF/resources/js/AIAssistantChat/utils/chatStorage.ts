@@ -7,15 +7,6 @@ import {localStorage} from 'frontend-js-web';
 
 const DEFAULT_CHATBOT_EXTERNAL_REFERENCE_CODE = 'L_AI_HUB_DEFAULT';
 
-function getStorageKey(chatbotExternalReferenceCode?: string): string {
-	return [
-		'aihub.chat',
-		Liferay.ThemeDisplay.getCompanyId(),
-		Liferay.ThemeDisplay.getUserId(),
-		chatbotExternalReferenceCode || DEFAULT_CHATBOT_EXTERNAL_REFERENCE_CODE,
-	].join('.');
-}
-
 export function getStoredChatExternalReferenceCode(
 	chatbotExternalReferenceCode?: string
 ): string | null {
@@ -42,4 +33,13 @@ export function storeChatExternalReferenceCode(
 		chatExternalReferenceCode,
 		localStorage.TYPES.FUNCTIONAL
 	);
+}
+
+function getStorageKey(chatbotExternalReferenceCode?: string): string {
+	return [
+		'aihub.chat',
+		Liferay.ThemeDisplay.getCompanyId(),
+		Liferay.ThemeDisplay.getUserId(),
+		chatbotExternalReferenceCode || DEFAULT_CHATBOT_EXTERNAL_REFERENCE_CODE,
+	].join('.');
 }

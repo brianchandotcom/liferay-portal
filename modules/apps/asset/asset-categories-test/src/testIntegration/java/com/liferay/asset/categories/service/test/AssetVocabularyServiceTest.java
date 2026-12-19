@@ -13,6 +13,7 @@ import com.liferay.asset.kernel.exception.VocabularyNameException;
 import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.model.AssetVocabularyConstants;
+import com.liferay.asset.kernel.model.AssetVocabularyDisplay;
 import com.liferay.asset.kernel.model.AssetVocabularyGroupRel;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyGroupRelLocalService;
@@ -20,6 +21,10 @@ import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyService;
 import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.depot.constants.DepotConstants;
+import com.liferay.depot.constants.DepotRolesConstants;
+import com.liferay.depot.model.DepotEntry;
+import com.liferay.depot.service.DepotEntryLocalService;
+import com.liferay.petra.function.UnsafeFunction;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -49,11 +54,14 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.SearchContextTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -70,6 +78,7 @@ import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portlet.asset.util.AssetVocabularySettingsHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -357,11 +366,25 @@ public class AssetVocabularyServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121406")
+	public void testGetGroupVocabulariesByRole() throws Exception {
+		_testDefaultVocabularyByRole(
+			groupId -> _assetVocabularyService.getGroupVocabularies(
+				groupId, true));
+	}
+
+	@Test
 	public void testGetGroupVocabulariesCountWithNoGroupIds() throws Exception {
 		AssetTestUtil.addVocabulary(_group.getGroupId());
 
 		Assert.assertEquals(
 			0, _assetVocabularyService.getGroupVocabulariesCount(new long[0]));
+	}
+
+	@Test
+	@TestInfo("LPD-121406")
+	public void testGetGroupVocabulariesDisplayByRole() throws Exception {
+		_testDefaultVocabularyByRole(this::_getGroupVocabulariesDisplay);
 	}
 
 	@Test
@@ -416,6 +439,11 @@ public class AssetVocabularyServiceTest {
 
 		User user = UserTestUtil.addUser();
 
+		RoleTestUtil.addResourcePermission(
+			_addUserRole(user), "com.liferay.asset.categories",
+			ResourceConstants.SCOPE_GROUP, String.valueOf(_group.getGroupId()),
+			ActionKeys.ADD_VOCABULARY);
+
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(user);
 
@@ -428,6 +456,8 @@ public class AssetVocabularyServiceTest {
 					QueryUtil.ALL_POS, null);
 
 			Assert.assertTrue(ListUtil.isEmpty(assetVocabularies));
+
+			Assert.assertEquals(1, _getVocabulariesCount(_group.getGroupId()));
 		}
 		finally {
 			UserLocalServiceUtil.deleteUser(user);
@@ -457,6 +487,26 @@ public class AssetVocabularyServiceTest {
 
 		Assert.assertEquals(
 			assetVocabularies.toString(), 1, assetVocabularies.size());
+	}
+
+	@Test
+	@TestInfo("LPD-121406")
+	public void testGetGroupVocabulariesWithDifferentCompany()
+		throws Exception {
+
+		_company = CompanyTestUtil.addCompany();
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		_assertNoVocabularies(
+			_group.getGroupId(),
+			groupId -> _assetVocabularyService.getGroupVocabularies(
+				groupId, true),
+			user);
+		_assertNoVocabularies(
+			_group.getGroupId(), this::_getGroupVocabulariesDisplay, user);
+		_assertNoVocabularies(
+			_group.getGroupId(), this::_searchVocabulariesDisplay, user);
 	}
 
 	@Test
@@ -528,6 +578,11 @@ public class AssetVocabularyServiceTest {
 
 		User user = UserTestUtil.addUser();
 
+		RoleTestUtil.addResourcePermission(
+			_addUserRole(user), "com.liferay.asset.categories",
+			ResourceConstants.SCOPE_GROUP, String.valueOf(_group.getGroupId()),
+			ActionKeys.ADD_VOCABULARY);
+
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(user);
 
@@ -539,6 +594,8 @@ public class AssetVocabularyServiceTest {
 					_group.getGroupId(), true);
 
 			Assert.assertTrue(ListUtil.isEmpty(assetVocabularies));
+
+			Assert.assertEquals(1, _getVocabulariesCount(_group.getGroupId()));
 		}
 		finally {
 			UserLocalServiceUtil.deleteUser(user);
@@ -741,6 +798,12 @@ public class AssetVocabularyServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121406")
+	public void testSearchVocabulariesDisplayByRole() throws Exception {
+		_testDefaultVocabularyByRole(this::_searchVocabulariesDisplay);
+	}
+
+	@Test
 	public void testUpdateVocabulary() throws Exception {
 		AssetVocabularySettingsHelper assetVocabularySettingsHelper =
 			new AssetVocabularySettingsHelper();
@@ -824,6 +887,16 @@ public class AssetVocabularyServiceTest {
 		return results.getLength();
 	}
 
+	private Role _addUserRole(User user) throws Exception {
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_roles.add(role);
+
+		UserLocalServiceUtil.addRoleUser(role.getRoleId(), user);
+
+		return role;
+	}
+
 	private void _assertAssetCategoryLongTitlesAreTrimmed(
 		AssetVocabulary assetVocabulary, String title) {
 
@@ -832,6 +905,89 @@ public class AssetVocabularyServiceTest {
 		for (Map.Entry<Locale, String> entry : titleMap.entrySet()) {
 			Assert.assertEquals(title, entry.getValue());
 		}
+	}
+
+	private void _assertDefaultVocabulary(
+			long groupId,
+			UnsafeFunction<Long, List<AssetVocabulary>, Exception>
+				unsafeFunction,
+			User user)
+		throws Exception {
+
+		Assert.assertEquals(0, _getVocabulariesCount(groupId));
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			List<AssetVocabulary> assetVocabularies = unsafeFunction.apply(
+				groupId);
+
+			AssetVocabulary assetVocabulary = assetVocabularies.get(0);
+
+			Assert.assertEquals(
+				AssetVocabularyConstants.EXTERNAL_REFERENCE_CODE_TOPIC,
+				assetVocabulary.getExternalReferenceCode());
+
+			Assert.assertEquals(
+				assetVocabularies.toString(), 1, assetVocabularies.size());
+		}
+
+		Assert.assertEquals(1, _getVocabulariesCount(groupId));
+	}
+
+	private void _assertNoVocabularies(
+			long groupId,
+			UnsafeFunction<Long, List<AssetVocabulary>, Exception>
+				unsafeFunction,
+			User user)
+		throws Exception {
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			List<AssetVocabulary> assetVocabularies = unsafeFunction.apply(
+				groupId);
+
+			Assert.assertEquals(0, _getVocabulariesCount(groupId));
+			Assert.assertTrue(assetVocabularies.isEmpty());
+		}
+	}
+
+	private List<AssetVocabulary> _getGroupVocabulariesDisplay(long groupId)
+		throws Exception {
+
+		return _getVocabularies(
+			_assetVocabularyService.getGroupVocabulariesDisplay(
+				groupId, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, true,
+				null));
+	}
+
+	private List<AssetVocabulary> _getVocabularies(
+		AssetVocabularyDisplay assetVocabularyDisplay) {
+
+		List<AssetVocabulary> assetVocabularies =
+			assetVocabularyDisplay.getVocabularies();
+
+		Assert.assertEquals(
+			assetVocabularies.toString(), assetVocabularies.size(),
+			assetVocabularyDisplay.getTotal());
+
+		return assetVocabularies;
+	}
+
+	private int _getVocabulariesCount(long groupId) throws Exception {
+		List<AssetVocabulary> assetVocabularies =
+			_assetVocabularyLocalService.getGroupVocabularies(groupId);
+
+		return assetVocabularies.size();
+	}
+
+	private List<AssetVocabulary> _searchVocabulariesDisplay(long groupId)
+		throws Exception {
+
+		return _getVocabularies(
+			_assetVocabularyService.searchVocabulariesDisplay(
+				groupId, null, true, QueryUtil.ALL_POS, QueryUtil.ALL_POS));
 	}
 
 	private void _testAddVocabulary(String primKey, String roleName)
@@ -890,6 +1046,33 @@ public class AssetVocabularyServiceTest {
 		}
 	}
 
+	private void _testDefaultVocabularyByRole(
+			UnsafeFunction<Long, List<AssetVocabulary>, Exception>
+				unsafeFunction)
+		throws Exception {
+
+		_assertNoVocabularies(
+			_group.getGroupId(), unsafeFunction, UserTestUtil.addUser());
+
+		_assertDefaultVocabulary(
+			_group.getGroupId(), unsafeFunction,
+			UserTestUtil.addGroupUser(
+				_group, RoleConstants.SITE_ADMINISTRATOR));
+
+		_depotEntry = _depotEntryLocalService.addDepotEntry(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), RandomTestUtil.randomString()
+			).build(),
+			null, DepotConstants.TYPE_ASSET_LIBRARY,
+			ServiceContextTestUtil.getServiceContext());
+
+		_assertDefaultVocabulary(
+			_depotEntry.getGroupId(), unsafeFunction,
+			UserTestUtil.addGroupUser(
+				_depotEntry.getGroup(),
+				DepotRolesConstants.ASSET_LIBRARY_OWNER));
+	}
+
 	@Inject
 	private AssetCategoryLocalService _assetCategoryLocalService;
 
@@ -903,8 +1086,17 @@ public class AssetVocabularyServiceTest {
 	@Inject
 	private AssetVocabularyService _assetVocabularyService;
 
+	@DeleteAfterTestRun
+	private Company _company;
+
 	@Inject
 	private CompanyLocalService _companyLocalService;
+
+	@DeleteAfterTestRun
+	private DepotEntry _depotEntry;
+
+	@Inject
+	private DepotEntryLocalService _depotEntryLocalService;
 
 	@DeleteAfterTestRun
 	private Group _group;
@@ -919,5 +1111,8 @@ public class AssetVocabularyServiceTest {
 
 	@Inject
 	private RoleLocalService _roleLocalService;
+
+	@DeleteAfterTestRun
+	private final List<Role> _roles = new ArrayList<>();
 
 }

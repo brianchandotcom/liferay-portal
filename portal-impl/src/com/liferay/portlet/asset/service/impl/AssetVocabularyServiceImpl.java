@@ -267,7 +267,10 @@ public class AssetVocabularyServiceImpl extends AssetVocabularyServiceBaseImpl {
 		int count = assetVocabularyPersistence.countByGroupId(
 			new long[] {groupId});
 
-		if (count > 0) {
+		if ((count > 0) ||
+			!AssetCategoriesPermission.contains(
+				getPermissionChecker(), groupId, ActionKeys.ADD_VOCABULARY)) {
+
 			return vocabularies;
 		}
 
@@ -371,7 +374,9 @@ public class AssetVocabularyServiceImpl extends AssetVocabularyServiceBaseImpl {
 		}
 
 		if (addDefaultVocabulary && (total == 0) &&
-			(assetVocabularyPersistence.countByGroupId(groupId) == 0)) {
+			(assetVocabularyPersistence.countByGroupId(groupId) == 0) &&
+			AssetCategoriesPermission.contains(
+				getPermissionChecker(), groupId, ActionKeys.ADD_VOCABULARY)) {
 
 			vocabularies = new ArrayList<>();
 
@@ -490,7 +495,11 @@ public class AssetVocabularyServiceImpl extends AssetVocabularyServiceBaseImpl {
 		if (addDefaultVocabulary && (total == 0)) {
 			total = assetVocabularyPersistence.countByGroupId(groupId);
 
-			if (total == 0) {
+			if ((total == 0) &&
+				AssetCategoriesPermission.contains(
+					getPermissionChecker(), groupId,
+					ActionKeys.ADD_VOCABULARY)) {
+
 				vocabularies = new ArrayList<>(1);
 
 				AssetVocabulary defaultVocabulary =

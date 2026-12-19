@@ -4,6 +4,7 @@ Check | File Extensions | Description
 ----- | --------------- | -----------
 [AnnotationUseStyleCheck](https://checkstyle.sourceforge.io/checks/annotation/annotationusestyle.html) | .java | Checks the style of elements in annotations. |
 AppendCheck | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks instances where literal Strings are appended. |
+[AppendReplacementCheck](check/append_replacement_check.md#appendreplacementcheck) | .java | Finds `Matcher.appendReplacement` loops that `Matcher.replaceAll(Function)` can replace. |
 [ArrayTypeStyleCheck](https://checkstyle.sourceforge.io/checks/misc/arraytypestyle.html) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks the style of array type definitions. |
 ArrayUtilCheck | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks for utilization of class `ArrayUtil`. |
 [AssertEqualsCheck](check/assert_equals_check.md#assertequalscheck) | .java | Checks that additional information is provided when calling `Assert.assertEquals`. |

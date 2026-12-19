@@ -25,6 +25,18 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testAppendReplacement() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"AppendReplacement.testjava"
+			).addExpectedMessage(
+				"Use Matcher.replaceAll(Function) instead of the " +
+					"appendReplacement loop",
+				30
+			));
+	}
+
+	@Test
 	public void testAssertUsage() throws Exception {
 		test(
 			"AssertUsage.testjava",

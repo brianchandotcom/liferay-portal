@@ -7,6 +7,7 @@ package com.liferay.akismet.web.internal.security.permission;
 
 import com.liferay.message.boards.constants.MBConstants;
 import com.liferay.portal.kernel.module.service.Snapshot;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 
@@ -15,8 +16,18 @@ import com.liferay.portal.kernel.security.permission.resource.PortletResourcePer
  */
 public class MBResourcePermission {
 
+	public static void check(
+			String actionId, long groupId, PermissionChecker permissionChecker)
+		throws PrincipalException {
+
+		PortletResourcePermission portletResourcePermission =
+			_portletResourcePermissionSnapshot.get();
+
+		portletResourcePermission.check(permissionChecker, groupId, actionId);
+	}
+
 	public static boolean contains(
-		PermissionChecker permissionChecker, long groupId, String actionId) {
+		String actionId, long groupId, PermissionChecker permissionChecker) {
 
 		PortletResourcePermission portletResourcePermission =
 			_portletResourcePermissionSnapshot.get();

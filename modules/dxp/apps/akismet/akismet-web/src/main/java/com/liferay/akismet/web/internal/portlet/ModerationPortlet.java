@@ -7,6 +7,7 @@ package com.liferay.akismet.web.internal.portlet;
 
 import com.liferay.akismet.client.AkismetClient;
 import com.liferay.akismet.web.internal.constants.ModerationPortletKeys;
+import com.liferay.akismet.web.internal.util.ModerationUtil;
 import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.exception.RequiredMessageException;
 import com.liferay.message.boards.model.MBMessage;
@@ -79,6 +80,13 @@ public class ModerationPortlet extends MVCPortlet {
 
 		long[] mbMessageIds = ParamUtil.getLongValues(
 			actionRequest, "notSpamMBMessageIds");
+
+		for (long mbMessageId : mbMessageIds) {
+			ModerationUtil.checkMBMessage(
+				_mbMessageLocalService.getMessage(mbMessageId),
+				themeDisplay.getPermissionChecker(),
+				themeDisplay.getScopeGroupId());
+		}
 
 		ServiceContext serviceContext = ServiceContextFactory.getInstance(
 			actionRequest);

@@ -1,0 +1,224 @@
+import ClayAlert from '@clayui/alert';
+import ClayButton from '@clayui/button';
+import {ClayInput} from '@clayui/form';
+import BaseEditPage from 'shared/components/base-edit-page';
+import Card from 'shared/components/Card';
+import CriteriaBuilder from 'lifecycle/components/CriteriaBuilder';
+import ErrorDisplay from 'shared/components/ErrorDisplay';
+import LifecycleFieldRow from 'lifecycle/components/LifecycleFieldRow';
+import React, {useState} from 'react';
+import {
+	getFieldErrorMessage,
+	isMetricNameTaken,
+} from 'lifecycle/utils/lifecycleValidation';
+import {getOverviewMetricName} from 'lifecycle/utils/lifecycleLabels';
+import {IOverviewMetricDefinition} from 'shared/api/overview-metrics';
+import {
+	LIFECYCLE_METRIC_DESCRIPTION_MAX_LENGTH,
+	LIFECYCLE_METRIC_NAME_MAX_LENGTH,
+} from 'lifecycle/utils/constants';
+import {
+	copyMetric,
+	getOtherLifecycles,
+	MetricFormValue,
+	withCriteria,
+} from 'lifecycle/utils/metricForm';
+import {criteriaFromRule} from 'lifecycle/utils/lifecyclePayload';
+import {noop} from 'lodash';
+import {joinWithConjunction, sub} from 'shared/util/lang';
+import {Text} from '@clayui/core';
+import {useAccountCatalogFields} from 'lifecycle/hooks/useAccountCatalogFields';
+
+interface IMetricDefinitionFormProps {
+	isFieldErrorVisible?: (id: string) => boolean;
+	lifecycleExternalReferenceCode?: string;
+	metric: MetricFormValue;
+	existingMetrics: IOverviewMetricDefinition[];
+	nameAction?: React.ReactNode;
+	onChange: (metric: MetricFormValue) => void;
+	onFieldBlur?: (id: string) => void;
+}
+
+const NAME_ID = 'overviewMetricName';
+
+const DESCRIPTION_ID = 'overviewMetricDescription';
+
+const MetricDefinitionForm: React.FC<IMetricDefinitionFormProps> = ({
+	isFieldErrorVisible = () => false,
+	lifecycleExternalReferenceCode,
+	existingMetrics,
+	metric,
+	nameAction,
+	onChange,
+	onFieldBlur = noop,
+}) => {
+	const {catalogError, catalogFields, refetchCatalog} =
+		useAccountCatalogFields();
+
+	const [criteria, setCriteria] = useState(() => criteriaFromRule(metric));
+
+	const nameIsTaken = isMetricNameTaken({metric, metrics: existingMetrics});
+
+	const [warningDismissed, setWarningDismissed] = useState(false);
+
+	const otherLifecycles = getOtherLifecycles(
+		metric,
+		lifecycleExternalReferenceCode
+	);
+
+	const descriptionErrorMessage = getFieldErrorMessage({
+		maxLength: LIFECYCLE_METRIC_DESCRIPTION_MAX_LENGTH,
+		requiredMessage: Liferay.Language.get(
+			'the-description-field-is-required'
+		),
+		showErrors: isFieldErrorVisible(DESCRIPTION_ID),
+		value: metric.description,
+	});
+
+	const nameErrorMessage = nameIsTaken
+		? Liferay.Language.get(
+				'a-metric-already-exists-with-that-name.-please-enter-a-different-name'
+			)
+		: getFieldErrorMessage({
+				maxLength: LIFECYCLE_METRIC_NAME_MAX_LENGTH,
+				requiredMessage: Liferay.Language.get(
+					'the-name-field-is-required'
+				),
+				showErrors: isFieldErrorVisible(NAME_ID),
+				value: metric.name,
+			});
+
+	return (
+		<>
+			{!!otherLifecycles.length && !warningDismissed && (
+				<ClayAlert
+					actions={
+						<ClayButton
+							displayType="warning"
+							onClick={() =>
+								onChange(
+									copyMetric(
+										metric,
+										existingMetrics.map(
+											getOverviewMetricName
+										)
+									)
+								)
+							}
+							size="sm"
+						>
+							{Liferay.Language.get('save-as-new-metric')}
+						</ClayButton>
+					}
+					className="mb-4"
+					displayType="warning"
+					onClose={() => setWarningDismissed(true)}
+					title={`${Liferay.Language.get('warning')}:`}
+					variant="inline"
+				>
+					{sub(
+						Liferay.Language.get(
+							'this-custom-metric-is-also-used-in-x.-changes-apply-to-all-of-them'
+						),
+						[
+							joinWithConjunction(
+								otherLifecycles.map(({name}) => name)
+							),
+						],
+						false
+					)}
+				</ClayAlert>
+			)}
+
+			<div className="align-items-center d-flex mb-5">
+				<div className="flex-grow-1">
+					<BaseEditPage.Title
+						errorMessage={nameErrorMessage}
+						id={NAME_ID}
+						label={Liferay.Language.get('name')}
+						maxLength={LIFECYCLE_METRIC_NAME_MAX_LENGTH}
+						onBlur={() => onFieldBlur(NAME_ID)}
+						onChange={(event) =>
+							onChange({...metric, name: event.target.value})
+						}
+						placeholder={Liferay.Language.get('new-metric')}
+						required
+						value={metric.name}
+					/>
+				</div>
+
+				{nameAction && (
+					<div className="flex-shrink-0 ml-3">{nameAction}</div>
+				)}
+			</div>
+
+			<LifecycleFieldRow
+				errorMessage={descriptionErrorMessage}
+				icon="align-left"
+				id={DESCRIPTION_ID}
+				label={Liferay.Language.get('description')}
+				required
+			>
+				<ClayInput
+					aria-describedby={
+						descriptionErrorMessage
+							? `${DESCRIPTION_ID}Error`
+							: undefined
+					}
+					id={DESCRIPTION_ID}
+					maxLength={LIFECYCLE_METRIC_DESCRIPTION_MAX_LENGTH}
+					onBlur={() => onFieldBlur(DESCRIPTION_ID)}
+					onChange={(event) =>
+						onChange({...metric, description: event.target.value})
+					}
+					required
+					value={metric.description}
+				/>
+			</LifecycleFieldRow>
+
+			<Card className="mt-4">
+				<Card.Body>
+					<div className="mb-4">
+						<Text size={6} weight="semi-bold">
+							{Liferay.Language.get('metric-definition')}
+						</Text>
+					</div>
+
+					<Text color="secondary" size={4} weight="semi-bold">
+						{Liferay.Language.get('criteria')}
+					</Text>
+
+					<p className="mt-2 text-secondary">
+						{Liferay.Language.get(
+							'an-account-is-counted-when-it-meets-these-criteria.-add-at-least-one-criterion'
+						)}
+					</p>
+
+					<div className="mt-3">
+						{catalogError ? (
+							<ErrorDisplay onReload={refetchCatalog} />
+						) : (
+							<CriteriaBuilder
+								addLabel={Liferay.Language.get('add-criterion')}
+								criteria={criteria}
+								fields={catalogFields?.items ?? []}
+								matchLabel={Liferay.Language.get(
+									'x-of-these-criteria-are-met'
+								)}
+								onChange={(nextCriteria) => {
+									setCriteria(nextCriteria);
+
+									onChange(
+										withCriteria(metric, nextCriteria)
+									);
+								}}
+							/>
+						)}
+					</div>
+				</Card.Body>
+			</Card>
+		</>
+	);
+};
+
+export default MetricDefinitionForm;

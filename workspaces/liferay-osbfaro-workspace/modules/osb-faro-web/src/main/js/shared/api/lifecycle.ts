@@ -1,8 +1,11 @@
 import sendRequest from 'shared/util/request';
 import {buildSortString, NAME} from 'shared/util/pagination';
+import {IOverviewMetricEntry} from 'shared/api/overview-metrics';
+import {IOverviewMetricValue, OverviewMetricSlots} from 'lifecycle/utils/types';
 import {OrderByDirections} from 'shared/util/constants';
 
 export interface ILifecycle {
+	accountLifecycleMetrics?: OverviewMetricSlots;
 	authorName?: string | null;
 	defaultAccountLifecycle?: boolean;
 	description?: string;
@@ -153,6 +156,7 @@ export interface ILifecycleStagePayload {
 }
 
 interface ICreateLifecycle {
+	accountLifecycleMetrics?: OverviewMetricSlots<IOverviewMetricEntry>;
 	channelId: string;
 	description: string;
 	groupId: string;
@@ -162,6 +166,7 @@ interface ICreateLifecycle {
 }
 
 export async function createLifecycle({
+	accountLifecycleMetrics,
 	channelId,
 	description,
 	groupId,
@@ -172,6 +177,7 @@ export async function createLifecycle({
 	return sendRequest({
 		data: {
 			accountLifecycle: {
+				...(accountLifecycleMetrics && {accountLifecycleMetrics}),
 				accountLifecycleStages: stages,
 				description,
 				name,
@@ -209,6 +215,26 @@ export async function updateLifecycle({
 		method: 'PUT',
 		path: `contacts/${groupId}/account-lifecycle/${lifecycleId}`,
 	});
+}
+
+interface IUpdateLifecycleOverviewMetrics extends IFetchLifecycle {
+	accountLifecycleMetrics: OverviewMetricSlots<IOverviewMetricEntry>;
+}
+
+// The cards are saved in place, so the lifecycle keeps its version.
+
+export async function updateLifecycleOverviewMetrics({
+	accountLifecycleMetrics,
+	groupId,
+	lifecycleId,
+}: IUpdateLifecycleOverviewMetrics): Promise<OverviewMetricSlots> {
+	const lifecycle: ILifecycleDetail = await sendRequest({
+		data: {accountLifecycleMetrics},
+		method: 'PATCH',
+		path: `contacts/${groupId}/account-lifecycle/${lifecycleId}`,
+	});
+
+	return lifecycle.accountLifecycleMetrics!;
 }
 
 export async function deleteLifecycle({
@@ -251,12 +277,12 @@ interface IFetchOverviewMetrics {
 	lifecycleId: string;
 }
 
-export async function fetchOverviewMetrics({
+export async function fetchOverviewMetricValues({
 	country,
 	groupId,
 	industry,
 	lifecycleId,
-}: IFetchOverviewMetrics) {
+}: IFetchOverviewMetrics): Promise<OverviewMetricSlots<IOverviewMetricValue>> {
 	return sendRequest({
 		data: {
 			...(country && {country}),

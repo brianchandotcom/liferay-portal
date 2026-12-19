@@ -13,11 +13,11 @@ import LifecycleSwitchPanel, {
 } from 'lifecycle/components/LifecycleSwitchPanel';
 import LifecycleChart from 'lifecycle/components/LifecycleChart';
 import LifecycleNotFound from 'lifecycle/components/LifecycleNotFound';
+import LifecycleOverview from 'lifecycle/components/LifecycleOverview';
 import LifecycleSticker from 'lifecycle/components/LifecycleSticker';
 import LifecyclesPage from 'lifecycle/components/LifecyclesPage';
 import TrailingNinetyDayRange from 'shared/components/TrailingNinetyDayRange';
 import Loading from 'shared/components/Loading';
-import OverviewSection from '../components/OverviewSection';
 import React, {useContext, useRef, useState} from 'react';
 import SegmentDropdown from 'shared/components/SegmentDropdown';
 import {ChannelContext} from 'shared/context/channel';
@@ -32,12 +32,18 @@ import {
 } from 'lifecycle/components/LifecycleEmptyStates';
 import {RangeKeyTimeRanges} from 'shared/util/constants';
 import {SectionHeader} from 'shared/components/SectionHeader';
+import {useFetchLifecycle} from 'lifecycle/hooks/useFetchLifecycle';
 import {useLifecycleAccountData} from 'lifecycle/hooks/useLifecycleAccountData';
 import {useLifecycleActions} from 'lifecycle/hooks/useLifecycleActions';
 import {useRequest} from 'shared/hooks/useRequest';
 import {useSegmentFilter} from 'shared/hooks/useSegmentFilter';
 import {noop} from 'lodash';
 import {AccountDataStatus} from 'lifecycle/utils/types';
+import {getDefaultOverviewMetrics} from 'lifecycle/utils/overviewMetrics';
+import {
+	OverviewMetricCardNumber,
+	toEditOverviewMetricsURL,
+} from 'lifecycle/utils/lifecycleRoutes';
 import {usePageConfig} from 'shared/context/pageConfig';
 import {setUriQueryValues} from 'shared/util/url';
 
@@ -53,24 +59,6 @@ const ProcessingLifecycleEmptyState = () => (
 		/>
 	</div>
 );
-
-const LifecycleOverview = () => {
-	const {groupId} = usePageConfig();
-
-	const {filters, lifecycleId} = useLifecycle();
-
-	const {data: overviewData, loading: overviewLoading} = useRequest({
-		dataSourceFn: API.lifecycle.fetchOverviewMetrics,
-		variables: {
-			country: filters.countryFilter,
-			groupId: groupId!,
-			industry: filters.industryFilter,
-			lifecycleId,
-		},
-	});
-
-	return <OverviewSection loading={overviewLoading} metrics={overviewData} />;
-};
 
 const LifecycleStagesSection = () => {
 	const {groupId} = usePageConfig();
@@ -171,15 +159,10 @@ const BaseLifecycle = () => {
 		lifecycleIdParam ?? defaultLifecycles?.[0]?.externalReferenceCode;
 
 	const {
-		data: lifecycle,
 		error: lifecycleError,
+		lifecycle,
 		loading: lifecycleLoading,
-	} = useRequest({
-		dataSourceFn: API.lifecycle.fetchLifecycle,
-		resetStateIfSkipingRequest: true,
-		skipRequest: !lifecycleId,
-		variables: {groupId: groupId!, lifecycleId: lifecycleId!},
-	});
+	} = useFetchLifecycle({lifecycleId});
 
 	const switchButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -248,6 +231,15 @@ const BaseLifecycle = () => {
 	];
 
 	const title = lifecycle?.name ?? '';
+
+	const editMetric = (card: OverviewMetricCardNumber) =>
+		Liferay.Util.navigate(
+			toEditOverviewMetricsURL({
+				card,
+				editLifecycleURL,
+				lifecycleId: lifecycleId!,
+			})
+		);
 
 	if (
 		accountDataStatus === AccountDataStatus.Loading ||
@@ -403,7 +395,15 @@ const BaseLifecycle = () => {
 						<ProcessingLifecycleEmptyState />
 					) : (
 						<>
-							<LifecycleOverview />
+							<LifecycleOverview
+								metrics={
+									lifecycle.accountLifecycleMetrics ??
+									getDefaultOverviewMetrics()
+								}
+								onEditMetric={
+									authorized ? editMetric : undefined
+								}
+							/>
 
 							<LifecycleStagesSection />
 

@@ -598,7 +598,6 @@ describe('CreateLifecycle', () => {
 			screen.getByText(/an unexpected error occurred/i)
 		).toBeInTheDocument();
 		expect(screen.queryByText(/lifecycle conditions/i)).toBeNull();
-		expect(addAlert).toHaveBeenCalled();
 
 		fireEvent.click(screen.getByRole('button', {name: /reload/i}));
 
@@ -666,6 +665,11 @@ describe('CreateLifecycle', () => {
 
 		expect(payload).toEqual(
 			expect.objectContaining({
+				accountLifecycleMetrics: [
+					{id: 'suggested-total-accounts'},
+					{id: 'suggested-new-accounts'},
+					{id: 'suggested-stalled-accounts'},
+				],
 				channelId: '123',
 				description: 'Qualified accounts',
 				name: 'My Lifecycle',

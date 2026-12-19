@@ -11,10 +11,11 @@ import {
 	buildUpdateLifecyclePayload,
 	stageConfigsFromLifecycle,
 } from 'lifecycle/utils/lifecyclePayload';
+import {useFetchLifecycle} from 'lifecycle/hooks/useFetchLifecycle';
 import {useLifecycleAccountData} from 'lifecycle/hooks/useLifecycleAccountData';
 import {useLifecycleSettingsForm} from 'lifecycle/hooks/useLifecycleSettingsForm';
-import {useRequest} from 'shared/hooks/useRequest';
 import {AccountDataStatus} from 'lifecycle/utils/types';
+import {saveLifecycleOverviewMetrics} from 'lifecycle/utils/overviewMetrics';
 import {usePageConfig} from 'shared/context/pageConfig';
 
 interface IEditLifecycleFormProps {
@@ -27,6 +28,7 @@ const EditLifecycleForm: React.FC<IEditLifecycleFormProps> = ({lifecycle}) => {
 	const form = useLifecycleSettingsForm({
 		description: lifecycle.description ?? '',
 		name: lifecycle.name ?? '',
+		overviewMetrics: lifecycle.accountLifecycleMetrics,
 		stageConfigs: () =>
 			stageConfigsFromLifecycle(lifecycle.accountLifecycleStages),
 	});
@@ -74,7 +76,15 @@ const EditLifecycleForm: React.FC<IEditLifecycleFormProps> = ({lifecycle}) => {
 		<LifecycleSettingsForm
 			authorName={lifecycle.authorName ?? ''}
 			form={form}
+			lifecycleExternalReferenceCode={lifecycle.externalReferenceCode}
 			modifiedDate={lifecycle.modifiedDate}
+			onSaveOverviewMetrics={(slots) =>
+				saveLifecycleOverviewMetrics({
+					groupId: groupId!,
+					lifecycleId: lifecycle.id,
+					slots,
+				})
+			}
 			onSubmit={handleSave}
 			submitLabel={Liferay.Language.get('save-lifecycle')}
 			title={Liferay.Language.get('edit-lifecycle')}
@@ -85,7 +95,6 @@ const EditLifecycleForm: React.FC<IEditLifecycleFormProps> = ({lifecycle}) => {
 const EditLifecycle = () => {
 	const {
 		currentUser,
-		groupId,
 		params: {lifecycleId},
 	} = usePageConfig();
 
@@ -93,13 +102,10 @@ const EditLifecycle = () => {
 		useLifecycleAccountData();
 
 	const {
-		data: lifecycle,
 		error: lifecycleError,
+		lifecycle,
 		loading: lifecycleLoading,
-	} = useRequest({
-		dataSourceFn: API.lifecycle.fetchLifecycle,
-		variables: {groupId: groupId!, lifecycleId: lifecycleId!},
-	});
+	} = useFetchLifecycle({lifecycleId});
 
 	if (accountDataStatus === AccountDataStatus.Loading || lifecycleLoading) {
 		return (

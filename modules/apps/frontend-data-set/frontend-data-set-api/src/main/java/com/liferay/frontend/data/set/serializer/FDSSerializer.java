@@ -15,6 +15,7 @@ import com.liferay.portal.kernel.json.JSONObject;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Daniel Sanz
@@ -52,8 +53,15 @@ public interface FDSSerializer {
 		List<FDSFilter> fdsFilters, String fdsName,
 		HttpServletRequest httpServletRequest);
 
+	public default JSONArray serializeFilters(
+		String fdsName, HttpServletRequest httpServletRequest) {
+
+		return serializeFilters(fdsName, httpServletRequest, null);
+	}
+
 	public JSONArray serializeFilters(
-		String fdsName, HttpServletRequest httpServletRequest);
+		String fdsName, HttpServletRequest httpServletRequest,
+		JSONObject tokenResolutionsJSONObject);
 
 	public JSONArray serializeGroupedFilters(
 		String fdsName, HttpServletRequest httpServletRequest);
@@ -75,6 +83,10 @@ public interface FDSSerializer {
 
 	public boolean serializeSearchSuggestionsEnabled(
 		String fdsName, HttpServletRequest httpServletRequest);
+
+	public Map<String, String> serializeSelectionFilterAPIURLs(
+		String fdsName, HttpServletRequest httpServletRequest,
+		boolean interpolate, JSONObject tokenResolutionsJSONObject);
 
 	public boolean serializeShowColumnsVisibility(
 		String fdsName, HttpServletRequest httpServletRequest);

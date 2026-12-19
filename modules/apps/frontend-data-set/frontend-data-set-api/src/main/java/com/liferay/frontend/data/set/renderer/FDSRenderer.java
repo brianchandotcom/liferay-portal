@@ -23,6 +23,10 @@ public interface FDSRenderer {
 		String fdsName, HttpServletRequest httpServletRequest,
 		boolean interpolate, JSONObject tokenResolutionsJSONObject);
 
+	public Map<String, String> getSelectionFilterFDSAPIURLs(
+		String fdsName, HttpServletRequest httpServletRequest,
+		boolean interpolate, JSONObject tokenResolutionsJSONObject);
+
 	public void render(
 		Map<String, Object> baseProps, String componentId, String fdsName,
 		HttpServletRequest httpServletRequest,

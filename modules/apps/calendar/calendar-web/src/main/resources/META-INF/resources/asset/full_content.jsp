@@ -11,15 +11,21 @@
 String languageId = LanguageUtil.getLanguageId(request);
 %>
 
+<liferay-util:html-top
+	outputKey="com.liferay.calendar.web#/asset/full_content.jsp"
+>
+	<aui:link hashedFile="<%= true %>" href="calendar-web/css/main.css" rel="stylesheet" type="text/css" />
+</liferay-util:html-top>
+
 <div class="calendar-asset-full-content">
 
 	<%
-	String description = calendarBooking.getDescription(languageId);
+	String sanitizedDescription = CalendarUtil.getSanitizedDescription(calendarBooking, LocaleUtil.fromLanguageId(languageId));
 	%>
 
-	<c:if test="<%= Validator.isNotNull(description) %>">
+	<c:if test="<%= Validator.isNotNull(sanitizedDescription) %>">
 		<div>
-			<%= description %>
+			<%= sanitizedDescription %>
 		</div>
 	</c:if>
 

@@ -5,7 +5,6 @@
 
 import {
 	getStoredChatExternalReferenceCode,
-	isChatStorageEnabled,
 	removeStoredChatExternalReferenceCode,
 	storeChatExternalReferenceCode,
 } from '../../../../src/main/resources/META-INF/resources/js/AIAssistantChat/utils/chatStorage';
@@ -16,13 +15,11 @@ describe('chatStorage', () => {
 	const {getCompanyId, getUserId} = Liferay.ThemeDisplay;
 
 	beforeEach(() => {
-		Liferay.FeatureFlags['LPD-114111'] = true;
 		Liferay.ThemeDisplay.getCompanyId = () => '1';
 		Liferay.ThemeDisplay.getUserId = () => '2';
 	});
 
 	afterEach(() => {
-		Liferay.FeatureFlags['LPD-114111'] = false;
 		Liferay.ThemeDisplay.getCompanyId = getCompanyId;
 		Liferay.ThemeDisplay.getUserId = getUserId;
 
@@ -61,22 +58,8 @@ describe('chatStorage', () => {
 	it('stores nothing when functional cookies are declined', () => {
 		document.cookie = 'CONSENT_TYPE_FUNCTIONAL=false; path=/';
 
-		expect(isChatStorageEnabled()).toBe(false);
 		expect(storeChatExternalReferenceCode(undefined, 'chat-1')).toBe(false);
 		expect(window.localStorage.length).toBe(0);
 		expect(getStoredChatExternalReferenceCode()).toBeNull();
-	});
-
-	it('does nothing when the feature flag is disabled', () => {
-		window.localStorage.setItem(DEFAULT_STORAGE_KEY, 'chat-1');
-
-		Liferay.FeatureFlags['LPD-114111'] = false;
-
-		expect(isChatStorageEnabled()).toBe(false);
-		expect(getStoredChatExternalReferenceCode()).toBeNull();
-
-		removeStoredChatExternalReferenceCode();
-
-		expect(window.localStorage.getItem(DEFAULT_STORAGE_KEY)).toBe('chat-1');
 	});
 });

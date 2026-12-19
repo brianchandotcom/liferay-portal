@@ -1285,6 +1285,18 @@ describe('AIAssistantHost', () => {
 	});
 
 	describe('newSession command', () => {
+		const {getCompanyId, getUserId} = Liferay.ThemeDisplay;
+
+		beforeEach(() => {
+			Liferay.ThemeDisplay.getCompanyId = () => '1';
+			Liferay.ThemeDisplay.getUserId = () => '2';
+		});
+
+		afterEach(() => {
+			Liferay.ThemeDisplay.getCompanyId = getCompanyId;
+			Liferay.ThemeDisplay.getUserId = getUserId;
+		});
+
 		it('keeps the conversation open when a later command omits newSession', async () => {
 			const fakeEventSource1 = createFakeEventSource();
 			const fakeEventSource2 = createFakeEventSource();

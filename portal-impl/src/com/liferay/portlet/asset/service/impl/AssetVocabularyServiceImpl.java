@@ -549,6 +549,13 @@ public class AssetVocabularyServiceImpl extends AssetVocabularyServiceBaseImpl {
 		AssetVocabularyPermission.check(
 			getPermissionChecker(), vocabularyId, ActionKeys.UPDATE);
 
+		if (serviceContext.isAddGroupPermissions() ||
+			serviceContext.isAddGuestPermissions()) {
+
+			AssetVocabularyPermission.check(
+				getPermissionChecker(), vocabularyId, ActionKeys.PERMISSIONS);
+		}
+
 		_checkSystemVocabulary(settings);
 
 		return assetVocabularyLocalService.updateVocabulary(

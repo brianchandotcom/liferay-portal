@@ -11,6 +11,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.TomcatClusterTestRule;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.test.cluster.tomcat.TomcatCluster;
@@ -22,12 +23,12 @@ import java.io.PrintStream;
 import java.io.Serializable;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -181,10 +182,10 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 			" nodes licensed for this cluster has been exceeded");
 	}
 
-	protected long getTimeStamp() throws Exception {
-		Method method = findMethod("timestamp.method");
+	protected long getTimestamp() {
+		Date uptimeDate = PortalUtil.getUptimeDate();
 
-		return (long)method.invoke(null);
+		return uptimeDate.getTime();
 	}
 
 	protected void testClusterLicense(
@@ -206,7 +207,7 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 		List<TomcatNode> temporaryTomcatNodes = new ArrayList<>();
 
 		TomcatNode.ClusterExecutable<Serializable> clusterExecutable =
-			getClusterExecutable(tomcatNode1.syncExecute(this::getTimeStamp));
+			getClusterExecutable(tomcatNode1.syncExecute(this::getTimestamp));
 
 		for (int i = 0; i < maxClusterNodes; i++) {
 			temporaryTomcatNodes.add(startTomcatNode(true, clusterExecutable));
@@ -297,7 +298,7 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 
 		_restartTomcatNode(
 			tomcatNode1,
-			getClusterExecutable(tomcatNode2.syncExecute(this::getTimeStamp)));
+			getClusterExecutable(tomcatNode2.syncExecute(this::getTimestamp)));
 
 		testConsoleMessageListener.assertMessageListened(messageFuture1);
 		testConsoleMessageListener.assertMessageListened(messageFuture2);
@@ -345,7 +346,7 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 
 		TomcatNode tomcatNode2 = startTomcatNode(
 			false,
-			getClusterExecutable(tomcatNode1.syncExecute(this::getTimeStamp)));
+			getClusterExecutable(tomcatNode1.syncExecute(this::getTimestamp)));
 
 		Future<String> messageFuture2 = testConsoleMessageListener.register(
 			tomcatNode2.getNodeId(), _CONSOLE_KEY_TEMPORARY_NODE_MANUAL,

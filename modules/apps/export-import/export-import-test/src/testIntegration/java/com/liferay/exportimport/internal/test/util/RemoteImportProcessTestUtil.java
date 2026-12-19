@@ -57,16 +57,16 @@ public class RemoteImportProcessTestUtil {
 
 	public static ObjectEntry addRemoteImportProcessObjectEntry(
 			BackgroundTask exportBackgroundTask, int importStatus,
-			ObjectEntry remoteInstanceObjectEntry)
+			ObjectEntry remoteInstanceObjectEntry, long userId)
 		throws Exception {
 
 		ObjectDefinition objectDefinition =
-			ObjectDefinitionLocalServiceUtil.getObjectDefinition(
-				TestPropsValues.getCompanyId(), "RemoteImportProcess");
+			ObjectDefinitionLocalServiceUtil.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_REMOTE_IMPORT_PROCESS", TestPropsValues.getCompanyId());
 
 		ObjectEntry objectEntry = ObjectEntryLocalServiceUtil.addObjectEntry(
-			0, TestPropsValues.getUserId(),
-			objectDefinition.getObjectDefinitionId(), 0, null,
+			0, userId, objectDefinition.getObjectDefinitionId(), 0, null,
 			HashMapBuilder.<String, Serializable>put(
 				"exportProcessId", exportBackgroundTask.getBackgroundTaskId()
 			).put(
@@ -76,7 +76,7 @@ public class RemoteImportProcessTestUtil {
 			ServiceContextTestUtil.getServiceContext());
 
 		return ObjectEntryLocalServiceUtil.partialUpdateObjectEntry(
-			TestPropsValues.getUserId(), objectEntry.getObjectEntryId(), 0,
+			userId, objectEntry.getObjectEntryId(), 0,
 			HashMapBuilder.<String, Serializable>put(
 				"importStatus", importStatus
 			).build(),
@@ -84,6 +84,13 @@ public class RemoteImportProcessTestUtil {
 	}
 
 	public static ObjectEntry addRemoteInstanceObjectEntry() throws Exception {
+		return addRemoteInstanceObjectEntry(RandomTestUtil.randomString(), 0);
+	}
+
+	public static ObjectEntry addRemoteInstanceObjectEntry(
+			String hostname, int port)
+		throws Exception {
+
 		BatchEngineTestUtil.processBatchEngineUnits(
 			"com.liferay.exportimport.service",
 			RemoteImportProcessTestUtil.class,
@@ -92,8 +99,9 @@ public class RemoteImportProcessTestUtil {
 			});
 
 		ObjectDefinition objectDefinition =
-			ObjectDefinitionLocalServiceUtil.getObjectDefinition(
-				TestPropsValues.getCompanyId(), "RemoteInstance");
+			ObjectDefinitionLocalServiceUtil.
+				getObjectDefinitionByExternalReferenceCode(
+					"L_REMOTE_INSTANCE", TestPropsValues.getCompanyId());
 
 		return ObjectEntryLocalServiceUtil.addObjectEntry(
 			0, TestPropsValues.getUserId(),
@@ -103,9 +111,11 @@ public class RemoteImportProcessTestUtil {
 			).put(
 				"clientSecret", RandomTestUtil.randomString()
 			).put(
-				"hostname", RandomTestUtil.randomString()
+				"hostname", hostname
 			).put(
 				"name", RandomTestUtil.randomString()
+			).put(
+				"port", port
 			).build(),
 			ServiceContextTestUtil.getServiceContext());
 	}

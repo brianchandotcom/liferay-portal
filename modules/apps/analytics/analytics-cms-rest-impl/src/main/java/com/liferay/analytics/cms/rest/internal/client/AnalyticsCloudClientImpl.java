@@ -14,6 +14,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.type.TypeFactory;
 
+import com.liferay.analytics.cms.rest.cloud.client.AnalyticsCloudClient;
+import com.liferay.analytics.cms.rest.cloud.client.constants.IndividualSegmentConstants;
+import com.liferay.analytics.cms.rest.dto.v1_0.IndividualSegment;
 import com.liferay.analytics.cms.rest.dto.v1_0.Metric;
 import com.liferay.analytics.cms.rest.dto.v1_0.ObjectEntryAcquisitionChannel;
 import com.liferay.analytics.cms.rest.dto.v1_0.ObjectEntryHistogramMetric;
@@ -32,6 +35,7 @@ import com.liferay.object.model.ObjectDefinitionTable;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
@@ -39,6 +43,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -59,22 +64,108 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
+
 /**
  * @author Rachael Koestartyo
  */
-public class AnalyticsCloudClient {
+@Component(service = AnalyticsCloudClient.class)
+public class AnalyticsCloudClientImpl implements AnalyticsCloudClient {
 
-	public AnalyticsCloudClient(Http http) {
-		this(http, null);
+	@Override
+	public Page<IndividualSegment> getIndividualSegmentsPage(
+			AnalyticsConfiguration analyticsConfiguration, Long channelId,
+			Pagination pagination, String[] segmentCategories,
+			String[] segmentTypes)
+		throws Exception {
+
+		_validateValues(
+			"segment category",
+			new String[] {
+				IndividualSegmentConstants.SEGMENT_CATEGORY_ACCOUNT,
+				IndividualSegmentConstants.SEGMENT_CATEGORY_INDIVIDUAL
+			},
+			segmentCategories);
+		_validateValues("segment type", _SEGMENT_TYPES, segmentTypes);
+
+		try {
+			Http.Options options = _getOptions(analyticsConfiguration);
+
+			options.addHeader("Accept", ContentTypes.APPLICATION_JSON);
+
+			String location = String.join(
+				StringPool.BLANK,
+				analyticsConfiguration.liferayAnalyticsFaroBackendURL(),
+				"/api/1.0/individual-segments");
+
+			location = HttpComponentsUtil.addParameter(
+				location, "dataSourceId",
+				analyticsConfiguration.liferayAnalyticsDataSourceId());
+			location = HttpComponentsUtil.addParameter(
+				location, "filter",
+				_getIndividualSegmentsFilterString(
+					channelId, segmentCategories, segmentTypes));
+			location = HttpComponentsUtil.addParameter(
+				location, "page", pagination.getPage() - 1);
+			location = HttpComponentsUtil.addParameter(
+				location, "size", pagination.getPageSize());
+
+			options.setLocation(location);
+
+			String content = _http.URLtoString(options);
+
+			Http.Response response = options.getResponse();
+
+			if (response.getResponseCode() != HttpURLConnection.HTTP_OK) {
+				if (_log.isDebugEnabled()) {
+					_log.debug("Response code " + response.getResponseCode());
+				}
+
+				throw new PortalException("Unable to get individual segments");
+			}
+
+			ObjectMapper objectMapper = ObjectMapperHolder._objectMapper;
+
+			JsonNode jsonNode = objectMapper.readTree(content);
+
+			List<IndividualSegment> individualSegments = new ArrayList<>();
+
+			JsonNode individualSegmentsJsonNode = jsonNode.at(
+				"/_embedded/individual-segments");
+
+			if (individualSegmentsJsonNode.isArray()) {
+				TypeFactory typeFactory = TypeFactory.defaultInstance();
+
+				ObjectReader objectReader = objectMapper.readerFor(
+					typeFactory.constructCollectionType(
+						List.class, IndividualSegment.class));
+
+				individualSegments = objectReader.readValue(
+					individualSegmentsJsonNode);
+			}
+
+			long totalCount = individualSegments.size();
+
+			JsonNode totalElementsJsonNode = jsonNode.at("/page/totalElements");
+
+			if (totalElementsJsonNode.isNumber()) {
+				totalCount = totalElementsJsonNode.asLong();
+			}
+
+			return Page.of(individualSegments, pagination, totalCount);
+		}
+		catch (Exception exception) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(exception);
+			}
+
+			throw new PortalException(
+				"Unable to get individual segments", exception);
+		}
 	}
 
-	public AnalyticsCloudClient(
-		Http http, ObjectDefinitionLocalService objectDefinitionLocalService) {
-
-		_http = http;
-		_objectDefinitionLocalService = objectDefinitionLocalService;
-	}
-
+	@Override
 	public InputStream getInputStream(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, String filterString, List<Long> groupIds,
@@ -124,6 +215,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public List<ObjectEntryAcquisitionChannel>
 			getObjectEntryAcquisitionChannels(
 				AnalyticsConfiguration analyticsConfiguration,
@@ -185,6 +277,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryHistogramMetric getObjectEntryHistogramMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey,
@@ -249,6 +342,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryMetric getObjectEntryMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey,
@@ -313,6 +407,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public ObjectEntryTopPages getObjectEntryTopPages(
 			AnalyticsConfiguration analyticsConfiguration,
 			String externalReferenceCode, Long groupId, Integer rangeKey)
@@ -376,6 +471,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceAssetConsumption getPerformanceAssetConsumption(
 			AnalyticsConfiguration analyticsConfiguration, Long categoryId,
 			List<Long> cmpProjectIds, String groupBy, List<Long> groupIds,
@@ -446,6 +542,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceHistogramMetric getPerformanceHistogramMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, Integer rangeKey,
@@ -506,6 +603,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceMetric getPerformanceMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, String metricType,
@@ -577,6 +675,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public PerformanceOverviewMetric getPerformanceOverviewMetric(
 			AnalyticsConfiguration analyticsConfiguration,
 			List<Long> cmpProjectIds, List<Long> groupIds, Integer rangeKey)
@@ -638,6 +737,7 @@ public class AnalyticsCloudClient {
 		}
 	}
 
+	@Override
 	public Page<PerformanceTopAsset> getPerformanceTopAssetPage(
 			AnalyticsConfiguration analyticsConfiguration, String filterString,
 			List<Long> groupIds, String keywords, Pagination pagination,
@@ -716,6 +816,30 @@ public class AnalyticsCloudClient {
 			throw new PortalException(
 				"Unable to get performance top asset", exception);
 		}
+	}
+
+	private String _getIndividualSegmentsFilterString(
+		Long channelId, String[] segmentCategories, String[] segmentTypes) {
+
+		List<String> filterStrings = new ArrayList<>();
+
+		if (channelId != null) {
+			filterStrings.add("channelId eq " + channelId);
+		}
+
+		if (ArrayUtil.isNotEmpty(segmentCategories)) {
+			filterStrings.add(
+				_getORFilterString("segmentCategory", segmentCategories));
+		}
+
+		if (ArrayUtil.isEmpty(segmentTypes)) {
+			segmentTypes = _SEGMENT_TYPES;
+		}
+
+		filterStrings.add(_getORFilterString("type", segmentTypes));
+		filterStrings.add("status eq 'ACTIVE'");
+
+		return StringUtil.merge(filterStrings, " and ");
 	}
 
 	private String _getLocation(
@@ -865,6 +989,19 @@ public class AnalyticsCloudClient {
 		}
 
 		return valueJsonNode.asDouble();
+	}
+
+	private String _getORFilterString(String fieldName, String[] values) {
+		return StringBundler.concat(
+			StringPool.OPEN_PARENTHESIS,
+			StringUtil.merge(
+				TransformUtil.transformToList(
+					values,
+					value -> StringBundler.concat(
+						fieldName, " eq ",
+						StringUtil.quote(value, StringPool.APOSTROPHE))),
+				" or "),
+			StringPool.CLOSE_PARENTHESIS);
 	}
 
 	private Http.Options _getOptions(
@@ -1061,11 +1198,34 @@ public class AnalyticsCloudClient {
 		}
 	}
 
-	private static final Log _log = LogFactoryUtil.getLog(
-		AnalyticsCloudClient.class);
+	private void _validateValues(
+		String name, String[] validValues, String[] values) {
 
-	private final Http _http;
-	private final ObjectDefinitionLocalService _objectDefinitionLocalService;
+		if (values == null) {
+			return;
+		}
+
+		for (String value : values) {
+			if (!ArrayUtil.contains(validValues, value)) {
+				throw new IllegalArgumentException(
+					StringBundler.concat("Invalid ", name, ": ", value));
+			}
+		}
+	}
+
+	private static final String[] _SEGMENT_TYPES = {
+		IndividualSegmentConstants.SEGMENT_TYPE_BATCH,
+		IndividualSegmentConstants.SEGMENT_TYPE_REAL_TIME
+	};
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		AnalyticsCloudClientImpl.class);
+
+	@Reference
+	private Http _http;
+
+	@Reference
+	private ObjectDefinitionLocalService _objectDefinitionLocalService;
 
 	private static class ObjectMapperHolder {
 

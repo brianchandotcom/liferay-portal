@@ -31,6 +31,7 @@ function getFragment(
 
 type Props = {
 	configurationSchema?: string;
+	fieldTypes?: string;
 	fragmentPortletNamespace: string;
 	fragmentSetExternalReferenceCode?: string;
 	siteExternalReferenceCode: string;
@@ -38,6 +39,7 @@ type Props = {
 
 export default function FragmentAIAssistantTriggerButton({
 	configurationSchema,
+	fieldTypes,
 	fragmentPortletNamespace,
 	fragmentSetExternalReferenceCode,
 	siteExternalReferenceCode,
@@ -57,6 +59,12 @@ export default function FragmentAIAssistantTriggerButton({
 					return;
 				}
 
+				Liferay.destroyComponents((component) =>
+					String(component.get?.('id')).startsWith(
+						`${fragmentPortletNamespace}fragmentEntries`
+					)
+				);
+
 				Liferay.Portlet.refresh(`#p_p_id${fragmentPortletNamespace}`);
 			}
 		);
@@ -71,16 +79,19 @@ export default function FragmentAIAssistantTriggerButton({
 			chatbotExternalReferenceCode={GENERATE_FRAGMENT_CHATBOT_ERC}
 			context={{
 				configurationSchema,
+				fieldTypes,
 				fragmentSetExternalReferenceCode,
 				siteExternalReferenceCode,
 			}}
+			defaultExpanded
 			greeting={Liferay.Language.get(
 				'hi-i-can-help-you-generate-fragments'
 			)}
 			hideLabel
 			instructionDefinitionScope=""
-			presentation="sidebar"
+			presentation="dropdown"
 			pushContainer="#main-content"
+			size="sm"
 			triggerId={AI_ASSISTANT_TRIGGER_ID}
 		/>
 	);

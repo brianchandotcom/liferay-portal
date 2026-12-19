@@ -753,9 +753,6 @@ public class LayoutImportController implements ImportController {
 		Group group = _groupLocalService.getGroup(
 			portletDataContext.getGroupId());
 
-		String layoutsImportMode = MapUtil.getString(
-			parameterMap, PortletDataHandlerKeys.LAYOUTS_IMPORT_MODE,
-			PortletDataHandlerKeys.LAYOUTS_IMPORT_MODE_MERGE_BY_LAYOUT_UUID);
 		boolean permissions = MapUtil.getBoolean(
 			parameterMap, PortletDataHandlerKeys.PERMISSIONS);
 
@@ -928,13 +925,6 @@ public class LayoutImportController implements ImportController {
 			}
 
 			_permissionImporter.readPortletDataPermissions(portletDataContext);
-		}
-
-		if (!layoutsImportMode.equals(
-				PortletDataHandlerKeys.
-					LAYOUTS_IMPORT_MODE_CREATED_FROM_PROTOTYPE)) {
-
-			_portletImportController.readExpandoTables(portletDataContext);
 		}
 
 		_portletImportController.readLocks(portletDataContext);

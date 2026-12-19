@@ -6,11 +6,6 @@
 package com.liferay.exportimport.internal.controller;
 
 import com.liferay.asset.link.model.adapter.StagedAssetLink;
-import com.liferay.expando.kernel.model.ExpandoColumn;
-import com.liferay.expando.kernel.model.ExpandoTable;
-import com.liferay.expando.kernel.service.ExpandoColumnLocalService;
-import com.liferay.expando.kernel.service.ExpandoTableLocalService;
-import com.liferay.expando.util.ExpandoConverterUtil;
 import com.liferay.exportimport.changeset.constants.ChangesetPortletKeys;
 import com.liferay.exportimport.configuration.ExportImportServiceConfiguration;
 import com.liferay.exportimport.constants.ExportImportConstants;
@@ -707,77 +702,13 @@ public class PortletImportControllerImpl implements PortletImportController {
 			serviceElement.asXML());
 	}
 
+	/**
+	 * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
+	 */
+	@Deprecated
 	@Override
 	public void readExpandoTables(PortletDataContext portletDataContext)
 		throws Exception {
-
-		String xml = portletDataContext.getZipEntryAsString(
-			ExportImportPathUtil.getSourceRootPath(portletDataContext) +
-				"/expando-tables.xml");
-
-		if (xml == null) {
-			return;
-		}
-
-		Document document = SAXReaderUtil.read(xml);
-
-		Element rootElement = document.getRootElement();
-
-		List<Element> expandoTableElements = rootElement.elements(
-			"expando-table");
-
-		for (Element expandoTableElement : expandoTableElements) {
-			String className = expandoTableElement.attributeValue("class-name");
-
-			ExpandoTable expandoTable =
-				_expandoTableLocalService.fetchDefaultTable(
-					portletDataContext.getCompanyId(), className);
-
-			if (expandoTable == null) {
-				expandoTable = _expandoTableLocalService.addDefaultTable(
-					portletDataContext.getCompanyId(), className);
-			}
-
-			List<Element> expandoColumnElements = expandoTableElement.elements(
-				"expando-column");
-
-			for (Element expandoColumnElement : expandoColumnElements) {
-				long columnId = GetterUtil.getLong(
-					expandoColumnElement.attributeValue("column-id"));
-				String name = expandoColumnElement.attributeValue("name");
-				int type = GetterUtil.getInteger(
-					expandoColumnElement.attributeValue("type"));
-				String defaultData = expandoColumnElement.elementText(
-					"default-data");
-				String typeSettings = expandoColumnElement.elementText(
-					"type-settings");
-
-				Serializable defaultDataObject =
-					ExpandoConverterUtil.getAttributeFromString(
-						type, defaultData);
-
-				ExpandoColumn expandoColumn =
-					_expandoColumnLocalService.fetchColumn(
-						expandoTable.getTableId(), name);
-
-				if (expandoColumn != null) {
-					_expandoColumnLocalService.updateColumn(
-						expandoColumn.getColumnId(), name, type,
-						defaultDataObject);
-				}
-				else {
-					expandoColumn = _expandoColumnLocalService.addColumn(
-						expandoTable.getTableId(), name, type,
-						defaultDataObject);
-				}
-
-				_expandoColumnLocalService.updateTypeSettings(
-					expandoColumn.getColumnId(), typeSettings);
-
-				portletDataContext.importPermissions(
-					ExpandoColumn.class, columnId, expandoColumn.getColumnId());
-			}
-		}
 	}
 
 	@Override
@@ -1287,8 +1218,8 @@ public class PortletImportControllerImpl implements PortletImportController {
 
 		portletDataContext.setManifestSummary(manifestSummary);
 
-		// Read expando tables, locks and permissions to make them
-		// available to the data handlers through the portlet data context
+		// Read locks and permissions to make them available to the data
+		// handlers through the portlet data context
 
 		Element rootElement = portletDataContext.getImportDataRootElement();
 
@@ -1326,16 +1257,6 @@ public class PortletImportControllerImpl implements PortletImportController {
 				portletDataContext.getGroupId(), userId, portletElement);
 
 			_permissionImporter.readPortletDataPermissions(portletDataContext);
-		}
-
-		String layoutsImportMode = MapUtil.getString(
-			parameterMap, PortletDataHandlerKeys.LAYOUTS_IMPORT_MODE);
-
-		if (!layoutsImportMode.equals(
-				PortletDataHandlerKeys.
-					LAYOUTS_IMPORT_MODE_CREATED_FROM_PROTOTYPE)) {
-
-			readExpandoTables(portletDataContext);
 		}
 
 		readLocks(portletDataContext);
@@ -1561,12 +1482,6 @@ public class PortletImportControllerImpl implements PortletImportController {
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;
-
-	@Reference
-	private ExpandoColumnLocalService _expandoColumnLocalService;
-
-	@Reference
-	private ExpandoTableLocalService _expandoTableLocalService;
 
 	@Reference
 	private ExportImportHelper _exportImportHelper;

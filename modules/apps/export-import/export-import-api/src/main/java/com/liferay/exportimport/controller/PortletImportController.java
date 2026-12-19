@@ -37,6 +37,10 @@ public interface PortletImportController extends ImportController {
 			PortletDataContext portletDataContext, Element serviceElement)
 		throws PortalException;
 
+	/**
+	 * @deprecated As of Cavanaugh (7.4.x), with no direct replacement
+	 */
+	@Deprecated
 	public void readExpandoTables(PortletDataContext portletDataContext)
 		throws Exception;
 

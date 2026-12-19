@@ -116,5 +116,5 @@ Simplicity never outranks safety: when the two trade off, choose the safer form.
 - Do not end a file with a trailing newline; the source formatter strips it, so the `\ No newline at end of file` marker in a diff is the expected state. [908]
 - In shell commands, use long form flags in alphabetical order [903], and put each argument of a multiline command on its own line [904].
 - In a shell script, define public functions like `main` before private underscore prefixed ones, sorted alphabetically within each group. [907]
-- Begin an inline comment with a capital letter and surround it with a blank line before and after. [905]
+- Begin an inline comment with a capital letter and surround it with a blank line before and after [905], and when you edit a multiline comment, rewrap it so every line but the last is filled to 80 columns. [911]
 - Separate logical groups with a blank line and keep the statements of one step adjacent, but keep the blank line between a burrito's wrapping declaration and the object it wraps, including a mock declared above the mock that its stubs return or look up [909]; in a `try` with resources, put a blank line between independent resources and one built from them [910].

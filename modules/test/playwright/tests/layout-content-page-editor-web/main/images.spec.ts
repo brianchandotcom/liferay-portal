@@ -4,9 +4,12 @@
  */
 
 import {Page, expect, mergeTests} from '@playwright/test';
+import {createReadStream} from 'fs';
+import path from 'path';
 
 import {apiHelpersTest} from '../../../fixtures/apiHelpersTest';
 import {featureFlagsTest} from '../../../fixtures/featureFlagsTest';
+import {isolatedSiteTest} from '../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../fixtures/loginTest';
 import {pageEditorPagesTest} from '../../../fixtures/pageEditorPagesTest';
 import {pageManagementSiteTest} from '../../../fixtures/pageManagementSiteTest';
@@ -19,6 +22,7 @@ const test = mergeTests(
 	featureFlagsTest({
 		'LPS-178052': {enabled: true},
 	}),
+	isolatedSiteTest,
 	loginTest(),
 	pageEditorPagesTest,
 	pageManagementSiteTest
@@ -275,5 +279,68 @@ test(
 		await expect(
 			page.getByLabel('Configuration Panel').getByText('355px')
 		).not.toBeVisible();
+	}
+);
+
+test(
+	'Render the image description from a field',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add a document and a page with an image
+
+		const document = {
+			description: getRandomString(),
+			title: getRandomString(),
+		};
+
+		await apiHelpers.headlessDelivery.postDocument(
+			site.id,
+			createReadStream(
+				path.join(__dirname, '/dependencies/file_upload_image_1.jpg')
+			),
+			document
+		);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: imageId,
+					key: 'BASIC_COMPONENT-image',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		// Use the description of the document
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		await pageEditorPage.selectDirectImage(document.title, imageId);
+
+		await page
+			.getByRole('combobox', {name: 'Image Description'})
+			.selectOption('field');
+
+		await expect(page.getByRole('combobox', {name: 'Field'})).toHaveValue(
+			'FileEntry_description'
+		);
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check the alt of the published image
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`);
+
+		await expect(
+			page.locator(
+				`[data-lfr-editable-id="image-square"][alt="${document.description}"]`
+			)
+		).toBeVisible();
 	}
 );

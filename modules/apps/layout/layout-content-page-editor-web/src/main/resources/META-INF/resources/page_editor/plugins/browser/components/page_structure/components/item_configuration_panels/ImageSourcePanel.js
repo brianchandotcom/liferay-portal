@@ -5,7 +5,7 @@
 
 import ClayForm, {ClaySelectWithOption} from '@clayui/form';
 import {useId} from 'frontend-js-components-web';
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 
 import {CheckboxField} from '../../../../../../app/components/fragment_configuration_fields/CheckboxField';
 import {BACKGROUND_IMAGE_FRAGMENT_ENTRY_PROCESSOR} from '../../../../../../app/config/constants/backgroundImageFragmentEntryProcessor';
@@ -14,6 +14,7 @@ import {EDITABLE_TYPES} from '../../../../../../app/config/constants/editableTyp
 import {STANDARD_IMAGE_SIZE_LIMIT} from '../../../../../../app/config/constants/standardImageSizeLimit';
 import {VIEWPORT_SIZES} from '../../../../../../app/config/constants/viewportSizes';
 import {config} from '../../../../../../app/config/index';
+import {useCollectionConfig} from '../../../../../../app/contexts/CollectionItemContext';
 import {useGlobalContext} from '../../../../../../app/contexts/GlobalContext';
 import {
 	useDispatch,
@@ -25,9 +26,17 @@ import updateEditableValuesThunk from '../../../../../../app/thunks/updateEditab
 import isMapped from '../../../../../../app/utils/editable_value/isMapped';
 import isMappedToCollection from '../../../../../../app/utils/editable_value/isMappedToCollection';
 import isMappedToInfoItem from '../../../../../../app/utils/editable_value/isMappedToInfoItem';
+import isMappedToStructure from '../../../../../../app/utils/editable_value/isMappedToStructure';
+import removeAltFieldId from '../../../../../../app/utils/editable_value/removeAltFieldId';
+import getCollectionMappingFieldsKey from '../../../../../../app/utils/getCollectionMappingFieldsKey';
 import {getEditableLocalizedValue} from '../../../../../../app/utils/getEditableLocalizedValue';
+import getMappingFieldsKey from '../../../../../../app/utils/getMappingFieldsKey';
 import {setIn} from '../../../../../../app/utils/setIn';
 import {updateIn} from '../../../../../../app/utils/updateIn';
+import {
+	ImageDescriptionFieldSelector,
+	useImageDescriptionFields,
+} from '../../../../../../common/components/ImageDescriptionFieldSelector';
 import {ImageSelector} from '../../../../../../common/components/ImageSelector';
 import {ImageSelectorDescription} from '../../../../../../common/components/ImageSelectorDescription';
 import {ImageSelectorSize} from '../../../../../../common/components/ImageSelectorSize';
@@ -77,7 +86,7 @@ export default function ImageSourcePanel({item}) {
 						[item.editableValueNamespace, item.editableId],
 						{
 							config: {
-								...(editableValue.config || {}),
+								...removeAltFieldId(editableValue.config),
 								alt: {},
 								imageConfiguration: {},
 							},
@@ -168,6 +177,40 @@ function DirectImagePanel({item}) {
 		languageId
 	);
 
+	const fileEntryId = editableContent?.fileEntryId;
+
+	const fieldsRequest = useMemo(
+		() => (fileEntryId ? {fileEntryId: String(fileEntryId)} : null),
+		[fileEntryId]
+	);
+
+	const fields = useImageDescriptionFields(fieldsRequest);
+
+	const handleAltFieldIdChanged = (nextAltFieldId) => {
+		dispatch(
+			updateEditableValuesThunk({
+				editableValues: updateIn(
+					editableValues,
+					[processorKey, editableId, 'config'],
+					(currentEditableConfig) => {
+						const nextEditableConfig = setAltFieldId(
+							currentEditableConfig,
+							nextAltFieldId
+						);
+
+						if (nextAltFieldId) {
+							nextEditableConfig.alt = {};
+						}
+
+						return nextEditableConfig;
+					},
+					{}
+				),
+				fragmentEntryLinkId,
+			})
+		);
+	};
+
 	const handleImageChanged = (nextImage) => {
 		let nextEditableValue;
 
@@ -191,6 +234,11 @@ function DirectImagePanel({item}) {
 				delete nextEditableValue[languageId];
 			}
 		}
+
+		nextEditableValue = {
+			...nextEditableValue,
+			config: removeAltFieldId(nextEditableValue.config),
+		};
 
 		if (!nextEditableValue.config?.imageConfiguration) {
 			nextEditableValue = setIn(
@@ -289,12 +337,31 @@ function DirectImagePanel({item}) {
 
 			{selectedViewportSize === VIEWPORT_SIZES.desktop &&
 				type === EDITABLE_TYPES.image && (
-					<ImageSelectorDescription
-						imageDescription={imageDescription}
-						onImageDescriptionChanged={
-							handleImageDescriptionChanged
-						}
-					/>
+					<>
+						{fieldsRequest && (
+							<ImageDescriptionFieldSelector
+								allowManual
+								altFieldId={editableConfig.altFieldId}
+								fields={fields}
+								onAltFieldIdChanged={handleAltFieldIdChanged}
+							/>
+						)}
+
+						{!editableConfig.altFieldId && (
+							<ImageSelectorDescription
+								imageDescription={imageDescription}
+								onImageDescriptionChanged={
+									handleImageDescriptionChanged
+								}
+
+								// The source select above already shows the
+								// "Image Description" label, so the input
+								// only keeps it for assistive technologies.
+
+								showLabel={!fields?.length}
+							/>
+						)}
+					</>
 				)}
 		</>
 	);
@@ -305,16 +372,114 @@ DirectImagePanel.propTypes = {
 };
 
 function MappingImagePanel({item}) {
+	const collectionConfig = useCollectionConfig();
+	const dispatch = useDispatch();
+	const fragmentEntryLinks = useSelector((state) => state.fragmentEntryLinks);
+	const mappingFields = useSelector((state) => state.mappingFields);
 	const selectedViewportSize = useSelector(
 		(state) => state.selectedViewportSize
 	);
+
+	const {editableValues} = fragmentEntryLinks[item.fragmentEntryLinkId];
+
+	const editableValue =
+		editableValues[item.editableValueNamespace][item.editableId];
+
+	const {
+		classNameId,
+		classPK,
+		collectionFieldId,
+		externalReferenceCode,
+		fieldId,
+		mappedField,
+		scopeExternalReferenceCode,
+	} = editableValue;
+
+	const mappedToInfoItem = isMappedToInfoItem(editableValue);
+
+	const fieldsRequest = useMemo(() => {
+		if (!mappedToInfoItem) {
+			return null;
+		}
+
+		const body = {classNameId, fieldId};
+
+		if (classPK) {
+			body.classPK = classPK;
+		}
+
+		if (externalReferenceCode) {
+			body.externalReferenceCode = externalReferenceCode;
+		}
+
+		if (scopeExternalReferenceCode) {
+			body.scopeExternalReferenceCode = scopeExternalReferenceCode;
+		}
+
+		return body;
+	}, [
+		classNameId,
+		classPK,
+		externalReferenceCode,
+		fieldId,
+		mappedToInfoItem,
+		scopeExternalReferenceCode,
+	]);
+
+	const imageDescriptionFields = useImageDescriptionFields(fieldsRequest);
+
+	let fields = imageDescriptionFields;
+
+	if (collectionFieldId && collectionConfig) {
+		fields =
+			mappingFields[
+				getCollectionMappingFieldsKey(collectionConfig.collection)
+			];
+	}
+	else if (mappedField) {
+		fields =
+			mappingFields[getMappingFieldsKey(config.selectedMappingTypes)];
+	}
+
+	const handleAltFieldIdChanged = (nextAltFieldId) => {
+		dispatch(
+			updateEditableValuesThunk({
+				editableValues: updateIn(
+					editableValues,
+					[item.editableValueNamespace, item.editableId, 'config'],
+					(currentEditableConfig) =>
+						setAltFieldId(currentEditableConfig, nextAltFieldId),
+					{}
+				),
+				fragmentEntryLinkId: item.fragmentEntryLinkId,
+			})
+		);
+	};
 
 	return (
 		<>
 			{selectedViewportSize === VIEWPORT_SIZES.desktop ? (
 				<MappingPanel item={item} />
 			) : null}
+
 			<ImagePanelSizeSelector item={item} />
+
+			{selectedViewportSize === VIEWPORT_SIZES.desktop &&
+				item.type === EDITABLE_TYPES.image && (
+					<ImageDescriptionFieldSelector
+						altFieldId={editableValue.config?.altFieldId}
+						fields={fields}
+						helpText={
+							isMappedToCollection(editableValue) ||
+							isMappedToStructure(editableValue)
+								? Liferay.Language.get(
+										'images-whose-document-type-does-not-have-the-selected-field-are-displayed-without-alt-text'
+									)
+								: null
+						}
+						onAltFieldIdChanged={handleAltFieldIdChanged}
+					/>
+				)}
 		</>
 	);
 }
@@ -417,3 +582,11 @@ function ImagePanelSizeSelector({item}) {
 ImagePanelSizeSelector.propTypes = {
 	item: getEditableItemPropTypes().isRequired,
 };
+
+function setAltFieldId(editableConfig, altFieldId) {
+	if (!altFieldId) {
+		return removeAltFieldId(editableConfig);
+	}
+
+	return {...editableConfig, altFieldId};
+}

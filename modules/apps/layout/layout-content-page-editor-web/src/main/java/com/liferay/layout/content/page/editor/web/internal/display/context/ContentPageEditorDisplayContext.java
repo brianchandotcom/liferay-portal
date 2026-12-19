@@ -559,6 +559,10 @@ public class ContentPageEditorDisplayContext {
 						layoutURL, "disableCommonStyles", Boolean.TRUE);
 				}
 			).put(
+				"getImageDescriptionFieldsURL",
+				_getResourceURL(
+					"/layout_content_page_editor/get_image_description_fields")
+			).put(
 				"getInfoItemActionErrorMessageURL",
 				_getResourceURL(
 					"/layout_content_page_editor" +

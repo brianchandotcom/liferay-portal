@@ -14,11 +14,20 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.cache.PortalCache;
 import com.liferay.portal.kernel.cache.PortalCacheHelperUtil;
 import com.liferay.portal.kernel.cache.PortalCacheManagerNames;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.CompanyConstants;
+import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.portlet.PortletIdCodec;
 import com.liferay.portal.kernel.security.fips.FIPSAuditEvent;
 import com.liferay.portal.kernel.security.fips.FIPSAuditUtil;
+import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
+import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
+import com.liferay.portal.kernel.settings.SettingsLocator;
+import com.liferay.portal.kernel.settings.SystemSettingsLocator;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.PropsValues;
@@ -27,18 +36,23 @@ import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.key.KeyReference;
 import com.liferay.portal.security.key.KeyReferenceUtil;
 import com.liferay.portal.security.key.internal.profile.configuration.KeyManagerConfiguration;
+import com.liferay.portal.security.key.secret.ConfigurationSecretContext;
+import com.liferay.portal.security.key.secret.PortalPreferencesSecretContext;
 import com.liferay.portal.security.key.secret.Secret;
 import com.liferay.portal.security.key.secret.SecretContext;
 import com.liferay.portal.security.key.secret.SecretManager;
 import com.liferay.portal.security.key.secret.SecretResolver;
+import com.liferay.portal.security.key.secret.SettingsSecretContext;
 import com.liferay.portal.security.key.secret.exception.SecretException;
 import com.liferay.portal.security.key.spi.profile.KeyManagerProfile;
 import com.liferay.portal.security.key.spi.profile.KeyManagerProfileRegistry;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.SequencedMap;
 
-import org.osgi.framework.Constants;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -63,6 +77,33 @@ public class SecretResolverImpl implements SecretResolver {
 	}
 
 	@Override
+	public void delete(
+		long companyId, SecretContext secretContext, String value) {
+
+		if (!KeyReferenceUtil.isKeyReference(value)) {
+			return;
+		}
+
+		try {
+			SequencedMap<String, Long> secretIdentifiers =
+				_getSecretIdentifiers(secretContext);
+
+			Map.Entry<String, Long> entry = secretIdentifiers.firstEntry();
+
+			KeyReference keyReference = _getKeyReference(value);
+
+			_secretManager.deleteSecret(
+				_getScopeCompanyId(
+					companyId, keyReference.getIdentifier(), "delete",
+					Collections.singletonMap(entry.getKey(), entry.getValue())),
+				keyReference);
+		}
+		catch (PortalException portalException) {
+			ReflectionUtil.throwException(portalException);
+		}
+	}
+
+	@Override
 	public String resolve(
 		long companyId, SecretContext secretContext, String value) {
 
@@ -75,7 +116,7 @@ public class SecretResolverImpl implements SecretResolver {
 
 			long scopeCompanyId = _getScopeCompanyId(
 				companyId, keyReference.getIdentifier(), "resolve",
-				secretContext);
+				_getSecretIdentifiers(secretContext));
 
 			String key = getKey(scopeCompanyId, value);
 
@@ -95,8 +136,8 @@ public class SecretResolverImpl implements SecretResolver {
 
 			return resolvedValue;
 		}
-		catch (SecretException secretException) {
-			return ReflectionUtil.throwException(secretException);
+		catch (PortalException portalException) {
+			return ReflectionUtil.throwException(portalException);
 		}
 	}
 
@@ -167,25 +208,30 @@ public class SecretResolverImpl implements SecretResolver {
 		}
 
 		try {
+			SequencedMap<String, Long> secretIdentifiers =
+				_getSecretIdentifiers(secretContext);
+
 			if (KeyReferenceUtil.isKeyReference(value)) {
 				KeyReference keyReference = _getKeyReference(value);
 
 				_getScopeCompanyId(
 					companyId, keyReference.getIdentifier(), "store",
-					secretContext);
+					secretIdentifiers);
 
 				return value;
 			}
 
-			String secretIdentifier = _getSecretIdentifier(secretContext);
+			Map.Entry<String, Long> entry = secretIdentifiers.firstEntry();
+
+			String identifier = entry.getKey();
 
 			return _store(
 				_getScopeCompanyId(
-					companyId, secretIdentifier, "store", secretContext),
-				secretIdentifier, value);
+					companyId, identifier, "store", secretIdentifiers),
+				identifier, value);
 		}
-		catch (SecretException secretException) {
-			return ReflectionUtil.throwException(secretException);
+		catch (PortalException portalException) {
+			return ReflectionUtil.throwException(portalException);
 		}
 	}
 
@@ -266,17 +312,23 @@ public class SecretResolverImpl implements SecretResolver {
 		return keyReference;
 	}
 
+	private String _getPreferenceSecretIdentifier(
+		String key, ExtendedObjectClassDefinition.Scope scope, Object scopePK,
+		String settingsId) {
+
+		return StringBundler.concat(
+			_IDENTIFIER_PREFIX_PREFERENCE, settingsId, StringPool.SLASH,
+			scope.getValue(), StringPool.SLASH, scopePK, StringPool.SLASH, key);
+	}
+
 	private long _getScopeCompanyId(
 			long companyId, String identifier, String operation,
-			SecretContext secretContext)
+			Map<String, Long> secretIdentifiers)
 		throws SecretException {
 
-		long scopeCompanyId = MapUtil.getLong(
-			secretContext.getProperties(),
-			ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
-			CompanyConstants.SYSTEM);
+		Long scopeCompanyId = secretIdentifiers.get(identifier);
 
-		if (Objects.equals(identifier, _getSecretIdentifier(secretContext)) &&
+		if ((scopeCompanyId != null) &&
 			((scopeCompanyId == CompanyConstants.SYSTEM) ||
 			 (scopeCompanyId == companyId))) {
 
@@ -298,13 +350,136 @@ public class SecretResolverImpl implements SecretResolver {
 				"\" in this secret context"));
 	}
 
-	private String _getSecretIdentifier(SecretContext secretContext) {
-		Map<String, Object> properties = secretContext.getProperties();
+	private SequencedMap<String, Long> _getSecretIdentifiers(
+			SecretContext secretContext)
+		throws PortalException {
 
-		return SecretIdentifierUtil.getSecretIdentifier(
-			secretContext.getKey(),
-			MapUtil.getString(properties, Constants.SERVICE_PID),
-			properties::get);
+		SequencedMap<String, Long> secretIdentifiers = new LinkedHashMap<>();
+
+		if (secretContext instanceof
+				ConfigurationSecretContext configurationSecretContext) {
+
+			Map<String, Object> properties =
+				configurationSecretContext.getProperties();
+
+			secretIdentifiers.put(
+				SecretIdentifierUtil.getSecretIdentifier(
+					configurationSecretContext),
+				MapUtil.getLong(
+					properties,
+					ExtendedObjectClassDefinition.Scope.COMPANY.
+						getPropertyKey(),
+					CompanyConstants.SYSTEM));
+		}
+		else if (secretContext instanceof
+					PortalPreferencesSecretContext
+						portalPreferencesSecretContext) {
+
+			secretIdentifiers.put(
+				StringBundler.concat(
+					_IDENTIFIER_PREFIX_PREFERENCE, "portal/",
+					portalPreferencesSecretContext.getCompanyId(),
+					StringPool.SLASH, secretContext.getKey()),
+				portalPreferencesSecretContext.getCompanyId());
+		}
+		else if (secretContext instanceof
+					SettingsSecretContext settingsSecretContext) {
+
+			SettingsLocator settingsLocator =
+				settingsSecretContext.getSettingsLocator();
+
+			if (settingsLocator instanceof
+					CompanyServiceSettingsLocator
+						companyServiceSettingsLocator) {
+
+				_putCompanyScopes(
+					companyServiceSettingsLocator.getCompanyId(),
+					companyServiceSettingsLocator.getConfigurationPid(),
+					secretContext.getKey(), secretIdentifiers,
+					companyServiceSettingsLocator.getSettingsId());
+			}
+			else if (settingsLocator instanceof
+						GroupServiceSettingsLocator
+							groupServiceSettingsLocator) {
+
+				Group group = settingsSecretContext.getGroup();
+
+				_putGroupScopes(
+					groupServiceSettingsLocator.getConfigurationPid(), group,
+					secretContext.getKey(), secretIdentifiers,
+					groupServiceSettingsLocator.getSettingsId());
+
+				_putCompanyScopes(
+					group.getCompanyId(),
+					groupServiceSettingsLocator.getConfigurationPid(),
+					secretContext.getKey(), secretIdentifiers,
+					groupServiceSettingsLocator.getSettingsId());
+			}
+			else if (settingsLocator instanceof
+						PortletInstanceSettingsLocator
+							portletInstanceSettingsLocator) {
+
+				String portletId =
+					portletInstanceSettingsLocator.getSettingsId();
+
+				long ownerId = portletInstanceSettingsLocator.getOwnerId();
+
+				long userId = PortletIdCodec.decodeUserId(portletId);
+
+				if (userId > 0) {
+					ownerId = userId;
+				}
+
+				Layout layout = portletInstanceSettingsLocator.getLayout();
+
+				secretIdentifiers.put(
+					_getPreferenceSecretIdentifier(
+						secretContext.getKey(),
+						ExtendedObjectClassDefinition.Scope.PORTLET_INSTANCE,
+						StringBundler.concat(
+							ownerId, StringPool.SLASH,
+							portletInstanceSettingsLocator.getPlid()),
+						portletId),
+					layout.getCompanyId());
+
+				String configurationPid =
+					portletInstanceSettingsLocator.getConfigurationPid();
+
+				secretIdentifiers.put(
+					SecretIdentifierUtil.getSecretIdentifier(
+						configurationPid, secretContext.getKey(),
+						ExtendedObjectClassDefinition.Scope.PORTLET_INSTANCE,
+						portletId),
+					CompanyConstants.SYSTEM);
+
+				String portletName = PortletIdCodec.decodePortletName(
+					portletId);
+
+				_putGroupScopes(
+					configurationPid, layout.getGroup(), secretContext.getKey(),
+					secretIdentifiers, portletName);
+
+				_putCompanyScopes(
+					layout.getCompanyId(), configurationPid,
+					secretContext.getKey(), secretIdentifiers, portletName);
+			}
+			else if (settingsLocator instanceof SystemSettingsLocator) {
+				_putSystemScope(
+					settingsLocator.getSettingsId(), secretContext.getKey(),
+					secretIdentifiers);
+			}
+			else {
+				throw new IllegalArgumentException(
+					"Unsupported settings locator " +
+						settingsLocator.getClass());
+			}
+		}
+		else {
+			throw new IllegalArgumentException(
+				"Unsupported secret context " + secretContext.getClass());
+		}
+
+		return secretIdentifiers;
 	}
 
 	private boolean _hasSecretProviderId(
@@ -321,6 +496,74 @@ public class SecretResolverImpl implements SecretResolver {
 
 		return Validator.isNotNull(
 			keyManagerProfile.getCompanySecretProviderId());
+	}
+
+	private void _putCompanyScopes(
+		long companyId, String configurationPid, String key,
+		Map<String, Long> secretIdentifiers, String settingsId) {
+
+		_putScope(
+			companyId, configurationPid, key,
+			ExtendedObjectClassDefinition.Scope.COMPANY, companyId,
+			secretIdentifiers, settingsId);
+		_putSystemScope(configurationPid, key, secretIdentifiers);
+	}
+
+	private void _putGroupScopes(
+		String configurationPid, Group group, String key,
+		Map<String, Long> secretIdentifiers, String settingsId) {
+
+		_putScope(
+			group.getCompanyId(), configurationPid, key,
+			ExtendedObjectClassDefinition.Scope.GROUP, group.getGroupId(),
+			secretIdentifiers, settingsId);
+
+		long groupId = 0;
+
+		if (group.isStagingGroup()) {
+			groupId = group.getLiveGroupId();
+		}
+		else {
+			Group stagingGroup = group.getStagingGroup();
+
+			if (stagingGroup != null) {
+				groupId = stagingGroup.getGroupId();
+			}
+		}
+
+		if (groupId > 0) {
+			secretIdentifiers.put(
+				_getPreferenceSecretIdentifier(
+					key, ExtendedObjectClassDefinition.Scope.GROUP, groupId,
+					settingsId),
+				group.getCompanyId());
+		}
+	}
+
+	private void _putScope(
+		long companyId, String configurationPid, String key,
+		ExtendedObjectClassDefinition.Scope scope, long scopePK,
+		Map<String, Long> secretIdentifiers, String settingsId) {
+
+		secretIdentifiers.put(
+			_getPreferenceSecretIdentifier(key, scope, scopePK, settingsId),
+			companyId);
+		secretIdentifiers.put(
+			SecretIdentifierUtil.getSecretIdentifier(
+				configurationPid, key, scope, scopePK),
+			companyId);
+	}
+
+	private void _putSystemScope(
+		String configurationPid, String key,
+		Map<String, Long> secretIdentifiers) {
+
+		secretIdentifiers.put(
+			SecretIdentifierUtil.getSecretIdentifier(
+				configurationPid, key,
+				ExtendedObjectClassDefinition.Scope.SYSTEM,
+				CompanyConstants.SYSTEM),
+			CompanyConstants.SYSTEM);
 	}
 
 	private String _store(long companyId, String identifier, String value)

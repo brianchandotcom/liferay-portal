@@ -16,6 +16,8 @@ import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
+import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
@@ -36,6 +38,8 @@ import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.security.key.KeyReference;
 import com.liferay.portal.security.key.KeyReferenceUtil;
 import com.liferay.portal.security.key.secret.Secret;
+import com.liferay.portal.security.key.secret.SecretContext;
+import com.liferay.portal.security.key.secret.SecretContextFactory;
 import com.liferay.portal.security.key.secret.SecretManager;
 import com.liferay.portal.security.key.secret.SecretResolver;
 import com.liferay.portal.security.key.secret.exception.SecretException;
@@ -82,18 +86,27 @@ public class SecretResolverTest {
 		BundleContext bundleContext = BundleContextTestUtil.getBundleContext(
 			SecretResolverTest.class);
 
-		_secretProviderServiceRegistration = bundleContext.registerService(
-			SecretProvider.class, new TestSecretProvider(_SECRET_PROVIDER_ID),
-			HashMapDictionaryBuilder.<String, Object>put(
-				"secret.provider.id", _SECRET_PROVIDER_ID
-			).build());
+		_companySecretProviderServiceRegistration =
+			bundleContext.registerService(
+				SecretProvider.class,
+				new TestSecretProvider(_SECRET_PROVIDER_ID_COMPANY, false),
+				HashMapDictionaryBuilder.<String, Object>put(
+					"secret.provider.id", _SECRET_PROVIDER_ID_COMPANY
+				).build());
+		_systemSecretProviderServiceRegistration =
+			bundleContext.registerService(
+				SecretProvider.class,
+				new TestSecretProvider(_SECRET_PROVIDER_ID_SYSTEM, true),
+				HashMapDictionaryBuilder.<String, Object>put(
+					"secret.provider.id", _SECRET_PROVIDER_ID_SYSTEM
+				).build());
 
 		ConfigurationTestUtil.saveConfiguration(
 			_KEY_MANAGER_CUSTOM_PROFILE_CONFIGURATION_PID,
 			HashMapDictionaryBuilder.<String, Object>put(
-				"companySecretProviderId", _SECRET_PROVIDER_ID
+				"companySecretProviderId", _SECRET_PROVIDER_ID_COMPANY
 			).put(
-				"systemSecretProviderId", RandomTestUtil.randomString()
+				"systemSecretProviderId", _SECRET_PROVIDER_ID_SYSTEM
 			).build());
 	}
 
@@ -102,8 +115,12 @@ public class SecretResolverTest {
 		ConfigurationTestUtil.deleteConfiguration(
 			_KEY_MANAGER_CUSTOM_PROFILE_CONFIGURATION_PID);
 
-		if (_secretProviderServiceRegistration != null) {
-			_secretProviderServiceRegistration.unregister();
+		if (_companySecretProviderServiceRegistration != null) {
+			_companySecretProviderServiceRegistration.unregister();
+		}
+
+		if (_systemSecretProviderServiceRegistration != null) {
+			_systemSecretProviderServiceRegistration.unregister();
 		}
 
 		_companyLocalService.updatePreferences(
@@ -121,6 +138,7 @@ public class SecretResolverTest {
 	public void testResolve() throws Exception {
 		_testResolve();
 		_testResolveUnderAnotherCompany();
+		_testResolveWithSecretContext();
 	}
 
 	@Test
@@ -216,8 +234,9 @@ public class SecretResolverTest {
 
 		KeyReference keyReference = _putSecret(companyId, identifier, value);
 
-		Assert.assertEquals(_SECRET_PROVIDER_ID, keyReference.getProviderId());
 		Assert.assertEquals(identifier, keyReference.getIdentifier());
+		Assert.assertEquals(
+			_SECRET_PROVIDER_ID_COMPANY, keyReference.getProviderId());
 		Assert.assertEquals(KeyReference.Type.SECRET, keyReference.getType());
 		Assert.assertEquals(
 			value,
@@ -254,6 +273,39 @@ public class SecretResolverTest {
 		}
 	}
 
+	private void _testResolveWithSecretContext() throws Exception {
+		String key = RandomTestUtil.randomString();
+		String settingsId = RandomTestUtil.randomString();
+		String value = RandomTestUtil.randomString();
+
+		String keyReferenceString = KeyReferenceUtil.toKeyReferenceString(
+			_putSecret(
+				CompanyConstants.SYSTEM,
+				StringBundler.concat("config/", settingsId, "/system/0/", key),
+				value));
+
+		long companyId = TestPropsValues.getCompanyId();
+
+		Assert.assertEquals(
+			value,
+			_secretResolver.resolve(
+				companyId,
+				SecretContextFactory.fromSettings(
+					key,
+					new CompanyServiceSettingsLocator(companyId, settingsId)),
+				keyReferenceString));
+
+		SecretContext secretContext = SecretContextFactory.fromSettings(
+			key,
+			new GroupServiceSettingsLocator(
+				_group.getGroupId(), RandomTestUtil.randomString()));
+
+		Assert.assertThrows(
+			SecretException.class,
+			() -> _secretResolver.resolve(
+				companyId, secretContext, keyReferenceString));
+	}
+
 	private void _testStoreCompanyPreference(String key) throws Exception {
 		String value = RandomTestUtil.randomString();
 
@@ -266,7 +318,11 @@ public class SecretResolverTest {
 		Assert.assertNotNull(KeyReferenceUtil.parseKeyReference(storedValue));
 
 		Assert.assertEquals(
-			value, _secretResolver.resolve(companyId, storedValue));
+			value,
+			_secretResolver.resolve(
+				companyId,
+				SecretContextFactory.fromPortalPreferences(companyId, key),
+				storedValue));
 	}
 
 	private void _testStoreGroupTypeSettings(String key) throws Exception {
@@ -350,7 +406,7 @@ public class SecretResolverTest {
 
 			Assert.assertEquals(
 				StringBundler.concat(
-					"preference/company/", companyId, StringPool.SLASH,
+					"preference/portal/", companyId, StringPool.SLASH,
 					GooglePlacesWebKeys.GOOGLE_PLACES_API_KEY,
 					" was stored in plaintext because no secret provider is ",
 					"configured for company ", companyId),
@@ -373,11 +429,17 @@ public class SecretResolverTest {
 		"com.liferay.portal.security.key.internal.profile.configuration." +
 			"KeyManagerCustomProfileConfiguration";
 
-	private static final String _SECRET_PROVIDER_ID =
+	private static final String _SECRET_PROVIDER_ID_COMPANY =
+		RandomTestUtil.randomString();
+
+	private static final String _SECRET_PROVIDER_ID_SYSTEM =
 		RandomTestUtil.randomString();
 
 	@Inject
 	private CompanyLocalService _companyLocalService;
+
+	private ServiceRegistration<SecretProvider>
+		_companySecretProviderServiceRegistration;
 
 	@Inject(filter = "mvc.command.name=/portal_settings/edit_company")
 	private MVCActionCommand _editCompanyMVCActionCommand;
@@ -400,10 +462,10 @@ public class SecretResolverTest {
 	@Inject
 	private SecretManager _secretManager;
 
-	private ServiceRegistration<SecretProvider>
-		_secretProviderServiceRegistration;
-
 	@Inject
 	private SecretResolver _secretResolver;
+
+	private ServiceRegistration<SecretProvider>
+		_systemSecretProviderServiceRegistration;
 
 }

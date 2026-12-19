@@ -52,26 +52,15 @@ public class OAuthClientASLocalMetadataServiceTest {
 
 		_user = UserTestUtil.addCompanyAdminUser(_company);
 
-		_oAuthClientASLocalMetadata =
-			_oAuthClientASLocalMetadataLocalService.
-				addOAuthClientASLocalMetadata(
-					_user.getUserId(),
-					JSONUtil.put(
-						"authorization_endpoint",
-						"https://" + RandomTestUtil.randomString() + "/auth"
-					).put(
-						"issuer", "https://" + RandomTestUtil.randomString()
-					).put(
-						"jwks_uri",
-						"https://" + RandomTestUtil.randomString() + "/certs"
-					).put(
-						"subject_types_supported", JSONUtil.putAll("public")
-					).toString(),
-					"openid-configuration");
+		_oAuthClientASLocalMetadata = _addOAuthClientASLocalMetadata(
+			_user.getUserId());
 	}
 
 	@Test
 	public void testGetCompanyOAuthClientASLocalMetadata() throws Exception {
+		_defaultCompanyOAuthClientASLocalMetadata =
+			_addOAuthClientASLocalMetadata(TestPropsValues.getUserId());
+
 		try (SafeCloseable safeCloseable =
 				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
 					_company.getCompanyId());
@@ -90,6 +79,12 @@ public class OAuthClientASLocalMetadataServiceTest {
 					_oAuthClientASLocalMetadataService.
 						getCompanyOAuthClientASLocalMetadata(
 							TestPropsValues.getCompanyId(), 0, 1));
+			Assert.assertThrows(
+				PrincipalException.class,
+				() ->
+					_oAuthClientASLocalMetadataService.
+						getCompanyOAuthClientASLocalMetadatasCount(
+							TestPropsValues.getCompanyId()));
 
 			Assert.assertEquals(
 				Collections.singletonList(_oAuthClientASLocalMetadata),
@@ -101,6 +96,11 @@ public class OAuthClientASLocalMetadataServiceTest {
 				_oAuthClientASLocalMetadataService.
 					getCompanyOAuthClientASLocalMetadata(
 						_company.getCompanyId(), 0, 1));
+			Assert.assertEquals(
+				1,
+				_oAuthClientASLocalMetadataService.
+					getCompanyOAuthClientASLocalMetadatasCount(
+						_company.getCompanyId()));
 		}
 	}
 
@@ -136,8 +136,33 @@ public class OAuthClientASLocalMetadataServiceTest {
 		}
 	}
 
+	private OAuthClientASLocalMetadata _addOAuthClientASLocalMetadata(
+			long userId)
+		throws Exception {
+
+		return _oAuthClientASLocalMetadataLocalService.
+			addOAuthClientASLocalMetadata(
+				userId,
+				JSONUtil.put(
+					"authorization_endpoint",
+					"https://" + RandomTestUtil.randomString() + "/auth"
+				).put(
+					"issuer", "https://" + RandomTestUtil.randomString()
+				).put(
+					"jwks_uri",
+					"https://" + RandomTestUtil.randomString() + "/certs"
+				).put(
+					"subject_types_supported", JSONUtil.putAll("public")
+				).toString(),
+				"openid-configuration");
+	}
+
 	@DeleteAfterTestRun
 	private Company _company;
+
+	@DeleteAfterTestRun
+	private OAuthClientASLocalMetadata
+		_defaultCompanyOAuthClientASLocalMetadata;
 
 	@DeleteAfterTestRun
 	private OAuthClientASLocalMetadata _oAuthClientASLocalMetadata;

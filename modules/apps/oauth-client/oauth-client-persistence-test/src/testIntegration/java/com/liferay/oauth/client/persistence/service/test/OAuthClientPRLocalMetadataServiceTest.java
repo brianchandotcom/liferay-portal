@@ -52,23 +52,15 @@ public class OAuthClientPRLocalMetadataServiceTest {
 
 		_user = UserTestUtil.addCompanyAdminUser(_company);
 
-		_oAuthClientPRLocalMetadata =
-			_oAuthClientPRLocalMetadataLocalService.
-				addOAuthClientPRLocalMetadata(
-					_user.getUserId(),
-					JSONUtil.put(
-						"authorization_servers",
-						JSONUtil.putAll(
-							"https://" + RandomTestUtil.randomString())
-					).put(
-						"bearer_methods_supported", JSONUtil.putAll("header")
-					).put(
-						"resource", "https://" + RandomTestUtil.randomString()
-					).toString());
+		_oAuthClientPRLocalMetadata = _addOAuthClientPRLocalMetadata(
+			_user.getUserId());
 	}
 
 	@Test
 	public void testGetCompanyOAuthClientPRLocalMetadata() throws Exception {
+		_defaultCompanyOAuthClientPRLocalMetadata =
+			_addOAuthClientPRLocalMetadata(TestPropsValues.getUserId());
+
 		try (SafeCloseable safeCloseable =
 				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
 					_company.getCompanyId());
@@ -87,6 +79,12 @@ public class OAuthClientPRLocalMetadataServiceTest {
 					_oAuthClientPRLocalMetadataService.
 						getCompanyOAuthClientPRLocalMetadata(
 							TestPropsValues.getCompanyId(), 0, 1));
+			Assert.assertThrows(
+				PrincipalException.class,
+				() ->
+					_oAuthClientPRLocalMetadataService.
+						getCompanyOAuthClientPRLocalMetadatasCount(
+							TestPropsValues.getCompanyId()));
 
 			Assert.assertEquals(
 				Collections.singletonList(_oAuthClientPRLocalMetadata),
@@ -98,6 +96,11 @@ public class OAuthClientPRLocalMetadataServiceTest {
 				_oAuthClientPRLocalMetadataService.
 					getCompanyOAuthClientPRLocalMetadata(
 						_company.getCompanyId(), 0, 1));
+			Assert.assertEquals(
+				1,
+				_oAuthClientPRLocalMetadataService.
+					getCompanyOAuthClientPRLocalMetadatasCount(
+						_company.getCompanyId()));
 		}
 	}
 
@@ -133,8 +136,29 @@ public class OAuthClientPRLocalMetadataServiceTest {
 		}
 	}
 
+	private OAuthClientPRLocalMetadata _addOAuthClientPRLocalMetadata(
+			long userId)
+		throws Exception {
+
+		return _oAuthClientPRLocalMetadataLocalService.
+			addOAuthClientPRLocalMetadata(
+				userId,
+				JSONUtil.put(
+					"authorization_servers",
+					JSONUtil.putAll("https://" + RandomTestUtil.randomString())
+				).put(
+					"bearer_methods_supported", JSONUtil.putAll("header")
+				).put(
+					"resource", "https://" + RandomTestUtil.randomString()
+				).toString());
+	}
+
 	@DeleteAfterTestRun
 	private Company _company;
+
+	@DeleteAfterTestRun
+	private OAuthClientPRLocalMetadata
+		_defaultCompanyOAuthClientPRLocalMetadata;
 
 	@DeleteAfterTestRun
 	private OAuthClientPRLocalMetadata _oAuthClientPRLocalMetadata;

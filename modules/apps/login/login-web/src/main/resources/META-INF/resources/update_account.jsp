@@ -10,19 +10,10 @@
 <%
 String redirect = ParamUtil.getString(request, "redirect");
 
-User selUser = null;
-
 Contact selContact = null;
+User selUser = (User)request.getAttribute("selUser");
 
-long userId = ParamUtil.getLong(request, "userId");
-
-if (userId > 0) {
-	selUser = UserLocalServiceUtil.getUser(userId);
-
-	if (selUser.getStatus() != WorkflowConstants.STATUS_INCOMPLETE) {
-		throw new PrincipalException.MustBeAuthenticated(userId);
-	}
-
+if (selUser != null) {
 	selContact = selUser.getContact();
 }
 

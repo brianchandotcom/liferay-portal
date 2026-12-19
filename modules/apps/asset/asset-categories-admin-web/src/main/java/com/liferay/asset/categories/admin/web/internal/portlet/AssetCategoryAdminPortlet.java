@@ -28,6 +28,7 @@ import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.model.AssetVocabularyConstants;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
+import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyService;
 import com.liferay.change.tracking.spi.history.util.CTTimelineUtil;
 import com.liferay.item.selector.ItemSelector;
@@ -37,8 +38,14 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.servlet.SessionErrors;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portlet.asset.service.permission.AssetCategoryPermission;
+import com.liferay.portlet.asset.service.permission.AssetVocabularyPermission;
 
 import jakarta.portlet.Portlet;
 import jakarta.portlet.PortletException;
@@ -94,6 +101,13 @@ public class AssetCategoryAdminPortlet extends MVCPortlet {
 	protected void doDispatch(
 			RenderRequest renderRequest, RenderResponse renderResponse)
 		throws IOException, PortletException {
+
+		try {
+			_checkPermission(renderRequest);
+		}
+		catch (PortalException portalException) {
+			SessionErrors.add(renderRequest, portalException.getClass());
+		}
 
 		if (_isStaleCategory(renderRequest, renderResponse) ||
 			SessionErrors.contains(
@@ -156,6 +170,44 @@ public class AssetCategoryAdminPortlet extends MVCPortlet {
 		return false;
 	}
 
+	private void _checkAssetCategoryPermission(
+			long categoryId, PermissionChecker permissionChecker)
+		throws PortalException {
+
+		AssetCategory assetCategory = _assetCategoryLocalService.fetchCategory(
+			categoryId);
+
+		if (assetCategory != null) {
+			AssetCategoryPermission.check(
+				permissionChecker, assetCategory, ActionKeys.VIEW);
+		}
+	}
+
+	private void _checkPermission(RenderRequest renderRequest)
+		throws PortalException {
+
+		ThemeDisplay themeDisplay = (ThemeDisplay)renderRequest.getAttribute(
+			WebKeys.THEME_DISPLAY);
+
+		PermissionChecker permissionChecker =
+			themeDisplay.getPermissionChecker();
+
+		_checkAssetCategoryPermission(
+			ParamUtil.getLong(renderRequest, "categoryId"), permissionChecker);
+		_checkAssetCategoryPermission(
+			ParamUtil.getLong(renderRequest, "parentCategoryId"),
+			permissionChecker);
+
+		AssetVocabulary assetVocabulary =
+			_assetVocabularyLocalService.fetchAssetVocabulary(
+				ParamUtil.getLong(renderRequest, "vocabularyId"));
+
+		if (assetVocabulary != null) {
+			AssetVocabularyPermission.check(
+				permissionChecker, assetVocabulary, ActionKeys.VIEW);
+		}
+	}
+
 	private boolean _isStaleCategory(
 		RenderRequest renderRequest, RenderResponse renderResponse) {
 
@@ -215,6 +267,9 @@ public class AssetCategoryAdminPortlet extends MVCPortlet {
 	@Reference
 	private AssetDisplayPageFriendlyURLProvider
 		_assetDisplayPageFriendlyURLProvider;
+
+	@Reference
+	private AssetVocabularyLocalService _assetVocabularyLocalService;
 
 	@Reference
 	private AssetVocabularyService _assetVocabularyService;

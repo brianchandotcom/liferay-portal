@@ -6,6 +6,7 @@
 package com.liferay.portal.db.migration.schema.exporter.internal.exporter.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.portal.db.migration.schema.exporter.ExportFilesPathException;
 import com.liferay.portal.db.migration.schema.exporter.internal.test.util.DatabaseTestUtil;
 import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
@@ -15,6 +16,7 @@ import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.AssumeTestRule;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.InfrastructureUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -125,6 +127,30 @@ public class DefaultDBMigrationSchemaExportTest
 		}
 		finally {
 			db.runSQL("DROP_TABLE_IF_EXISTS(TestTable)");
+		}
+	}
+
+	@Test
+	public void testExportOutsideLiferayHome() throws Exception {
+		String randomString = RandomTestUtil.randomString();
+
+		_assertExportOutsideLiferayHome(
+			new File(PropsValues.LIFERAY_HOME + randomString));
+		_assertExportOutsideLiferayHome(
+			new File(PropsValues.LIFERAY_HOME, "../" + randomString));
+	}
+
+	private void _assertExportOutsideLiferayHome(File directory)
+		throws Exception {
+
+		try {
+			dbMigrationSchemaExporter.export(directory.getPath());
+
+			Assert.fail();
+		}
+		catch (ExportFilesPathException exportFilesPathException) {
+			Assert.assertEquals(
+				directory.getPath(), exportFilesPathException.getMessage());
 		}
 	}
 

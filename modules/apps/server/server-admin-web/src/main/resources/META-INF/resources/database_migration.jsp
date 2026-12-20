@@ -10,6 +10,7 @@
 <liferay-ui:error exception="<%= CaptchaConfigurationException.class %>" message="a-captcha-error-occurred-please-contact-an-administrator" />
 <liferay-ui:error exception="<%= CaptchaException.class %>" message="captcha-verification-failed" />
 <liferay-ui:error exception="<%= CaptchaTextException.class %>" message="text-verification-failed" />
+<liferay-ui:error exception="<%= ExportFilesPathException.class %>" message="the-export-files-path-must-be-inside-the-liferay-home-directory" />
 <liferay-ui:error key="databaseSchemaExportFailed" message="unable-to-export-the-database-schema" />
 
 <%
@@ -30,7 +31,7 @@ if (Validator.isNotNull(learnMessage.getURL())) {
 			<%= LanguageUtil.format(request, "exports-the-current-database-schema-as-sql-files-for-use-with-the-db-migration-importer-tool", new Object[] {anchorOpenTag, anchorCloseTag}, false) %>
 		</p>
 
-		<aui:input cssClass="lfr-input-text-container" label="export-files-path" name="exportFilesPath" required="<%= true %>" type="text" />
+		<aui:input cssClass="lfr-input-text-container" helpMessage="export-files-path-help" label="export-files-path" name="exportFilesPath" required="<%= true %>" type="text" />
 
 		<liferay-captcha:captcha />
 

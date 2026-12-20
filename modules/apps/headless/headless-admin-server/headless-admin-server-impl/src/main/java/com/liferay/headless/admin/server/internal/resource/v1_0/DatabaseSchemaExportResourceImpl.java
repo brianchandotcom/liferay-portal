@@ -10,6 +10,7 @@ import com.liferay.headless.admin.server.resource.v1_0.DatabaseSchemaExportResou
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExportResult;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExporter;
+import com.liferay.portal.db.migration.schema.exporter.ExportFilesPathException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -76,6 +77,12 @@ public class DatabaseSchemaExportResourceImpl
 				));
 			resultDatabaseSchemaExport.setReportFileName(
 				dbMigrationSchemaExportResult::getReportFileName);
+		}
+		catch (ExportFilesPathException exportFilesPathException) {
+			throw new BadRequestException(
+				"The export files path must be inside the Liferay home " +
+					"directory",
+				exportFilesPathException);
 		}
 		catch (IOException ioException) {
 			_log.error(

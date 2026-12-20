@@ -6,15 +6,10 @@
 import {expect, mergeTests} from '@playwright/test';
 
 import {loginTest} from '../../../fixtures/loginTest';
-import {serverAdministrationPageTest} from '../../../fixtures/serverAdministrationPageTest';
 import {getRandomInt} from '../../../utils/getRandomInt';
 import {databaseMigrationPagesTest} from './fixtures/databaseMigrationPagesTest';
 
-export const test = mergeTests(
-	databaseMigrationPagesTest,
-	loginTest(),
-	serverAdministrationPageTest
-);
+export const test = mergeTests(databaseMigrationPagesTest, loginTest());
 
 test(
 	'LPD-102471 - The database migration section states what the export produces.',
@@ -31,52 +26,23 @@ test(
 test(
 	'LPD-92611 - Exporting the database schema to a writable path shows a success message.',
 	{tag: '@LPD-92611'},
-	async ({databaseMigrationPage, serverAdministrationPage}) => {
-
-		// Get the Liferay home path from the server because the database
-		// schema is only exported inside it
-
-		await serverAdministrationPage.goto();
-
-		const script = `
-			import com.liferay.portal.kernel.util.PropsValues;
-
-			File liferayHomeDir = new File(PropsValues.LIFERAY_HOME);
-
-			out.println(liferayHomeDir.getCanonicalPath());
-		`;
-
-		await serverAdministrationPage.executeScript(script);
-
-		const liferayHome = (
-			await serverAdministrationPage.getScriptOutput()
-		).trim();
-
-		// Export the database schema
+	async ({databaseMigrationPage}) => {
+		const exportFilesPath = `${await databaseMigrationPage.getLiferayHome()}/db-migration-schema-export-${getRandomInt()}`;
 
 		await databaseMigrationPage.goto();
 
 		await expect(databaseMigrationPage.tabLink).toBeVisible();
 
-		const exportFilesPath = `${liferayHome}/db-migration-schema-export-${getRandomInt()}`;
+		try {
+			await databaseMigrationPage.exportSchema(exportFilesPath);
 
-		await databaseMigrationPage.exportSchema(exportFilesPath);
-
-		await expect(databaseMigrationPage.successToast).toContainText(
-			`The database schema was exported successfully to ${exportFilesPath}`
-		);
-
-		// Delete the exported files
-
-		await serverAdministrationPage.goto();
-
-		const deleteScript = `
-			import com.liferay.portal.kernel.util.FileUtil;
-
-			FileUtil.deltree("${exportFilesPath}");
-		`;
-
-		await serverAdministrationPage.executeScript(deleteScript);
+			await expect(databaseMigrationPage.successToast).toContainText(
+				`The database schema was exported successfully to ${exportFilesPath}`
+			);
+		}
+		finally {
+			await databaseMigrationPage.deleteExportedFiles(exportFilesPath);
+		}
 	}
 );
 
@@ -84,15 +50,35 @@ test(
 	'LPD-92611 - Exporting the database schema to an unwritable path shows an error message.',
 	{tag: '@LPD-92611'},
 	async ({databaseMigrationPage}) => {
+		const liferayHome = await databaseMigrationPage.getLiferayHome();
+
 		await databaseMigrationPage.goto();
 
 		// A path segment longer than the file system limit cannot be created,
 		// so the export fails regardless of the process privileges.
 
-		await databaseMigrationPage.exportSchema(`/tmp/${'a'.repeat(300)}`);
+		await databaseMigrationPage.exportSchema(
+			`${liferayHome}/${'a'.repeat(300)}`
+		);
 
 		await expect(databaseMigrationPage.errorAlert).toContainText(
 			'Unable to export the database schema'
+		);
+	}
+);
+
+test(
+	'LPD-119992 - Exporting the database schema outside the Liferay home shows an error message.',
+	{tag: '@LPD-119992'},
+	async ({databaseMigrationPage}) => {
+		await databaseMigrationPage.goto();
+
+		await databaseMigrationPage.exportSchema(
+			`/tmp/db-migration-schema-export-${getRandomInt()}`
+		);
+
+		await expect(databaseMigrationPage.errorAlert).toContainText(
+			'The export files path must be inside the Liferay home directory.'
 		);
 	}
 );

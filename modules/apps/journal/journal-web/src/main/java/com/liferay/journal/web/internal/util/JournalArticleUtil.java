@@ -18,12 +18,15 @@ import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.service.JournalArticleService;
 import com.liferay.journal.util.JournalConverter;
 import com.liferay.journal.util.JournalHelper;
+import com.liferay.journal.web.internal.security.permission.resource.JournalArticlePermission;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
 import com.liferay.portal.kernel.upload.LiferayFileItemException;
@@ -340,7 +343,10 @@ public class JournalArticleUtil {
 
 			if (!FeatureFlagManagerUtil.isEnabled("LPD-11228") || (count > 1) ||
 				!Objects.equals(
-					WorkflowConstants.STATUS_DRAFT, article.getStatus())) {
+					WorkflowConstants.STATUS_DRAFT, article.getStatus()) ||
+				!JournalArticlePermission.contains(
+					PermissionThreadLocal.getPermissionChecker(), article,
+					ActionKeys.PERMISSIONS)) {
 
 				serviceContext.setModelPermissions(null);
 			}

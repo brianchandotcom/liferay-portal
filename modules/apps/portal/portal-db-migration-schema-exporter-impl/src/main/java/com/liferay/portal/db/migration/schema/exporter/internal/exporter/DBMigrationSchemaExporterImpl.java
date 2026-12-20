@@ -9,6 +9,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExportResult;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExporter;
+import com.liferay.portal.db.migration.schema.exporter.ExportFilesPathException;
 import com.liferay.portal.db.migration.schema.exporter.internal.sql.writer.SQLWriter;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
@@ -29,7 +30,6 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 
 import java.io.File;
-import java.io.IOException;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -66,7 +66,7 @@ public class DBMigrationSchemaExporterImpl
 		File liferayHomeDir = new File(PropsValues.LIFERAY_HOME);
 
 		if (!path.startsWith(liferayHomeDir.getCanonicalPath())) {
-			throw new IOException("Invalid path " + path);
+			throw new ExportFilesPathException(path.toString());
 		}
 
 		if (_log.isInfoEnabled()) {

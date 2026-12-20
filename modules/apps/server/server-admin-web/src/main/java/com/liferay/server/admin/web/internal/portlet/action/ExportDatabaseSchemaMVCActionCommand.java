@@ -7,6 +7,7 @@ package com.liferay.server.admin.web.internal.portlet.action;
 
 import com.liferay.captcha.util.CaptchaUtil;
 import com.liferay.portal.db.migration.schema.exporter.DBMigrationSchemaExporter;
+import com.liferay.portal.db.migration.schema.exporter.ExportFilesPathException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
@@ -79,6 +80,12 @@ public class ExportDatabaseSchemaMVCActionCommand extends BaseMVCActionCommand {
 			exportFilesPath = exportFilesDirectory.getCanonicalPath();
 
 			_dbMigrationSchemaExporter.export(exportFilesPath);
+		}
+		catch (ExportFilesPathException exportFilesPathException) {
+			SessionErrors.add(
+				actionRequest, exportFilesPathException.getClass());
+
+			return;
 		}
 		catch (IOException ioException) {
 			_log.error(

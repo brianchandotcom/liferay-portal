@@ -62,6 +62,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
+import com.liferay.portal.kernel.service.permission.ModelPermissionsFactory;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -2914,6 +2915,21 @@ public class JournalArticleServiceTest {
 					finalJournalArticle.getDescriptionMap(),
 					finalJournalArticle.getContent(),
 					finalJournalArticle.getLayoutUuid(), serviceContext));
+
+			serviceContext.setAddGroupPermissions(false);
+			serviceContext.setAddGuestPermissions(false);
+			serviceContext.setModelPermissions(
+				ModelPermissionsFactory.create(
+					new String[0], new String[] {ActionKeys.VIEW},
+					JournalArticle.class.getName()));
+
+			_assertMustHavePermission(
+				ActionKeys.PERMISSIONS,
+				() -> _journalArticleService.updateArticle(
+					_group.getGroupId(), finalJournalArticle.getFolderId(),
+					finalJournalArticle.getArticleId(),
+					finalJournalArticle.getVersion(),
+					finalJournalArticle.getContent(), serviceContext));
 
 			Assert.assertFalse(_hasGuestViewPermission(journalArticle));
 

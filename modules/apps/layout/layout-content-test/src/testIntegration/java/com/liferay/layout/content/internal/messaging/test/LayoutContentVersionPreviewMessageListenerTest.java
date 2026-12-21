@@ -142,14 +142,13 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 				RandomTestUtil.randomLocaleStringMap(), _draftLayout.getPlid(),
 				WorkflowConstants.STATUS_APPROVED);
 
-		long layoutContentVersionId =
-			_layoutContentVersion.getLayoutContentVersionId();
-
-		_receive(layoutContentVersionId, _draftLayout.getPlid());
+		_receive(
+			_layoutContentVersion.getLayoutContentVersionId(),
+			_draftLayout.getPlid());
 
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
-			layoutContentVersionId);
+			_layoutContentVersion.getLayoutContentVersionId());
 
 		_layoutContentVersionLocalService.deleteLayoutContentVersion(
 			layoutContentVersion);
@@ -168,22 +167,23 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 				RandomTestUtil.randomLocaleStringMap(), _draftLayout.getPlid(),
 				WorkflowConstants.STATUS_APPROVED);
 
-		long layoutContentVersionId =
-			_layoutContentVersion.getLayoutContentVersionId();
-
 		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
 			_layoutContentVersionPreviewLocalService.
-				getLayoutContentVersionPreviews(layoutContentVersionId);
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId());
 
 		_updateLayoutContentVersionPreviewStatus(
 			layoutContentVersionPreviews.get(0),
 			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
-		_receive(layoutContentVersionId, _draftLayout.getPlid());
+		_receive(
+			_layoutContentVersion.getLayoutContentVersionId(),
+			_draftLayout.getPlid());
 
 		layoutContentVersionPreviews =
 			_layoutContentVersionPreviewLocalService.
-				getLayoutContentVersionPreviews(layoutContentVersionId);
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId());
 
 		int completedCount = 0;
 		int skippedCount = 0;
@@ -217,34 +217,32 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 		_setAllLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
-		long layoutContentVersionId =
-			_layoutContentVersion.getLayoutContentVersionId();
-
-		_receive(layoutContentVersionId, RandomTestUtil.randomLong());
+		_receive(
+			_layoutContentVersion.getLayoutContentVersionId(),
+			RandomTestUtil.randomLong());
 
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING,
-			layoutContentVersionId);
+			_layoutContentVersion.getLayoutContentVersionId());
 
 		_receive(RandomTestUtil.randomLong(), _draftLayout.getPlid());
 
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING,
-			layoutContentVersionId);
+			_layoutContentVersion.getLayoutContentVersionId());
 	}
 
 	private void _testDoReceiveSkipsOnNoPendingPreviews() throws Exception {
 		_setAllLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
 
-		long layoutContentVersionId =
-			_layoutContentVersion.getLayoutContentVersionId();
-
-		_receive(layoutContentVersionId, _draftLayout.getPlid());
+		_receive(
+			_layoutContentVersion.getLayoutContentVersionId(),
+			_draftLayout.getPlid());
 
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
-			layoutContentVersionId);
+			_layoutContentVersion.getLayoutContentVersionId());
 	}
 
 	private void _testDoReceiveTransitionsPendingPreviewsToCompleted()
@@ -253,18 +251,18 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 		_setAllLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
-		long layoutContentVersionId =
-			_layoutContentVersion.getLayoutContentVersionId();
-
-		_receive(layoutContentVersionId, _draftLayout.getPlid());
+		_receive(
+			_layoutContentVersion.getLayoutContentVersionId(),
+			_draftLayout.getPlid());
 
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED,
-			layoutContentVersionId);
+			_layoutContentVersion.getLayoutContentVersionId());
 
 		List<LayoutContentVersionPreview> layoutContentVersionPreviews =
 			_layoutContentVersionPreviewLocalService.
-				getLayoutContentVersionPreviews(layoutContentVersionId);
+				getLayoutContentVersionPreviews(
+					_layoutContentVersion.getLayoutContentVersionId());
 
 		for (LayoutContentVersionPreview layoutContentVersionPreview :
 				layoutContentVersionPreviews) {

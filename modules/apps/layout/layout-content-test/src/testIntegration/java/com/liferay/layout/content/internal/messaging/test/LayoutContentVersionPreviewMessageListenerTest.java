@@ -75,11 +75,11 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 	@Test
 	@TestInfo("LPD-118218")
 	public void testDoReceive() throws Exception {
-		_testDoReceiveTransitionsPendingPreviewsToCompleted();
-		_testDoReceiveSkipsOnNoPendingPreviews();
-		_testDoReceiveSkipsOnMissingEntity();
 		_testDoReceiveMarksAllPendingPreviewsAsSkippedWhenNewerVersionExists();
 		_testDoReceiveMarksOnlyPendingPreviewsAsSkippedWhenNewerVersionExists();
+		_testDoReceiveSkipsOnMissingEntity();
+		_testDoReceiveSkipsOnNoPendingPreviews();
+		_testDoReceiveTransitionsPendingPreviewsToCompleted();
 	}
 
 	private void _assertLayoutContentVersionPreviewsStatus(

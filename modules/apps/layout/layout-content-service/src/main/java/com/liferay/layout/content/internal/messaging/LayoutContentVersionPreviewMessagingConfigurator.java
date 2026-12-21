@@ -36,6 +36,12 @@ public class LayoutContentVersionPreviewMessagingConfigurator {
 	protected void activate(
 		BundleContext bundleContext, Map<String, Object> properties) {
 
+		DestinationConfiguration destinationConfiguration =
+			new DestinationConfiguration(
+				DestinationConfiguration.DESTINATION_TYPE_PARALLEL,
+				LayoutContentVersionPreviewDestinationNames.
+					LAYOUT_CONTENT_VERSION_PREVIEW_GENERATION);
+
 		LayoutContentVersionConfiguration layoutContentVersionConfiguration =
 			ConfigurableUtil.createConfigurable(
 				LayoutContentVersionConfiguration.class, properties);
@@ -44,13 +50,8 @@ public class LayoutContentVersionPreviewMessagingConfigurator {
 			layoutContentVersionConfiguration.
 				previewGenerationWorkersCoreSize();
 
-		DestinationConfiguration destinationConfiguration =
-			new DestinationConfiguration(
-				DestinationConfiguration.DESTINATION_TYPE_PARALLEL,
-				LayoutContentVersionPreviewDestinationNames.
-					LAYOUT_CONTENT_VERSION_PREVIEW_GENERATION);
-
 		destinationConfiguration.setWorkersCoreSize(workersCoreSize);
+
 		destinationConfiguration.setWorkersMaxSize(
 			Math.max(
 				workersCoreSize, destinationConfiguration.getWorkersMaxSize()));

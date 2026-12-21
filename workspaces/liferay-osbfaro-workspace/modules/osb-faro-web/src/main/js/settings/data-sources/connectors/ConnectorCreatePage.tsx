@@ -133,6 +133,7 @@ export const ConnectorCreatePage: React.FC<IConnectorCreatePageProps> = ({
 						authSchemes={connector.authSchemes}
 						errorMessage={errorMessage}
 						isConnected={false}
+						providerType={providerType}
 						title={title}
 					/>
 				</Form>

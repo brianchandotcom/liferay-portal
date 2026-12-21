@@ -133,6 +133,7 @@ export enum DataSourceStatuses {
 export enum DataSourceTypes {
 	Csv = 'CSV',
 	Demandbase = 'DEMANDBASE',
+	G2 = 'G2',
 	Hubspot = 'HUBSPOT',
 	Liferay = 'LIFERAY',
 	MarketoCampaign = 'MARKETO_CAMPAIGN',

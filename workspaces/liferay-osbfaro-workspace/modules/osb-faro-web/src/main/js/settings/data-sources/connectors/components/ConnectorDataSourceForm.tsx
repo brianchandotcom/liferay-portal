@@ -6,9 +6,11 @@ import ConnectorInputField from './ConnectorInputField';
 import DataSourceConnectionIntro from './DataSourceConnectionIntro';
 import ErrorAlert from './ErrorAlert';
 import Form, {validateRequired} from 'shared/components/form';
+import G2ProductsInputField from './G2ProductsInputField';
 import React, {useState} from 'react';
 import {Card} from 'shared/components/revamping/Card';
 import {ConnectorAuthScheme} from '../utils/types';
+import {DataSourceTypes} from 'shared/util/constants';
 import {
 	findAuthScheme,
 	getMissingFieldLabels,
@@ -22,10 +24,12 @@ import {useFormikContext} from 'formik';
 interface IConnectorDataSourceFormProps {
 	authSchemes: ConnectorAuthScheme[];
 	children?: React.ReactNode;
+	dataSourceId?: string;
 	dataSourceInputs?: GetDataSourceInputsResponse;
 	errorMessage?: string;
 	isConnected: boolean;
 	onDisconnect?: () => void;
+	providerType: string;
 	title: string;
 }
 
@@ -34,10 +38,12 @@ export const ConnectorDataSourceForm: React.FC<
 > = ({
 	authSchemes,
 	children,
+	dataSourceId,
 	dataSourceInputs,
 	errorMessage,
 	isConnected,
 	onDisconnect,
+	providerType,
 	title,
 }) => {
 	const {handleSubmit, isSubmitting, setFieldValue, values} =
@@ -119,14 +125,25 @@ export const ConnectorDataSourceForm: React.FC<
 
 					{alertMessage && <ErrorAlert message={alertMessage} />}
 
-					{inputs.map((input) => (
-						<ConnectorInputField
-							authSchemeKey={authScheme.key}
-							disabled={isConnected}
-							input={input}
-							key={`${authScheme.key}.${input.key}`}
-						/>
-					))}
+					{inputs.map((input) =>
+						providerType === DataSourceTypes.G2 &&
+						input.key === 'ProductIds' ? (
+							<G2ProductsInputField
+								authSchemeKey={authScheme.key}
+								dataSourceId={dataSourceId}
+								disabled={isConnected}
+								input={input}
+								key={`${authScheme.key}.${input.key}`}
+							/>
+						) : (
+							<ConnectorInputField
+								authSchemeKey={authScheme.key}
+								disabled={isConnected}
+								input={input}
+								key={`${authScheme.key}.${input.key}`}
+							/>
+						)
+					)}
 
 					{!isConnected && (
 						<ClayButton

@@ -16,6 +16,7 @@ import {DataSourceTypes} from '../constants';
 const BACKEND_PROVIDER_TYPES = [
 	'CSV',
 	'DEMANDBASE',
+	'G2',
 	'HUBSPOT',
 	'LIFERAY',
 	'MARKETO',

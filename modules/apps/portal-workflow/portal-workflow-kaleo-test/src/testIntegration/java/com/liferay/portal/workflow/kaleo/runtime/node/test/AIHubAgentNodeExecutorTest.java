@@ -164,8 +164,9 @@ public class AIHubAgentNodeExecutorTest {
 			Object[] args = argsList.get(0);
 
 			_assertArgs(args);
-			Assert.assertEquals(120000, args[3]);
-			Assert.assertEquals(Arrays.toString(args), 4, args.length);
+			Assert.assertEquals(serviceContext.getPortalURL(), args[3]);
+			Assert.assertEquals(120000, args[4]);
+			Assert.assertEquals(Arrays.toString(args), 5, args.length);
 
 			_aiHubCellConfigured = false;
 

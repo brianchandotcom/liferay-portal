@@ -187,21 +187,21 @@ public class GetPageVersionPreviewStrutsActionTest {
 		);
 
 		_testExecuteWithStatus(
-			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS,
-			"the-preview-is-being-generated.-reload-the-page-to-see-it");
+			"the-preview-is-being-generated.-reload-the-page-to-see-it",
+			LayoutContentVersionPreviewConstants.STATUS_IN_PROGRESS);
 
 		_testExecuteWithStatus(
-			LayoutContentVersionPreviewConstants.STATUS_PENDING,
-			"the-preview-is-being-generated.-reload-the-page-to-see-it");
+			"the-preview-is-being-generated.-reload-the-page-to-see-it",
+			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
 		_testExecuteWithStatus(
-			LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
-			"the-preview-was-skipped-because-a-newer-version-is-available");
+			"the-preview-was-skipped-because-a-newer-version-is-available",
+			LayoutContentVersionPreviewConstants.STATUS_SKIPPED);
 
 		_testExecuteWithStatus(
-			LayoutContentVersionPreviewConstants.STATUS_FAILED,
 			"this-preview-is-not-available.-an-error-occurred-while-" +
-				"generating-the-preview-when-this-version-was-created");
+				"generating-the-preview-when-this-version-was-created",
+			LayoutContentVersionPreviewConstants.STATUS_FAILED);
 	}
 
 	private void _setUpDraftLayout() {
@@ -361,7 +361,7 @@ public class GetPageVersionPreviewStrutsActionTest {
 	}
 
 	private void _testExecuteWithStatus(
-			int previewStatus, String expectedContent)
+			String expectedContent, int previewStatus)
 		throws Exception {
 
 		Mockito.when(

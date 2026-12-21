@@ -110,6 +110,7 @@ const Touchpoints = ({router, ...otherProps}) => {
 			<TableWithData
 				{...otherProps}
 				entityLabel={Liferay.Language.get('pages')}
+				nowrap={false}
 				router={router}
 			/>
 		</Card>

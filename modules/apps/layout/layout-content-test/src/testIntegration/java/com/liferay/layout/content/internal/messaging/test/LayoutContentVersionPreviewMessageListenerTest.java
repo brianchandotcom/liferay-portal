@@ -75,10 +75,6 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 	@Test
 	@TestInfo("LPD-118218")
 	public void testDoReceive() throws Exception {
-
-		// Helpers that assume no newer LayoutContentVersion exists must run
-		// before those that add one.
-
 		_testDoReceiveTransitionsPendingPreviewsToCompleted();
 		_testDoReceiveSkipsOnNoPendingPreviews();
 		_testDoReceiveSkipsOnMissingEntity();
@@ -139,11 +135,12 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 		_setAllLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_PENDING);
 
-		_layoutContentVersionLocalService.addLayoutContentVersion(
-			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
-			RandomTestUtil.randomString(),
-			RandomTestUtil.randomLocaleStringMap(), _draftLayout.getPlid(),
-			WorkflowConstants.STATUS_APPROVED);
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionLocalService.addLayoutContentVersion(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				RandomTestUtil.randomString(),
+				RandomTestUtil.randomLocaleStringMap(), _draftLayout.getPlid(),
+				WorkflowConstants.STATUS_APPROVED);
 
 		long layoutContentVersionId =
 			_layoutContentVersion.getLayoutContentVersionId();
@@ -153,6 +150,9 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 		_assertLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_SKIPPED,
 			layoutContentVersionId);
+
+		_layoutContentVersionLocalService.deleteLayoutContentVersion(
+			layoutContentVersion);
 	}
 
 	private void _testDoReceiveMarksOnlyPendingPreviewsAsSkippedWhenNewerVersionExists()
@@ -160,6 +160,13 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 
 		_setAllLayoutContentVersionPreviewsStatus(
 			LayoutContentVersionPreviewConstants.STATUS_COMPLETED);
+
+		LayoutContentVersion layoutContentVersion =
+			_layoutContentVersionLocalService.addLayoutContentVersion(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				RandomTestUtil.randomString(),
+				RandomTestUtil.randomLocaleStringMap(), _draftLayout.getPlid(),
+				WorkflowConstants.STATUS_APPROVED);
 
 		long layoutContentVersionId =
 			_layoutContentVersion.getLayoutContentVersionId();
@@ -201,6 +208,9 @@ public class LayoutContentVersionPreviewMessageListenerTest {
 		Assert.assertEquals(
 			layoutContentVersionPreviews.size() - 1, completedCount);
 		Assert.assertEquals(1, skippedCount);
+
+		_layoutContentVersionLocalService.deleteLayoutContentVersion(
+			layoutContentVersion);
 	}
 
 	private void _testDoReceiveSkipsOnMissingEntity() throws Exception {

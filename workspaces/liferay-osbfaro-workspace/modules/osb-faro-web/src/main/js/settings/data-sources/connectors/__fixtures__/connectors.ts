@@ -80,6 +80,26 @@ export const DYNAMICS: GetConnectorResponse = {
 	providerType: 'DYNAMICS_365',
 };
 
+export const G2: GetConnectorResponse = {
+	authSchemes: [
+		{
+			...makeAuthScheme({key: 'API_TOKEN', label: 'API token'}),
+			inputs: [
+				makeConnectorInput({
+					key: 'APIToken',
+					label: 'API Token',
+					secret: true,
+				}),
+				makeConnectorInput({key: 'ProductIds', label: 'Product IDs'}),
+			],
+		},
+	],
+	entities: [],
+	fieldSelectionEnabled: false,
+	name: 'G2',
+	providerType: 'G2',
+};
+
 export const ORACLE_DATA_SOURCE_INPUTS: GetDataSourceInputsResponse = {
 	authScheme: makeAuthScheme({key: 'BASIC', label: 'Basic'}),
 	inputs: [
@@ -114,6 +134,24 @@ export const DYNAMICS_DATA_SOURCE_INPUTS: GetDataSourceInputsResponse = {
 	],
 };
 
+export const G2_DATA_SOURCE_INPUTS: GetDataSourceInputsResponse = {
+	authScheme: makeAuthScheme({key: 'API_TOKEN', label: 'API token'}),
+	inputs: [
+		makeConnectorInput({
+			hasValue: true,
+			key: 'APIToken',
+			label: 'API Token',
+			secret: true,
+		}),
+		makeConnectorInput({
+			hasValue: true,
+			key: 'ProductIds',
+			label: 'Product IDs',
+			value: 'f24491ad,a8c2e7f1',
+		}),
+	],
+};
+
 export const ORACLE_DATA_SOURCE = new DataSource({
 	id: '42',
 	name: 'Oracle EMEA',
@@ -133,6 +171,21 @@ export const DYNAMICS_DATA_SOURCE = new DataSource({
 	id: '42',
 	name: 'Dynamics EMEA',
 	providerType: DYNAMICS.providerType,
+	status: 'ACTIVE',
+});
+
+export const G2_DATA_SOURCE = new DataSource({
+	id: '42',
+	name: 'G2 Intent',
+	providerType: G2.providerType,
+	status: 'ACTIVE',
+});
+
+export const EXPIRED_G2_DATA_SOURCE = new DataSource({
+	id: '42',
+	name: 'G2 Intent',
+	providerType: G2.providerType,
+	state: 'CREDENTIALS_INVALID',
 	status: 'ACTIVE',
 });
 

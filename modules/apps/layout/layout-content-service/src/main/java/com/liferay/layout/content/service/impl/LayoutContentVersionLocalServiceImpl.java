@@ -320,10 +320,6 @@ public class LayoutContentVersionLocalServiceImpl
 			Layout layout, LayoutContentVersion layoutContentVersion)
 		throws PortalException {
 
-		long layoutContentVersionId =
-			layoutContentVersion.getLayoutContentVersionId();
-		long userId = layoutContentVersion.getUserId();
-
 		Set<Locale> availableLocales = _language.getAvailableLocales(
 			layout.getGroupId());
 
@@ -335,8 +331,9 @@ public class LayoutContentVersionLocalServiceImpl
 				try {
 					_layoutContentVersionPreviewLocalService.
 						addLayoutContentVersionPreview(
-							userId, layoutContentVersionId, StringPool.BLANK,
-							LocaleUtil.toLanguageId(locale),
+							layoutContentVersion.getUserId(),
+							layoutContentVersion.getLayoutContentVersionId(),
+							StringPool.BLANK, LocaleUtil.toLanguageId(locale),
 							segmentsExperience.getExternalReferenceCode(),
 							LayoutContentVersionPreviewConstants.
 								STATUS_PENDING);
@@ -346,7 +343,9 @@ public class LayoutContentVersionLocalServiceImpl
 						_log.warn(
 							StringBundler.concat(
 								"Unable to add preview for layout content ",
-								"version ", layoutContentVersionId,
+								"version ",
+								layoutContentVersion.
+									getLayoutContentVersionId(),
 								" language ", LocaleUtil.toLanguageId(locale),
 								" experience ",
 								segmentsExperience.getExternalReferenceCode()),

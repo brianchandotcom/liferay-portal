@@ -125,10 +125,10 @@ public class LayoutContentVersionPreviewMessageListener
 			return;
 		}
 
-		Set<String> missingSegmentsExperienceERCs = new HashSet<>();
-
 		Map<String, SegmentsExperience> segmentsExperienceMap =
 			_getSegmentsExperienceMap(layout);
+
+		Set<String> missingSegmentsExperienceERCs = new HashSet<>();
 
 		layoutContentVersionPreviews = TransformUtil.unsafeTransform(
 			layoutContentVersionPreviews,
@@ -294,7 +294,7 @@ public class LayoutContentVersionPreviewMessageListener
 		if (_log.isDebugEnabled()) {
 			_log.debug(
 				StringBundler.concat(
-					"Canceling deferred preview generation for layout ",
+					"Cancelling deferred preview generation for layout ",
 					"content version ", layoutContentVersionId, " on PLID ",
 					plid, " because a newer layout content version exists"));
 		}

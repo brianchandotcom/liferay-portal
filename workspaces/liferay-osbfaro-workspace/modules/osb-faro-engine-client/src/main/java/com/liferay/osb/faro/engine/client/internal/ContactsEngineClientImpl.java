@@ -3388,12 +3388,12 @@ public class ContactsEngineClientImpl
 	public Results<Individual> getIndividuals(
 		FaroProject faroProject, String accountId, List<String> accountTypes,
 		String activityStatus, String campaignId, String channelId,
-		String dataSourceId, List<String> fields, String filterString,
-		boolean includeAnonymousUsers, String individualSegmentId,
-		List<String> individualTypes, String interestName,
-		String notIndividualSegmentId, String query, String rangeEnd,
-		Integer rangeKey, String rangeStart, int cur, int delta,
-		List<OrderByField> orderByFields) {
+		List<String> countries, String dataSourceId, List<String> fields,
+		String filterString, boolean includeAnonymousUsers,
+		String individualSegmentId, List<String> individualTypes,
+		String interestName, String notIndividualSegmentId, String query,
+		String rangeEnd, Integer rangeKey, String rangeStart, int cur,
+		int delta, List<OrderByField> orderByFields) {
 
 		Map<String, Object> uriVariables = getUriVariables(
 			faroProject, cur, delta, orderByFields,
@@ -3418,6 +3418,10 @@ public class ContactsEngineClientImpl
 
 		if (Validator.isNotNull(channelId)) {
 			uriVariables.put("channelId", channelId);
+		}
+
+		if (ListUtil.isNotEmpty(countries)) {
+			uriVariables.put("countries", countries);
 		}
 
 		if (Validator.isNotNull(dataSourceId)) {

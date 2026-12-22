@@ -23,9 +23,12 @@ import org.junit.Test;
 @FeatureFlag("LPD-107638")
 public class CDNSignedInServicePreActionTest extends BaseActionTestCase {
 
+	@Override
 	@Test
 	@TestInfo("LPD-115501")
 	public void testProcessLifecycleEvent() throws Exception {
+		super.testProcessLifecycleEvent();
+
 		_testProcessLifecycleEventWithHttpGuest();
 		_testProcessLifecycleEventWithHttpSignedIn();
 		_testProcessLifecycleEventWithSignedInUser();
@@ -42,8 +45,8 @@ public class CDNSignedInServicePreActionTest extends BaseActionTestCase {
 	}
 
 	private void _testProcessLifecycleEventWithHttpGuest() throws Exception {
-		testGetSetCookieHeader(false, Assert::assertNull, null);
-		testGetSetCookieHeader(
+		testProcessLifecycleEvent(false, Assert::assertNull, null);
+		testProcessLifecycleEvent(
 			false,
 			setCookieHeader -> {
 				Assert.assertTrue(setCookieHeader.contains("Max-Age=0"));
@@ -66,8 +69,8 @@ public class CDNSignedInServicePreActionTest extends BaseActionTestCase {
 							"enabled", true
 						).build())) {
 
-			testGetSetCookieHeader(true, Assert::assertNull, "true");
-			testGetSetCookieHeader(
+			testProcessLifecycleEvent(true, Assert::assertNull, "true");
+			testProcessLifecycleEvent(
 				true,
 				setCookieHeader -> {
 					Assert.assertTrue(setCookieHeader.contains("HttpOnly"));

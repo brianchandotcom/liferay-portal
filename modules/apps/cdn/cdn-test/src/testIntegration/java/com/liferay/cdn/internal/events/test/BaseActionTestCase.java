@@ -8,6 +8,7 @@ package com.liferay.cdn.internal.events.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.function.UnsafeConsumer;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.cookies.constants.CookiesConstants;
@@ -18,6 +19,7 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -28,7 +30,6 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
-import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -78,16 +79,8 @@ public abstract class BaseActionTestCase {
 
 	@Test
 	@TestInfo("LPD-115501")
-	public void testProcessLifecycleEventWhenCDNIsDisabled() throws Exception {
+	public void testProcessLifecycleEvent() throws Exception {
 		_testProcessLifecycleEventWhenCDNIsDisabled();
-	}
-
-	@FeatureFlag(enable = false, value = "LPD-107638")
-	@Test
-	@TestInfo("LPD-115501")
-	public void testProcessLifecycleEventWhenFeatureFlagIsDisabled()
-		throws Exception {
-
 		_testProcessLifecycleEventWhenFeatureFlagIsDisabled();
 	}
 
@@ -103,7 +96,7 @@ public abstract class BaseActionTestCase {
 
 	protected abstract boolean isSignedIn();
 
-	protected void testGetSetCookieHeader(
+	protected void testProcessLifecycleEvent(
 			boolean signedIn, UnsafeConsumer<String, Exception> unsafeConsumer,
 			String value)
 		throws Exception {
@@ -191,13 +184,6 @@ public abstract class BaseActionTestCase {
 			mockHttpServletResponse.getCookie(CookiesConstants.NAME_SIGNED_IN));
 	}
 
-	private void _assertNoCookie() throws Exception {
-		testProcessLifecycleEvent(
-			getLifecycleAction(), isSignedIn(), Assert::assertNull, "true");
-		testProcessLifecycleEvent(
-			getLifecycleAction(), isSignedIn(), Assert::assertNull, null);
-	}
-
 	private CompanyConfigurationTemporarySwapper
 			_createCompanyConfigurationTemporarySwapper(boolean enabled)
 		throws Exception {
@@ -219,20 +205,28 @@ public abstract class BaseActionTestCase {
 				companyConfigurationTemporarySwapper =
 					_createCompanyConfigurationTemporarySwapper(false)) {
 
-			testGetSetCookieHeader(false, Assert::assertNull, "true");
-			testGetSetCookieHeader(false, Assert::assertNull, null);
-
-			_assertNoCookie();
+			_testProcessLifecycleEventWithoutCookie();
 		}
 	}
 
 	private void _testProcessLifecycleEventWhenFeatureFlagIsDisabled()
 		throws Exception {
 
-		testGetSetCookieHeader(false, Assert::assertNull, "true");
-		testGetSetCookieHeader(false, Assert::assertNull, null);
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-107638")) {
 
-		_assertNoCookie();
+			_testProcessLifecycleEventWithoutCookie();
+		}
+	}
+
+	private void _testProcessLifecycleEventWithoutCookie() throws Exception {
+		testProcessLifecycleEvent(false, Assert::assertNull, "true");
+		testProcessLifecycleEvent(false, Assert::assertNull, null);
+		testProcessLifecycleEvent(
+			getLifecycleAction(), isSignedIn(), Assert::assertNull, "true");
+		testProcessLifecycleEvent(
+			getLifecycleAction(), isSignedIn(), Assert::assertNull, null);
 	}
 
 	private CompanyConfigurationTemporarySwapper

@@ -19,9 +19,12 @@ import org.junit.Test;
 @FeatureFlag("LPD-107638")
 public class CDNSignedInLogoutPostActionTest extends BaseActionTestCase {
 
+	@Override
 	@Test
 	@TestInfo("LPD-115501")
 	public void testProcessLifecycleEvent() throws Exception {
+		super.testProcessLifecycleEvent();
+
 		testProcessLifecycleEvent(
 			_lifecycleAction, false, Assert::assertNull, null);
 		testProcessLifecycleEvent(

@@ -170,14 +170,14 @@ public abstract class BaseCDNSignedInTestCase {
 		mockHttpServletRequest.setAttribute(
 			WebKeys.COMPANY_ID, TestPropsValues.getCompanyId());
 
-		if (value != null) {
-			mockHttpServletRequest.setCookies(
-				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
-		}
-
 		if (signedIn) {
 			mockHttpServletRequest.setAttribute(
 				WebKeys.USER_ID, TestPropsValues.getUserId());
+		}
+
+		if (value != null) {
+			mockHttpServletRequest.setCookies(
+				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
 		}
 
 		MockHttpServletResponse mockHttpServletResponse =

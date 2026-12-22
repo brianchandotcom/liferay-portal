@@ -71,10 +71,10 @@ public class CDNSignedInServicePreActionTest extends BaseCDNSignedInTestCase {
 				true,
 				setCookieHeader -> {
 					Assert.assertTrue(setCookieHeader.contains("HttpOnly"));
-					Assert.assertTrue(setCookieHeader.contains("SameSite=Lax"));
 					Assert.assertTrue(
 						setCookieHeader.contains(
 							CookiesConstants.NAME_SIGNED_IN + "=true"));
+					Assert.assertTrue(setCookieHeader.contains("SameSite=Lax"));
 				},
 				null);
 		}

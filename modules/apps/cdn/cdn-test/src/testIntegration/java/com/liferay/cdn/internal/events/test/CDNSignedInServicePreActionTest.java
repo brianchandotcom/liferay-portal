@@ -42,7 +42,6 @@ public class CDNSignedInServicePreActionTest extends BaseCDNSignedInTestCase {
 	}
 
 	private void _testProcessLifecycleEventWithHttpGuest() throws Exception {
-		testGetSetCookieHeader(false, Assert::assertNull, null);
 		testGetSetCookieHeader(
 			false,
 			setCookieHeader -> {
@@ -53,6 +52,7 @@ public class CDNSignedInServicePreActionTest extends BaseCDNSignedInTestCase {
 						CookiesConstants.NAME_SIGNED_IN + "=;"));
 			},
 			"true");
+		testGetSetCookieHeader(false, Assert::assertNull, null);
 	}
 
 	private void _testProcessLifecycleEventWithHttpSignedIn() throws Exception {

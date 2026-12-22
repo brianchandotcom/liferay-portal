@@ -23,14 +23,14 @@ public class CDNSignedInLogoutPostActionTest extends BaseCDNSignedInTestCase {
 	@TestInfo("LPD-115501")
 	public void testProcessLifecycleEvent() throws Exception {
 		testProcessLifecycleEvent(
-			_lifecycleAction, false, Assert::assertNull, null);
-		testProcessLifecycleEvent(
 			_lifecycleAction, false,
 			cookie -> {
 				Assert.assertEquals(0, cookie.getMaxAge());
 				Assert.assertEquals("/", cookie.getPath());
 			},
 			"true");
+		testProcessLifecycleEvent(
+			_lifecycleAction, false, Assert::assertNull, null);
 	}
 
 	@Override

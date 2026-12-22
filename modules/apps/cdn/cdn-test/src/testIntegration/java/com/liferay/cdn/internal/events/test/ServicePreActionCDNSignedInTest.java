@@ -21,7 +21,7 @@ import org.junit.Test;
  * @author Gianmarco Brunialti Masera
  */
 @FeatureFlag("LPD-107638")
-public class CDNSignedInServicePreActionTest extends BaseCDNSignedInTestCase {
+public class ServicePreActionCDNSignedInTest extends BaseCDNSignedInTestCase {
 
 	@Test
 	@TestInfo("LPD-115501")

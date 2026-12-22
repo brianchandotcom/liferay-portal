@@ -17,17 +17,20 @@ import org.junit.Test;
  * @author Gianmarco Brunialti Masera
  */
 @FeatureFlag("LPD-107638")
-public class CDNSignedInLoginPostActionTest extends BaseCDNSignedInTestCase {
+public class LogoutPostActionCDNSignedInTest extends BaseCDNSignedInTestCase {
 
 	@Test
 	@TestInfo("LPD-115501")
 	public void testProcessLifecycleEvent() throws Exception {
 		testProcessLifecycleEvent(
-			_lifecycleAction, false, Assert::assertNull, "true");
+			_lifecycleAction, false,
+			cookie -> {
+				Assert.assertEquals(0, cookie.getMaxAge());
+				Assert.assertEquals("/", cookie.getPath());
+			},
+			"true");
 		testProcessLifecycleEvent(
-			_lifecycleAction, false, this::assertCookie, "stale");
-		testProcessLifecycleEvent(
-			_lifecycleAction, false, this::assertCookie, null);
+			_lifecycleAction, false, Assert::assertNull, null);
 	}
 
 	@Override
@@ -41,7 +44,7 @@ public class CDNSignedInLoginPostActionTest extends BaseCDNSignedInTestCase {
 	}
 
 	@Inject(
-		filter = "component.name=com.liferay.cdn.internal.events.CDNSignedInLoginPostAction"
+		filter = "component.name=com.liferay.cdn.internal.events.CDNSignedInLogoutPostAction"
 	)
 	private LifecycleAction _lifecycleAction;
 

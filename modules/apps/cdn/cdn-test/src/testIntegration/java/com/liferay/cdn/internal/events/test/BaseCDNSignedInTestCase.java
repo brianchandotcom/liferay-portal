@@ -92,11 +92,11 @@ public abstract class BaseCDNSignedInTestCase {
 	}
 
 	protected void assertCookie(Cookie cookie) {
-		Assert.assertTrue(cookie.isHttpOnly());
+		Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
 		Assert.assertEquals(-1, cookie.getMaxAge());
 		Assert.assertEquals("/", cookie.getPath());
-		Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
 		Assert.assertEquals("true", cookie.getValue());
+		Assert.assertTrue(cookie.isHttpOnly());
 	}
 
 	protected abstract LifecycleAction getLifecycleAction();
@@ -109,6 +109,17 @@ public abstract class BaseCDNSignedInTestCase {
 		throws Exception {
 
 		Http.Options options = new Http.Options();
+
+		if (signedIn) {
+			options.addHeader(
+				"Authorization",
+				"Basic " + Base64.encode("test@liferay.com:test".getBytes()));
+		}
+
+		if (value != null) {
+			options.addHeader(
+				"Cookie", CookiesConstants.NAME_SIGNED_IN + "=" + value);
+		}
 
 		options.setCookieSpec(Http.CookieSpec.IGNORE_COOKIES);
 		options.setFollowRedirects(false);
@@ -132,17 +143,6 @@ public abstract class BaseCDNSignedInTestCase {
 				}
 
 			});
-
-		if (signedIn) {
-			options.addHeader(
-				"Authorization",
-				"Basic " + Base64.encode("test@liferay.com:test".getBytes()));
-		}
-
-		if (value != null) {
-			options.addHeader(
-				"Cookie", CookiesConstants.NAME_SIGNED_IN + "=" + value);
-		}
 
 		_http.URLtoString(options);
 
@@ -170,14 +170,14 @@ public abstract class BaseCDNSignedInTestCase {
 		mockHttpServletRequest.setAttribute(
 			WebKeys.COMPANY_ID, TestPropsValues.getCompanyId());
 
-		if (value != null) {
-			mockHttpServletRequest.setCookies(
-				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
-		}
-
 		if (signedIn) {
 			mockHttpServletRequest.setAttribute(
 				WebKeys.USER_ID, TestPropsValues.getUserId());
+		}
+
+		if (value != null) {
+			mockHttpServletRequest.setCookies(
+				new Cookie(CookiesConstants.NAME_SIGNED_IN, value));
 		}
 
 		MockHttpServletResponse mockHttpServletResponse =

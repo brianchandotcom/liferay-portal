@@ -17,7 +17,7 @@ import org.junit.Test;
  * @author Gianmarco Brunialti Masera
  */
 @FeatureFlag("LPD-107638")
-public class CDNSignedInLoginPostActionTest extends BaseCDNSignedInTestCase {
+public class CDNSignedInLoginPostActionTest extends BaseActionTestCase {
 
 	@Test
 	@TestInfo("LPD-115501")

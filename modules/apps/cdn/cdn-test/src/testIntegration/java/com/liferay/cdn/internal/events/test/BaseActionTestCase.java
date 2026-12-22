@@ -52,7 +52,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * @author Gianmarco Brunialti Masera
  */
 @RunWith(Arquillian.class)
-public abstract class BaseCDNSignedInTestCase {
+public abstract class BaseActionTestCase {
 
 	@ClassRule
 	@Rule

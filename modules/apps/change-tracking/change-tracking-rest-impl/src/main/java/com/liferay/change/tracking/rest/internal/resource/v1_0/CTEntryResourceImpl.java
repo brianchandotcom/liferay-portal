@@ -7,6 +7,8 @@ package com.liferay.change.tracking.rest.internal.resource.v1_0;
 
 import com.liferay.change.tracking.exception.NoSuchEntryException;
 import com.liferay.change.tracking.model.CTCollection;
+import com.liferay.change.tracking.model.CTCollectionTable;
+import com.liferay.change.tracking.model.CTEntryTable;
 import com.liferay.change.tracking.rest.dto.v1_0.CTEntry;
 import com.liferay.change.tracking.rest.internal.odata.entity.v1_0.CTEntryEntityModel;
 import com.liferay.change.tracking.rest.resource.v1_0.CTEntryResource;
@@ -15,6 +17,7 @@ import com.liferay.change.tracking.service.CTEntryLocalService;
 import com.liferay.change.tracking.spi.history.CTCollectionHistoryProvider;
 import com.liferay.change.tracking.spi.history.CTCollectionHistoryProviderRegistry;
 import com.liferay.petra.function.UnsafeConsumer;
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.events.ServicePreAction;
@@ -30,7 +33,9 @@ import com.liferay.portal.kernel.search.Indexer;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.BooleanFilter;
 import com.liferay.portal.kernel.search.filter.Filter;
+import com.liferay.portal.kernel.search.filter.TermsFilter;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.servlet.DummyHttpServletResponse;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -53,6 +58,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.ws.rs.core.MultivaluedMap;
 
 import java.util.Collections;
+import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -76,6 +82,12 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 		throws Exception {
 
 		_initThemeDisplay();
+
+		List<Long> ctCollectionIds = _getCTCollectionIds(classNameId);
+
+		if (ctCollectionIds.isEmpty()) {
+			return Page.of(Collections.emptyList(), pagination, 0);
+		}
 
 		if (ArrayUtil.isEmpty(sorts)) {
 			sorts = new Sort[] {
@@ -121,6 +133,12 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 					String.valueOf(WorkflowConstants.STATUS_EXPIRED),
 					BooleanClauseOccur.MUST_NOT);
 
+				TermsFilter termsFilter = new TermsFilter("ctCollectionId");
+
+				termsFilter.addValues(ArrayUtil.toStringArray(ctCollectionIds));
+
+				booleanFilter.add(termsFilter, BooleanClauseOccur.MUST);
+
 				searchContext.setBooleanClauses(
 					new BooleanClause[] {
 						new BooleanClause<>(
@@ -157,6 +175,10 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 			Long ctCollectionId, String search, Boolean showHideable,
 			Filter filter, Pagination pagination, Sort[] sorts)
 		throws Exception {
+
+		_ctCollectionModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(), ctCollectionId,
+			ActionKeys.VIEW);
 
 		return SearchUtil.search(
 			Collections.emptyMap(),
@@ -205,6 +227,10 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 				Long ctCollectionId, Long modelClassNameId, Long modelClassPK)
 		throws Exception {
 
+		_ctCollectionModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(), ctCollectionId,
+			ActionKeys.VIEW);
+
 		CTCollectionHistoryProvider<?> ctCollectionHistoryProvider =
 			_ctCollectionHistoryProviderRegistry.getCTCollectionHistoryProvider(
 				modelClassNameId);
@@ -229,6 +255,38 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 	@Override
 	public EntityModel getEntityModel(MultivaluedMap multivaluedMap) {
 		return _entityModel;
+	}
+
+	private List<Long> _getCTCollectionIds(long classNameId) throws Exception {
+		List<CTCollection> ctCollections = _ctCollectionLocalService.dslQuery(
+			DSLQueryFactoryUtil.selectDistinct(
+				CTCollectionTable.INSTANCE
+			).from(
+				CTCollectionTable.INSTANCE
+			).innerJoinON(
+				CTEntryTable.INSTANCE,
+				CTEntryTable.INSTANCE.ctCollectionId.eq(
+					CTCollectionTable.INSTANCE.ctCollectionId
+				).and(
+					CTEntryTable.INSTANCE.modelClassNameId.eq(classNameId)
+				)
+			).where(
+				CTCollectionTable.INSTANCE.companyId.eq(
+					contextCompany.getCompanyId())
+			));
+
+		return transform(
+			ctCollections,
+			ctCollection -> {
+				if (!_ctCollectionModelResourcePermission.contains(
+						PermissionThreadLocal.getPermissionChecker(),
+						ctCollection, ActionKeys.VIEW)) {
+
+					return null;
+				}
+
+				return ctCollection.getCtCollectionId();
+			});
 	}
 
 	private <T extends BaseModel<T>> DefaultDTOConverterContext
@@ -349,6 +407,10 @@ public class CTEntryResourceImpl extends BaseCTEntryResourceImpl {
 
 		com.liferay.change.tracking.model.CTEntry serviceBuilderCTEntry =
 			_ctEntryLocalService.getCTEntry(ctEntryId);
+
+		_ctCollectionModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(),
+			serviceBuilderCTEntry.getCtCollectionId(), ActionKeys.VIEW);
 
 		DefaultDTOConverterContext dtoConverterContext =
 			_getDTOConverterContext(serviceBuilderCTEntry);

@@ -21,10 +21,6 @@ import {sub} from 'frontend-js-web';
 import React from 'react';
 
 import {styleActions, styleBulkActions} from '../../utils/actionStyles';
-import {
-	installCMPTabPersistence,
-	registerTabFDS,
-} from '../../utils/cmpTabPersistence';
 import {WORKFLOW_TASK_ACTION_LINK_ID} from '../../utils/constants';
 import getCMPProjectObjectEntryIds from '../../utils/getCMPProjectObjectEntryIds';
 import {getFormattedLabel} from '../../utils/getFormattedText';
@@ -96,9 +92,6 @@ export default function AllTasksFDSPropsTransformer({
 		default: false,
 		initialPaginationDelta: 20,
 	}));
-
-	registerTabFDS(id, 0);
-	installCMPTabPersistence();
 
 	return {
 		...otherProps,

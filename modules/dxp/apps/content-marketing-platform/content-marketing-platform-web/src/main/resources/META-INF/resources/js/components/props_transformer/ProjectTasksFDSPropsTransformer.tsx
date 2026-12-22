@@ -20,10 +20,6 @@ import {sub} from 'frontend-js-web';
 import React from 'react';
 
 import {styleActions, styleBulkActions} from '../../utils/actionStyles';
-import {
-	installCMPTabPersistence,
-	registerTabFDS,
-} from '../../utils/cmpTabPersistence';
 import getCMPProjectObjectEntryIds from '../../utils/getCMPProjectObjectEntryIds';
 import {getFormattedLabel} from '../../utils/getFormattedText';
 import {openCMPModal} from '../../utils/openCMPModal';
@@ -63,9 +59,6 @@ export default function ProjectTasksFDSPropsTransformer({
 		default: false,
 		initialPaginationDelta: 20,
 	}));
-
-	registerTabFDS(id, 1);
-	installCMPTabPersistence();
 
 	const calendarView: IView = {
 		component: (props: any) =>

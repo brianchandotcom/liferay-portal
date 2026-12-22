@@ -16,7 +16,7 @@ create table Audit_AuditEvent (
 	eventType VARCHAR(75) null,
 	httpMethod VARCHAR(75) null,
 	impersonated BOOLEAN,
-	impersonatedUserEmailAddress VARCHAR(75) null,
+	impersonatedUserEmailAddress VARCHAR(254) null,
 	impersonatedUserId LONG,
 	impersonatedUserName VARCHAR(75) null,
 	message STRING null,
@@ -30,7 +30,7 @@ create table Audit_AuditEvent (
 	serverPort INTEGER,
 	sessionID VARCHAR(255) null,
 	userAgent VARCHAR(255) null,
-	userEmailAddress VARCHAR(75) null
+	userEmailAddress VARCHAR(254) null
 );
 
 create table Audit_AuditEventPseudonymField (
@@ -41,4 +41,12 @@ create table Audit_AuditEventPseudonymField (
 	name VARCHAR(75) null,
 	value VARCHAR(255) null,
 	valueHash VARCHAR(75) null
+);
+
+create table Audit_EventAccountEntryRel (
+	auditEventAccountEntryRelId LONG not null primary key,
+	companyId LONG,
+	createDate DATE null,
+	accountEntryId LONG,
+	auditEventId LONG
 );

@@ -91,7 +91,10 @@ public class SearchIteratorTag<R> extends SearchPaginatorTag<R> {
 
 		String displayStyle = _displayStyle;
 
-		if (Validator.isNull(displayStyle)) {
+		if (!Objects.equals(displayStyle, "descriptive") &&
+			!Objects.equals(displayStyle, "icon") &&
+			!Objects.equals(displayStyle, "list")) {
+
 			displayStyle = DEFAULT_DISPLAY_STYLE;
 		}
 

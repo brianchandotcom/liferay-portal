@@ -92,11 +92,11 @@ public abstract class BaseActionTestCase {
 	}
 
 	protected void assertCookie(Cookie cookie) {
-		Assert.assertTrue(cookie.isHttpOnly());
+		Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
 		Assert.assertEquals(-1, cookie.getMaxAge());
 		Assert.assertEquals("/", cookie.getPath());
-		Assert.assertEquals("Lax", cookie.getAttribute("SameSite"));
 		Assert.assertEquals("true", cookie.getValue());
+		Assert.assertTrue(cookie.isHttpOnly());
 	}
 
 	protected abstract LifecycleAction getLifecycleAction();

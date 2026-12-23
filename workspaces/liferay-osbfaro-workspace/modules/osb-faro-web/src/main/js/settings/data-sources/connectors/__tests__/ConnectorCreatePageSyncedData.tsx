@@ -25,6 +25,10 @@ jest.mock('../queries/fetchDataSourceEntities', () => ({
 	fetchDataSourceEntities: jest.fn(),
 }));
 
+jest.mock('../queries/fetchDataSourceEntityFilterValues', () => ({
+	fetchDataSourceEntityFilterValues: jest.fn(),
+}));
+
 jest.mock('../queries/fetchDataSourceFieldCatalog', () => ({
 	fetchDataSourceFieldCatalog: jest.fn(),
 }));
@@ -51,7 +55,9 @@ import {
 	makeSyncedDataField,
 } from '../__fixtures__/syncedData';
 import {disconnect} from 'shared/api/data-source';
+import {fetchConnector} from '../queries/fetchConnector';
 import {fetchDataSourceEntities} from '../queries/fetchDataSourceEntities';
+import {fetchDataSourceEntityFilterValues} from '../queries/fetchDataSourceEntityFilterValues';
 import {fetchDataSourceFieldCatalog} from '../queries/fetchDataSourceFieldCatalog';
 import {updateDataSourceEntities} from '../mutations/updateDataSourceEntities';
 import {updateDataSourceFieldSelection} from '../mutations/updateDataSourceFieldSelection';
@@ -365,6 +371,143 @@ describe('ConnectorCreatePage synced data', () => {
 		});
 		expect(updateDataSourceFieldSelection).toHaveBeenCalledWith({
 			fieldSelection: {ACCOUNT: ['Id', 'Name', 'Industry']},
+			groupId: '23',
+			id: '42',
+		});
+	});
+
+	it('the user saves only the entities of a connector without field selection', async () => {
+		(fetchConnector as jest.Mock).mockImplementationOnce(() =>
+			Promise.resolve({
+				authSchemes: [
+					{
+						inputs: [],
+						key: 'BASIC',
+						label: 'Basic',
+						type: 'CREDENTIALS',
+					},
+				],
+				entities: [],
+				fieldSelectionEnabled: false,
+				name: 'Marketo Campaign',
+				providerType: 'MARKETO_CAMPAIGN',
+			})
+		);
+
+		render(
+			<ConnectorCreatePage
+				groupId="23"
+				providerType="MARKETO_CAMPAIGN"
+			/>,
+			{wrapper: WorkspacePage}
+		);
+
+		await connect();
+
+		const modal = await openModal();
+
+		fireEvent.click(modal.getByRole('checkbox', {name: 'Accounts'}));
+		fireEvent.click(modal.getByRole('button', {name: /^select$/i}));
+
+		await screen.findByText('3 Items Selected');
+
+		fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+
+		await waitFor(() =>
+			expect(Liferay.Util.navigate).toHaveBeenCalledWith(
+				expect.any(String)
+			)
+		);
+		expect(updateDataSourceEntities).toHaveBeenCalledWith({
+			entities: [{enabled: true, entityType: 'ACCOUNT'}],
+			groupId: '23',
+			id: '42',
+		});
+		expect(updateDataSourceFieldSelection).not.toHaveBeenCalled();
+	});
+
+	it('the user saves the activity types they selected to sync', async () => {
+		(fetchDataSourceEntities as jest.Mock).mockResolvedValue([
+			{
+				enabled: false,
+				entityType: 'LEAD',
+				label: 'Leads',
+				requiredEntityTypes: [],
+			},
+			{
+				enabled: false,
+				entityType: 'ACTIVITY',
+				filterValues: [],
+				label: 'Activities',
+				requiredEntityTypes: ['LEAD'],
+			},
+		]);
+		(fetchDataSourceEntityFilterValues as jest.Mock).mockResolvedValue([
+			{
+				description: 'User opened an email',
+				label: 'Open Email',
+				value: '10',
+			},
+			{label: 'Click Email', value: '11'},
+		]);
+		(fetchDataSourceFieldCatalog as jest.Mock).mockResolvedValue({
+			ACTIVITY: [makeSyncedDataField({name: 'Id', required: true})],
+			LEAD: [makeSyncedDataField({name: 'Email', required: true})],
+		});
+
+		render(<ConnectorCreatePage groupId="23" providerType="SALESFORCE" />, {
+			wrapper: WorkspacePage,
+		});
+
+		await connect();
+
+		const modal = await openModal();
+
+		expect(modal.queryByText('Open Email')).not.toBeInTheDocument();
+
+		fireEvent.click(modal.getByRole('checkbox', {name: 'Leads'}));
+		fireEvent.click(modal.getByRole('checkbox', {name: 'Activities'}));
+
+		expect(
+			await modal.findByText(
+				'No types are selected, so no Activities will sync.'
+			)
+		).toBeInTheDocument();
+		expect(fetchDataSourceEntityFilterValues).toHaveBeenCalledWith({
+			entityType: 'ACTIVITY',
+			groupId: '23',
+			id: '42',
+		});
+		expect(modal.getByText('User opened an email')).toBeInTheDocument();
+
+		fireEvent.click(
+			await modal.findByRole('checkbox', {name: 'Open Email'})
+		);
+
+		expect(
+			modal.queryByText(
+				'No types are selected, so no Activities will sync.'
+			)
+		).not.toBeInTheDocument();
+
+		fireEvent.click(modal.getByRole('button', {name: /^select$/i}));
+
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		);
+
+		fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+
+		await waitFor(() =>
+			expect(Liferay.Util.navigate).toHaveBeenCalledWith(
+				expect.any(String)
+			)
+		);
+		expect(updateDataSourceEntities).toHaveBeenCalledWith({
+			entities: [
+				{enabled: true, entityType: 'LEAD'},
+				{enabled: true, entityType: 'ACTIVITY', filterValues: ['10']},
+			],
 			groupId: '23',
 			id: '42',
 		});

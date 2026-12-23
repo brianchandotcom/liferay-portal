@@ -171,6 +171,10 @@ describe('getConfiguredEntitiesCount', () => {
 				)
 			).toBe(0);
 		});
+
+		it('returns null for a data source without legacy settings', () => {
+			expect(getConfiguredEntitiesCount(marketoCampaign({}))).toBeNull();
+		});
 	});
 
 	describe('data sources without a count', () => {

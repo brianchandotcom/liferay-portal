@@ -1,16 +1,16 @@
 import {buildLanguages} from '../buildLanguages';
 import {ConnectorConfig, Entity} from '../types';
 import {DataSourceTypes} from 'shared/util/constants';
-import {fetchStarredAccountsCounts} from 'shared/api/connector';
+import {fetchImportedAccountsCounts} from 'shared/api/connector';
 import {IntegrationType} from 'settings/components/data-source/types';
 import {sub} from 'shared/util/lang';
 import {toLocale} from 'shared/util/numbers';
 
-const SLUG = 'starred_accounts';
+const SLUG = 'imported_accounts';
 
-const displayName = Liferay.Language.get('starred-accounts');
+const displayName = Liferay.Language.get('imported-accounts');
 
-const starredAccountsConfig: ConnectorConfig = {
+const importedAccountsConfig: ConnectorConfig = {
 	activeFromCreation: true,
 	createWithProperties: true,
 	displayName,
@@ -18,12 +18,12 @@ const starredAccountsConfig: ConnectorConfig = {
 	entities: [
 		{
 			description: Liferay.Language.get(
-				'starred-accounts-are-written-into-liferay-data-platform-through-the-headless-api'
+				'imported-accounts-are-written-into-liferay-data-platform-through-the-headless-api'
 			),
 			entity: Entity.Accounts,
 			fetchCounts: async (params) => {
 				const {enriched, matched, synced} =
-					await fetchStarredAccountsCounts(params);
+					await fetchImportedAccountsCounts(params);
 
 				return [
 					{
@@ -52,7 +52,7 @@ const starredAccountsConfig: ConnectorConfig = {
 	],
 	integrationType: IntegrationType.Webhook,
 	languages: buildLanguages(displayName),
-	requiresFeature: 'starredAccountsEnabled',
+	requiresFeature: 'importedAccountsEnabled',
 	requiresLDP: true,
 	showActiveEntityStatus: true,
 	singleton: false,
@@ -61,7 +61,7 @@ const starredAccountsConfig: ConnectorConfig = {
 		'your-data-may-take-some-time-to-appear-as-items-are-ingested'
 	),
 	tokenPerDataSource: true,
-	type: DataSourceTypes.StarredAccounts,
+	type: DataSourceTypes.ImportedAccounts,
 };
 
-export default starredAccountsConfig;
+export default importedAccountsConfig;

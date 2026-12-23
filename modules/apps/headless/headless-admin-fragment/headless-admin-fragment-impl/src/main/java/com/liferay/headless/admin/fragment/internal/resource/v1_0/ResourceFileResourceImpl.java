@@ -31,6 +31,7 @@ import com.liferay.headless.admin.fragment.internal.odata.entity.v1_0.ResourceFi
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.FragmentSetUtil;
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.ResourceFolderUtil;
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.ServiceContextUtil;
+import com.liferay.headless.admin.fragment.internal.util.MarketplaceUtil;
 import com.liferay.headless.admin.fragment.resource.v1_0.ResourceFileResource;
 import com.liferay.headless.admin.site.dto.v1_0.util.URLUtil;
 import com.liferay.headless.common.spi.util.GroupUtil;
@@ -152,10 +153,8 @@ public class ResourceFileResourceImpl
 				return HashMapBuilder.<String, Serializable>put(
 					"filter",
 					() -> {
-						if (ExportImportThreadLocal.isStagingInProcess() ||
-							Validator.isNull(
-								portletDataContext.
-									getExportImportProcessId())) {
+						if (MarketplaceUtil.isMarketplaceContentIncluded(
+								portletDataContext)) {
 
 							return null;
 						}

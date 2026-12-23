@@ -7,7 +7,6 @@ package com.liferay.headless.admin.fragment.internal.resource.v1_0;
 
 import com.liferay.depot.constants.DepotConstants;
 import com.liferay.exportimport.constants.ExportImportConstants;
-import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.fragment.constants.FragmentActionKeys;
@@ -21,6 +20,7 @@ import com.liferay.headless.admin.fragment.internal.odata.entity.v1_0.FragmentSe
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.FragmentCollectionActionUtil;
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.ServiceContextUtil;
 import com.liferay.headless.admin.fragment.internal.util.EnabledUtil;
+import com.liferay.headless.admin.fragment.internal.util.MarketplaceUtil;
 import com.liferay.headless.admin.fragment.resource.v1_0.FragmentSetResource;
 import com.liferay.headless.common.spi.util.GroupUtil;
 import com.liferay.petra.function.UnsafeFunction;
@@ -34,7 +34,6 @@ import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
-import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.odata.entity.EntityModel;
 import com.liferay.portal.vulcan.crud.VulcanCRUDItemDelegate;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
@@ -168,10 +167,8 @@ public class FragmentSetResourceImpl
 				return HashMapBuilder.<String, Serializable>put(
 					"filter",
 					() -> {
-						if (ExportImportThreadLocal.isStagingInProcess() ||
-							Validator.isNull(
-								portletDataContext.
-									getExportImportProcessId())) {
+						if (MarketplaceUtil.isMarketplaceContentIncluded(
+								portletDataContext)) {
 
 							return null;
 						}

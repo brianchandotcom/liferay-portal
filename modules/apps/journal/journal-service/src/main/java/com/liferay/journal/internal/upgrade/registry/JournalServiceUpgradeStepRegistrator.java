@@ -498,6 +498,11 @@ public class JournalServiceUpgradeStepRegistrator
 					"classNameId from ClassName_ where value = " +
 						"'com.liferay.journal.model.JournalContentSearch')"),
 			UpgradeProcessFactory.dropTables("JournalContentSearch"));
+
+		registry.register(
+			"7.0.0", "7.0.1",
+			new com.liferay.journal.internal.upgrade.v7_0_1.
+				JournalArticleExternalReferenceCodeUpgradeProcess());
 	}
 
 	private void _deleteTempImages() throws Exception {

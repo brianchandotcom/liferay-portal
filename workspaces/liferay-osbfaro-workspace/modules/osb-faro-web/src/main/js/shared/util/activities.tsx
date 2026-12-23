@@ -138,11 +138,11 @@ export interface ActivityHistoryPoint {
 }
 
 interface EventMetricLike {
+	totalActivitiesMetric: {
+		histogram: {metrics?: Array<{key: string; value: number}>};
+	};
 	totalCampaignActivitiesMetric?: {
 		histogram?: {metrics?: Array<{value: number}>};
-	};
-	totalEventsMetric: {
-		histogram: {metrics?: Array<{key: string; value: number}>};
 	};
 	totalSessionsMetric?: {
 		histogram?: {metrics?: Array<{value: number}>};
@@ -157,7 +157,7 @@ interface EventMetricLike {
 export const mapEventMetricToActivityHistory = (
 	eventMetric: EventMetricLike
 ): ActivityHistoryPoint[] =>
-	eventMetric.totalEventsMetric.histogram.metrics?.map(
+	eventMetric.totalActivitiesMetric.histogram.metrics?.map(
 		({key, value}, index) => ({
 			intervalInitDate: moment.utc(key).valueOf(),
 			totalCampaignResponses:

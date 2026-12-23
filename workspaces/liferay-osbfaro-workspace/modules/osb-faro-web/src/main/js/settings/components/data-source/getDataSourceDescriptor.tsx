@@ -1,11 +1,13 @@
 import React, {ComponentProps, lazy} from 'react';
 import {ConnectorConfig} from 'settings/components/3rd-party-connector/types';
-import {DataSourceDescriptor, IntegrationType} from './types';
+import {DataSource} from 'shared/util/records';
+import {DataSourceDescriptor, DataSourcePage, IntegrationType} from './types';
 import {DataSourceTypes} from 'shared/util/constants';
 import {
 	getLiferayConfiguredEntities,
 	getMarketoCampaignConfiguredEntities,
 	getSalesforceConfiguredEntities,
+	hasMarketoCampaignLegacyConfiguration,
 } from './configuredEntities';
 import {getConnectorConfig} from 'settings/components/3rd-party-connector/registry';
 
@@ -17,9 +19,6 @@ const ConnectConnector = lazy(
 );
 const ConnectLiferayDXP = lazy(
 	() => import('settings/pages/data-source/ConnectLiferayDXP')
-);
-const ConnectMarketoCampaign = lazy(
-	() => import('settings/pages/data-source/ConnectMarketoCampaign')
 );
 const ConnectorOverview = lazy(
 	() => import('settings/components/3rd-party-connector/ConnectorOverview')
@@ -50,9 +49,9 @@ const STANDALONE_DESCRIPTORS: DataSourceDescriptor[] = [
 	},
 	{
 		getConfiguredEntities: getMarketoCampaignConfiguredEntities,
+		hasLegacyConfiguration: hasMarketoCampaignLegacyConfiguration,
 		integrationType: IntegrationType.AppConnector,
 		label: Liferay.Language.get('marketo-campaign'),
-		OnboardingPage: ConnectMarketoCampaign,
 		OverviewPage: MarketoCampaignOverview,
 		requiresLDP: true,
 		type: DataSourceTypes.MarketoCampaign,
@@ -123,6 +122,18 @@ export function getDataSourceDescriptor(
 	return STANDALONE_DESCRIPTORS.find(
 		(descriptor) => descriptor.type === type
 	);
+}
+
+export function getOverviewPage(
+	dataSource: DataSource
+): DataSourcePage | undefined {
+	const descriptor = getDataSourceDescriptor(dataSource.providerType);
+
+	if (descriptor?.hasLegacyConfiguration?.(dataSource) === false) {
+		return undefined;
+	}
+
+	return descriptor?.OverviewPage;
 }
 
 export function listStandaloneDescriptors(): DataSourceDescriptor[] {

@@ -45,6 +45,7 @@ import com.liferay.journal.configuration.JournalServiceConfiguration;
 import com.liferay.journal.constants.JournalArticleConstants;
 import com.liferay.journal.constants.JournalConstants;
 import com.liferay.journal.constants.JournalFolderConstants;
+import com.liferay.journal.exception.DuplicateArticleExternalReferenceCodeException;
 import com.liferay.journal.internal.util.JournalUtil;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.model.JournalArticleResource;
@@ -939,6 +940,10 @@ public class JournalArticleStagedModelDataHandler
 				JournalArticle existingArticle = _fetchExistingArticle(
 					articleResourceUuid, portletDataContext.getScopeGroupId(),
 					articleId, newArticleId, preloaded);
+
+				_updateExternalReferenceCode(
+					existingArticle, article.getExternalReferenceCode(),
+					portletDataContext.getScopeGroupId());
 
 				JournalArticle existingArticleVersion = null;
 
@@ -1875,6 +1880,49 @@ public class JournalArticleStagedModelDataHandler
 		}
 
 		folderIds.put(key, article.getFolderId());
+	}
+
+	private void _updateExternalReferenceCode(
+			JournalArticle existingArticle, String externalReferenceCode,
+			long groupId)
+		throws PortalException {
+
+		if (Validator.isNull(externalReferenceCode) ||
+			((existingArticle != null) &&
+			 externalReferenceCode.equals(
+				 existingArticle.getExternalReferenceCode()))) {
+
+			return;
+		}
+
+		JournalArticle article =
+			_journalArticleLocalService.
+				fetchLatestArticleByExternalReferenceCode(
+					groupId, externalReferenceCode);
+
+		if ((article != null) &&
+			((existingArticle == null) ||
+			 (article.getResourcePrimKey() !=
+				 existingArticle.getResourcePrimKey()))) {
+
+			throw new DuplicateArticleExternalReferenceCodeException(
+				StringBundler.concat(
+					"Duplicate journal article external reference code ",
+					externalReferenceCode, " in group ", groupId));
+		}
+
+		if (existingArticle == null) {
+			return;
+		}
+
+		for (JournalArticle articleVersion :
+				_journalArticleLocalService.getArticlesByResourcePrimKey(
+					existingArticle.getResourcePrimKey())) {
+
+			articleVersion.setExternalReferenceCode(externalReferenceCode);
+
+			_journalArticleLocalService.updateJournalArticle(articleVersion);
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

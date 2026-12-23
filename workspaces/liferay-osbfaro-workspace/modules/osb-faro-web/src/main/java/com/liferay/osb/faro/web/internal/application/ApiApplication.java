@@ -11,6 +11,7 @@ import com.liferay.osb.faro.web.internal.context.GroupInfoContextProvider;
 import com.liferay.osb.faro.web.internal.controller.api.DemandbaseAccountFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.GraphQLFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.HubSpotWebhookFaroController;
+import com.liferay.osb.faro.web.internal.controller.api.ImportedAccountsFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.MarketoWebhookFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.RecommendationFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.ReportFaroController;
@@ -47,6 +48,7 @@ public class ApiApplication extends Application {
 		singletons.add(_graphQLFaroController);
 		singletons.add(_groupInfoContextProvider);
 		singletons.add(_hubSpotWebhookFaroController);
+		singletons.add(_importedAccountsFaroController);
 		singletons.add(new JacksonJsonProvider(JSONUtil.getObjectMapper()));
 		singletons.add(_marketoWebhookFaroController);
 		singletons.add(_recommendationFaroController);
@@ -63,6 +65,9 @@ public class ApiApplication extends Application {
 		public static final String HUBSPOT_WRITE =
 			"Liferay.Analytics.Cloud.REST.hubspot.write";
 
+		public static final String IMPORTEDACCOUNTS_WRITE =
+			"Liferay.Analytics.Cloud.REST.importedaccounts.write";
+
 		public static final String MARKETO_WRITE =
 			"Liferay.Analytics.Cloud.REST.marketo.write";
 
@@ -71,9 +76,6 @@ public class ApiApplication extends Application {
 
 		public static final String REPORTS_EVERYTHING =
 			"Liferay.Analytics.Cloud.REST.reports.everything";
-
-		public static final String STARREDACCOUNTS_WRITE =
-			"Liferay.Analytics.Cloud.REST.starredaccounts.write";
 
 	}
 
@@ -88,6 +90,9 @@ public class ApiApplication extends Application {
 
 	@Reference
 	private HubSpotWebhookFaroController _hubSpotWebhookFaroController;
+
+	@Reference
+	private ImportedAccountsFaroController _importedAccountsFaroController;
 
 	@Reference
 	private MarketoWebhookFaroController _marketoWebhookFaroController;

@@ -9,6 +9,9 @@ import com.liferay.osb.faro.engine.client.ContactsEngineClient;
 import com.liferay.osb.faro.model.FaroProject;
 import com.liferay.osb.faro.service.FaroProjectLocalService;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+
+import java.util.Map;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -56,6 +59,39 @@ public class DataSourceMetricsFaroControllerTest {
 		Assert.assertEquals(
 			Long.valueOf(campaignsCount),
 			_dataSourceMetricsFaroController.getCampaignsCount(
+				groupId, dataSourceId));
+
+		Mockito.verify(
+			_faroProjectLocalService
+		).getFaroProjectByGroupId(
+			groupId
+		);
+	}
+
+	@Test
+	public void testGetImportedAccountsCounts() throws Exception {
+		String dataSourceId = RandomTestUtil.randomString();
+		Map<String, Object> importedAccountsCounts =
+			HashMapBuilder.<String, Object>put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong()
+			).put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong()
+			).put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong()
+			).build();
+
+		Mockito.when(
+			_contactsEngineClient.getDataSourceMetricsImportedAccountsCounts(
+				_faroProject, dataSourceId)
+		).thenReturn(
+			importedAccountsCounts
+		);
+
+		long groupId = RandomTestUtil.randomLong();
+
+		Assert.assertSame(
+			importedAccountsCounts,
+			_dataSourceMetricsFaroController.getImportedAccountsCounts(
 				groupId, dataSourceId));
 
 		Mockito.verify(

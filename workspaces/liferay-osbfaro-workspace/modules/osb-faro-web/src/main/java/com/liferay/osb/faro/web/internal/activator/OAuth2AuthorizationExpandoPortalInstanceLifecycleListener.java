@@ -19,6 +19,7 @@ import com.liferay.oauth2.provider.scope.spi.scope.mapper.ScopeMapper;
 import com.liferay.osb.faro.web.internal.application.ApiApplication;
 import com.liferay.osb.faro.web.internal.controller.api.DemandbaseAccountFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.HubSpotWebhookFaroController;
+import com.liferay.osb.faro.web.internal.controller.api.ImportedAccountsFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.MarketoWebhookFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.RecommendationFaroController;
 import com.liferay.osb.faro.web.internal.controller.api.ReportFaroController;
@@ -194,6 +195,16 @@ public class OAuth2AuthorizationExpandoPortalInstanceLifecycleListener
 		{
 			"OAUTH2_" + ApiApplication.OAuth2ScopeAliases.HUBSPOT_WRITE,
 			HubSpotWebhookFaroController.class.getName() + "#postHubSpotWebhook"
+		},
+		{
+			"OAUTH2_" +
+				ApiApplication.OAuth2ScopeAliases.IMPORTEDACCOUNTS_WRITE,
+			String.join(
+				StringPool.NEW_LINE,
+				ImportedAccountsFaroController.class.getName() +
+					"#getImportedAccountsRequest",
+				ImportedAccountsFaroController.class.getName() +
+					"#postImportedAccounts")
 		},
 		{
 			"OAUTH2_" + ApiApplication.OAuth2ScopeAliases.MARKETO_WRITE,

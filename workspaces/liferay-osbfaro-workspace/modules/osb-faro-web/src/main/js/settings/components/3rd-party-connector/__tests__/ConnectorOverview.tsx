@@ -641,9 +641,9 @@ describe('ConnectorOverview', () => {
 	describe('Config with tokens per data source', () => {
 		const tokenConfig = () =>
 			buildConfig({
-				displayName: 'Starred Accounts',
-				endpointPath: (id) => `/api/starred_accounts/${id}`,
-				slug: 'starred_accounts',
+				displayName: 'Imported Accounts',
+				endpointPath: (id) => `/api/imported_accounts/${id}`,
+				slug: 'imported_accounts',
 				tokenPerDataSource: true,
 			});
 
@@ -655,7 +655,7 @@ describe('ConnectorOverview', () => {
 			expect(getByText(/^data source details$/i)).toBeInTheDocument();
 			expect(
 				(getByLabelText(/^source$/i) as HTMLInputElement).value
-			).toBe('Starred Accounts');
+			).toBe('Imported Accounts');
 			expect(
 				(getByLabelText(/^data source id$/i) as HTMLInputElement).value
 			).toBe('ds-1');
@@ -663,7 +663,7 @@ describe('ConnectorOverview', () => {
 			const section = getByTestId('data-source-token-section');
 
 			expect(section.getAttribute('data-source-id')).toBe('ds-1');
-			expect(section.getAttribute('data-type')).toBe('starred_accounts');
+			expect(section.getAttribute('data-type')).toBe('imported_accounts');
 			expect(section.getAttribute('data-can-manage')).toBe('true');
 			expect(generateConnectorToken).not.toHaveBeenCalled();
 		});

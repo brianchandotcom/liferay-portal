@@ -223,6 +223,18 @@ public class ContactsEngineClientImplTest {
 	}
 
 	@Test
+	public void testGetDataSourceMetricsImportedAccountsCounts() {
+		String dataSourceId = RandomTestUtil.randomString();
+
+		_contactsEngineClientImpl.getDataSourceMetricsImportedAccountsCounts(
+			_faroProject, dataSourceId);
+
+		Assert.assertEquals(
+			Rels.DATA_SOURCE_METRICS_IMPORTED_ACCOUNTS_COUNTS, _type);
+		Assert.assertEquals(dataSourceId, _uriVariables.get("dataSourceId"));
+	}
+
+	@Test
 	public void testGetFieldNamesList() {
 		Map<String, String> liferayFieldNames =
 			FieldMappingConstants.getLiferayFieldNames();
@@ -252,6 +264,19 @@ public class ContactsEngineClientImplTest {
 					RandomTestUtil.randomString(),
 					RandomTestUtil.randomString(),
 					RandomTestUtil.randomString())));
+	}
+
+	@Test
+	public void testGetImportedAccountsRequest() {
+		String dataSourceId = RandomTestUtil.randomString();
+		String requestId = RandomTestUtil.randomString();
+
+		_contactsEngineClientImpl.getImportedAccountsRequest(
+			_faroProject, dataSourceId, requestId);
+
+		Assert.assertEquals(Rels.IMPORTED_ACCOUNTS_REQUEST, _type);
+		Assert.assertEquals(dataSourceId, _uriVariables.get("dataSourceId"));
+		Assert.assertEquals(requestId, _uriVariables.get("requestId"));
 	}
 
 	@Test
@@ -409,6 +434,7 @@ public class ContactsEngineClientImplTest {
 				ParameterizedTypeReference<T> parameterizedTypeReference,
 				Map<String, Object> uriVariables) {
 
+				_type = type;
 				_uriVariables = uriVariables;
 
 				Type responseType = parameterizedTypeReference.getType();

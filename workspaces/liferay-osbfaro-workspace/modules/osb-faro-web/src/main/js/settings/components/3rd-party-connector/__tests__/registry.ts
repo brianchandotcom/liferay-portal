@@ -63,8 +63,8 @@ describe('connector registry', () => {
 			expect(slugs).toEqual([
 				'demandbase',
 				'hubspot',
+				'imported_accounts',
 				'marketo',
-				'starred_accounts',
 			]);
 		});
 	});

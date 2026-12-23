@@ -472,6 +472,9 @@ public interface ContactsEngineClient {
 	public long getDataSourceMetricsEventsCount(
 		FaroProject faroProject, String dataSourceId);
 
+	public Map<String, Object> getDataSourceMetricsImportedAccountsCounts(
+		FaroProject faroProject, String dataSourceId);
+
 	public long getDataSourceMetricsUsersCount(
 		FaroProject faroProject, String dataSourceId);
 
@@ -545,6 +548,9 @@ public interface ContactsEngineClient {
 		int delta, List<OrderByField> orderByFields);
 
 	public long getIdentitiesCount(FaroProject faroProject);
+
+	public Map<String, Object> getImportedAccountsRequest(
+		FaroProject faroProject, String dataSourceId, String requestId);
 
 	public Individual getIndividual(
 			FaroProject faroProject, String id, String channelId)

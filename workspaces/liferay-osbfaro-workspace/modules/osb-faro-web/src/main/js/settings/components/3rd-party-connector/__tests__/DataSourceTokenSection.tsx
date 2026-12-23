@@ -39,7 +39,7 @@ const Section = ({canManageTokens = true}) => (
 		canManageTokens={canManageTokens}
 		dataSourceId="ds-1"
 		groupId="23"
-		type="starred_accounts"
+		type="imported_accounts"
 	/>
 );
 
@@ -67,14 +67,14 @@ describe('DataSourceTokenSection', () => {
 		expect(fetchDataSourceTokens).toHaveBeenCalledWith({
 			dataSourceId: 'ds-1',
 			groupId: '23',
-			type: 'starred_accounts',
+			type: 'imported_accounts',
 		});
 		expect(generateDataSourceToken).toHaveBeenCalledTimes(1);
 		expect(generateDataSourceToken).toHaveBeenCalledWith({
 			dataSourceId: 'ds-1',
 			expiresIn: '31557600',
 			groupId: '23',
-			type: 'starred_accounts',
+			type: 'imported_accounts',
 		});
 	});
 

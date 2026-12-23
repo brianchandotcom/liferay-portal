@@ -5,7 +5,7 @@ import {
 	createConnector,
 	fetchConnectorEntityCount,
 	fetchDataSourceTokens,
-	fetchStarredAccountsCounts,
+	fetchImportedAccountsCounts,
 	generateConnectorToken,
 	generateDataSourceToken,
 	updateConnector,
@@ -129,30 +129,30 @@ describe('Connector API', () => {
 		});
 	});
 
-	describe('Starred Accounts', () => {
+	describe('Imported Accounts', () => {
 		it('creates without credentials and requests the three counts with one call', () => {
 			const channelsConfiguration = {
 				channels: [{channelId: '1', enabled: true}],
 				enableAllChannels: false,
 			};
 
-			createConnector('starred_accounts', {
+			createConnector('imported_accounts', {
 				channelsConfiguration,
 				groupId: '23',
-				name: 'Starred Accounts',
+				name: 'Imported Accounts',
 			});
 
 			expect(sendRequest).toHaveBeenCalledWith({
-				data: {channelsConfiguration, name: 'Starred Accounts'},
+				data: {channelsConfiguration, name: 'Imported Accounts'},
 				method: 'POST',
-				path: 'contacts/23/data_source/starred_accounts',
+				path: 'contacts/23/data_source/imported_accounts',
 			});
 
-			fetchStarredAccountsCounts({groupId: '23', id: '99'});
+			fetchImportedAccountsCounts({groupId: '23', id: '99'});
 
 			expect(sendRequest).toHaveBeenCalledWith({
 				method: 'GET',
-				path: 'contacts/23/data-source-metrics/99/starred_accounts_counts',
+				path: 'contacts/23/data-source-metrics/99/imported_accounts_counts',
 			});
 		});
 
@@ -160,24 +160,24 @@ describe('Connector API', () => {
 			fetchDataSourceTokens({
 				dataSourceId: '99',
 				groupId: '23',
-				type: 'starred_accounts',
+				type: 'imported_accounts',
 			});
 
 			expect(sendRequest).toHaveBeenCalledWith({
 				method: 'GET',
-				path: 'main/23/oauth2/tokens?type=starred_accounts&dataSourceId=99',
+				path: 'main/23/oauth2/tokens?type=imported_accounts&dataSourceId=99',
 			});
 
 			generateDataSourceToken({
 				dataSourceId: '99',
 				expiresIn: '31557600',
 				groupId: '23',
-				type: 'starred_accounts',
+				type: 'imported_accounts',
 			});
 
 			expect(sendRequest).toHaveBeenCalledWith({
 				method: 'POST',
-				path: 'main/23/oauth2/tokens/new?type=starred_accounts&dataSourceId=99&expiresIn=31557600',
+				path: 'main/23/oauth2/tokens/new?type=imported_accounts&dataSourceId=99&expiresIn=31557600',
 			});
 		});
 	});

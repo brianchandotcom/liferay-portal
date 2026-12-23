@@ -255,6 +255,19 @@ public class ContactsEngineClientImplTest {
 	}
 
 	@Test
+	public void testGetImportedAccountsRequest() {
+		String dataSourceId = RandomTestUtil.randomString();
+		String requestId = RandomTestUtil.randomString();
+
+		_contactsEngineClientImpl.getImportedAccountsRequest(
+			_faroProject, dataSourceId, requestId);
+
+		Assert.assertEquals(Rels.IMPORTED_ACCOUNTS_REQUEST, _type);
+		Assert.assertEquals(dataSourceId, _uriVariables.get("dataSourceId"));
+		Assert.assertEquals(requestId, _uriVariables.get("requestId"));
+	}
+
+	@Test
 	public void testGetIndividualIndividualSegmentsWithChannelId() {
 		long channelId = RandomTestUtil.randomLong();
 
@@ -310,19 +323,6 @@ public class ContactsEngineClientImplTest {
 
 		Assert.assertFalse(_uriVariables.containsKey("campaignId"));
 		Assert.assertFalse(_uriVariables.containsKey("countries"));
-	}
-
-	@Test
-	public void testGetStarredAccountsRequest() {
-		String dataSourceId = RandomTestUtil.randomString();
-		String requestId = RandomTestUtil.randomString();
-
-		_contactsEngineClientImpl.getStarredAccountsRequest(
-			_faroProject, dataSourceId, requestId);
-
-		Assert.assertEquals(Rels.STARRED_ACCOUNTS_REQUEST, _type);
-		Assert.assertEquals(dataSourceId, _uriVariables.get("dataSourceId"));
-		Assert.assertEquals(requestId, _uriVariables.get("requestId"));
 	}
 
 	@Test

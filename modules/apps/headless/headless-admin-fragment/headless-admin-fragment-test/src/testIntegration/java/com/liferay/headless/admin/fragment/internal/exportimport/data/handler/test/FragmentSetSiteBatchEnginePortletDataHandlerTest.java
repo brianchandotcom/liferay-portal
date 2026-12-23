@@ -92,6 +92,9 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 	public void testPrepareManifestSummary() throws Exception {
 		super.testPrepareManifestSummary();
 
+		_testPrepareManifestSummaryWithMarketplaceContent(
+			1, 1, 0, 0, getGroup());
+
 		Group liveGroup = getTargetGroup();
 
 		GroupTestUtil.enableLocalStaging(liveGroup);

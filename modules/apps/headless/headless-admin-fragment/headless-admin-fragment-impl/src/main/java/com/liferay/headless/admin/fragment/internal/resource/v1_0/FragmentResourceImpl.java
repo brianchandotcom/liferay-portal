@@ -6,7 +6,6 @@
 package com.liferay.headless.admin.fragment.internal.resource.v1_0;
 
 import com.liferay.exportimport.constants.ExportImportConstants;
-import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.fragment.constants.FragmentActionKeys;
@@ -31,6 +30,7 @@ import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.FragmentS
 import com.liferay.headless.admin.fragment.internal.resource.v1_0.util.ServiceContextUtil;
 import com.liferay.headless.admin.fragment.internal.util.ConfigurationUtil;
 import com.liferay.headless.admin.fragment.internal.util.FieldTypeUtil;
+import com.liferay.headless.admin.fragment.internal.util.MarketplaceUtil;
 import com.liferay.headless.admin.fragment.resource.v1_0.FragmentResource;
 import com.liferay.headless.admin.site.dto.v1_0.util.FileEntryUtil;
 import com.liferay.headless.common.spi.util.GroupUtil;
@@ -154,10 +154,8 @@ public class FragmentResourceImpl
 				return HashMapBuilder.<String, Serializable>put(
 					"filter",
 					() -> {
-						if (ExportImportThreadLocal.isStagingInProcess() ||
-							Validator.isNull(
-								portletDataContext.
-									getExportImportProcessId())) {
+						if (MarketplaceUtil.isMarketplaceContentIncluded(
+								portletDataContext)) {
 
 							return null;
 						}

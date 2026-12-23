@@ -295,98 +295,76 @@ describe('AIAssistantHost', () => {
 		).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	it('releases the pushed page content when the sidebar closes', async () => {
-		const wrapper = document.createElement('div');
+	describe('container', () => {
+		let container: HTMLDivElement;
 
-		wrapper.id = 'wrapper';
+		beforeEach(() => {
+			container = document.createElement('div');
 
-		document.body.appendChild(wrapper);
+			container.id = 'ai-assistant-container';
 
-		await renderAndOpen({presentation: 'sidebar'});
-
-		const sidebar = await waitForSidebarOpen();
-
-		expect(wrapper).toHaveClass('c-slideout-push-end');
-		expect(wrapper).toHaveClass('ai-assistant-sidebar-push');
-
-		await act(async () => {
-			fireEvent.keyDown(document, {key: 'Escape'});
+			document.body.appendChild(container);
 		});
 
-		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
+		afterEach(() => {
+			container.remove();
 
-		await waitFor(() =>
-			expect(wrapper).not.toHaveClass('c-slideout-push-end')
-		);
-
-		expect(wrapper).not.toHaveClass('ai-assistant-sidebar-push');
-
-		wrapper.remove();
-	});
-
-	it('injects the image into a select file field found on the page when no field context is provided', async () => {
-		const originalDataTransfer = (global as {DataTransfer?: unknown})
-			.DataTransfer;
-
-		(global as {DataTransfer?: unknown}).DataTransfer = class {
-			items = {
-				_files: [] as File[],
-				add(file: File) {
-					this._files.push(file);
-				},
-			};
-
-			get files() {
-				return this.items._files;
-			}
-		};
-
-		const field = document.createElement('div');
-
-		field.setAttribute('data-ai-assistant-field-id', '');
-		field.innerHTML = '<input class="file-upload-input" type="file" />';
-
-		document.body.appendChild(field);
-
-		const fileInput = field.querySelector(
-			'.file-upload-input'
-		) as HTMLInputElement;
-
-		let files: File[] = [];
-
-		Object.defineProperty(fileInput, 'files', {
-			configurable: true,
-			get: () => files,
-			set: (value) => {
-				files = value;
-			},
+			jest.restoreAllMocks();
 		});
 
-		const fakeEventSource = createFakeEventSource();
+		it('minimizes an expanded command with a container to a dropdown', async () => {
+			await renderAndOpen({
+				containerId: 'ai-assistant-container',
+				defaultExpanded: true,
+				presentation: 'dropdown',
+			});
 
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+			await act(async () => {
+				fireEvent.click(
+					within(container).getByRole('button', {name: 'minimize'})
+				);
+			});
 
-		await renderAndOpen();
+			expect(container).toBeEmptyDOMElement();
+			expect(
+				screen.getByRole('button', {name: 'maximize'})
+			).toBeInTheDocument();
+		});
 
-		await act(async () => {
-			fakeEventSource.emit(
-				'Chat Message Sent',
-				JSON.stringify({
-					data: 'AAA',
-					mimeType: 'image/png',
-					type: 'image',
+		it('renders a command with a container inside it', async () => {
+			await renderAndOpen({
+				containerId: 'ai-assistant-container',
+				presentation: 'sidebar',
+			});
+
+			expect(
+				within(container).getByRole('complementary', {
+					name: 'ai-assistant',
 				})
+			).toBeInTheDocument();
+			expect(screen.getAllByRole('complementary')).toHaveLength(1);
+
+			await act(async () => {
+				fireEvent.click(
+					within(container).getByRole('button', {name: 'close'})
+				);
+			});
+
+			expect(container).toBeEmptyDOMElement();
+		});
+
+		it('warns when the container is not found', async () => {
+			const warn = jest.spyOn(console, 'warn').mockImplementation();
+
+			await renderAndOpen({
+				containerId: 'missing-container',
+				presentation: 'sidebar',
+			});
+
+			expect(warn).toHaveBeenCalledWith(
+				'AI Assistant container missing-container was not found'
 			);
 		});
-
-		fireEvent.click(screen.getByRole('button', {name: 'save-image'}));
-
-		expect(fileInput.files).toHaveLength(1);
-
-		field.remove();
-
-		(global as {DataTransfer?: unknown}).DataTransfer =
-			originalDataTransfer;
 	});
 
 	it('defaults the mime type to image/png when the image event omits it', async () => {
@@ -409,6 +387,39 @@ describe('AIAssistantHost', () => {
 		);
 	});
 
+	it('does not carry the chatbot targeting code into a chat reopened by the event', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen({
+			chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
+			presentation: 'sidebar',
+		});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-code');
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		await act(async () => {
+			fireEvent.keyDown(document, {key: 'Escape'});
+		});
+
+		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
+
+		await act(async () => {
+			getLiferayHandler('openAIAssistantChat')?.({
+				message: 'Hello again',
+			});
+		});
+
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({chatbotExternalReferenceCode: undefined})
+		);
+	});
+
 	it('exposes the feedback row on a successful message and wires the codes', async () => {
 		const fakeEventSource = createFakeEventSource();
 
@@ -425,6 +436,8 @@ describe('AIAssistantHost', () => {
 				})
 			);
 		});
+
+		await screen.findByText('Here is your answer');
 
 		expect(
 			screen.getByRole('button', {
@@ -564,6 +577,71 @@ describe('AIAssistantHost', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('injects the image into a select file field found on the page when no field context is provided', async () => {
+		const originalDataTransfer = (global as {DataTransfer?: unknown})
+			.DataTransfer;
+
+		(global as {DataTransfer?: unknown}).DataTransfer = class {
+			items = {
+				_files: [] as File[],
+				add(file: File) {
+					this._files.push(file);
+				},
+			};
+
+			get files() {
+				return this.items._files;
+			}
+		};
+
+		const field = document.createElement('div');
+
+		field.setAttribute('data-ai-assistant-field-id', '');
+		field.innerHTML = '<input class="file-upload-input" type="file" />';
+
+		document.body.appendChild(field);
+
+		const fileInput = field.querySelector(
+			'.file-upload-input'
+		) as HTMLInputElement;
+
+		let files: File[] = [];
+
+		Object.defineProperty(fileInput, 'files', {
+			configurable: true,
+			get: () => files,
+			set: (value) => {
+				files = value;
+			},
+		});
+
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen();
+
+		await act(async () => {
+			fakeEventSource.emit(
+				'Chat Message Sent',
+				JSON.stringify({
+					data: 'AAA',
+					mimeType: 'image/png',
+					type: 'image',
+				})
+			);
+		});
+
+		fireEvent.click(screen.getByRole('button', {name: 'save-image'}));
+
+		expect(fileInput.files).toHaveLength(1);
+
+		field.remove();
+
+		(global as {DataTransfer?: unknown}).DataTransfer =
+			originalDataTransfer;
+	});
+
 	it('keeps the live connection across shell switches', async () => {
 		await renderAndOpen();
 
@@ -630,96 +708,6 @@ describe('AIAssistantHost', () => {
 		);
 	});
 
-	it('omits the chatbot targeting code when the trigger does not set one', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await renderAndOpen({presentation: 'dropdown'});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-code');
-		});
-
-		const textArea = screen.getByPlaceholderText('ask-me-anything');
-
-		await act(async () => {
-			fireEvent.change(textArea, {target: {value: 'Hello'}});
-		});
-
-		await act(async () => {
-			fireEvent.submit(textArea.closest('form') as HTMLFormElement);
-		});
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({chatbotExternalReferenceCode: undefined})
-		);
-	});
-
-	it('sends the chatbot targeting code when the trigger sets one', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await renderAndOpen({
-			chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
-			presentation: 'dropdown',
-		});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-code');
-		});
-
-		const textArea = screen.getByPlaceholderText('ask-me-anything');
-
-		await act(async () => {
-			fireEvent.change(textArea, {target: {value: 'Hello'}});
-		});
-
-		await act(async () => {
-			fireEvent.submit(textArea.closest('form') as HTMLFormElement);
-		});
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({
-				chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
-			})
-		);
-	});
-
-	it('does not carry the chatbot targeting code into a chat reopened by the event', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await renderAndOpen({
-			chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
-			presentation: 'sidebar',
-		});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-code');
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		await act(async () => {
-			fireEvent.keyDown(document, {key: 'Escape'});
-		});
-
-		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
-
-		await act(async () => {
-			getLiferayHandler('openAIAssistantChat')?.({
-				message: 'Hello again',
-			});
-		});
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({chatbotExternalReferenceCode: undefined})
-		);
-	});
-
 	it('moves the conversation into the sidebar when maximized', async () => {
 		const fakeEventSource = createFakeEventSource();
 
@@ -733,6 +721,8 @@ describe('AIAssistantHost', () => {
 				JSON.stringify({data: 'Here is your answer'})
 			);
 		});
+
+		await screen.findByText('Here is your answer');
 
 		await act(async () => {
 			fireEvent.click(screen.getByRole('button', {name: 'maximize'}));
@@ -750,538 +740,6 @@ describe('AIAssistantHost', () => {
 			screen.getByRole('button', {name: 'maximize'})
 		).toBeInTheDocument();
 		expect(screen.getByText('Here is your answer')).toBeInTheDocument();
-	});
-
-	it('offers no expand toggle for a sidebar command', async () => {
-		await renderAndOpen({presentation: 'sidebar'});
-
-		await waitForSidebarOpen();
-
-		expect(
-			screen.queryByRole('button', {name: 'maximize'})
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole('button', {name: 'minimize'})
-		).not.toBeInTheDocument();
-	});
-
-	it('offers the expand toggle for a dropdown command', async () => {
-		await renderAndOpen();
-
-		expect(
-			screen.getByRole('button', {name: 'maximize'})
-		).toBeInTheDocument();
-	});
-
-	it('opens an expanded dropdown command as a sidebar that can be minimized', async () => {
-		await renderAndOpen({defaultExpanded: true, presentation: 'dropdown'});
-
-		const sidebar = await waitForSidebarOpen();
-
-		await act(async () => {
-			fireEvent.click(
-				within(sidebar).getByRole('button', {name: 'minimize'})
-			);
-		});
-
-		expect(
-			screen.getByRole('button', {name: 'maximize'})
-		).toBeInTheDocument();
-	});
-
-	it('renders the panel header actions as small buttons', async () => {
-		await renderAndOpen();
-
-		expect(screen.getByRole('button', {name: 'maximize'})).toHaveClass(
-			'btn-sm'
-		);
-		expect(screen.getByRole('button', {name: 'close'})).toHaveClass(
-			'btn-sm'
-		);
-	});
-
-	it('opens the sidebar for an open event after a dropdown was closed', async () => {
-		await renderAndOpen();
-
-		await act(async () => {
-			fireEvent.click(screen.getByRole('button', {name: 'close'}));
-		});
-
-		await act(async () => {
-			getLiferayHandler('openAIAssistantChat')?.({
-				message: 'Generate content',
-			});
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		expect(
-			within(sidebar).getByPlaceholderText('ask-me-anything')
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole('button', {name: 'maximize'})
-		).not.toBeInTheDocument();
-	});
-
-	it('sends the context of a default command registered after the host rendered', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await act(async () => {
-			renderHost();
-		});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-code');
-		});
-
-		await act(async () => {
-			registerDefaultCommand({
-				context: {externalReferenceCode: 'erc'},
-				instructionDefinitionScope: 'late-scope',
-				triggerId: 'late',
-			});
-		});
-
-		await act(async () => {
-			getLiferayHandler('openAIAssistantChat')?.({
-				message: 'Translate Content',
-			});
-		});
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({
-				chatContext: expect.objectContaining({
-					externalReferenceCode: 'erc',
-				}),
-				instructionDefinitionScope: 'late-scope',
-			})
-		);
-
-		unregisterDefaultCommand('late');
-	});
-
-	it('sends the context of the page trigger when opened by an open event', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await renderAndOpen({
-			context: {scope: 'page'},
-			presentation: 'sidebar',
-		});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-code');
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		await act(async () => {
-			fireEvent.keyDown(document, {key: 'Escape'});
-		});
-
-		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
-
-		await act(async () => {
-			getLiferayHandler('openAIAssistantChat')?.({
-				message: 'Translate Content',
-			});
-		});
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({
-				chatContext: expect.objectContaining({scope: 'page'}),
-				instructionDefinitionScope: 'test-scope',
-			})
-		);
-	});
-
-	it('opens the sidebar for an open event with no prior command', async () => {
-		await act(async () => {
-			renderHost();
-		});
-
-		await act(async () => {
-			getLiferayHandler('openAIAssistantChat')?.({
-				message: 'Translate Content',
-			});
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		expect(
-			within(sidebar).getByPlaceholderText('ask-me-anything')
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole('button', {name: 'maximize'})
-		).not.toBeInTheDocument();
-	});
-
-	it('opens the sidebar from the trigger in the default presentation', async () => {
-		await renderAndOpen({});
-
-		expect(
-			screen.getByRole('button', {name: 'ai-assistant'})
-		).toHaveAttribute('aria-expanded', 'true');
-
-		const sidebar = await waitForSidebarOpen();
-
-		expect(
-			within(sidebar).getByPlaceholderText('ask-me-anything')
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole('button', {name: 'minimize'})
-		).not.toBeInTheDocument();
-	});
-
-	it('opens the sidebar when a categorize event fires with no prior command', async () => {
-		await act(async () => {
-			renderHost();
-		});
-
-		await act(async () => {
-			fireCategorizeEvent({
-				agent: ECategorizationAgent.GENERATE_TAGS,
-				content: 'Body',
-			});
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		expect(within(sidebar).getByText('generate-tags')).toBeInTheDocument();
-	});
-
-	it('renders a generated image from an image event', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await renderAndOpen();
-
-		await act(async () => {
-			fakeEventSource.emit(
-				'Chat Message Sent',
-				JSON.stringify({
-					agentDefinitionExternalReferenceCodes: ['agent-x'],
-					data: 'BASE64',
-					mimeType: 'image/png',
-					type: 'image',
-				})
-			);
-		});
-
-		expect(screen.getByAltText('generated-image')).toHaveAttribute(
-			'src',
-			'data:image/png;base64,BASE64'
-		);
-	});
-
-	it('reopens as a dropdown after the expanded chat is closed', async () => {
-		await renderAndOpen();
-
-		await act(async () => {
-			fireEvent.click(screen.getByRole('button', {name: 'maximize'}));
-		});
-
-		const sidebar = await waitForSidebarOpen();
-
-		await act(async () => {
-			fireEvent.click(
-				within(sidebar).getByRole('button', {name: 'close'})
-			);
-		});
-
-		await clickTrigger();
-
-		expect(
-			screen.getByRole('button', {name: 'maximize'})
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole('button', {name: 'minimize'})
-		).not.toBeInTheDocument();
-	});
-
-	it('reuses the same body DOM across shell switches', async () => {
-		await renderAndOpen();
-
-		const inputBeforeExpand =
-			screen.getByPlaceholderText('ask-me-anything');
-
-		await act(async () => {
-			fireEvent.click(screen.getByRole('button', {name: 'maximize'}));
-		});
-
-		expect(
-			within(getSidebar()).getByPlaceholderText('ask-me-anything')
-		).toBe(inputBeforeExpand);
-	});
-
-	describe('scrolling', () => {
-		const CONTAINER_TOP = 100;
-		const MESSAGE_HEIGHT = 300;
-		const SCROLL_HEIGHT = 900;
-
-		let scrollTo: jest.Mock;
-
-		beforeEach(() => {
-			scrollTo = jest.fn();
-
-			Object.defineProperty(
-				window.HTMLElement.prototype,
-				'scrollHeight',
-				{configurable: true, value: SCROLL_HEIGHT}
-			);
-
-			window.HTMLElement.prototype.getBoundingClientRect = function (
-				this: HTMLElement
-			) {
-				return {
-					top: this.classList.contains('ai-assistant-chat__message')
-						? CONTAINER_TOP + getMessageOffset(this)
-						: CONTAINER_TOP,
-				} as DOMRect;
-			};
-			window.HTMLElement.prototype.scrollTo = scrollTo;
-		});
-
-		afterEach(() => {
-			Reflect.deleteProperty(
-				window.HTMLElement.prototype,
-				'getBoundingClientRect'
-			);
-			Reflect.deleteProperty(
-				window.HTMLElement.prototype,
-				'scrollHeight'
-			);
-			Reflect.deleteProperty(window.HTMLElement.prototype, 'scrollTo');
-		});
-
-		function emitImage(
-			fakeEventSource: ReturnType<typeof createFakeEventSource>
-		) {
-			fakeEventSource.emit(
-				'Chat Message Sent',
-				JSON.stringify({
-					data: 'BASE64',
-					mimeType: 'image/png',
-					type: 'image',
-				})
-			);
-		}
-
-		function getMessageOffset(element: Element | null) {
-			const messageWrappers = Array.from(
-				document.querySelectorAll('.ai-assistant-chat__message')
-			);
-
-			return MESSAGE_HEIGHT * (messageWrappers.indexOf(element!) + 1);
-		}
-
-		function getMessageWrapper(text: string) {
-			return screen
-				.getByText(text)
-				.closest('.ai-assistant-chat__message');
-		}
-
-		it('scrolls the conversation to the bottom when an image arrives without text', async () => {
-			const fakeEventSource = createFakeEventSource();
-
-			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-			await renderAndOpen();
-
-			scrollTo.mockClear();
-
-			await act(async () => {
-				emitImage(fakeEventSource);
-			});
-
-			expect(scrollTo).toHaveBeenCalledWith({
-				behavior: 'smooth',
-				top: SCROLL_HEIGHT,
-			});
-		});
-
-		it('scrolls the conversation to the bottom when the generating indicator appears without a new message', async () => {
-			const fakeEventSource = createFakeEventSource();
-
-			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-			await renderAndOpen();
-
-			await act(async () => {
-				fakeEventSource.emit(
-					'Chat Message Sent',
-					JSON.stringify({
-						component: {
-							options: [
-								{
-									action: {
-										'http-request': {
-											href: '/o/tags',
-											method: 'POST',
-										},
-									},
-									label: 'generate-tags',
-								},
-							],
-							title: 'what-do-you-want-to-do',
-							type: 'quick-replies',
-						},
-						type: 'component',
-					})
-				);
-			});
-
-			scrollTo.mockClear();
-
-			await act(async () => {
-				fireEvent.click(
-					screen.getByRole('button', {name: 'generate-tags'})
-				);
-			});
-
-			expect(scrollTo).toHaveBeenCalledWith({
-				behavior: 'smooth',
-				top: SCROLL_HEIGHT,
-			});
-		});
-
-		it('scrolls the conversation to the start of the reply when a message arrives', async () => {
-			const fakeEventSource = createFakeEventSource();
-
-			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-			await renderAndOpen();
-
-			scrollTo.mockClear();
-
-			await act(async () => {
-				fakeEventSource.emit(
-					'Chat Message Sent',
-					JSON.stringify({data: 'Here are your tags'})
-				);
-			});
-
-			expect(scrollTo).toHaveBeenCalledWith({
-				behavior: 'smooth',
-				top: getMessageOffset(getMessageWrapper('Here are your tags')),
-			});
-		});
-
-		it('scrolls the conversation to the start of the text when an image arrives after it', async () => {
-			const fakeEventSource = createFakeEventSource();
-
-			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-			await renderAndOpen();
-
-			await act(async () => {
-				fakeEventSource.emit(
-					'Chat Message Sent',
-					JSON.stringify({data: 'Here is your image'})
-				);
-			});
-
-			scrollTo.mockClear();
-
-			await act(async () => {
-				emitImage(fakeEventSource);
-			});
-
-			expect(scrollTo).toHaveBeenCalledWith({
-				behavior: 'smooth',
-				top: getMessageOffset(getMessageWrapper('Here is your image')),
-			});
-		});
-
-		it('shows the scroll to bottom button only when not scrolled to the bottom', async () => {
-			await renderAndOpen();
-
-			const messagesContainer = document.querySelector(
-				'.ai-assistant-chat__messages-container'
-			) as HTMLElement;
-
-			function scrollMessagesContainer(scrollTop: number) {
-				Object.defineProperty(messagesContainer, 'clientHeight', {
-					configurable: true,
-					value: 300,
-				});
-				Object.defineProperty(messagesContainer, 'scrollTop', {
-					configurable: true,
-					value: scrollTop,
-				});
-
-				fireEvent.scroll(messagesContainer);
-			}
-
-			expect(
-				screen.queryByRole('button', {name: 'scroll-to-bottom'})
-			).not.toBeInTheDocument();
-
-			act(() => {
-				scrollMessagesContainer(0);
-			});
-
-			scrollTo.mockClear();
-
-			fireEvent.click(
-				screen.getByRole('button', {name: 'scroll-to-bottom'})
-			);
-
-			expect(scrollTo).toHaveBeenCalledWith({
-				behavior: 'smooth',
-				top: SCROLL_HEIGHT,
-			});
-
-			act(() => {
-				scrollMessagesContainer(SCROLL_HEIGHT - 300);
-			});
-
-			expect(
-				screen.queryByRole('button', {name: 'scroll-to-bottom'})
-			).not.toBeInTheDocument();
-		});
-	});
-
-	it('sends the command initial message when the connection is already subscribed', async () => {
-		const fakeEventSource = createFakeEventSource();
-
-		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
-
-		await act(async () => {
-			renderHost({initialMessage: 'tag this article'});
-		});
-
-		await act(async () => {
-			fakeEventSource.emit('Subscribe', 'ref-1');
-		});
-
-		expect(mockPostChat).not.toHaveBeenCalled();
-
-		await clickTrigger();
-
-		expect(mockPostChat).toHaveBeenCalledWith(
-			expect.objectContaining({message: 'tag this article'})
-		);
-	});
-
-	it('shows the chat input immediately on open', async () => {
-		await renderAndOpen();
-
-		expect(
-			screen.getByPlaceholderText('ask-me-anything')
-		).toBeInTheDocument();
-	});
-
-	it('shows the footer disclaimer', async () => {
-		await renderAndOpen();
-
-		expect(
-			screen.getByText('ai-generated-responses-may-be-inaccurate')
-		).toBeInTheDocument();
 	});
 
 	describe('newSession command', () => {
@@ -1316,7 +774,9 @@ describe('AIAssistantHost', () => {
 				);
 			});
 
-			expect(screen.getByText('First response')).toBeInTheDocument();
+			expect(
+				await screen.findByText('First response')
+			).toBeInTheDocument();
 			expect(mockPostChat).toHaveBeenCalledTimes(1);
 
 			await act(async () => {
@@ -1399,7 +859,9 @@ describe('AIAssistantHost', () => {
 				);
 			});
 
-			expect(screen.getByText('First response')).toBeInTheDocument();
+			expect(
+				await screen.findByText('First response')
+			).toBeInTheDocument();
 
 			await act(async () => {
 				open({
@@ -1535,76 +997,210 @@ describe('AIAssistantHost', () => {
 		});
 	});
 
-	describe('container', () => {
-		let container: HTMLDivElement;
+	it('offers no expand toggle for a sidebar command', async () => {
+		await renderAndOpen({presentation: 'sidebar'});
 
-		beforeEach(() => {
-			container = document.createElement('div');
+		await waitForSidebarOpen();
 
-			container.id = 'ai-assistant-container';
+		expect(
+			screen.queryByRole('button', {name: 'maximize'})
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'minimize'})
+		).not.toBeInTheDocument();
+	});
 
-			document.body.appendChild(container);
+	it('offers the expand toggle for a dropdown command', async () => {
+		await renderAndOpen();
+
+		expect(
+			screen.getByRole('button', {name: 'maximize'})
+		).toBeInTheDocument();
+	});
+
+	it('omits the chatbot targeting code when the trigger does not set one', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen({presentation: 'dropdown'});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-code');
 		});
 
-		afterEach(() => {
-			container.remove();
+		const textArea = screen.getByPlaceholderText('ask-me-anything');
 
-			jest.restoreAllMocks();
+		await act(async () => {
+			fireEvent.change(textArea, {target: {value: 'Hello'}});
 		});
 
-		it('renders a command with a container inside it', async () => {
-			await renderAndOpen({
-				containerId: 'ai-assistant-container',
-				presentation: 'sidebar',
-			});
-
-			expect(
-				within(container).getByRole('complementary', {
-					name: 'ai-assistant',
-				})
-			).toBeInTheDocument();
-			expect(screen.getAllByRole('complementary')).toHaveLength(1);
-
-			await act(async () => {
-				fireEvent.click(
-					within(container).getByRole('button', {name: 'close'})
-				);
-			});
-
-			expect(container).toBeEmptyDOMElement();
+		await act(async () => {
+			fireEvent.submit(textArea.closest('form') as HTMLFormElement);
 		});
 
-		it('minimizes an expanded command with a container to a dropdown', async () => {
-			await renderAndOpen({
-				containerId: 'ai-assistant-container',
-				defaultExpanded: true,
-				presentation: 'dropdown',
-			});
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({chatbotExternalReferenceCode: undefined})
+		);
+	});
 
-			await act(async () => {
-				fireEvent.click(
-					within(container).getByRole('button', {name: 'minimize'})
-				);
-			});
+	it('opens an expanded dropdown command as a sidebar that can be minimized', async () => {
+		await renderAndOpen({defaultExpanded: true, presentation: 'dropdown'});
 
-			expect(container).toBeEmptyDOMElement();
-			expect(
-				screen.getByRole('button', {name: 'maximize'})
-			).toBeInTheDocument();
-		});
+		const sidebar = await waitForSidebarOpen();
 
-		it('warns when the container is not found', async () => {
-			const warn = jest.spyOn(console, 'warn').mockImplementation();
-
-			await renderAndOpen({
-				containerId: 'missing-container',
-				presentation: 'sidebar',
-			});
-
-			expect(warn).toHaveBeenCalledWith(
-				'AI Assistant container missing-container was not found'
+		await act(async () => {
+			fireEvent.click(
+				within(sidebar).getByRole('button', {name: 'minimize'})
 			);
 		});
+
+		expect(
+			screen.getByRole('button', {name: 'maximize'})
+		).toBeInTheDocument();
+	});
+
+	it('opens the sidebar for an open event after a dropdown was closed', async () => {
+		await renderAndOpen();
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', {name: 'close'}));
+		});
+
+		await act(async () => {
+			getLiferayHandler('openAIAssistantChat')?.({
+				message: 'Generate content',
+			});
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		expect(
+			within(sidebar).getByPlaceholderText('ask-me-anything')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'maximize'})
+		).not.toBeInTheDocument();
+	});
+
+	it('opens the sidebar for an open event with no prior command', async () => {
+		await act(async () => {
+			renderHost();
+		});
+
+		await act(async () => {
+			getLiferayHandler('openAIAssistantChat')?.({
+				message: 'Translate Content',
+			});
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		expect(
+			within(sidebar).getByPlaceholderText('ask-me-anything')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'maximize'})
+		).not.toBeInTheDocument();
+	});
+
+	it('opens the sidebar from the trigger in the default presentation', async () => {
+		await renderAndOpen({});
+
+		expect(
+			screen.getByRole('button', {name: 'ai-assistant'})
+		).toHaveAttribute('aria-expanded', 'true');
+
+		const sidebar = await waitForSidebarOpen();
+
+		expect(
+			within(sidebar).getByPlaceholderText('ask-me-anything')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'minimize'})
+		).not.toBeInTheDocument();
+	});
+
+	it('opens the sidebar when a categorize event fires with no prior command', async () => {
+		await act(async () => {
+			renderHost();
+		});
+
+		await act(async () => {
+			fireCategorizeEvent({
+				agent: ECategorizationAgent.GENERATE_TAGS,
+				content: 'Body',
+			});
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		expect(within(sidebar).getByText('generate-tags')).toBeInTheDocument();
+	});
+
+	it('releases the pushed page content when the sidebar closes', async () => {
+		const wrapper = document.createElement('div');
+
+		wrapper.id = 'wrapper';
+
+		document.body.appendChild(wrapper);
+
+		await renderAndOpen({presentation: 'sidebar'});
+
+		const sidebar = await waitForSidebarOpen();
+
+		expect(wrapper).toHaveClass('c-slideout-push-end');
+		expect(wrapper).toHaveClass('ai-assistant-sidebar-push');
+
+		await act(async () => {
+			fireEvent.keyDown(document, {key: 'Escape'});
+		});
+
+		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
+
+		await waitFor(() =>
+			expect(wrapper).not.toHaveClass('c-slideout-push-end')
+		);
+
+		expect(wrapper).not.toHaveClass('ai-assistant-sidebar-push');
+
+		wrapper.remove();
+	});
+
+	it('renders a generated image from an image event', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen();
+
+		await act(async () => {
+			fakeEventSource.emit(
+				'Chat Message Sent',
+				JSON.stringify({
+					agentDefinitionExternalReferenceCodes: ['agent-x'],
+					data: 'BASE64',
+					mimeType: 'image/png',
+					type: 'image',
+				})
+			);
+		});
+
+		expect(screen.getByAltText('generated-image')).toHaveAttribute(
+			'src',
+			'data:image/png;base64,BASE64'
+		);
+	});
+
+	it('renders the panel header actions as small buttons', async () => {
+		await renderAndOpen();
+
+		expect(screen.getByRole('button', {name: 'maximize'})).toHaveClass(
+			'btn-sm'
+		);
+		expect(screen.getByRole('button', {name: 'close'})).toHaveClass(
+			'btn-sm'
+		);
 	});
 
 	it('renders the trigger with the given size', async () => {
@@ -1615,5 +1211,501 @@ describe('AIAssistantHost', () => {
 		expect(screen.getByRole('button', {name: 'ai-assistant'})).toHaveClass(
 			'btn-sm'
 		);
+	});
+
+	it('reopens as a dropdown after the expanded chat is closed', async () => {
+		await renderAndOpen();
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', {name: 'maximize'}));
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		await act(async () => {
+			fireEvent.click(
+				within(sidebar).getByRole('button', {name: 'close'})
+			);
+		});
+
+		await clickTrigger();
+
+		expect(
+			screen.getByRole('button', {name: 'maximize'})
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'minimize'})
+		).not.toBeInTheDocument();
+	});
+
+	it('reuses the same body DOM across shell switches', async () => {
+		await renderAndOpen();
+
+		const inputBeforeExpand =
+			screen.getByPlaceholderText('ask-me-anything');
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', {name: 'maximize'}));
+		});
+
+		expect(
+			within(getSidebar()).getByPlaceholderText('ask-me-anything')
+		).toBe(inputBeforeExpand);
+	});
+
+	describe('scrolling', () => {
+		const CONTAINER_TOP = 100;
+		const MESSAGE_HEIGHT = 300;
+		const SCROLL_HEIGHT = 900;
+
+		let scrollTo: jest.Mock;
+
+		beforeEach(() => {
+			scrollTo = jest.fn();
+
+			Object.defineProperty(
+				window.HTMLElement.prototype,
+				'scrollHeight',
+				{configurable: true, value: SCROLL_HEIGHT}
+			);
+
+			window.HTMLElement.prototype.getBoundingClientRect = function (
+				this: HTMLElement
+			) {
+				return {
+					top: this.classList.contains('ai-assistant-chat__message')
+						? CONTAINER_TOP + getMessageOffset(this)
+						: CONTAINER_TOP,
+				} as DOMRect;
+			};
+			window.HTMLElement.prototype.scrollTo = scrollTo;
+		});
+
+		afterEach(() => {
+			Reflect.deleteProperty(
+				window.HTMLElement.prototype,
+				'getBoundingClientRect'
+			);
+			Reflect.deleteProperty(
+				window.HTMLElement.prototype,
+				'scrollHeight'
+			);
+			Reflect.deleteProperty(window.HTMLElement.prototype, 'scrollTo');
+		});
+
+		function emitImage(
+			fakeEventSource: ReturnType<typeof createFakeEventSource>
+		) {
+			fakeEventSource.emit(
+				'Chat Message Sent',
+				JSON.stringify({
+					data: 'BASE64',
+					mimeType: 'image/png',
+					type: 'image',
+				})
+			);
+		}
+
+		function getMessageOffset(element: Element | null) {
+			const messageWrappers = Array.from(
+				document.querySelectorAll('.ai-assistant-chat__message')
+			);
+
+			return MESSAGE_HEIGHT * (messageWrappers.indexOf(element!) + 1);
+		}
+
+		function getMessageWrapper(text: string) {
+			return screen
+				.getByText(text)
+				.closest('.ai-assistant-chat__message');
+		}
+
+		it('keeps the start of a revealed answer in view until the user scrolls', async () => {
+			const fakeEventSource = createFakeEventSource();
+
+			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+			await renderAndOpen();
+
+			scrollTo.mockClear();
+
+			await act(async () => {
+				fakeEventSource.emit(
+					'Chat Message Sent',
+					JSON.stringify({
+						data: 'Here are your tags for the blog you wrote',
+					})
+				);
+			});
+
+			await screen.findByText(/^Here/);
+
+			const messagesContainer = document.querySelector(
+				'.ai-assistant-chat__messages-container'
+			)!;
+
+			expect(scrollTo).toHaveBeenLastCalledWith({top: MESSAGE_HEIGHT});
+
+			fireEvent.wheel(messagesContainer);
+
+			scrollTo.mockClear();
+
+			await screen.findByRole('button', {name: 'give-positive-feedback'});
+
+			expect(scrollTo).not.toHaveBeenCalled();
+		});
+
+		it('scrolls the conversation to the bottom when an image arrives without text', async () => {
+			const fakeEventSource = createFakeEventSource();
+
+			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+			await renderAndOpen();
+
+			scrollTo.mockClear();
+
+			await act(async () => {
+				emitImage(fakeEventSource);
+			});
+
+			expect(scrollTo).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				top: SCROLL_HEIGHT,
+			});
+		});
+
+		it('scrolls the conversation to the bottom when the generating indicator appears without a new message', async () => {
+			const fakeEventSource = createFakeEventSource();
+
+			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+			await renderAndOpen();
+
+			await act(async () => {
+				fakeEventSource.emit(
+					'Chat Message Sent',
+					JSON.stringify({
+						component: {
+							options: [
+								{
+									action: {
+										'http-request': {
+											href: '/o/tags',
+											method: 'POST',
+										},
+									},
+									label: 'generate-tags',
+								},
+							],
+							title: 'what-do-you-want-to-do',
+							type: 'quick-replies',
+						},
+						type: 'component',
+					})
+				);
+			});
+
+			scrollTo.mockClear();
+
+			await act(async () => {
+				fireEvent.click(
+					screen.getByRole('button', {name: 'generate-tags'})
+				);
+			});
+
+			expect(scrollTo).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				top: SCROLL_HEIGHT,
+			});
+		});
+
+		it('scrolls the conversation to the start of the reply when a whole answer arrives', async () => {
+			const fakeEventSource = createFakeEventSource();
+
+			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+			await renderAndOpen();
+
+			scrollTo.mockClear();
+
+			await act(async () => {
+				fakeEventSource.emit(
+					'Chat Message Sent',
+					JSON.stringify({
+						agentDefinitionExternalReferenceCodes: [
+							'L_EDIT_FRAGMENT',
+						],
+						data: '{"html": "<div></div>", "summary": "Here are your tags"}',
+					})
+				);
+			});
+
+			expect(scrollTo).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				top: getMessageOffset(getMessageWrapper('Here are your tags')),
+			});
+		});
+
+		it('scrolls the conversation to the start of the text when an image arrives after it', async () => {
+			const fakeEventSource = createFakeEventSource();
+
+			mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+			await renderAndOpen();
+
+			await act(async () => {
+				fakeEventSource.emit(
+					'Chat Message Sent',
+					JSON.stringify({data: 'Here is your image'})
+				);
+			});
+
+			await screen.findByText('Here is your image');
+
+			scrollTo.mockClear();
+
+			await act(async () => {
+				emitImage(fakeEventSource);
+			});
+
+			expect(scrollTo).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				top: getMessageOffset(getMessageWrapper('Here is your image')),
+			});
+		});
+
+		it('shows the scroll to bottom button only when not scrolled to the bottom', async () => {
+			await renderAndOpen();
+
+			const messagesContainer = document.querySelector(
+				'.ai-assistant-chat__messages-container'
+			) as HTMLElement;
+
+			function scrollMessagesContainer(scrollTop: number) {
+				Object.defineProperty(messagesContainer, 'clientHeight', {
+					configurable: true,
+					value: 300,
+				});
+				Object.defineProperty(messagesContainer, 'scrollTop', {
+					configurable: true,
+					value: scrollTop,
+				});
+
+				fireEvent.scroll(messagesContainer);
+			}
+
+			expect(
+				screen.queryByRole('button', {name: 'scroll-to-bottom'})
+			).not.toBeInTheDocument();
+
+			act(() => {
+				scrollMessagesContainer(0);
+			});
+
+			scrollTo.mockClear();
+
+			fireEvent.click(
+				screen.getByRole('button', {name: 'scroll-to-bottom'})
+			);
+
+			expect(scrollTo).toHaveBeenCalledWith({
+				behavior: 'smooth',
+				top: SCROLL_HEIGHT,
+			});
+
+			act(() => {
+				scrollMessagesContainer(SCROLL_HEIGHT - 300);
+			});
+
+			expect(
+				screen.queryByRole('button', {name: 'scroll-to-bottom'})
+			).not.toBeInTheDocument();
+		});
+	});
+
+	it('sends the chatbot targeting code when the trigger sets one', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen({
+			chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
+			presentation: 'dropdown',
+		});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-code');
+		});
+
+		const textArea = screen.getByPlaceholderText('ask-me-anything');
+
+		await act(async () => {
+			fireEvent.change(textArea, {target: {value: 'Hello'}});
+		});
+
+		await act(async () => {
+			fireEvent.submit(textArea.closest('form') as HTMLFormElement);
+		});
+
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({
+				chatbotExternalReferenceCode: 'L_SEO_STUDIO_TITLE_GENERATOR',
+			})
+		);
+	});
+
+	it('sends the command initial message when the connection is already subscribed', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await act(async () => {
+			renderHost({initialMessage: 'tag this article'});
+		});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-1');
+		});
+
+		expect(mockPostChat).not.toHaveBeenCalled();
+
+		await clickTrigger();
+
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({message: 'tag this article'})
+		);
+	});
+
+	it('sends the context of a default command registered after the host rendered', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await act(async () => {
+			renderHost();
+		});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-code');
+		});
+
+		await act(async () => {
+			registerDefaultCommand({
+				context: {externalReferenceCode: 'erc'},
+				instructionDefinitionScope: 'late-scope',
+				triggerId: 'late',
+			});
+		});
+
+		await act(async () => {
+			getLiferayHandler('openAIAssistantChat')?.({
+				message: 'Translate Content',
+			});
+		});
+
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({
+				chatContext: expect.objectContaining({
+					externalReferenceCode: 'erc',
+				}),
+				instructionDefinitionScope: 'late-scope',
+			})
+		);
+
+		unregisterDefaultCommand('late');
+	});
+
+	it('sends the context of the page trigger when opened by an open event', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen({
+			context: {scope: 'page'},
+			presentation: 'sidebar',
+		});
+
+		await act(async () => {
+			fakeEventSource.emit('Subscribe', 'ref-code');
+		});
+
+		const sidebar = await waitForSidebarOpen();
+
+		await act(async () => {
+			fireEvent.keyDown(document, {key: 'Escape'});
+		});
+
+		await waitFor(() => expect(sidebar).toHaveAttribute('inert'));
+
+		await act(async () => {
+			getLiferayHandler('openAIAssistantChat')?.({
+				message: 'Translate Content',
+			});
+		});
+
+		expect(mockPostChat).toHaveBeenCalledWith(
+			expect.objectContaining({
+				chatContext: expect.objectContaining({scope: 'page'}),
+				instructionDefinitionScope: 'test-scope',
+			})
+		);
+	});
+
+	it('shows the chat input immediately on open', async () => {
+		await renderAndOpen();
+
+		expect(
+			screen.getByPlaceholderText('ask-me-anything')
+		).toBeInTheDocument();
+	});
+
+	it('shows the footer disclaimer', async () => {
+		await renderAndOpen();
+
+		expect(
+			screen.getByText('ai-generated-responses-may-be-inaccurate')
+		).toBeInTheDocument();
+	});
+
+	it('shows the status above a revealed answer and the feedback buttons only when the answer is complete', async () => {
+		const fakeEventSource = createFakeEventSource();
+
+		mockCreateEventSource.mockResolvedValue(fakeEventSource as never);
+
+		await renderAndOpen();
+
+		await act(async () => {
+			fakeEventSource.emit(
+				'Agent Node Started',
+				JSON.stringify({data: 'Write the Answer'})
+			);
+			fakeEventSource.emit(
+				'Chat Message Sent',
+				JSON.stringify({
+					data: 'Here are **your tags and categories** for the blog you wrote about the new release',
+				})
+			);
+		});
+
+		expect((await screen.findByText(/^your/)).tagName).toBe('STRONG');
+		expect(
+			screen.queryByRole('button', {name: 'give-positive-feedback'})
+		).not.toBeInTheDocument();
+		expect(screen.getByPlaceholderText('ask-me-anything')).toHaveAttribute(
+			'readonly'
+		);
+		expect(screen.getByRole('status')).toHaveTextContent('generating');
+
+		expect(
+			await screen.findByRole(
+				'button',
+				{name: 'give-positive-feedback'},
+				{timeout: 3000}
+			)
+		).toBeInTheDocument();
+		expect(
+			screen.getByPlaceholderText('ask-me-anything')
+		).not.toHaveAttribute('readonly');
+		expect(screen.queryByRole('status')).not.toBeInTheDocument();
 	});
 });

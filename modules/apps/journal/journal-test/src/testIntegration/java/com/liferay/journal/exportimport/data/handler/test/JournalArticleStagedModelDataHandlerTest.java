@@ -23,6 +23,7 @@ import com.liferay.dynamic.data.mapping.service.DDMTemplateLocalServiceUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMTemplateTestUtil;
 import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
+import com.liferay.exportimport.kernel.lar.PortletDataException;
 import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.kernel.lar.StagedModelDataHandlerUtil;
 import com.liferay.exportimport.test.util.lar.BaseWorkflowedStagedModelDataHandlerTestCase;
@@ -36,6 +37,7 @@ import com.liferay.journal.constants.JournalConstants;
 import com.liferay.journal.constants.JournalContentPortletKeys;
 import com.liferay.journal.constants.JournalFolderConstants;
 import com.liferay.journal.constants.JournalPortletKeys;
+import com.liferay.journal.exception.DuplicateArticleExternalReferenceCodeException;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.model.JournalArticleResource;
 import com.liferay.journal.model.JournalFolder;
@@ -200,6 +202,7 @@ public class JournalArticleStagedModelDataHandlerTest
 	}
 
 	@Test
+	@TestInfo("LPD-123236")
 	public void testArticleRecoversExternalReferenceCode() throws Exception {
 		initExport();
 
@@ -279,6 +282,8 @@ public class JournalArticleStagedModelDataHandlerTest
 				journalArticle.getExternalReferenceCode(),
 				importJournalArticle.getExternalReferenceCode());
 		}
+
+		_testArticleRecoversExternalReferenceCodeWithDuplicate();
 	}
 
 	@Test
@@ -1365,6 +1370,77 @@ public class JournalArticleStagedModelDataHandlerTest
 		finally {
 			ExportImportThreadLocal.setPortletImportInProcess(
 				portletImportInProcess);
+		}
+	}
+
+	private void _testArticleRecoversExternalReferenceCodeWithDuplicate()
+		throws Exception {
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			stagingGroup.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		exportImportStagedModel(journalArticle);
+
+		JournalArticle importedJournalArticle =
+			_journalArticleLocalService.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
+
+		importedJournalArticle.setExternalReferenceCode(
+			RandomTestUtil.randomString());
+
+		importedJournalArticle =
+			_journalArticleLocalService.updateJournalArticle(
+				importedJournalArticle);
+
+		JournalArticle duplicateJournalArticle = JournalTestUtil.addArticle(
+			liveGroup.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		duplicateJournalArticle.setExternalReferenceCode(
+			journalArticle.getExternalReferenceCode());
+
+		duplicateJournalArticle =
+			_journalArticleLocalService.updateJournalArticle(
+				duplicateJournalArticle);
+
+		JournalArticle updatedJournalArticle = JournalTestUtil.updateArticle(
+			journalArticle);
+
+		boolean portletImportInProcess =
+			ExportImportThreadLocal.isPortletImportInProcess();
+
+		ExportImportThreadLocal.setPortletImportInProcess(true);
+
+		try {
+			PortletDataException portletDataException = Assert.assertThrows(
+				PortletDataException.class,
+				() -> exportImportStagedModel(updatedJournalArticle));
+
+			Assert.assertTrue(
+				portletDataException.getCause() instanceof
+					DuplicateArticleExternalReferenceCodeException);
+
+			_journalArticleLocalService.deleteArticle(duplicateJournalArticle);
+
+			exportImportStagedModel(updatedJournalArticle);
+		}
+		finally {
+			ExportImportThreadLocal.setPortletImportInProcess(
+				portletImportInProcess);
+		}
+
+		List<JournalArticle> journalArticles =
+			_journalArticleLocalService.getArticlesByResourcePrimKey(
+				importedJournalArticle.getResourcePrimKey());
+
+		Assert.assertEquals(
+			journalArticles.toString(), 2, journalArticles.size());
+
+		for (JournalArticle curJournalArticle : journalArticles) {
+			Assert.assertEquals(
+				journalArticle.getExternalReferenceCode(),
+				curJournalArticle.getExternalReferenceCode());
 		}
 	}
 

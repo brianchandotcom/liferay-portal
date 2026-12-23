@@ -7,6 +7,7 @@ package com.liferay.headless.admin.fragment.internal.exportimport.data.handler.t
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
+import com.liferay.exportimport.kernel.lar.ExportImportDateUtil;
 import com.liferay.exportimport.kernel.lar.ManifestSummary;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.kernel.lar.PortletDataContextFactoryUtil;
@@ -22,14 +23,18 @@ import com.liferay.headless.admin.fragment.dto.v1_0.ResourceFolder;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.repository.model.Folder;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -83,11 +88,30 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 
 	@Override
 	@Test
-	@TestInfo("LPD-122241")
+	@TestInfo({"LPD-122241", "LPD-123121"})
 	public void testPrepareManifestSummary() throws Exception {
 		super.testPrepareManifestSummary();
 
-		_testPrepareManifestSummaryWithMarketplaceFragmentSet();
+		Group liveGroup = getTargetGroup();
+
+		GroupTestUtil.enableLocalStaging(liveGroup);
+
+		_testPrepareManifestSummaryWithMarketplaceContent(
+			2, 3, 1, 1,
+			_groupLocalService.fetchStagingGroup(liveGroup.getGroupId()));
+
+		_group = GroupTestUtil.addGroup();
+
+		UnicodeProperties typeSettingsUnicodeProperties =
+			_group.getTypeSettingsProperties();
+
+		typeSettingsUnicodeProperties.setProperty(
+			"stagedRemotely", Boolean.TRUE.toString());
+
+		_testPrepareManifestSummaryWithMarketplaceContent(
+			2, 3, 1, 1,
+			_groupLocalService.updateGroup(
+				_group.getGroupId(), typeSettingsUnicodeProperties.toString()));
 	}
 
 	@Override
@@ -204,6 +228,31 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 			fragmentCollection);
 	}
 
+	private FragmentCollection _addFragmentCollection(
+			Group group, boolean marketplace, ServiceContext serviceContext)
+		throws Exception {
+
+		return _fragmentCollectionLocalService.addFragmentCollection(
+			null, TestPropsValues.getUserId(), group.getGroupId(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), marketplace, serviceContext);
+	}
+
+	private void _addFragmentEntry(
+			FragmentCollection fragmentCollection, boolean marketplace,
+			ServiceContext serviceContext)
+		throws Exception {
+
+		_fragmentEntryLocalService.addFragmentEntry(
+			null, TestPropsValues.getUserId(), fragmentCollection.getGroupId(),
+			fragmentCollection.getFragmentCollectionId(), null,
+			RandomTestUtil.randomString(), StringPool.BLANK,
+			RandomTestUtil.randomString(), StringPool.BLANK, false,
+			StringPool.BLANK, null, 0, marketplace, false,
+			FragmentConstants.TYPE_COMPONENT, null,
+			WorkflowConstants.STATUS_APPROVED, serviceContext);
+	}
+
 	private FragmentCollection _getFragmentCollection(
 			String externalReferenceCode, long groupId)
 		throws Exception {
@@ -213,32 +262,29 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 				externalReferenceCode, groupId);
 	}
 
-	private void _testPrepareManifestSummaryWithMarketplaceFragmentSet()
+	private void _testPrepareManifestSummaryWithMarketplaceContent(
+			int expectedFragmentSetsCount, int expectedFragmentsCount,
+			int expectedResourceFilesCount, int expectedResourceFoldersCount,
+			Group group)
 		throws Exception {
-
-		Group group = getGroup();
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(
 				group.getGroupId(), TestPropsValues.getUserId());
 
-		FragmentCollection fragmentCollection =
-			_fragmentCollectionLocalService.addFragmentCollection(
-				null, TestPropsValues.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
-				RandomTestUtil.randomString(), true, serviceContext);
+		FragmentCollection fragmentCollection = _addFragmentCollection(
+			group, false, serviceContext);
 
-		_fragmentEntryLocalService.addFragmentEntry(
-			null, TestPropsValues.getUserId(), group.getGroupId(),
-			fragmentCollection.getFragmentCollectionId(), null,
-			RandomTestUtil.randomString(), StringPool.BLANK,
-			RandomTestUtil.randomString(), StringPool.BLANK, false,
-			StringPool.BLANK, null, 0, true, false,
-			FragmentConstants.TYPE_COMPONENT, null,
-			WorkflowConstants.STATUS_APPROVED, serviceContext);
+		_addFragmentEntry(fragmentCollection, false, serviceContext);
+		_addFragmentEntry(fragmentCollection, true, serviceContext);
+
+		FragmentCollection marketplaceFragmentCollection =
+			_addFragmentCollection(group, true, serviceContext);
+
+		_addFragmentEntry(marketplaceFragmentCollection, true, serviceContext);
 
 		Folder folder = _dlAppLocalService.getFolder(
-			fragmentCollection.getResourcesFolderId(true));
+			marketplaceFragmentCollection.getResourcesFolderId(true));
 
 		String fileName = RandomTestUtil.randomString() + ".png";
 
@@ -255,7 +301,8 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 
 		PortletDataContext portletDataContext =
 			PortletDataContextFactoryUtil.createPreparePortletDataContext(
-				group.getCompanyId(), group.getGroupId(), null, null);
+				group.getCompanyId(), group.getGroupId(),
+				ExportImportDateUtil.RANGE_ALL, null, null);
 
 		portletDataHandler.prepareManifestSummary(portletDataContext);
 
@@ -263,16 +310,17 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 			portletDataContext.getManifestSummary();
 
 		Assert.assertEquals(
-			1, manifestSummary.getModelAdditionCount(Fragment.class.getName()));
+			expectedFragmentsCount,
+			manifestSummary.getModelAdditionCount(Fragment.class.getName()));
 		Assert.assertEquals(
-			1,
+			expectedFragmentSetsCount,
 			manifestSummary.getModelAdditionCount(FragmentSet.class.getName()));
 		Assert.assertEquals(
-			1,
+			expectedResourceFilesCount,
 			manifestSummary.getModelAdditionCount(
 				ResourceFile.class.getName()));
 		Assert.assertEquals(
-			1,
+			expectedResourceFoldersCount,
 			manifestSummary.getModelAdditionCount(
 				ResourceFolder.class.getName()));
 	}
@@ -285,5 +333,11 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 
 	@Inject
 	private FragmentEntryLocalService _fragmentEntryLocalService;
+
+	@DeleteAfterTestRun
+	private Group _group;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 }

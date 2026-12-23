@@ -10,6 +10,7 @@ import com.liferay.osb.faro.engine.client.constants.FieldMappingConstants;
 import com.liferay.osb.faro.engine.client.model.ChannelsConfiguration;
 import com.liferay.osb.faro.engine.client.model.DataSource;
 import com.liferay.osb.faro.engine.client.model.DataSourceEntity;
+import com.liferay.osb.faro.engine.client.model.DataSourceEntityFilterValue;
 import com.liferay.osb.faro.engine.client.model.DataSourceField;
 import com.liferay.osb.faro.engine.client.model.DataSourceFieldCatalogEntry;
 import com.liferay.osb.faro.engine.client.model.ErrorResponse;
@@ -566,6 +567,34 @@ public class DataSourceFaroControllerTest {
 		Assert.assertSame(
 			entities,
 			_dataSourceFaroController.getDataSourceEntities(groupId, id));
+
+		Mockito.verify(
+			_faroProjectLocalService
+		).getFaroProjectByGroupId(
+			groupId
+		);
+	}
+
+	@Test
+	public void testGetDataSourceEntityFilterValues() throws Exception {
+		List<DataSourceEntityFilterValue> dataSourceEntityFilterValues =
+			Collections.singletonList(new DataSourceEntityFilterValue());
+		String entityType = RandomTestUtil.randomString();
+		String id = RandomTestUtil.randomString();
+
+		Mockito.when(
+			_contactsEngineClient.getDataSourceEntityFilterValues(
+				_faroProject, id, entityType)
+		).thenReturn(
+			dataSourceEntityFilterValues
+		);
+
+		long groupId = RandomTestUtil.randomLong();
+
+		Assert.assertSame(
+			dataSourceEntityFilterValues,
+			_dataSourceFaroController.getDataSourceEntityFilterValues(
+				groupId, id, entityType));
 
 		Mockito.verify(
 			_faroProjectLocalService

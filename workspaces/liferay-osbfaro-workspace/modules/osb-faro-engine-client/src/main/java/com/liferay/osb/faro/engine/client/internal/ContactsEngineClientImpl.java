@@ -2464,7 +2464,7 @@ public class ContactsEngineClientImpl
 	}
 
 	@Override
-	public Map<String, Object> getDataSourceMetricsStarredAccountsCounts(
+	public Map<String, Object> getDataSourceMetricsImportedAccountsCounts(
 		FaroProject faroProject, String dataSourceId) {
 
 		Map<String, Object> uriVariables = getUriVariables(faroProject);
@@ -2472,7 +2472,7 @@ public class ContactsEngineClientImpl
 		uriVariables.put("dataSourceId", dataSourceId);
 
 		return get(
-			faroProject, Rels.DATA_SOURCE_METRICS_STARRED_ACCOUNTS_COUNTS,
+			faroProject, Rels.DATA_SOURCE_METRICS_IMPORTED_ACCOUNTS_COUNTS,
 			new ParameterizedTypeReference<Map<String, Object>>() {
 			},
 			uriVariables);

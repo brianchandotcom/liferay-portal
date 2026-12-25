@@ -80,6 +80,17 @@ export function fetchConnectorEntityCount(
 	});
 }
 
+export function fetchEnabledProviderTypes({
+	groupId,
+}: {
+	groupId: string;
+}): Promise<string[]> {
+	return sendRequest({
+		method: 'GET',
+		path: `contacts/${groupId}/data_source/provider_types`,
+	});
+}
+
 export function fetchStarredAccountsCounts({
 	groupId,
 	id,
@@ -90,36 +101,6 @@ export function fetchStarredAccountsCounts({
 	return sendRequest({
 		method: 'GET',
 		path: `contacts/${groupId}/data-source-metrics/${id}/starred_accounts_counts`,
-	});
-}
-
-export function fetchDataSourceTokens({
-	dataSourceId,
-	groupId,
-	type,
-}: RESTParams & {dataSourceId: string; type: string}) {
-	return sendRequest({
-		method: 'GET',
-		path: `main/${groupId}/oauth2/tokens?type=${type}&dataSourceId=${dataSourceId}`,
-	});
-}
-
-export function generateDataSourceToken({
-	dataSourceId,
-	expiresIn,
-	groupId,
-	type,
-}: RESTParams & {dataSourceId: string; expiresIn: string; type: string}) {
-	return sendRequest({
-		method: 'POST',
-		path: `main/${groupId}/oauth2/tokens/new?type=${type}&dataSourceId=${dataSourceId}&expiresIn=${expiresIn}`,
-	});
-}
-
-export function fetchWorkspaceFeatures({groupId}: {groupId: string}) {
-	return sendRequest({
-		method: 'GET',
-		path: `contacts/${groupId}/features`,
 	});
 }
 

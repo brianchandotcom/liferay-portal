@@ -26,6 +26,7 @@ import com.liferay.portal.kernel.workflow.WorkflowHandlerRegistryUtil;
 import com.liferay.portal.kernel.workflow.WorkflowInstance;
 import com.liferay.portal.kernel.workflow.WorkflowInstanceManager;
 import com.liferay.portal.test.rule.FeatureFlag;
+import com.liferay.portal.test.rule.FeatureFlags;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -35,6 +36,7 @@ import com.liferay.portal.workflow.manager.WorkflowDefinitionManager;
 import java.io.Serializable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -56,7 +58,9 @@ import org.osgi.framework.ServiceRegistration;
 /**
  * @author Carolina Barbosa
  */
-@FeatureFlag("LPD-62272")
+@FeatureFlags(
+	featureFlags = {@FeatureFlag("LPD-62272"), @FeatureFlag("LPD-108682")}
+)
 @RunWith(Arquillian.class)
 public class AIHubAgentNodeExecutorTest {
 
@@ -113,7 +117,7 @@ public class AIHubAgentNodeExecutorTest {
 
 						_workflowInstanceLinkLocalService.startWorkflowInstance(
 							TestPropsValues.getCompanyId(), 0, (Long)args[2],
-							clazz.getName(), 1,
+							clazz.getName(), (Long)args[3],
 							(Map<String, Serializable>)args[5]);
 					}
 
@@ -131,17 +135,70 @@ public class AIHubAgentNodeExecutorTest {
 
 	@Test
 	public void testDoExecute() throws Exception {
+		_testDoExecuteWithAIHubCellConfigured();
+		_testDoExecuteWithoutAIHubCellConfigured();
+	}
+
+	private AIHubClient _getAIHubClient(
+		boolean aiHubCellConfigured, List<Object[]> argsList,
+		List<String> methodNames) {
+
+		return (AIHubClient)ProxyUtil.newProxyInstance(
+			AIHubClient.class.getClassLoader(),
+			new Class<?>[] {AIHubClient.class},
+			(proxy, method, args) -> {
+				String methodName = method.getName();
+
+				if (Objects.equals(methodName, "isAIHubCellConfigured")) {
+					return aiHubCellConfigured;
+				}
+
+				if (methodName.startsWith("postAIHubAgentInstanceAs")) {
+					argsList.add(args);
+					methodNames.add(methodName);
+
+					return JSONUtil.put("output", _OUTPUT);
+				}
+
+				return null;
+			});
+	}
+
+	private NoticeableExecutorService _getNoticeableExecutorService(
+		List<Callable<?>> callables) {
+
+		return (NoticeableExecutorService)ProxyUtil.newProxyInstance(
+			NoticeableExecutorService.class.getClassLoader(),
+			new Class<?>[] {NoticeableExecutorService.class},
+			(proxy, method, args) -> {
+				if (Objects.equals(method.getName(), "submit")) {
+					callables.add((Callable<?>)args[0]);
+				}
+
+				return null;
+			});
+	}
+
+	private Object[] _testDoExecute(
+			boolean aiHubCellConfigured, String expectedMethodName)
+		throws Exception {
+
 		List<Object[]> argsList = new ArrayList<>();
 		List<Callable<?>> callables = new ArrayList<>();
-		Class<?> clazz = getClass();
+		List<String> methodNames = new ArrayList<>();
 
 		try (AutoCloseable autoCloseable1 =
 				ReflectionTestUtil.setFieldValueWithAutoCloseable(
-					_nodeExecutor, "_aiHubClient", _getAIHubClient(argsList));
+					_nodeExecutor, "_aiHubClient",
+					_getAIHubClient(
+						aiHubCellConfigured, argsList, methodNames));
 			AutoCloseable autoCloseable2 =
 				ReflectionTestUtil.setFieldValueWithAutoCloseable(
 					_nodeExecutor, "_noticeableExecutorService",
 					_getNoticeableExecutorService(callables))) {
+
+			Class<?> clazz = getClass();
+			long classPK = RandomTestUtil.randomLong();
 
 			ServiceContext serviceContext = new ServiceContext();
 
@@ -149,11 +206,12 @@ public class AIHubAgentNodeExecutorTest {
 
 			WorkflowHandlerRegistryUtil.startWorkflowInstance(
 				TestPropsValues.getCompanyId(), 0, TestPropsValues.getUserId(),
-				clazz.getName(), 1, null, serviceContext);
+				clazz.getName(), classPK, null, serviceContext);
 
 			WorkflowInstanceLink workflowInstanceLink =
 				_workflowInstanceLinkLocalService.getWorkflowInstanceLink(
-					TestPropsValues.getCompanyId(), 0, clazz.getName(), 1);
+					TestPropsValues.getCompanyId(), 0, clazz.getName(),
+					classPK);
 
 			WorkflowInstance workflowInstance =
 				_workflowInstanceManager.getWorkflowInstance(
@@ -179,6 +237,9 @@ public class AIHubAgentNodeExecutorTest {
 
 			Assert.assertEquals(_OUTPUT, workflowContext.get("output"));
 
+			Assert.assertEquals(expectedMethodName, methodNames.get(0));
+			Assert.assertEquals(methodNames.toString(), 1, methodNames.size());
+
 			Object[] args = argsList.get(0);
 
 			Assert.assertEquals("L_FIX_SPELLING_AND_GRAMMAR", args[0]);
@@ -186,42 +247,22 @@ public class AIHubAgentNodeExecutorTest {
 			Assert.assertNotNull(args[2]);
 			Assert.assertEquals(serviceContext.getPortalURL(), args[3]);
 			Assert.assertEquals(120000, args[4]);
-			Assert.assertEquals(TestPropsValues.getUserId(), args[5]);
 
-			Assert.assertEquals(argsList.toString(), 1, argsList.size());
+			return args;
 		}
 	}
 
-	private AIHubClient _getAIHubClient(List<Object[]> argsList) {
-		return (AIHubClient)ProxyUtil.newProxyInstance(
-			AIHubClient.class.getClassLoader(),
-			new Class<?>[] {AIHubClient.class},
-			(proxy, method, args) -> {
-				if (Objects.equals(
-						method.getName(), "postAIHubAgentInstanceAsUser")) {
+	private void _testDoExecuteWithAIHubCellConfigured() throws Exception {
+		Object[] args = _testDoExecute(
+			true, "postAIHubAgentInstanceAsServiceAccount");
 
-					argsList.add(args);
-
-					return JSONUtil.put("output", _OUTPUT);
-				}
-
-				return null;
-			});
+		Assert.assertEquals(Arrays.toString(args), 5, args.length);
 	}
 
-	private NoticeableExecutorService _getNoticeableExecutorService(
-		List<Callable<?>> callables) {
+	private void _testDoExecuteWithoutAIHubCellConfigured() throws Exception {
+		Object[] args = _testDoExecute(false, "postAIHubAgentInstanceAsUser");
 
-		return (NoticeableExecutorService)ProxyUtil.newProxyInstance(
-			NoticeableExecutorService.class.getClassLoader(),
-			new Class<?>[] {NoticeableExecutorService.class},
-			(proxy, method, args) -> {
-				if (Objects.equals(method.getName(), "submit")) {
-					callables.add((Callable<?>)args[0]);
-				}
-
-				return null;
-			});
+		Assert.assertEquals(TestPropsValues.getUserId(), args[5]);
 	}
 
 	private static final String _OUTPUT = RandomTestUtil.randomString();

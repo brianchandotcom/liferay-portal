@@ -57,7 +57,12 @@ const OverviewSection: React.FC<IOverviewSectionProps> = ({
 
 			<ClayLayout.Row className="row g-4">
 				{cards.map(({description, metric, title}) => (
-					<ClayLayout.Col key={title} lg={4} md={12}>
+					<ClayLayout.Col
+						className="d-flex"
+						key={title}
+						lg={4}
+						md={12}
+					>
 						<MetricCard
 							description={description}
 							loading={loading}

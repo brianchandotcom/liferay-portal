@@ -7,6 +7,7 @@ package com.liferay.journal.exportimport.data.handler.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.display.page.constants.AssetDisplayPageConstants;
+import com.liferay.asset.display.page.model.AssetDisplayPageEntry;
 import com.liferay.asset.display.page.service.AssetDisplayPageEntryLocalService;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFolder;
@@ -75,6 +76,7 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
@@ -90,6 +92,8 @@ import jakarta.portlet.PortletPreferences;
 import java.io.InputStream;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -282,9 +286,8 @@ public class JournalArticleStagedModelDataHandlerTest
 	}
 
 	@Test
+	@TestInfo({"LPD-21420", "LPD-123106"})
 	public void testArticleWithAssetDisplayPageEntry() throws Exception {
-		initExport();
-
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
@@ -292,19 +295,20 @@ public class JournalArticleStagedModelDataHandlerTest
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
 			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
 				stagingGroup.getGroupId(),
-				_portal.getClassNameId(JournalArticle.class.getName()),
+				_portal.getClassNameId(JournalArticle.class),
 				journalArticle.getDDMStructureKey(), true,
 				WorkflowConstants.STATUS_APPROVED);
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(stagingGroup.getGroupId());
 
-		_assetDisplayPageEntryLocalService.addAssetDisplayPageEntry(
-			journalArticle.getUserId(), stagingGroup.getGroupId(),
-			_portal.getClassNameId(JournalArticle.class.getName()),
-			journalArticle.getResourcePrimKey(),
-			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
-			AssetDisplayPageConstants.TYPE_SPECIFIC, serviceContext);
+		AssetDisplayPageEntry assetDisplayPageEntry =
+			_assetDisplayPageEntryLocalService.addAssetDisplayPageEntry(
+				journalArticle.getUserId(), stagingGroup.getGroupId(),
+				_portal.getClassNameId(JournalArticle.class),
+				journalArticle.getResourcePrimKey(),
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
+				AssetDisplayPageConstants.TYPE_SPECIFIC, serviceContext);
 
 		LayoutPageTemplateStructure layoutPageTemplateStructure =
 			_layoutPageTemplateStructureLocalService.
@@ -368,52 +372,64 @@ public class JournalArticleStagedModelDataHandlerTest
 				JournalContentPortletKeys.JOURNAL_CONTENT),
 			PortletPreferencesFactoryUtil.toXML(portletPreferences));
 
-		portletDataContext.setPortletId(JournalPortletKeys.JOURNAL);
+		LayoutPageTemplateEntryLocalServiceUtil.addLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getExternalReferenceCode(),
+			TestPropsValues.getUserId(), liveGroup.getGroupId(), 0, null,
+			_portal.getClassNameId(JournalArticle.class), null,
+			RandomTestUtil.randomString(),
+			LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE, 0, true, 0, 0, 0,
+			WorkflowConstants.STATUS_APPROVED,
+			ServiceContextTestUtil.getServiceContext(
+				liveGroup.getGroupId(), TestPropsValues.getUserId()));
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, journalArticle);
+		_publishArticle(journalArticle);
 
-		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
-			StagedModel exportedStagedModel = readExportedStagedModel(
-				journalArticle);
+		Assert.assertNotNull(_fetchLiveAssetDisplayPageEntry(journalArticle));
 
-			Assert.assertNotNull(exportedStagedModel);
+		// Asset display page entry modified before the date range
 
-			LayoutPageTemplateEntryLocalServiceUtil.addLayoutPageTemplateEntry(
-				layoutPageTemplateEntry.getExternalReferenceCode(),
-				TestPropsValues.getUserId(), liveGroup.getGroupId(), 0, null,
-				_portal.getClassNameId(JournalArticle.class.getName()), null,
-				RandomTestUtil.randomString(),
-				LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE, 0, true, 0,
-				0, 0, WorkflowConstants.STATUS_APPROVED,
-				ServiceContextTestUtil.getServiceContext(
-					liveGroup.getGroupId(), TestPropsValues.getUserId()));
+		assetDisplayPageEntry.setModifiedDate(new Date(0));
 
-			boolean portletImportInProcess =
-				ExportImportThreadLocal.isPortletImportInProcess();
+		assetDisplayPageEntry =
+			_assetDisplayPageEntryLocalService.updateAssetDisplayPageEntry(
+				assetDisplayPageEntry);
 
-			try {
-				ExportImportThreadLocal.setPortletImportInProcess(true);
+		_publishArticles(
+			Collections.singletonMap(
+				"_journal_referenced-content-behavior",
+				new String[] {"include-if-modified"}),
+			journalArticle);
 
-				StagedModelDataHandlerUtil.importStagedModel(
-					portletDataContext, exportedStagedModel);
-			}
-			finally {
-				ExportImportThreadLocal.setPortletImportInProcess(
-					portletImportInProcess);
-			}
+		Assert.assertNotNull(_fetchLiveAssetDisplayPageEntry(journalArticle));
 
-			JournalArticle importedJournalArticle =
-				JournalArticleLocalServiceUtil.
-					fetchJournalArticleByUuidAndGroupId(
-						journalArticle.getUuid(), liveGroup.getGroupId());
+		// Import the version before the latest one last
 
-			Assert.assertNotNull(
-				_assetDisplayPageEntryLocalService.fetchAssetDisplayPageEntry(
-					liveGroup.getGroupId(),
-					_portal.getClassNameId(JournalArticle.class.getName()),
-					importedJournalArticle.getResourcePrimKey()));
-		}
+		JournalArticle updatedJournalArticle = JournalTestUtil.updateArticle(
+			journalArticle);
+
+		JournalTestUtil.updateArticle(updatedJournalArticle);
+
+		_publishArticles(
+			Collections.emptyMap(), journalArticle, updatedJournalArticle);
+
+		Assert.assertNotNull(_fetchLiveAssetDisplayPageEntry(journalArticle));
+
+		assetDisplayPageEntry =
+			_assetDisplayPageEntryLocalService.fetchAssetDisplayPageEntry(
+				assetDisplayPageEntry.getAssetDisplayPageEntryId());
+
+		Assert.assertEquals(
+			journalArticle.getResourcePrimKey(),
+			assetDisplayPageEntry.getClassPK());
+
+		// Default display page
+
+		_assetDisplayPageEntryLocalService.deleteAssetDisplayPageEntry(
+			assetDisplayPageEntry);
+
+		_publishArticle(journalArticle);
+
+		Assert.assertNull(_fetchLiveAssetDisplayPageEntry(journalArticle));
 	}
 
 	@Test
@@ -614,7 +630,7 @@ public class JournalArticleStagedModelDataHandlerTest
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
 			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
 				stagingGroup.getGroupId(),
-				_portal.getClassNameId(JournalArticle.class.getName()),
+				_portal.getClassNameId(JournalArticle.class),
 				journalArticle.getDDMStructureKey(), true,
 				WorkflowConstants.STATUS_APPROVED);
 
@@ -623,7 +639,7 @@ public class JournalArticleStagedModelDataHandlerTest
 
 		_assetDisplayPageEntryLocalService.addAssetDisplayPageEntry(
 			journalArticle.getUserId(), stagingGroup.getGroupId(),
-			_portal.getClassNameId(JournalArticle.class.getName()),
+			_portal.getClassNameId(JournalArticle.class),
 			journalArticle.getResourcePrimKey(),
 			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
 			AssetDisplayPageConstants.TYPE_DEFAULT, serviceContext);
@@ -658,7 +674,7 @@ public class JournalArticleStagedModelDataHandlerTest
 			LayoutPageTemplateEntryLocalServiceUtil.addLayoutPageTemplateEntry(
 				layoutPageTemplateEntry.getExternalReferenceCode(),
 				TestPropsValues.getUserId(), liveGroup.getGroupId(), 0, null,
-				_portal.getClassNameId(JournalArticle.class.getName()), null,
+				_portal.getClassNameId(JournalArticle.class), null,
 				RandomTestUtil.randomString(),
 				LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE, 0, true, 0,
 				0, 0, WorkflowConstants.STATUS_APPROVED,
@@ -1347,11 +1363,38 @@ public class JournalArticleStagedModelDataHandlerTest
 			article.getSmallImageURL(), importedArticle.getSmallImageURL());
 	}
 
+	private AssetDisplayPageEntry _fetchLiveAssetDisplayPageEntry(
+		JournalArticle journalArticle) {
+
+		JournalArticle liveJournalArticle =
+			_journalArticleLocalService.fetchJournalArticleByUuidAndGroupId(
+				journalArticle.getUuid(), liveGroup.getGroupId());
+
+		return _assetDisplayPageEntryLocalService.fetchAssetDisplayPageEntry(
+			liveGroup.getGroupId(),
+			_portal.getClassNameId(JournalArticle.class),
+			liveJournalArticle.getResourcePrimKey());
+	}
+
 	private void _publishArticle(JournalArticle article) throws Exception {
+		_publishArticles(Collections.emptyMap(), article);
+	}
+
+	private void _publishArticles(
+			Map<String, String[]> parameterMap,
+			JournalArticle... journalArticles)
+		throws Exception {
+
 		initExport();
 
-		StagedModelDataHandlerUtil.exportStagedModel(
-			portletDataContext, article);
+		MapUtil.merge(parameterMap, portletDataContext.getParameterMap());
+
+		portletDataContext.setPortletId(JournalPortletKeys.JOURNAL);
+
+		for (JournalArticle journalArticle : journalArticles) {
+			StagedModelDataHandlerUtil.exportStagedModel(
+				portletDataContext, journalArticle);
+		}
 
 		boolean portletImportInProcess =
 			ExportImportThreadLocal.isPortletImportInProcess();
@@ -1359,8 +1402,11 @@ public class JournalArticleStagedModelDataHandlerTest
 		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
 			ExportImportThreadLocal.setPortletImportInProcess(true);
 
-			StagedModelDataHandlerUtil.importStagedModel(
-				portletDataContext, readExportedStagedModel(article));
+			for (JournalArticle journalArticle : journalArticles) {
+				StagedModelDataHandlerUtil.importStagedModel(
+					portletDataContext,
+					readExportedStagedModel(journalArticle));
+			}
 		}
 		finally {
 			ExportImportThreadLocal.setPortletImportInProcess(

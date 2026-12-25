@@ -50,6 +50,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
@@ -857,6 +858,27 @@ public abstract class BatchTestClassGroup extends BaseTestClassGroup {
 			testBaseDir, type, true);
 	}
 
+	protected List<File> getModifiedWorkspaceDirs() {
+		Set<File> modifiedWorkspaceDirs = new TreeSet<>();
+
+		modifiedWorkspaceDirs.addAll(
+			_getModifiedWorkspaceDirs(
+				portalGitWorkingDirectory.getModifiedFilesList(),
+				portalGitWorkingDirectory.getWorkingDirectory()));
+
+		File portalPrivateDir = portalGitWorkingDirectory.getPortalPrivateDir();
+
+		if (portalPrivateDir != null) {
+			modifiedWorkspaceDirs.addAll(
+				_getModifiedWorkspaceDirs(
+					portalGitWorkingDirectory.
+						getModifiedPrivateWorkspaceFilesList(),
+					portalPrivateDir));
+		}
+
+		return new ArrayList<>(modifiedWorkspaceDirs);
+	}
+
 	protected List<PathMatcher> getPathMatchers(
 		List<JobProperty> jobProperties) {
 
@@ -1005,6 +1027,39 @@ public abstract class BatchTestClassGroup extends BaseTestClassGroup {
 		}
 
 		return targetAxisDuration;
+	}
+
+	protected List<File> getWorkspaceDirs() {
+		if (_workspaceDirs != null) {
+			return _workspaceDirs;
+		}
+
+		if (testRelevantChanges) {
+			_workspaceDirs = getModifiedWorkspaceDirs();
+
+			return _workspaceDirs;
+		}
+
+		Map<String, File> workspaceDirsMap = new TreeMap<>();
+
+		for (File portalDir : _getPortalDirs()) {
+			File workspacesDir = new File(portalDir, "workspaces");
+
+			File[] workspaceDirs = workspacesDir.listFiles(File::isDirectory);
+
+			if (workspaceDirs == null) {
+				continue;
+			}
+
+			for (File workspaceDir : workspaceDirs) {
+				workspaceDirsMap.putIfAbsent(
+					workspaceDir.getName(), workspaceDir);
+			}
+		}
+
+		_workspaceDirs = new ArrayList<>(workspaceDirsMap.values());
+
+		return _workspaceDirs;
 	}
 
 	protected boolean ignore() {
@@ -1339,6 +1394,47 @@ public abstract class BatchTestClassGroup extends BaseTestClassGroup {
 		return JobPropertyFactory.newJobProperty(
 			basePropertyName, testSuiteName, testBatchName, ruleName, getJob(),
 			testBaseDir, type, useBasePropertyName);
+	}
+
+	private Set<File> _getModifiedWorkspaceDirs(
+		List<File> modifiedFiles, File portalDir) {
+
+		Set<File> modifiedWorkspaceDirs = new TreeSet<>();
+
+		for (File modifiedFile : modifiedFiles) {
+			Matcher matcher = _workspaceFilePathPattern.matcher(
+				JenkinsResultsParserUtil.getPathRelativeTo(
+					modifiedFile, portalDir));
+
+			if (!matcher.matches()) {
+				continue;
+			}
+
+			File workspaceDir = new File(
+				portalDir, matcher.group("workspaceDirPath"));
+
+			if (!workspaceDir.isDirectory()) {
+				continue;
+			}
+
+			modifiedWorkspaceDirs.add(workspaceDir);
+		}
+
+		return modifiedWorkspaceDirs;
+	}
+
+	private List<File> _getPortalDirs() {
+		List<File> portalDirs = new ArrayList<>();
+
+		portalDirs.add(portalGitWorkingDirectory.getWorkingDirectory());
+
+		File portalPrivateDir = portalGitWorkingDirectory.getPortalPrivateDir();
+
+		if (portalPrivateDir != null) {
+			portalDirs.add(portalPrivateDir);
+		}
+
+		return portalDirs;
 	}
 
 	private String _getRelativeBuildReportsPath(Workspace workspace) {
@@ -1733,6 +1829,8 @@ public abstract class BatchTestClassGroup extends BaseTestClassGroup {
 		new AtomicBoolean();
 	private static final Pattern _jobNamePattern = Pattern.compile(
 		"(?<jobBaseName>.*)(?<jobVariant>\\([^\\)]+\\))");
+	private static final Pattern _workspaceFilePathPattern = Pattern.compile(
+		"(?<workspaceDirPath>workspaces/[^/]+)/.+");
 
 	private BatchHistory _batchHistory;
 	private final Map<String, List<DownstreamBuildReport>>
@@ -1748,5 +1846,6 @@ public abstract class BatchTestClassGroup extends BaseTestClassGroup {
 	private final List<SegmentTestClassGroup> _segmentTestClassGroups =
 		new ArrayList<>();
 	private Boolean _testAnalyticsCloud;
+	private List<File> _workspaceDirs;
 
 }

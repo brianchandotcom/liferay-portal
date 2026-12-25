@@ -14,16 +14,18 @@ jest.mock('../queries/fetchDataSourceEntities', () => ({
 	fetchDataSourceEntities: jest.fn(() => Promise.resolve([])),
 }));
 
+jest.mock('../queries/fetchDataSourceFieldCatalog', () => ({
+	fetchDataSourceFieldCatalog: jest.fn(() => Promise.resolve({})),
+}));
+
 jest.mock('../queries/fetchDataSourceInputs', () => ({
 	fetchDataSourceInputs: jest.fn(),
 }));
 
 jest.mock('../mutations/reconnectDataSource', () => ({
-	reconnectDataSource: jest.fn(() => Promise.resolve()),
-}));
-
-jest.mock('../mutations/testDataSourceConnection', () => ({
-	testDataSourceConnection: jest.fn(() => Promise.resolve({success: true})),
+	reconnectDataSource: jest.fn(() =>
+		Promise.resolve({connectionTestResult: {success: true}})
+	),
 }));
 
 jest.mock('../mutations/updateDataSource', () => ({
@@ -57,7 +59,6 @@ import {fetchDataSource} from '../queries/fetchDataSource';
 import {fetchDataSourceEntities} from '../queries/fetchDataSourceEntities';
 import {fetchDataSourceInputs} from '../queries/fetchDataSourceInputs';
 import {reconnectDataSource} from '../mutations/reconnectDataSource';
-import {testDataSourceConnection} from '../mutations/testDataSourceConnection';
 import {updateDataSource} from '../mutations/updateDataSource';
 import {DataSource} from 'shared/util/records';
 import {UserRoleNames} from 'shared/util/constants';
@@ -243,6 +244,25 @@ describe('ConnectorEditPage', () => {
 
 			expect(screen.getByLabelText(/^Product IDs/)).toBeDisabled();
 		});
+
+		it('the user is not offered data to sync when the source has none', async () => {
+			(fetchConnector as jest.Mock).mockResolvedValue(G2);
+			(fetchConnectorInputOptions as jest.Mock).mockResolvedValue(
+				G2_PRODUCT_IDS_OPTIONS
+			);
+			(fetchDataSourceInputs as jest.Mock).mockResolvedValue(
+				G2_DATA_SOURCE_INPUTS
+			);
+
+			render(
+				<ConnectorEditPage dataSource={G2_DATA_SOURCE} groupId="23" />,
+				{wrapper: WorkspacePage}
+			);
+
+			await screen.findByText('Analytics Cloud');
+
+			expect(screen.queryByText('Synced Data')).not.toBeInTheDocument();
+		});
 	});
 
 	describe('after the sign-in expires', () => {
@@ -375,7 +395,7 @@ describe('ConnectorEditPage', () => {
 			(fetchDataSourceInputs as jest.Mock).mockResolvedValue(
 				ORACLE_DATA_SOURCE_INPUTS
 			);
-			(testDataSourceConnection as jest.Mock).mockReturnValueOnce(
+			(reconnectDataSource as jest.Mock).mockReturnValueOnce(
 				new Promise(() => {})
 			);
 
@@ -401,9 +421,11 @@ describe('ConnectorEditPage', () => {
 			(fetchDataSourceInputs as jest.Mock).mockResolvedValue(
 				ORACLE_DATA_SOURCE_INPUTS
 			);
-			(testDataSourceConnection as jest.Mock).mockResolvedValueOnce({
-				connectionErrorCategory: 'TOOL_UNREACHABLE',
-				success: false,
+			(reconnectDataSource as jest.Mock).mockResolvedValueOnce({
+				connectionTestResult: {
+					connectionErrorCategory: 'TOOL_UNREACHABLE',
+					success: false,
+				},
 			});
 
 			render(
@@ -424,14 +446,17 @@ describe('ConnectorEditPage', () => {
 			expect(Liferay.Util.openToast).not.toHaveBeenCalled();
 		});
 
-		it('the user is told when the connection could not be tested', async () => {
+		it('the user is told when the connection failed for an unknown reason', async () => {
 			(fetchConnector as jest.Mock).mockResolvedValue(ORACLE);
 			(fetchDataSourceInputs as jest.Mock).mockResolvedValue(
 				ORACLE_DATA_SOURCE_INPUTS
 			);
-			(testDataSourceConnection as jest.Mock).mockRejectedValueOnce(
-				new Error('Internal Server Error')
-			);
+			(reconnectDataSource as jest.Mock).mockResolvedValueOnce({
+				connectionTestResult: {
+					connectionErrorCategory: 'UNKNOWN',
+					success: false,
+				},
+			});
 
 			render(
 				<ConnectorEditPage

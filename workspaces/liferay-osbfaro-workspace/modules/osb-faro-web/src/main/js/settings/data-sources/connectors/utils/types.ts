@@ -6,6 +6,11 @@ export enum ConnectionErrorCategory {
 	Unknown = 'UNKNOWN',
 }
 
+export interface ConnectionTestResult {
+	connectionErrorCategory?: ConnectionErrorCategory;
+	success: boolean;
+}
+
 export enum AuthSchemeType {
 	Credentials = 'CREDENTIALS',
 	OAuthAuthorizationCode = 'OAUTH_AUTHORIZATION_CODE',
@@ -59,6 +64,7 @@ export interface ConnectorEntity {
 export interface DataSourceEntity {
 	enabled: boolean;
 	entityType: string;
+	filterValues?: string[] | null;
 	label: string;
 	parentEntityType?: string;
 	requiredEntityTypes: string[];
@@ -75,9 +81,18 @@ export interface SyncedDataField {
 export interface SyncedDataEntity {
 	entityType: string;
 	fields: SyncedDataField[];
+	filterable?: boolean;
 	label: string;
 	requiredEntityTypes: string[];
 }
+
+export interface SyncedDataFilterValue {
+	description?: string;
+	label: string;
+	value: string;
+}
+
+export type SyncedDataFilterValues = Record<string, string[]>;
 
 export type SyncedDataSelection = Record<string, string[]>;
 

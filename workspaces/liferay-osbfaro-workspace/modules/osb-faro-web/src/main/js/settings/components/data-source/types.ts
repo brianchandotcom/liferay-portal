@@ -18,6 +18,7 @@ export type DataSourcePage =
 export interface DataSourceDescriptor {
 	EditPage?: DataSourcePage;
 	getConfiguredEntities?: (dataSource: DataSource) => ConfiguredEntities;
+	hasLegacyConfiguration?: (dataSource: DataSource) => boolean;
 	integrationType: IntegrationType;
 	label: string;
 	menuLabel?: string;

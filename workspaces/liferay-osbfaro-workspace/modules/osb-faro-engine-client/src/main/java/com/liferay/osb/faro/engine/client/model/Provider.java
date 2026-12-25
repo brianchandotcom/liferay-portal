@@ -12,6 +12,7 @@ import com.liferay.osb.faro.engine.client.model.provider.CSVProvider;
 import com.liferay.osb.faro.engine.client.model.provider.ConnectorProvider;
 import com.liferay.osb.faro.engine.client.model.provider.DemandbaseProvider;
 import com.liferay.osb.faro.engine.client.model.provider.HubSpotProvider;
+import com.liferay.osb.faro.engine.client.model.provider.ImportedAccountsProvider;
 import com.liferay.osb.faro.engine.client.model.provider.LiferayProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoCampaignProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoProvider;
@@ -28,6 +29,10 @@ import com.liferay.osb.faro.engine.client.model.provider.SalesforceProvider;
 		),
 		@JsonSubTypes.Type(
 			name = HubSpotProvider.TYPE, value = HubSpotProvider.class
+		),
+		@JsonSubTypes.Type(
+			name = ImportedAccountsProvider.TYPE,
+			value = ImportedAccountsProvider.class
 		),
 		@JsonSubTypes.Type(
 			name = LiferayProvider.TYPE, value = LiferayProvider.class

@@ -12,6 +12,7 @@ import com.liferay.osb.faro.engine.client.model.Results;
 import com.liferay.osb.faro.engine.client.model.provider.CSVProvider;
 import com.liferay.osb.faro.engine.client.model.provider.DemandbaseProvider;
 import com.liferay.osb.faro.engine.client.model.provider.HubSpotProvider;
+import com.liferay.osb.faro.engine.client.model.provider.ImportedAccountsProvider;
 import com.liferay.osb.faro.engine.client.model.provider.LiferayProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoCampaignProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoProvider;
@@ -52,6 +53,7 @@ public class DataSourceResourceTest extends BaseDataSourceResourceTestCase {
 		_assertCounts(null, null, null, null, new CSVProvider());
 		_assertCounts(1L, null, null, null, new DemandbaseProvider());
 		_assertCounts(null, null, 3L, 4L, new HubSpotProvider());
+		_assertCounts(null, null, null, null, new ImportedAccountsProvider());
 		_assertCounts(null, null, null, 5L, new LiferayProvider());
 		_assertCounts(1L, null, null, 4L, new MarketoCampaignProvider());
 		_assertCounts(null, null, 3L, 4L, new MarketoProvider());

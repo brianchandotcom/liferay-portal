@@ -48,6 +48,7 @@ public class ParameterContainerRequestFilterTest {
 
 		Assert.assertNull(_filter("objectType", "FILE"));
 		Assert.assertNull(_filter("pageSize", "100"));
+		Assert.assertNull(_filter("providerType", "IMPORTED_ACCOUNTS"));
 		Assert.assertNull(_filter("providerType", "LIFERAY"));
 		Assert.assertNull(_filter("rangeKey", "LAST_30_DAYS"));
 		Assert.assertNull(
@@ -82,9 +83,10 @@ public class ParameterContainerRequestFilterTest {
 			"\"pageSize\" must be a whole number from 1 to 100",
 			_filter("pageSize", "101"));
 		_assertTitle(
-			"\"providerType\" must be one of \"CSV\", \"DEMANDBASE\", " +
-				"\"HUBSPOT\", \"LIFERAY\", \"MARKETO\", " +
-					"\"MARKETO_CAMPAIGN\", \"SALESFORCE\"",
+			StringBundler.concat(
+				"\"providerType\" must be one of \"CSV\", \"DEMANDBASE\", ",
+				"\"HUBSPOT\", \"IMPORTED_ACCOUNTS\", \"LIFERAY\", ",
+				"\"MARKETO\", \"MARKETO_CAMPAIGN\", \"SALESFORCE\""),
 			_filter("providerType", "BOGUS"));
 		_assertTitle(
 			"\"rangeEnd\" and \"rangeStart\" must be set together",

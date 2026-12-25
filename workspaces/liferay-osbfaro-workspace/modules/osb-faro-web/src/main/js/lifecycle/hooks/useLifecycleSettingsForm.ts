@@ -2,7 +2,7 @@ import * as API from 'shared/api';
 import {Alert} from 'shared/types';
 import {addAlert} from 'shared/util/alerts';
 import {getLifecycleSaveErrorMessage} from 'lifecycle/utils/lifecycleErrors';
-import {CATALOG_FIELDS_MAX_PAGE_SIZE} from 'shared/api/catalog';
+import {serializeLifecycle} from 'lifecycle/utils/serializeLifecycle';
 import {
 	createStageConfig,
 	IStageConfig,
@@ -16,11 +16,18 @@ import {
 	isAtStageLimit,
 } from 'lifecycle/utils/lifecycleValidation';
 import {ILifecycleDetail} from 'shared/api/lifecycle';
+import {
+	getDefaultOverviewMetrics,
+	OverviewMetricSlot,
+} from 'lifecycle/utils/overviewMetrics';
+import {OverviewMetricSlots} from 'lifecycle/utils/types';
 import {moveItem} from 'shared/util/array';
+import {useAccountCatalogFields} from 'lifecycle/hooks/useAccountCatalogFields';
+import {useErrorVisibility} from 'lifecycle/hooks/useErrorVisibility';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {useRequest} from 'shared/hooks/useRequest';
 import {usePageConfig} from 'shared/context/pageConfig';
 import {setUriQueryValues} from 'shared/util/url';
+import ValidationError from 'shared/util/ValidationError';
 
 const LIFECYCLE_NAME_LOOKUP_PAGE_SIZE = 100;
 
@@ -38,38 +45,15 @@ interface ISubmitOptions {
 	successMessage: (lifecycle: ILifecycleDetail) => string;
 }
 
-const serializeLifecycle = (
-	name: string,
-	description: string,
-	stageConfigs: IStageConfig[]
-) =>
-	JSON.stringify({
-		description,
-		name,
-		stages: stageConfigs.map((stage) => ({
-			conditions: stage.conditions.map(
-				({conditionValue, field, operator}) => ({
-					conditionValue,
-					field,
-					operator,
-				})
-			),
-			description: stage.description,
-			id: stage.id,
-			matchLogic: stage.matchLogic,
-			maxTimeDays: stage.maxTimeDays,
-			maxTimeEnabled: stage.maxTimeEnabled,
-			name: stage.name,
-		})),
-	});
-
 export const useLifecycleSettingsForm = ({
 	description: initialDescription,
 	name: initialName,
+	overviewMetrics: initialOverviewMetrics,
 	stageConfigs: initialStageConfigs,
 }: {
 	description: string;
 	name: string;
+	overviewMetrics?: OverviewMetricSlots<OverviewMetricSlot>;
 	stageConfigs: () => IStageConfig[];
 }) => {
 	const {
@@ -85,18 +69,26 @@ export const useLifecycleSettingsForm = ({
 
 	const [lifecycleName, setLifecycleName] = useState(initialName);
 
+	const [overviewMetrics, setOverviewMetrics] = useState<
+		OverviewMetricSlots<OverviewMetricSlot>
+	>(() => initialOverviewMetrics ?? getDefaultOverviewMetrics());
+
+	const trackedOverviewMetrics = lifecycleId ? undefined : overviewMetrics;
+
 	const [lifecycleDescription, setLifecycleDescription] =
 		useState(initialDescription);
 
 	const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-	const [blurredFields, setBlurredFields] = useState<string[]>([]);
-
-	const [submitAttempted, setSubmitAttempted] = useState(false);
-
-	const [alertCount, setAlertCount] = useState(0);
-
-	const [alertVisible, setAlertVisible] = useState(false);
+	const {
+		alertCount,
+		alertVisible,
+		blurField,
+		dismissAlert,
+		isFieldErrorVisible,
+		markSaveAttempted,
+		showAlert,
+	} = useErrorVisibility();
 
 	const [saving, setSaving] = useState(false);
 
@@ -109,36 +101,16 @@ export const useLifecycleSettingsForm = ({
 	const initialSnapshotRef = useRef<string | null>(null);
 
 	if (initialSnapshotRef.current === null) {
-		initialSnapshotRef.current = serializeLifecycle(
-			lifecycleName,
-			lifecycleDescription,
-			stageConfigs
-		);
+		initialSnapshotRef.current = serializeLifecycle({
+			description: lifecycleDescription,
+			name: lifecycleName,
+			overviewMetrics: trackedOverviewMetrics,
+			stageConfigs,
+		});
 	}
 
-	const {
-		data: catalogFields,
-		error: catalogError,
-		loading: catalogLoading,
-		refetch: refetchCatalog,
-	} = useRequest({
-		dataSourceFn: API.catalog.fetchCatalogFields,
-		variables: {
-			capability: 'FILTER',
-			groupId: groupId!,
-			pageSize: CATALOG_FIELDS_MAX_PAGE_SIZE,
-			tableName: 'account',
-		},
-	});
-
-	useEffect(() => {
-		if (catalogError) {
-			addAlert({
-				alertType: Alert.Types.Error,
-				message: Liferay.Language.get('an-unexpected-error-occurred'),
-			});
-		}
-	}, [catalogError]);
+	const {catalogError, catalogFields, catalogLoading, refetchCatalog} =
+		useAccountCatalogFields();
 
 	const dashboardLifecycleId =
 		lifecycleId ?? sourceLifecycleId ?? backLifecycleId;
@@ -239,30 +211,26 @@ export const useLifecycleSettingsForm = ({
 
 	const snapshot = useMemo(
 		() =>
-			serializeLifecycle(
-				lifecycleName,
-				lifecycleDescription,
-				stageConfigs
-			),
-		[lifecycleDescription, lifecycleName, stageConfigs]
+			serializeLifecycle({
+				description: lifecycleDescription,
+				name: lifecycleName,
+				overviewMetrics: trackedOverviewMetrics,
+				stageConfigs,
+			}),
+		[
+			lifecycleDescription,
+			lifecycleName,
+			stageConfigs,
+			trackedOverviewMetrics,
+		]
 	);
 
 	const changed = snapshot !== initialSnapshotRef.current;
 
-	const blurField = (id: string) =>
-		setBlurredFields((previous) =>
-			previous.includes(id) ? previous : [...previous, id]
-		);
-
-	const isFieldErrorVisible = (id: string) =>
-		submitAttempted || blurredFields.includes(id);
-
 	const showNameTaken = () => {
 		setNameTaken(true);
 
-		setAlertVisible(true);
-
-		setAlertCount((count) => count + 1);
+		showAlert();
 
 		setSelectedKey(null);
 	};
@@ -290,17 +258,15 @@ export const useLifecycleSettingsForm = ({
 			return Promise.resolve();
 		}
 
-		setSubmitAttempted(true);
+		markSaveAttempted();
 
 		if (lifecycleErrorMessages.length) {
-			setAlertVisible(true);
-
-			setAlertCount((count) => count + 1);
+			showAlert();
 
 			return Promise.resolve();
 		}
 
-		setAlertVisible(false);
+		dismissAlert();
 
 		setSaving(true);
 
@@ -330,7 +296,10 @@ export const useLifecycleSettingsForm = ({
 
 				addAlert({
 					alertType: Alert.Types.Error,
-					message: getLifecycleSaveErrorMessage(error, errorMessage),
+					message:
+						error instanceof ValidationError
+							? error.message
+							: getLifecycleSaveErrorMessage(error, errorMessage),
 				});
 			})
 			.finally(() => setSaving(false));
@@ -346,19 +315,21 @@ export const useLifecycleSettingsForm = ({
 		catalogFields,
 		catalogLoading,
 		changed: changed && !submitted,
-		dismissAlert: () => setAlertVisible(false),
+		dismissAlert,
 		duplicateStageKeys,
 		isFieldErrorVisible,
 		lifecycleDescription,
 		lifecycleName,
 		moveStage,
 		nameTaken,
+		overviewMetrics,
 		refetchCatalog,
 		removeStage,
 		saving,
 		selectedStage,
 		setLifecycleDescription,
 		setLifecycleName: changeLifecycleName,
+		setOverviewMetrics,
 		setSelectedKey,
 		stageConfigs,
 		stageErrorKeys: stageConfigs

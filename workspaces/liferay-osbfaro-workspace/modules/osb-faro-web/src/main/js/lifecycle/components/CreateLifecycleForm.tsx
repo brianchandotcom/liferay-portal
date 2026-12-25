@@ -5,6 +5,13 @@ import Loading from 'shared/components/Loading';
 import React from 'react';
 import {buildCreateLifecyclePayload} from 'lifecycle/utils/lifecyclePayload';
 import {IStageConfig} from 'lifecycle/utils/stageConfiguration';
+import {OverviewMetricSlots} from 'lifecycle/utils/types';
+import {
+	hasNewOverviewMetric,
+	toMetricNameError,
+	toOverviewMetricEntries,
+	updateEditedOverviewMetrics,
+} from 'lifecycle/utils/overviewMetrics';
 import {sub} from 'shared/util/lang';
 import {useLifecycleSettingsForm} from 'lifecycle/hooks/useLifecycleSettingsForm';
 import {usePageConfig} from 'shared/context/pageConfig';
@@ -13,6 +20,7 @@ import {setUriQueryValues} from 'shared/util/url';
 interface ICreateLifecycleFormProps {
 	description: string;
 	name: string;
+	overviewMetrics?: OverviewMetricSlots;
 	segmentId?: string;
 	stageConfigs: () => IStageConfig[];
 }
@@ -20,6 +28,7 @@ interface ICreateLifecycleFormProps {
 const CreateLifecycleForm: React.FC<ICreateLifecycleFormProps> = ({
 	description,
 	name,
+	overviewMetrics,
 	segmentId,
 	stageConfigs: initialStageConfigs,
 }) => {
@@ -28,6 +37,7 @@ const CreateLifecycleForm: React.FC<ICreateLifecycleFormProps> = ({
 	const form = useLifecycleSettingsForm({
 		description,
 		name,
+		overviewMetrics,
 		stageConfigs: initialStageConfigs,
 	});
 
@@ -67,17 +77,37 @@ const CreateLifecycleForm: React.FC<ICreateLifecycleFormProps> = ({
 					lifecycleURL
 				),
 			}),
-			run: () =>
-				API.lifecycle.createLifecycle(
-					buildCreateLifecyclePayload({
-						channelId: channelId!,
-						description: lifecycleDescription,
+			run: async () => {
+				try {
+					await updateEditedOverviewMetrics({
 						groupId: groupId!,
-						name: lifecycleName,
-						segmentId,
-						stageConfigs,
-					})
-				),
+						slots: form.overviewMetrics,
+					});
+
+					return await API.lifecycle.createLifecycle(
+						buildCreateLifecyclePayload({
+							accountLifecycleMetrics: toOverviewMetricEntries(
+								form.overviewMetrics
+							),
+							channelId: channelId!,
+							description: lifecycleDescription,
+							groupId: groupId!,
+							name: lifecycleName,
+							segmentId,
+							stageConfigs,
+						})
+					);
+				}
+				catch (error) {
+
+					// The lifecycle name was already checked, so a taken name
+					// here is the name of a new metric.
+
+					throw hasNewOverviewMetric(form.overviewMetrics)
+						? toMetricNameError(error as Error)
+						: error;
+				}
+			},
 			successMessage: (lifecycle) =>
 				sub(Liferay.Language.get('x-was-created'), [
 					lifecycle.name || lifecycleName.trim(),

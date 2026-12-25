@@ -1,6 +1,7 @@
 import {
 	createStageCondition,
 	createStageKey,
+	ICriteria,
 	IStageCondition,
 	IStageConfig,
 	MatchLogic,
@@ -10,6 +11,9 @@ import {
 	LIFECYCLE_STAGE_DEFAULT_MAX_DAYS,
 } from 'lifecycle/utils/constants';
 import {ILifecycleStage} from 'shared/api/lifecycle';
+import {IOverviewMetricEntry} from 'shared/api/overview-metrics';
+import {normalizeName} from 'lifecycle/utils/lifecycleValidation';
+import {OverviewMetricSlots} from 'lifecycle/utils/types';
 import {
 	Operator,
 	OperatorType,
@@ -33,6 +37,7 @@ export interface IStagePayload {
 }
 
 export interface ICreateLifecyclePayload {
+	accountLifecycleMetrics?: OverviewMetricSlots<IOverviewMetricEntry>;
 	channelId: string;
 	description: string;
 	groupId: string;
@@ -117,7 +122,7 @@ const buildConditionFilter = (condition: IStageCondition): string => {
 	return expression ? `(${expression})` : '';
 };
 
-export const buildStageFilter = (stage: IStageConfig): string => {
+export const buildStageFilter = (stage: ICriteria): string => {
 	const expressions = stage.conditions
 		.map(buildConditionFilter)
 		.filter(Boolean);
@@ -131,7 +136,7 @@ export const buildStageFilter = (stage: IStageConfig): string => {
 	return `(${expressions.join(separator)})`;
 };
 
-export const buildStageFilterMetadata = (stage: IStageConfig): string =>
+export const buildStageFilterMetadata = (stage: ICriteria): string =>
 	JSON.stringify({
 		conditions: stage.conditions.map((condition) => ({
 			conditionValue: condition.conditionValue,
@@ -167,6 +172,7 @@ const buildStagePayloads = (stageConfigs: IStageConfig[], name: string) =>
 	stageConfigs.map((stage, index) => buildStagePayload(stage, index, name));
 
 export const buildCreateLifecyclePayload = ({
+	accountLifecycleMetrics,
 	channelId,
 	description,
 	groupId,
@@ -174,6 +180,7 @@ export const buildCreateLifecyclePayload = ({
 	segmentId,
 	stageConfigs,
 }: {
+	accountLifecycleMetrics?: OverviewMetricSlots<IOverviewMetricEntry>;
 	channelId: string;
 	description: string;
 	groupId: string;
@@ -181,6 +188,7 @@ export const buildCreateLifecyclePayload = ({
 	segmentId?: string;
 	stageConfigs: IStageConfig[];
 }): ICreateLifecyclePayload => ({
+	...(accountLifecycleMetrics && {accountLifecycleMetrics}),
 	channelId,
 	description,
 	groupId,
@@ -261,18 +269,19 @@ const conditionsFromMetadata = (
 const matchLogicFromMetadata = (metadata: IStageFilterMetadata): MatchLogic =>
 	metadata.matchLogic === MatchLogic.Any ? MatchLogic.Any : MatchLogic.All;
 
-export const stageRuleFromStage = (
-	stage: ILifecycleStage
-): {conditions: IStageCondition[]; matchLogic: MatchLogic} => {
-	const metadata = parseFilterMetadata(
-		stage.accountLifecycleStageRule?.filterMetadata
-	);
+export const criteriaFromRule = (
+	rule?: {filterMetadata?: string | null} | null
+): ICriteria => {
+	const metadata = parseFilterMetadata(rule?.filterMetadata);
 
 	return {
 		conditions: conditionsFromMetadata(metadata),
 		matchLogic: matchLogicFromMetadata(metadata),
 	};
 };
+
+export const stageRuleFromStage = (stage: ILifecycleStage): ICriteria =>
+	criteriaFromRule(stage.accountLifecycleStageRule);
 
 const stageConfigFromStage = (stage: ILifecycleStage): IStageConfig => ({
 	...stageRuleFromStage(stage),
@@ -289,8 +298,6 @@ export const stageConfigsFromLifecycle = (
 ): IStageConfig[] => sortBy(stages, 'position').map(stageConfigFromStage);
 
 const DUPLICATE_NAME_NUMBER_REGEX = /\s*\((\d+)\)$/;
-
-const normalizeDuplicateName = (name: string) => name.trim().toLowerCase();
 
 const truncateName = (name: string, maxLength: number) => {
 	let truncatedName = '';
@@ -319,21 +326,22 @@ export const getDuplicateLifecycleSearchName = (name: string) =>
 
 export const buildDuplicateLifecycleName = (
 	name: string,
-	existingNames: string[] = []
+	existingNames: string[] = [],
+	maxLength = LIFECYCLE_NAME_MAX_LENGTH
 ) => {
 	const baseName = getDuplicateLifecycleBaseName(name);
 
-	const usedNames = new Set(existingNames.map(normalizeDuplicateName));
+	const usedNames = new Set(existingNames.map(normalizeName));
 
 	for (let number = 1; ; number++) {
 		const suffix = ` (${number})`;
 
 		const duplicateName = `${truncateName(
 			baseName,
-			LIFECYCLE_NAME_MAX_LENGTH - suffix.length
+			maxLength - suffix.length
 		).trimEnd()}${suffix}`;
 
-		if (!usedNames.has(normalizeDuplicateName(duplicateName))) {
+		if (!usedNames.has(normalizeName(duplicateName))) {
 			return duplicateName;
 		}
 	}

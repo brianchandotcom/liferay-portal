@@ -1,4 +1,5 @@
 import {
+	ICriteria,
 	IEntityOption,
 	IStageCondition,
 	IStageConfig,
@@ -109,16 +110,19 @@ export const isConditionComplete = (condition: IStageCondition): boolean => {
 	return true;
 };
 
-export const isStageConfigured = (stage: IStageConfig): boolean =>
-	stage.conditions.some(isConditionComplete);
+export const isStageConfigured = (criteria: ICriteria): boolean =>
+	criteria.conditions.some(isConditionComplete);
 
-export const isStageComplete = (stage: IStageConfig): boolean =>
-	!!stage.name.trim() &&
-	!!stage.description.trim() &&
-	isStageConfigured(stage) &&
-	stage.conditions.every(
+export const isCriteriaComplete = (criteria: ICriteria): boolean =>
+	isStageConfigured(criteria) &&
+	criteria.conditions.every(
 		(condition) => !condition.field || isConditionComplete(condition)
 	);
+
+export const isStageComplete = (stage: IStageConfig): boolean =>
+	stage.name.trim().length > 0 &&
+	stage.description.trim().length > 0 &&
+	isCriteriaComplete(stage);
 
 export const resolveOperatorType = (
 	dataCategory: string | null,

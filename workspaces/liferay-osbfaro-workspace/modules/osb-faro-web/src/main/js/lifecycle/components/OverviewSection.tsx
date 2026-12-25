@@ -1,78 +1,118 @@
 import ClayLayout from '@clayui/layout';
+import type {IOverviewMetricDefinition} from 'shared/api/overview-metrics';
 import MetricCard from 'shared/components/MetricCard';
 import React from 'react';
-import {IOverviewMetric, OverviewMetricType} from '../utils/types';
+import {
+	getOverviewMetricDescription,
+	getOverviewMetricName,
+} from '../utils/lifecycleLabels';
+import {
+	IOverviewMetricValue,
+	OverviewMetricSlots,
+	OverviewMetricSource,
+} from '../utils/types';
+import {OverviewMetricCardNumber} from '../utils/lifecycleRoutes';
 import {SectionHeader} from 'shared/components/SectionHeader';
 import {sub} from 'shared/util/lang';
 
-interface IOverviewSectionProps {
-	loading?: boolean;
-	metrics?: IOverviewMetric[];
-}
+const CARD_MIN_HEIGHT = 140;
 
 const renderTrendLabel = (percentageNode: React.ReactNode) =>
-	sub(Liferay.Language.get('x-vs-last-x-days'), [percentageNode, 90], false);
+	sub(Liferay.Language.get('x-vs-last-x-months'), [percentageNode, 3], false);
 
-const OverviewSection: React.FC<IOverviewSectionProps> = ({
-	loading = false,
-	metrics,
+interface IOverviewMetricCardProps {
+	cardNumber: OverviewMetricCardNumber;
+	error: boolean;
+	loading: boolean;
+	metric: IOverviewMetricDefinition;
+	metricValue?: IOverviewMetricValue;
+	onEditMetric?: (card: OverviewMetricCardNumber) => void;
+}
+
+const OverviewMetricCard: React.FC<IOverviewMetricCardProps> = ({
+	cardNumber,
+	error,
+	loading,
+	metric,
+	metricValue,
+	onEditMetric,
 }) => {
-	const getMetric = (metricType: OverviewMetricType) =>
-		metrics?.find((metric) => metric.metricType === metricType);
+	const failed = !loading && (error || !metricValue || metricValue.error);
 
-	const atRiskAccounts = getMetric(OverviewMetricType.AtRisk);
-	const netNewPipelineGenerated = getMetric(OverviewMetricType.NewPipeline);
-	const stalledAccounts = getMetric(OverviewMetricType.Stalled);
-
-	const cards = [
-		{
-			description: Liferay.Language.get(
-				'total-new-accounts-that-entered-the-pipeline-stage-within-the-selected-timeframe,-excluding-cross-sells,-upsells,-and-renewals.'
-			),
-			metric: netNewPipelineGenerated,
-			title: Liferay.Language.get('net-new-pipeline-generated'),
-		},
-		{
-			description: Liferay.Language.get(
-				'the-total-number-of-accounts-specifically-stuck-in-the-engaged-stage-that-have-exceeded-their-designated-time-in-stage-threshold-90-days'
-			),
-			metric: stalledAccounts,
-			title: Liferay.Language.get('stalled-accounts'),
-		},
-		{
-			description: Liferay.Language.get(
-				'accounts-with-decreasing-product-usage-or-signs-of-churn-risk.-action-is-required'
-			),
-			metric: atRiskAccounts,
-			title: Liferay.Language.get('at-risk-accounts'),
-		},
-	];
+	const trend =
+		metric.source === OverviewMetricSource.Suggested
+			? metricValue?.trend
+			: null;
 
 	return (
-		<>
-			<SectionHeader
-				icon="box-container"
-				title={Liferay.Language.get('overview')}
+		<ClayLayout.Col lg={4} md={12}>
+			<MetricCard
+				actions={
+					onEditMetric && [
+						{
+							label: Liferay.Language.get('edit-metric'),
+							onClick: () => onEditMetric(cardNumber),
+							symbol: 'pencil',
+						},
+					]
+				}
+				description={getOverviewMetricDescription(metric)}
+				errorMessage={
+					failed
+						? Liferay.Language.get(
+								'there-was-an-error-processing-your-request.-try-again.-if-the-problem-persists,-please-contact-support'
+							)
+						: undefined
+				}
+				loading={loading}
+				minHeight={CARD_MIN_HEIGHT}
+				renderTrendLabel={trend ? renderTrendLabel : undefined}
+				title={getOverviewMetricName(metric)}
+				trend={trend ?? undefined}
+				trendClassName="text-lowercase"
+				value={metricValue?.value ?? 0}
 			/>
-
-			<ClayLayout.Row className="row g-4">
-				{cards.map(({description, metric, title}) => (
-					<ClayLayout.Col key={title} lg={4} md={12}>
-						<MetricCard
-							description={description}
-							loading={loading}
-							minHeight={200}
-							renderTrendLabel={renderTrendLabel}
-							title={title}
-							trend={metric?.trend}
-							trendClassName="text-lowercase"
-							value={metric?.value ?? 0}
-						/>
-					</ClayLayout.Col>
-				))}
-			</ClayLayout.Row>
-		</>
+		</ClayLayout.Col>
 	);
 };
+
+interface IOverviewSectionProps {
+	error?: boolean;
+	loading?: boolean;
+	metricValues?: OverviewMetricSlots<IOverviewMetricValue> | null;
+	metrics: OverviewMetricSlots;
+	onEditMetric?: (card: OverviewMetricCardNumber) => void;
+}
+
+const OverviewSection: React.FC<IOverviewSectionProps> = ({
+	error = false,
+	loading = false,
+	metricValues,
+	metrics,
+	onEditMetric,
+}) => (
+	<>
+		<SectionHeader
+			icon="box-container"
+			title={Liferay.Language.get('overview')}
+		/>
+
+		<ClayLayout.Row className="row g-4">
+			{metrics.map((metric, index) => (
+				<OverviewMetricCard
+					cardNumber={(index + 1) as OverviewMetricCardNumber}
+					error={error}
+					key={`${index}-${metric.id}`}
+					loading={loading}
+					metric={metric}
+					metricValue={metricValues?.find(
+						({metricId}) => metricId === metric.id
+					)}
+					onEditMetric={onEditMetric}
+				/>
+			))}
+		</ClayLayout.Row>
+	</>
+);
 
 export default OverviewSection;

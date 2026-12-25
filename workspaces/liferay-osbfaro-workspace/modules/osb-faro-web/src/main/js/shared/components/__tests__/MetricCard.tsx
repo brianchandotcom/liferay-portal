@@ -1,6 +1,6 @@
 import MetricCard from '../MetricCard';
 import React from 'react';
-import {render} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {TrendClassification} from 'segment/types';
 
 describe('MetricCard', () => {
@@ -172,5 +172,47 @@ describe('MetricCard', () => {
 		);
 
 		expect(getByText('12.3%')).toBeInTheDocument();
+	});
+
+	it('should call the action when its menu item is clicked', async () => {
+		const onEdit = jest.fn();
+
+		render(
+			<MetricCard
+				{...defaultProps}
+				actions={[
+					{label: 'Edit Metric', onClick: onEdit, symbol: 'pencil'},
+				]}
+			/>
+		);
+
+		fireEvent.click(
+			screen.getByRole('button', {name: /actions.for.test.title/i})
+		);
+
+		fireEvent.click(
+			await screen.findByRole('menuitem', {name: /edit.metric/i})
+		);
+
+		expect(onEdit).toHaveBeenCalledTimes(1);
+	});
+
+	it('should render the error message instead of the value and the trend', () => {
+		const {queryByTestId} = render(
+			<MetricCard
+				{...defaultProps}
+				errorMessage="Something went wrong"
+				trend={{
+					percentage: 10,
+					trendClassification: TrendClassification.Positive,
+				}}
+			/>
+		);
+
+		expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+		expect(screen.getByText('Test title')).toBeInTheDocument();
+		expect(screen.queryByText('42')).toBeNull();
+		expect(screen.queryByText('10%')).toBeNull();
+		expect(queryByTestId('metric-card-trend')).toBeNull();
 	});
 });

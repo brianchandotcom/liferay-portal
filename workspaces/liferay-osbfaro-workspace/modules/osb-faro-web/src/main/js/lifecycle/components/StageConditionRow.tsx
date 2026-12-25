@@ -70,6 +70,8 @@ const StageConditionRow: React.FC<IStageConditionRowProps> = ({
 					index
 				)}
 				as={PickerTriggerButton}
+				buttonClassName="align-items-center d-inline-flex"
+				iconClassName="mt-0"
 				items={selectableFields
 					.map((field) => ({
 						isCalculated: !!field.parentField,
@@ -135,6 +137,8 @@ const StageConditionRow: React.FC<IStageConditionRowProps> = ({
 					index
 				)}
 				as={PickerTriggerButton}
+				buttonClassName="align-items-center d-inline-flex"
+				iconClassName="mt-0"
 				items={operatorOptions}
 				label={
 					selectedOperator

@@ -27,16 +27,19 @@ const test = mergeTests(
 	cmpPagesTest,
 	cmsPagesTest,
 	dataApiHelpersTest,
+	featureFlagsTest({
+		'LPD-107678': {enabled: true},
+	}),
 	globalMenuPagesTest,
 	loginTest(),
 	workflowPagesTest
 );
 
 const governanceDashboardTest = mergeTests(
+	test,
 	featureFlagsTest({
 		'LPD-82226': {enabled: true},
-	}),
-	test
+	})
 );
 
 const cmpProject = 'cmp/projects';
@@ -198,20 +201,12 @@ test(
 		await tasksPage.projectTasksTab.click();
 
 		await expect(tasksPage.getItem(taskNames[0])).toBeVisible();
-		await expect(
-			tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-		).toBeHidden();
+		await expect(tasksPage.getItemCheckbox(taskNames[0])).toBeHidden();
 
 		await tasksPage.allTasksTab.click();
 
 		await expect(tasksPage.getItem(taskNames[0])).toBeVisible();
-		await expect(
-			tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-		).toBeHidden();
+		await expect(tasksPage.getItemCheckbox(taskNames[0])).toBeHidden();
 
 		await performUserSwitch(page, 'test');
 	}
@@ -223,16 +218,10 @@ test('Bulk delete tasks', {tag: ['@LPD-75299']}, async ({page, tasksPage}) => {
 
 		await tasksPage.projectTasksTab.click();
 
-		await tasksPage
-			.getItem(taskNames[0])
-			.locator('input[title="Select Item"]')
-			.check();
-		await tasksPage
-			.getItem(taskNames[1])
-			.locator('input[title="Select Item"]')
-			.check();
+		await tasksPage.getItemCheckbox(taskNames[0]).check();
+		await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-		await tasksPage.execBulkItemAction('Delete');
+		await tasksPage.execTreeBulkItemAction('Delete');
 
 		await tasksPage.dialogDeleteButton.click();
 
@@ -252,6 +241,64 @@ test('Bulk delete tasks', {tag: ['@LPD-75299']}, async ({page, tasksPage}) => {
 });
 
 test(
+	'Bulk delete tasks except the ones unchecked after Select All',
+	{tag: ['@LPD-107810']},
+	async ({apiHelpers, page, tasksPage}) => {
+		const title = getRandomString();
+
+		await Promise.all(
+			Array.from({length: 22}, (_, i) =>
+				apiHelpers.objectEntry.postObjectEntry(
+					{
+						r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+						title: `${title} ${i}`,
+					},
+					cmpTask,
+					project.scopeKey
+				)
+			)
+		);
+
+		await tasksPage.goto();
+
+		await tasksPage.projectTasksTab.click();
+
+		const searchInput = page.getByRole('searchbox', {name: 'Search'});
+
+		await searchInput.fill(title);
+
+		await searchInput.press('Enter');
+
+		const items = tasksPage.getItem(title);
+
+		await expect(items.first()).toBeVisible();
+
+		await page.getByTitle('Select All', {exact: true}).check();
+
+		await items.first().getByRole('checkbox').uncheck();
+
+		await expect(
+			page.getByText('21 of 22 Items Selected', {exact: true})
+		).toBeVisible();
+
+		await tasksPage.execTreeBulkItemAction('Delete');
+
+		await expect(
+			page.getByRole('heading', {name: 'Delete 21 Tasks'})
+		).toBeVisible();
+
+		await tasksPage.dialogDeleteButton.click();
+
+		await waitForAlert(page, 'Info:Delete action started for 21', {
+			autoClose: true,
+			type: 'info',
+		});
+
+		await expect(items).toHaveCount(1);
+	}
+);
+
+test(
 	'Bulk update the assignee of an task',
 	{tag: ['@LPD-75299']},
 	async ({page, tasksPage}) => {
@@ -260,16 +307,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Assign to...');
+			await tasksPage.execTreeBulkItemAction('Assign to...');
 
 			await expect(tasksPage.assignTaskToDialog).toBeVisible();
 
@@ -305,16 +346,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Update Due Date');
+			await tasksPage.execTreeBulkItemAction('Update Due Date');
 
 			await expect(tasksPage.updateDueDateDialog).toBeVisible();
 
@@ -362,16 +397,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Update State');
+			await tasksPage.execTreeBulkItemAction('Update State');
 
 			await expect(tasksPage.updateStateDialog).toBeVisible();
 
@@ -1505,9 +1534,9 @@ test(
 
 		await tasksPage.allTasksTab.click();
 
-		await tasksPage.getItem(taskNames[0]).getByLabel('Select Item').check();
+		await tasksPage.getItemCheckbox(taskNames[0]).check();
 
-		await tasksPage.getItem(blogTitle).getByLabel('Select Item').check();
+		await tasksPage.getItemCheckbox(blogTitle).check();
 
 		await expect(
 			page.getByRole('button', {name: 'Update Due Date'})

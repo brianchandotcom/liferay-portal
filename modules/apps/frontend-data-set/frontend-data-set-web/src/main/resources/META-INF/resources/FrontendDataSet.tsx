@@ -161,6 +161,9 @@ const getSnapshotByERC = (
 		.flatMap((group: ISnapshots) => group.items)
 		.find((snapshot: ISnapshot) => snapshot.erc === erc);
 
+const hasItemValue = (values: Array<any>, value: any) =>
+	values.some((element) => String(element) === String(value));
+
 const FrontendDataSetContent = ({
 	actionParameterName,
 	additionalAPIURLParameters: initialAdditionalAPIURLParameters,
@@ -204,6 +207,7 @@ const FrontendDataSetContent = ({
 	saveDataSetUserConfigurationURL,
 	searchAsYouType = false,
 	searchSuggestionsEnabled = false,
+	selectAllExclusionsEnabled = false,
 	selectedItems: externalSelectedItems,
 	selectedItemsKey = 'id',
 	selectionType,
@@ -489,6 +493,9 @@ const FrontendDataSetContent = ({
 
 	const [allItemsSelectedActive, setAllItemsSelectedActive] = useState(false);
 
+	const [selectAllExclusionItemsValue, setSelectAllExclusionItemsValue] =
+		useState<any[]>([]);
+
 	const [selectedItems = [], setSelectedItems] = useControlledState({
 		defaultName: 'selectedItems',
 		defaultValue: defaultSelectedItems ?? undefined,
@@ -509,6 +516,19 @@ const FrontendDataSetContent = ({
 	}
 
 	const [total, setTotal] = useState(0);
+
+	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
+
+	const selectedItemsCount = allItemsSelectedActive
+		? (totalSelectableItems ?? total) - selectAllExclusionItemsValue.length
+		: selectedItemsValue.length;
+
+	useEffect(() => {
+		if (allItemsSelectedActive && !!total && !selectedItemsCount) {
+			setAllItemsSelectedActive(false);
+			setSelectedItems([]);
+		}
+	}, [allItemsSelectedActive, selectedItemsCount, setSelectedItems, total]);
 
 	const isMounted = useIsMounted();
 
@@ -1317,6 +1337,14 @@ const FrontendDataSetContent = ({
 		setSelectedItems(newSelectedItems);
 	}
 
+	function isItemSelected(value: any) {
+		if (allItemsSelectedActive) {
+			return !hasItemValue(selectAllExclusionItemsValue, value);
+		}
+
+		return hasItemValue(selectedItemsValue, value);
+	}
+
 	function selectItems(
 		value: any,
 		forceSingleSelection = false,
@@ -1375,6 +1403,26 @@ const FrontendDataSetContent = ({
 			.filter(Boolean);
 
 		setSelectedItems(nextSelectedItems);
+	}
+
+	function toggleSelectAllExclusionItem(value: any) {
+		if (hasItemValue(selectAllExclusionItemsValue, value)) {
+			setSelectAllExclusionItemsValue(
+				selectAllExclusionItemsValue.filter(
+					(selectAllExclusionItemValue) =>
+						String(selectAllExclusionItemValue) !== String(value)
+				)
+			);
+
+			return;
+		}
+
+		deselectItems(value);
+
+		setSelectAllExclusionItemsValue([
+			...selectAllExclusionItemsValue,
+			value,
+		]);
 	}
 
 	function highlightItems(value = []) {
@@ -1893,11 +1941,15 @@ const FrontendDataSetContent = ({
 				}}
 				onSelectAll={(value: boolean) => {
 					setAllItemsSelectedActive(value);
+					setSelectAllExclusionItemsValue([]);
 				}}
+				selectAllExclusionItemsValue={selectAllExclusionItemsValue}
+				selectAllInOneStep={paginationHidden && showSelectAll}
 				selectItems={(items: Array<any>) => {
 					selectItems(items);
 				}}
 				selectedItems={selectedItems}
+				selectedItemsCount={selectedItemsCount}
 				selectedItemsKey={selectedItemsKey}
 				selectedItemsValue={selectedItemsValue}
 				selectionType={selectionType}
@@ -1905,7 +1957,7 @@ const FrontendDataSetContent = ({
 				showNavBarWhenSelected={showNavBarWhenSelected}
 				showSearch={showSearch}
 				showSelectAll={showSelectAll}
-				total={total}
+				total={totalSelectableItems ?? total}
 			/>
 		</div>
 	) : null;
@@ -1940,7 +1992,7 @@ const FrontendDataSetContent = ({
 					}`}
 					readOnly
 					type="hidden"
-					value={selectedItemsValue.join(',')}
+					value={selectedItemsValue.filter(isItemSelected).join(',')}
 				/>
 
 				{items?.length ||
@@ -1956,7 +2008,18 @@ const FrontendDataSetContent = ({
 								selectedItem: ISelectionFilterStateItem,
 								forceSingleSelection: boolean
 							) => {
-								if (allItemsSelectedActive) {
+								if (
+									allItemsSelectedActive &&
+									selectAllExclusionsEnabled
+								) {
+									toggleSelectAllExclusionItem(
+										getObjectValueFromPath({
+											object: selectedItem,
+											path: selectedItemsKey,
+										})
+									);
+								}
+								else if (allItemsSelectedActive) {
 									setSelectedItems(
 										items.filter(
 											(item) =>
@@ -2544,6 +2607,7 @@ const FrontendDataSetContent = ({
 				infoPanelOpen,
 				inlineAddingSettings,
 				inlineEditingSettings,
+				isItemSelected,
 				itemsActions,
 				itemsChanges,
 				loadData: refreshData,
@@ -2679,6 +2743,7 @@ const FrontendDataSetContent = ({
 				updateDataSetItems,
 				updateFilters,
 				updateItem,
+				updateTotalSelectableItems: setTotalSelectableItems,
 				updateUserConfiguration,
 				updateView,
 				updateVisibleFields,

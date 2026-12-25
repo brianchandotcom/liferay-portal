@@ -54,7 +54,9 @@ function BulkActions({
 	items,
 	onClear,
 	pageSelectedItemsValue,
+	selectAllExclusionItemsValue,
 	selectedItems,
+	selectedItemsCount,
 	selectedItemsKey,
 	selectedItemsValue,
 	showSelectAll,
@@ -65,7 +67,9 @@ function BulkActions({
 	items: Array<any>;
 	onClear: () => void;
 	pageSelectedItemsValue: Array<any>;
+	selectAllExclusionItemsValue: Array<any>;
 	selectedItems: Array<any>;
+	selectedItemsCount: number;
 	selectedItemsKey: string;
 	selectedItemsValue: Array<any>;
 	showSelectAll?: boolean;
@@ -150,8 +154,14 @@ function BulkActions({
 					items: allItemsSelectedActive ? [] : selectedItems,
 					keyValues: allItemsSelectedActive ? [] : selectedItemsValue,
 					selectAll: allItemsSelectedActive,
-					...(allItemsSelectedActive &&
-						getAdditionalData(globalFDSState.filters, searchParam)),
+					selectedItemsCount,
+					...(allItemsSelectedActive && {
+						...getAdditionalData(
+							globalFDSState.filters,
+							searchParam
+						),
+						excludedKeyValues: selectAllExclusionItemsValue,
+					}),
 				},
 			});
 		}
@@ -171,11 +181,14 @@ function BulkActions({
 								? []
 								: selectedItemsValue.join(','),
 						selectAll: allItemsSelectedActive,
-						...(allItemsSelectedActive &&
-							getAdditionalData(
+						...(allItemsSelectedActive && {
+							...getAdditionalData(
 								globalFDSState.filters,
 								searchParam
-							)),
+							),
+							excludedKeyValues:
+								selectAllExclusionItemsValue.join(','),
+						}),
 					},
 					url: href || form.action,
 				});
@@ -213,9 +226,16 @@ function BulkActions({
 				allItemsSelectedActive,
 				bulkActions,
 				globalFDSState,
+				selectAllExclusionItemsValue,
 				selectedItems,
 			}),
-		[allItemsSelectedActive, bulkActions, globalFDSState, selectedItems]
+		[
+			allItemsSelectedActive,
+			bulkActions,
+			globalFDSState,
+			selectAllExclusionItemsValue,
+			selectedItems,
+		]
 	);
 
 	return showBulkActionsManagementBar && selectedItemsValue.length ? (
@@ -228,8 +248,7 @@ function BulkActions({
 					<ManagementToolbar.ItemList className="d-flex justify-content-between ml-2">
 						<li className="nav-item">
 							<span className="text-truncate">
-								{selectedItemsValue.length === total ||
-								allItemsSelectedActive
+								{selectedItemsCount === total
 									? sub(
 											Liferay.Language.get(
 												'all-selected-x-of-x-items'
@@ -241,7 +260,7 @@ function BulkActions({
 											Liferay.Language.get(
 												'x-of-x-items-selected'
 											),
-											selectedItemsValue.length,
+											selectedItemsCount,
 											total
 										)}
 							</span>

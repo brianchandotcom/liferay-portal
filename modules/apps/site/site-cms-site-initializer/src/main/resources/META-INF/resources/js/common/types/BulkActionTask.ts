@@ -7,6 +7,7 @@ import {RequestResult} from '../services/ApiHelper';
 import {ISearchAssetObjectEntry} from './AssetType';
 
 export interface IBulkActionFDSData {
+	excludedKeyValues?: number[] | [];
 	filters?:
 		| Array<{
 				id: number;
@@ -19,6 +20,7 @@ export interface IBulkActionFDSData {
 	keyValues?: number[] | [];
 	searchQuery?: string;
 	selectAll: boolean;
+	selectedItemsCount?: number;
 }
 
 export interface IBulkActionFDSDataItemTransformed {

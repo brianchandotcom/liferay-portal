@@ -3,12 +3,15 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import React, {useContext, useEffect, useState} from 'react';
+import classNames from 'classnames';
+import React, {useContext, useEffect, useLayoutEffect, useState} from 'react';
 import {isEdge, isNode} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
+import {defaultLanguageId} from '../../../constants';
 import {isAIHubInstance} from '../../../util/isAIHubInstance';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
+import {nodeDescription, nodeIcons} from '../nodes/utils';
 import {DefinitionInfo} from './DefinitionInfo/DefinitionInfo';
 import SidebarBody from './SidebarBody';
 import SidebarHeader from './SidebarHeader';
@@ -216,9 +219,12 @@ const errorsDefaultValues = {
 };
 
 export default function Sidebar() {
-	const {definitionTitle, setBlockingError, showDefinitionInfo} = useContext(
-		DefinitionBuilderContext
-	);
+	const {
+		definitionTitle,
+		selectedLanguageId,
+		setBlockingError,
+		showDefinitionInfo,
+	} = useContext(DefinitionBuilderContext);
 
 	const {
 		selectedItem,
@@ -266,7 +272,7 @@ export default function Sidebar() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [errors]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		clearErrors();
 
 		let contentKey = '';
@@ -290,8 +296,20 @@ export default function Sidebar() {
 	const content = contents[contentName];
 	const title = content?.title ?? Liferay.Language.get('nodes');
 
+	const isNodeProperties =
+		!!content && contentName !== 'transition' && !showDefinitionInfo;
+	const nodeIcon = isNodeProperties ? nodeIcons[contentName] : null;
+	const nodeLabel =
+		selectedItem?.data?.label?.[selectedLanguageId] ||
+		selectedItem?.data?.label?.[defaultLanguageId] ||
+		title;
+
 	return (
-		<div className="sidebar">
+		<div
+			className={classNames('sidebar', {
+				'sidebar-node-properties': isNodeProperties,
+			})}
+		>
 			<SidebarHeader
 				backButtonFunction={
 					content?.backButton?.(setContentName, selectedItem?.type) ||
@@ -300,6 +318,15 @@ export default function Sidebar() {
 				contentName={contentName}
 				deleteButtonFunction={
 					content?.deleteFunction?.(setSelectedItem) || null
+				}
+				node={
+					nodeIcon
+						? {
+								...nodeIcon,
+								description: nodeDescription[contentName],
+								label: nodeLabel,
+							}
+						: null
 				}
 				showBackButton={!!content && !showDefinitionInfo}
 				showDeleteButton={

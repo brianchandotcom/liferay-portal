@@ -916,16 +916,22 @@ Output ONLY valid JSON, with no Markdown code fence and no surrounding prose: {"
 	if [ ${model} = sonnet-4.6 ]
 	then
 		input_tokens=$(echo "${raw}" | jq --raw-output "(.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0)" 2> /dev/null || echo 0)
-		input_tokens=${input_tokens:-0}
 		output_tokens=$(echo "${raw}" | jq --raw-output ".usage.output_tokens // 0" 2> /dev/null || echo 0)
-		output_tokens=${output_tokens:-0}
 		response=$(echo "${raw}" | jq --raw-output ".result // empty" 2> /dev/null || true)
 	else
 		input_tokens=$(echo "${raw}" | jq --raw-output --slurp "[.[] | select(.type == \"step_finish\") | (.part.tokens.input // 0) + (.part.tokens.cache.write // 0)] | add // 0" 2> /dev/null || echo 0)
-		input_tokens=${input_tokens:-0}
 		output_tokens=$(echo "${raw}" | jq --raw-output --slurp "[.[] | select(.type == \"step_finish\") | (.part.tokens.output // 0) + (.part.tokens.reasoning // 0)] | add // 0" 2> /dev/null || echo 0)
-		output_tokens=${output_tokens:-0}
 		response=$(echo "${raw}" | jq --raw-output --slurp "map(select(.type == \"text\")) | last | .part.text // empty" 2> /dev/null || true)
+	fi
+
+	if [[ ! ${input_tokens} =~ ^[0-9]+$ ]]
+	then
+		input_tokens=0
+	fi
+
+	if [[ ! ${output_tokens} =~ ^[0-9]+$ ]]
+	then
+		output_tokens=0
 	fi
 
 	local model_json=$(echo "${response}" | _extract_last_json_block)
@@ -934,7 +940,7 @@ Output ONLY valid JSON, with no Markdown code fence and no surrounding prose: {"
 		--argjson input_tokens "${input_tokens}" \
 		--argjson output_tokens "${output_tokens}" \
 		--argjson seconds "$(($(date +%s) - seconds))" \
-		--slurp "(.[-1] // empty) | {chance: (.chance // 0), input_tokens: \$input_tokens, output_tokens: \$output_tokens, seconds: \$seconds, violations: (.violations // [])}" 2> /dev/null) && [[ ! -z ${model_json} ]]
+		--slurp "(.[-1] // empty) | {chance: (.chance | if type == \"number\" and . >= 0 and . <= 100 then floor else 0 end), input_tokens: \$input_tokens, output_tokens: \$output_tokens, seconds: \$seconds, violations: (.violations // [])}" 2> /dev/null) && [[ ! -z ${model_json} ]]
 	then
 		echo "${model_json}" > "${pr_dir}/${model}.json"
 	else

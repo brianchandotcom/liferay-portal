@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.redirect.constants.RedirectConstants;
 import com.liferay.redirect.model.RedirectEntry;
 import com.liferay.redirect.service.RedirectEntryLocalServiceUtil;
 
@@ -87,7 +88,7 @@ public class RedirectEntryInfoPanelDisplayContext {
 					WebKeys.THEME_DISPLAY);
 
 			return RedirectEntryLocalServiceUtil.getRedirectEntriesCount(
-				themeDisplay.getScopeGroupId());
+				themeDisplay.getScopeGroupId(), RedirectConstants.TYPE_ALIAS);
 		}
 
 		return _redirectEntries.size();

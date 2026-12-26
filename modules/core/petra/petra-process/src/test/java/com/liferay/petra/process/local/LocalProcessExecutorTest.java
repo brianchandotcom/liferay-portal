@@ -189,12 +189,14 @@ public class LocalProcessExecutorTest {
 
 		// Default environment
 
-		ProcessConfig.Builder builder = new ProcessConfig.Builder();
-
-		builder.setArguments(_createArguments(_JPDA_OPTIONS1));
-		builder.setBootstrapClassPath(System.getProperty("java.class.path"));
-		builder.setReactClassLoader(
-			LocalProcessExecutorTest.class.getClassLoader());
+		ProcessConfig.Builder builder = new ProcessConfig.Builder(
+		).setArguments(
+			_createArguments(_JPDA_OPTIONS1)
+		).setBootstrapClassPath(
+			System.getProperty("java.class.path")
+		).setReactClassLoader(
+			LocalProcessExecutorTest.class.getClassLoader()
+		);
 
 		ProcessChannel<HashMap<String, String>> processChannel =
 			_localProcessExecutor.execute(
@@ -228,11 +230,12 @@ public class LocalProcessExecutorTest {
 	@Test
 	public void testProcessConfigBuilderJavaExecutable() throws Exception {
 		try {
-			ProcessConfig.Builder builder = new ProcessConfig.Builder();
-
-			builder.setJavaExecutable("javax");
-
-			_localProcessExecutor.execute(builder.build(), Operations.SLEEP);
+			_localProcessExecutor.execute(
+				new ProcessConfig.Builder(
+				).setJavaExecutable(
+					"javax"
+				).build(),
+				Operations.SLEEP);
 
 			Assert.fail();
 		}
@@ -245,10 +248,12 @@ public class LocalProcessExecutorTest {
 
 	@Test
 	public void testProcessConfigBuilderRuntimeClassPath() throws Exception {
-		ProcessConfig.Builder builder = new ProcessConfig.Builder();
-
-		builder.setArguments(_createArguments(_JPDA_OPTIONS1));
-		builder.setEnvironment(_environment);
+		ProcessConfig.Builder builder = new ProcessConfig.Builder(
+		).setArguments(
+			_createArguments(_JPDA_OPTIONS1)
+		).setEnvironment(
+			_environment
+		);
 
 		char[] largeFileNameChars = new char[10 * 1024 * 1024];
 
@@ -283,13 +288,18 @@ public class LocalProcessExecutorTest {
 
 		String runtimeClassPath = "runtimeClassPath";
 
-		ProcessConfig.Builder originalBuilder = new ProcessConfig.Builder();
-
-		originalBuilder.setBootstrapClassPath(bootstrapClassPath);
-		originalBuilder.setJavaExecutable(javaExecutable);
-		originalBuilder.setProcessLogConsumer(consumer);
-		originalBuilder.setReactClassLoader(reactClassLoader);
-		originalBuilder.setRuntimeClassPath(runtimeClassPath);
+		ProcessConfig.Builder originalBuilder = new ProcessConfig.Builder(
+		).setBootstrapClassPath(
+			bootstrapClassPath
+		).setJavaExecutable(
+			javaExecutable
+		).setProcessLogConsumer(
+			consumer
+		).setReactClassLoader(
+			reactClassLoader
+		).setRuntimeClassPath(
+			runtimeClassPath
+		);
 
 		ProcessConfig originalProcessConfig = originalBuilder.build();
 
@@ -549,21 +559,24 @@ public class LocalProcessExecutorTest {
 	public void testSubprocessReactorAbort() throws Exception {
 		List<ProcessLog> processLogs = new ArrayList<>();
 
-		ProcessConfig.Builder builder = new ProcessConfig.Builder();
-
-		builder.setArguments(_createArguments(_JPDA_OPTIONS1));
-		builder.setBootstrapClassPath(System.getProperty("java.class.path"));
-		builder.setEnvironment(_environment);
-		builder.setProcessLogConsumer(
-			processLog -> {
-				if (processLog.getLevel() == ProcessLog.Level.ERROR) {
-					processLogs.add(processLog);
-				}
-			});
-		builder.setReactClassLoader(new URLClassLoader(new URL[0], null));
-
 		ProcessChannel<Boolean> processChannel = _localProcessExecutor.execute(
-			builder.build(), Operations.IS_ATTACHED);
+			new ProcessConfig.Builder(
+			).setArguments(
+				_createArguments(_JPDA_OPTIONS1)
+			).setBootstrapClassPath(
+				System.getProperty("java.class.path")
+			).setEnvironment(
+				_environment
+			).setProcessLogConsumer(
+				processLog -> {
+					if (processLog.getLevel() == ProcessLog.Level.ERROR) {
+						processLogs.add(processLog);
+					}
+				}
+			).setReactClassLoader(
+				new URLClassLoader(new URL[0], null)
+			).build(),
+			Operations.IS_ATTACHED);
 
 		Future<Boolean> future = processChannel.getProcessNoticeableFuture();
 
@@ -1196,11 +1209,14 @@ public class LocalProcessExecutorTest {
 	private static ProcessConfig _createJPDAProcessConfig(
 		String jpdaOption, Consumer<ProcessLog> processLogConsumer) {
 
-		ProcessConfig.Builder builder = new ProcessConfig.Builder();
-
-		builder.setArguments(_createArguments(jpdaOption));
-		builder.setBootstrapClassPath(System.getProperty("java.class.path"));
-		builder.setEnvironment(_environment);
+		ProcessConfig.Builder builder = new ProcessConfig.Builder(
+		).setArguments(
+			_createArguments(jpdaOption)
+		).setBootstrapClassPath(
+			System.getProperty("java.class.path")
+		).setEnvironment(
+			_environment
+		);
 
 		if (processLogConsumer != null) {
 			builder.setProcessLogConsumer(processLogConsumer);

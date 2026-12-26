@@ -69,22 +69,16 @@ public class SuspendedSessionConnectionTest {
 		Assert.assertTrue(connectionHolder[0].isClosed());
 	}
 
-	private static final TransactionConfig _innerTransactionConfig;
-	private static final TransactionConfig _outerTransactionConfig;
-
-	static {
-		TransactionConfig.Builder builder = new TransactionConfig.Builder();
-
-		builder.setPropagation(Propagation.REQUIRES_NEW);
-
-		_innerTransactionConfig = builder.build();
-
-		builder = new TransactionConfig.Builder();
-
-		builder.setPropagation(Propagation.SUPPORTS);
-
-		_outerTransactionConfig = builder.build();
-	}
+	private static final TransactionConfig _innerTransactionConfig =
+		new TransactionConfig.Builder(
+		).setPropagation(
+			Propagation.REQUIRES_NEW
+		).build();
+	private static final TransactionConfig _outerTransactionConfig =
+		new TransactionConfig.Builder(
+		).setPropagation(
+			Propagation.SUPPORTS
+		).build();
 
 	@Inject
 	private CompanyPersistence _companyPersistence;

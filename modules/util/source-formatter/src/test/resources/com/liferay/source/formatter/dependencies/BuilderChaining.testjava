@@ -1,0 +1,199 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+
+/**
+ * @author Alan Huang
+ */
+public class BuilderChaining {
+
+	public Config method1() {
+		Config.Builder builder = new Config.Builder();
+
+		builder.setName("name");
+		builder.setReadOnly(true);
+
+		return builder.build();
+	}
+
+	public Config method2() {
+		Config.Builder builder = new Config.Builder(
+		).setName(
+			"name"
+		);
+
+		builder.setReadOnly(true);
+
+		return builder.build();
+	}
+
+	public Config method3() {
+		Config.Builder builder = new Config.Builder();
+
+		builder.setName(
+			"name"
+		).setReadOnly(
+			true
+		);
+
+		return builder.build();
+	}
+
+	public Config method4() {
+		Config.Builder builder = new Config.Builder();
+
+		builder.setTimeout(100);
+
+		return builder.build();
+	}
+
+	public Locale method5() {
+		Locale.Builder builder = new Locale.Builder();
+
+		builder.setLanguage("en");
+
+		return builder.build();
+	}
+
+	public Config method6() {
+		Config.Builder builder = new Config.Builder();
+
+		_count++;
+
+		builder.setName(String.valueOf(_count));
+
+		return builder.build();
+	}
+
+	public Config method7() {
+		Config.Builder builder = new Config.Builder();
+
+		builder.setName(builder.toString());
+
+		return builder.build();
+	}
+
+	public Config method8() {
+		Config.Builder builder = new Config.Builder(
+		).setReadOnly(
+			true
+		);
+
+		return builder.build();
+	}
+
+	public Config method9() {
+		Config.Builder builder = new Config.Builder();
+
+		return builder.setName(
+			"name"
+		).build();
+	}
+
+	public Supplier<String> method10() {
+		Config.Builder builder = new Config.Builder(
+		).setReadOnly(
+			true
+		);
+
+		return () -> String.valueOf(builder.build());
+	}
+
+	public Config method11() {
+		Config.Builder builder = new Config.Builder(
+		).setReadOnly(
+			true
+		);
+
+		Config config = builder.build();
+
+		builder.setName(config.getName());
+
+		return builder.build();
+	}
+
+	public Config method12() {
+		Config.Builder builder = new Config.Builder(
+		).setReadOnly(
+			true
+		);
+
+		return _build(builder);
+	}
+
+	public static class Config {
+
+		public static Config method13() {
+			Builder builder = new Builder();
+
+			builder.setName("name");
+			builder.setReadOnly(true);
+
+			return builder.build();
+		}
+
+		public String getName() {
+			return _name;
+		}
+
+		public int getTimeout() {
+			return _timeout;
+		}
+
+		public boolean isReadOnly() {
+			return _readOnly;
+		}
+
+		public static class Builder {
+
+			public Config build() {
+				return new Config(_name, _readOnly, _timeout);
+			}
+
+			public Builder setName(String name) {
+				_name = name;
+
+				return this;
+			}
+
+			public Config.Builder setReadOnly(boolean readOnly) {
+				_readOnly = readOnly;
+
+				return this;
+			}
+
+			public void setTimeout(int timeout) {
+				_timeout = timeout;
+			}
+
+			private String _name;
+			private boolean _readOnly;
+			private int _timeout;
+
+		}
+
+		private Config(String name, boolean readOnly, int timeout) {
+			_name = name;
+			_readOnly = readOnly;
+			_timeout = timeout;
+		}
+
+		private final String _name;
+		private final boolean _readOnly;
+		private final int _timeout;
+
+	}
+
+	private Config _build(Config.Builder builder) {
+		return builder.build();
+	}
+
+	private int _count;
+
+}

@@ -452,9 +452,10 @@ public class SearchResultSummaryDisplayContextBuilder {
 			String className, AssetRenderer<?> assetRenderer)
 		throws SearchException {
 
-		Summary.Builder builder = new Summary.Builder();
-
-		builder.highlight(_highlightEnabled);
+		Summary.Builder builder = new Summary.Builder(
+		).highlight(
+			_highlightEnabled
+		);
 
 		Indexer<?> indexer = getIndexer(className);
 
@@ -982,12 +983,12 @@ public class SearchResultSummaryDisplayContextBuilder {
 	}
 
 	private String _getHighlightedFieldValue(String fieldName) {
-		Summary.Builder builder = new Summary.Builder();
-
-		builder.content(_getHighlightedValuesToString(fieldName));
-		builder.highlight(_highlightEnabled);
-
-		Summary summary = builder.build();
+		Summary summary = new Summary.Builder(
+		).content(
+			_getHighlightedValuesToString(fieldName)
+		).highlight(
+			_highlightEnabled
+		).build();
 
 		return summary.getContent();
 	}

@@ -8,6 +8,7 @@ package com.liferay.source.formatter.checkstyle.check;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FullIdent;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,29 +27,63 @@ public class StaticBlockCheck extends BaseCheck {
 
 	@Override
 	protected void doVisitToken(DetailAST detailAST) {
-		List<String> classObjectNames = _getClassObjectNames(detailAST);
+		_checkAssignments(detailAST);
+		_checkMethodCalls(detailAST);
+	}
 
-		if (classObjectNames.isEmpty()) {
-			return;
+	private void _checkAssignments(DetailAST staticInitDetailAST) {
+		List<DetailAST> assignDetailASTs = new ArrayList<>();
+
+		DetailAST slistDetailAST = staticInitDetailAST.findFirstToken(
+			TokenTypes.SLIST);
+
+		DetailAST childDetailAST = slistDetailAST.getFirstChild();
+
+		while (childDetailAST != null) {
+			if (childDetailAST.getType() == TokenTypes.EXPR) {
+				DetailAST firstChildDetailAST = childDetailAST.getFirstChild();
+
+				if (firstChildDetailAST.getType() != TokenTypes.ASSIGN) {
+					return;
+				}
+
+				DetailAST assignDetailAST = firstChildDetailAST;
+
+				firstChildDetailAST = assignDetailAST.getFirstChild();
+
+				if (firstChildDetailAST.getType() != TokenTypes.IDENT) {
+					return;
+				}
+
+				DetailAST variableDefinitionDetailAST =
+					_getStaticFinalVariableDefinitionDetailAST(
+						staticInitDetailAST, firstChildDetailAST.getText());
+
+				if ((variableDefinitionDetailAST == null) ||
+					!_isMovable(
+						assignDetailAST.getLastChild(),
+						variableDefinitionDetailAST)) {
+
+					return;
+				}
+
+				assignDetailASTs.add(assignDetailAST);
+			}
+			else if (!TokenUtil.isOfType(
+						childDetailAST, TokenTypes.RCURLY, TokenTypes.SEMI)) {
+
+				return;
+			}
+
+			childDetailAST = childDetailAST.getNextSibling();
 		}
 
-		List<DetailAST> methodCallDetailASTs = getAllChildTokens(
-			detailAST, true, TokenTypes.METHOD_CALL);
+		for (DetailAST assignDetailAST : assignDetailASTs) {
+			DetailAST firstChildDetailAST = assignDetailAST.getFirstChild();
 
-		if (methodCallDetailASTs.isEmpty()) {
-			return;
-		}
-
-		Map<String, List<DetailAST>> identDetailASTMap = _getIdentDetailASTMap(
-			detailAST);
-
-		Map<String, DetailAST[]> variableDefMap = _getVariableDefMap(
-			detailAST, identDetailASTMap);
-
-		for (DetailAST methodCallDetailAST : methodCallDetailASTs) {
-			_checkMethodCall(
-				methodCallDetailAST, classObjectNames, identDetailASTMap,
-				variableDefMap);
+			log(
+				assignDetailAST, _MSG_UNNEEDED_STATIC_BLOCK_ASSIGNMENT,
+				firstChildDetailAST.getText());
 		}
 	}
 
@@ -92,8 +127,36 @@ public class StaticBlockCheck extends BaseCheck {
 			FullIdent fullIdent = FullIdent.createFullIdent(dotDetailAST);
 
 			log(
-				methodCallDetailAST, _MSG_UNNEEDED_STATIC_BLOCK,
+				methodCallDetailAST, _MSG_UNNEEDED_STATIC_BLOCK_METHOD_CALL,
 				fullIdent.getText());
+		}
+	}
+
+	private void _checkMethodCalls(DetailAST staticInitDetailAST) {
+		List<String> classObjectNames = _getClassObjectNames(
+			staticInitDetailAST);
+
+		if (classObjectNames.isEmpty()) {
+			return;
+		}
+
+		List<DetailAST> methodCallDetailASTs = getAllChildTokens(
+			staticInitDetailAST, true, TokenTypes.METHOD_CALL);
+
+		if (methodCallDetailASTs.isEmpty()) {
+			return;
+		}
+
+		Map<String, List<DetailAST>> identDetailASTMap = _getIdentDetailASTMap(
+			staticInitDetailAST);
+
+		Map<String, DetailAST[]> variableDefMap = _getVariableDefMap(
+			staticInitDetailAST, identDetailASTMap);
+
+		for (DetailAST methodCallDetailAST : methodCallDetailASTs) {
+			_checkMethodCall(
+				methodCallDetailAST, classObjectNames, identDetailASTMap,
+				variableDefMap);
 		}
 	}
 
@@ -164,6 +227,44 @@ public class StaticBlockCheck extends BaseCheck {
 		return identDetailASTMap;
 	}
 
+	private DetailAST _getStaticFinalVariableDefinitionDetailAST(
+		DetailAST staticInitDetailAST, String name) {
+
+		DetailAST objBlockDetailAST = staticInitDetailAST.getParent();
+
+		List<DetailAST> variableDefinitionDetailASTs = getAllChildTokens(
+			objBlockDetailAST, false, TokenTypes.VARIABLE_DEF);
+
+		for (DetailAST variableDefinitionDetailAST :
+				variableDefinitionDetailASTs) {
+
+			if (!name.equals(getName(variableDefinitionDetailAST))) {
+				continue;
+			}
+
+			DetailAST assignDetailAST =
+				variableDefinitionDetailAST.findFirstToken(TokenTypes.ASSIGN);
+
+			if (assignDetailAST != null) {
+				return null;
+			}
+
+			DetailAST modifiersDetailAST =
+				variableDefinitionDetailAST.findFirstToken(
+					TokenTypes.MODIFIERS);
+
+			if (!modifiersDetailAST.branchContains(TokenTypes.FINAL) ||
+				!modifiersDetailAST.branchContains(TokenTypes.LITERAL_STATIC)) {
+
+				return null;
+			}
+
+			return variableDefinitionDetailAST;
+		}
+
+		return null;
+	}
+
 	private DetailAST _getTopLevelDetailAST(DetailAST detailAST) {
 		DetailAST topLevelDetailAST = null;
 
@@ -210,6 +311,56 @@ public class StaticBlockCheck extends BaseCheck {
 		}
 
 		return variableDefMap;
+	}
+
+	private boolean _isMovable(
+		DetailAST expressionDetailAST, DetailAST variableDefinitionDetailAST) {
+
+		List<String> variableNames = new ArrayList<>();
+
+		DetailAST nextSiblingDetailAST =
+			variableDefinitionDetailAST.getNextSibling();
+
+		while (nextSiblingDetailAST != null) {
+			if (nextSiblingDetailAST.getType() == TokenTypes.VARIABLE_DEF) {
+				variableNames.add(getName(nextSiblingDetailAST));
+			}
+
+			nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
+		}
+
+		DetailAST objBlockDetailAST = variableDefinitionDetailAST.getParent();
+
+		String className = getName(objBlockDetailAST.getParent());
+
+		List<DetailAST> identDetailASTs = getAllChildTokens(
+			expressionDetailAST, true, TokenTypes.IDENT);
+
+		for (DetailAST identDetailAST : identDetailASTs) {
+			DetailAST parentDetailAST = identDetailAST.getParent();
+
+			if ((parentDetailAST.getType() == TokenTypes.DOT) &&
+				!equals(parentDetailAST.getFirstChild(), identDetailAST)) {
+
+				DetailAST firstChildDetailAST = parentDetailAST.getFirstChild();
+
+				String name = firstChildDetailAST.getText();
+
+				if (!name.equals(className)) {
+					continue;
+				}
+
+				parentDetailAST = parentDetailAST.getParent();
+			}
+
+			if ((parentDetailAST.getType() == TokenTypes.METHOD_CALL) ||
+				variableNames.contains(identDetailAST.getText())) {
+
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private boolean _isRequiredMethodCall(
@@ -294,7 +445,10 @@ public class StaticBlockCheck extends BaseCheck {
 	private static final String _IMMUTABLE_FIELD_TYPES_KEY =
 		"immutableFieldTypes";
 
-	private static final String _MSG_UNNEEDED_STATIC_BLOCK =
-		"static.block.unneeded";
+	private static final String _MSG_UNNEEDED_STATIC_BLOCK_ASSIGNMENT =
+		"static.block.unneeded.assignment";
+
+	private static final String _MSG_UNNEEDED_STATIC_BLOCK_METHOD_CALL =
+		"static.block.unneeded.method.call";
 
 }

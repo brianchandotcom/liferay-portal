@@ -160,17 +160,14 @@ public class SearchSearchRequestAssemblerTest {
 	public void testHighlightObjectCarriesHighlightQuery() {
 		SearchSearchRequest searchSearchRequest = _createSearchSearchRequest();
 
-		com.liferay.portal.search.highlight.Highlight.Builder builder =
-			new com.liferay.portal.search.highlight.Highlight.Builder();
-
 		searchSearchRequest.setHighlight(
-			builder.fieldConfigs(
+			new com.liferay.portal.search.highlight.Highlight.Builder(
+			).fieldConfigs(
 				Collections.singletonList(
 					new FieldConfig.Builder(
 						_FIELD_NAME
 					).build())
 			).build());
-
 		searchSearchRequest.setQuery(_createLegacyBooleanQuery());
 
 		_assertHighlightQuery(_assemble(searchSearchRequest));

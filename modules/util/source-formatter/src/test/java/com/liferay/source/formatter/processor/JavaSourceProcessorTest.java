@@ -157,6 +157,38 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testBuilderChaining() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"BuilderChaining.testjava"
+			).addExpectedMessage(
+				"Include method call \"builder.setName\" (19) in " +
+					"\"Config.Builder\" (17)",
+				17
+			).addExpectedMessage(
+				"Include method call \"builder.setReadOnly\" (31) in " +
+					"\"Config.Builder\" (26)",
+				26
+			).addExpectedMessage(
+				"Include method call \"builder.setName\" (39) in " +
+					"\"Config.Builder\" (37)",
+				37
+			).addExpectedMessage(
+				"Inline variable definition \"builder\" (83) inside " +
+					"\"builder.build\" (88)",
+				83
+			).addExpectedMessage(
+				"Inline variable definition \"builder\" (92) inside " +
+					"\"builder.setName\" (94)",
+				92
+			).addExpectedMessage(
+				"Include method call \"builder.setName\" (135) in " +
+					"\"Builder\" (133)",
+				133
+			));
+	}
+
+	@Test
 	public void testChainPutForOrgJSONObject() throws Exception {
 		test(
 			"ChainPutForOrgJSONObject.testjava",
@@ -1662,6 +1694,22 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	@Test
 	public void testSortMethodsWithAnnotatedParameters() throws Exception {
 		test("SortMethodsWithAnnotatedParameters.testjava");
+	}
+
+	@Test
+	public void testStaticBlock() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"StaticBlock.testjava"
+			).addExpectedMessage(
+				"No need to use static block for assigning \"_list1\"", 71
+			).addExpectedMessage(
+				"No need to use static block for assigning \"_list2\"", 72
+			).addExpectedMessage(
+				"No need to use static block for method call \"_map.put\"", 96
+			).addExpectedMessage(
+				"No need to use static block for assigning \"_list\"", 171
+			));
 	}
 
 	@Test

@@ -573,23 +573,22 @@ public class WorkflowMetricsRESTTestHelper {
 		}
 
 		AddTaskRequest.Builder addTaskRequestBuilder =
-			new AddTaskRequest.Builder();
-
-		addTaskRequestBuilder.assetTitleMap(
-			_createLocalizationMap(
-				StringUtil.toLowerCase(RandomTestUtil.randomString()))
-		).assetTypeMap(
-			_createLocalizationMap(
-				StringUtil.toLowerCase(RandomTestUtil.randomString()))
-		).assignments(
-			assignments
-		).className(
-			StringPool.BLANK
-		).classPK(
-			GetterUtil.getLong(instance.getClassPK())
-		).companyId(
-			companyId
-		);
+			new AddTaskRequest.Builder(
+			).assetTitleMap(
+				_createLocalizationMap(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()))
+			).assetTypeMap(
+				_createLocalizationMap(
+					StringUtil.toLowerCase(RandomTestUtil.randomString()))
+			).assignments(
+				assignments
+			).className(
+				StringPool.BLANK
+			).classPK(
+				GetterUtil.getLong(instance.getClassPK())
+			).companyId(
+				companyId
+			);
 
 		if (assignments.get(0) instanceof UserAssignment) {
 			addTaskRequestBuilder.completed(
@@ -659,11 +658,9 @@ public class WorkflowMetricsRESTTestHelper {
 		}
 
 		if (ListUtil.isNotEmpty(addTaskRequest.getAssignments())) {
-			UpdateTaskRequest.Builder updateTaskRequestBuilder =
-				new UpdateTaskRequest.Builder();
-
 			_taskWorkflowMetricsIndexer.updateTask(
-				updateTaskRequestBuilder.assetTitleMap(
+				new UpdateTaskRequest.Builder(
+				).assetTitleMap(
 					addTaskRequest.getAssetTitleMap()
 				).assetTypeMap(
 					addTaskRequest.getAssetTypeMap()
@@ -699,11 +696,9 @@ public class WorkflowMetricsRESTTestHelper {
 		}
 
 		if (addTaskRequest.isCompleted()) {
-			CompleteTaskRequest.Builder completeTaskRequestBuilder =
-				new CompleteTaskRequest.Builder();
-
 			_taskWorkflowMetricsIndexer.completeTask(
-				completeTaskRequestBuilder.companyId(
+				new CompleteTaskRequest.Builder(
+				).companyId(
 					addTaskRequest.getCompanyId()
 				).completionDate(
 					addTaskRequest.getCompletionDate()
@@ -771,11 +766,9 @@ public class WorkflowMetricsRESTTestHelper {
 			}
 		}
 
-		AddTaskRequest.Builder addTaskRequestBuilder =
-			new AddTaskRequest.Builder();
-
 		_taskWorkflowMetricsIndexer.addTask(
-			addTaskRequestBuilder.assetTitleMap(
+			new AddTaskRequest.Builder(
+			).assetTitleMap(
 				_createLocalizationMap(task.getAssetTitle())
 			).assetTypeMap(
 				_createLocalizationMap(task.getAssetType())
@@ -824,11 +817,9 @@ public class WorkflowMetricsRESTTestHelper {
 			instance.getId(), "processId", task.getProcessId());
 
 		if (!assignments.isEmpty()) {
-			UpdateTaskRequest.Builder updateTaskRequestBuilder =
-				new UpdateTaskRequest.Builder();
-
 			_taskWorkflowMetricsIndexer.updateTask(
-				updateTaskRequestBuilder.assetTitleMap(
+				new UpdateTaskRequest.Builder(
+				).assetTitleMap(
 					_createLocalizationMap(task.getAssetTitle())
 				).assetTypeMap(
 					_createLocalizationMap(task.getAssetType())
@@ -856,11 +847,9 @@ public class WorkflowMetricsRESTTestHelper {
 		}
 
 		if (task.getCompleted()) {
-			CompleteTaskRequest.Builder completeTaskRequestBuilder =
-				new CompleteTaskRequest.Builder();
-
 			_taskWorkflowMetricsIndexer.completeTask(
-				completeTaskRequestBuilder.companyId(
+				new CompleteTaskRequest.Builder(
+				).companyId(
 					companyId
 				).completionDate(
 					task.getDateCompletion()
@@ -968,10 +957,9 @@ public class WorkflowMetricsRESTTestHelper {
 	public void deleteNode(long companyId, Node node, long processId)
 		throws Exception {
 
-		DeleteNodeRequest.Builder builder = new DeleteNodeRequest.Builder();
-
 		_nodeWorkflowMetricsIndexer.deleteNode(
-			builder.companyId(
+			new DeleteNodeRequest.Builder(
+			).companyId(
 				companyId
 			).nodeId(
 				node.getId()
@@ -985,11 +973,9 @@ public class WorkflowMetricsRESTTestHelper {
 	}
 
 	public void deleteProcess(long companyId, long processId) throws Exception {
-		DeleteProcessRequest.Builder builder =
-			new DeleteProcessRequest.Builder();
-
 		_processWorkflowMetricsIndexer.deleteProcess(
-			builder.companyId(
+			new DeleteProcessRequest.Builder(
+			).companyId(
 				companyId
 			).processId(
 				processId
@@ -1053,9 +1039,8 @@ public class WorkflowMetricsRESTTestHelper {
 	}
 
 	public void restoreProcess(Document document) throws Exception {
-		AddProcessRequest.Builder builder = new AddProcessRequest.Builder();
-
-		builder.active(
+		AddProcessRequest.Builder builder = new AddProcessRequest.Builder(
+		).active(
 			document.getBoolean("active")
 		).companyId(
 			document.getLong("companyId")
@@ -1095,11 +1080,9 @@ public class WorkflowMetricsRESTTestHelper {
 	public void updateProcess(long companyId, long processId, String version)
 		throws Exception {
 
-		UpdateProcessRequest.Builder builder =
-			new UpdateProcessRequest.Builder();
-
 		_processWorkflowMetricsIndexer.updateProcess(
-			builder.active(
+			new UpdateProcessRequest.Builder(
+			).active(
 				null
 			).companyId(
 				companyId

@@ -1,0 +1,392 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.checkstyle.check;
+
+import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.source.formatter.checkstyle.util.DetailASTUtil;
+import com.liferay.source.formatter.parser.JavaClass;
+import com.liferay.source.formatter.parser.JavaMethod;
+import com.liferay.source.formatter.parser.JavaSignature;
+import com.liferay.source.formatter.parser.JavaTerm;
+
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.FullIdent;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * @author Alan Huang
+ */
+public class BuilderChainingCheck extends BaseCheck {
+
+	@Override
+	public int[] getDefaultTokens() {
+		return new int[] {TokenTypes.VARIABLE_DEF};
+	}
+
+	@Override
+	protected void doVisitToken(DetailAST detailAST) {
+		DetailAST parentDetailAST = detailAST.getParent();
+
+		if (parentDetailAST.getType() != TokenTypes.SLIST) {
+			return;
+		}
+
+		String typeName = getTypeName(detailAST, false);
+
+		if (!_isBuilderTypeName(typeName)) {
+			return;
+		}
+
+		DetailAST assignDetailAST = detailAST.findFirstToken(TokenTypes.ASSIGN);
+
+		if ((assignDetailAST == null) ||
+			!typeName.equals(
+				_getNewInstanceTypeName(assignDetailAST.getFirstChild()))) {
+
+			return;
+		}
+
+		Set<String> chainableMethodNames = _getChainableMethodNames(
+			detailAST, typeName);
+
+		if (chainableMethodNames.isEmpty()) {
+			return;
+		}
+
+		DetailAST nextSiblingDetailAST = detailAST.getNextSibling();
+
+		nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
+
+		if ((nextSiblingDetailAST == null) ||
+			(nextSiblingDetailAST.getType() == TokenTypes.RCURLY)) {
+
+			return;
+		}
+
+		String variableName = getName(detailAST);
+
+		List<DetailAST> variableCallerDetailASTs = getVariableCallerDetailASTs(
+			detailAST, variableName);
+
+		List<DetailAST> filteredVariableCallerDetailASTs = ListUtil.filter(
+			getAllChildTokens(nextSiblingDetailAST, true, TokenTypes.IDENT),
+			identDetailAST -> variableCallerDetailASTs.contains(
+				identDetailAST));
+
+		if (filteredVariableCallerDetailASTs.size() != 1) {
+			return;
+		}
+
+		DetailAST variableCallerDetailAST =
+			filteredVariableCallerDetailASTs.get(0);
+
+		FullIdent fullIdent = FullIdent.createFullIdent(
+			variableCallerDetailAST.getParent());
+
+		if (_isChainableMethodCall(
+				chainableMethodNames, nextSiblingDetailAST,
+				variableCallerDetailAST)) {
+
+			log(
+				detailAST, _MSG_INCLUDE_BUILDER, fullIdent.getText(),
+				fullIdent.getLineNo(), typeName, detailAST.getLineNo());
+
+			return;
+		}
+
+		if ((variableCallerDetailASTs.size() != 1) ||
+			_hasConditionalExecution(
+				variableCallerDetailAST, nextSiblingDetailAST) ||
+			!_isMethodCall(variableCallerDetailAST)) {
+
+			return;
+		}
+
+		log(
+			detailAST, _MSG_INLINE_BUILDER, variableName, detailAST.getLineNo(),
+			fullIdent.getText(), fullIdent.getLineNo());
+	}
+
+	private DetailAST _getBuilderClassDefinitionDetailAST(DetailAST detailAST) {
+		DetailAST objBlockDetailAST = detailAST.findFirstToken(
+			TokenTypes.OBJBLOCK);
+
+		if (objBlockDetailAST == null) {
+			return null;
+		}
+
+		List<DetailAST> classDefinitionDetailASTs = getAllChildTokens(
+			objBlockDetailAST, false, TokenTypes.CLASS_DEF);
+
+		for (DetailAST classDefinitionDetailAST : classDefinitionDetailASTs) {
+			if (Objects.equals(getName(classDefinitionDetailAST), "Builder")) {
+				return classDefinitionDetailAST;
+			}
+		}
+
+		return null;
+	}
+
+	private DetailAST _getBuilderClassDefinitionDetailAST(
+		DetailAST detailAST, String typeName) {
+
+		if (typeName.equals("Builder")) {
+			DetailAST parentDetailAST = getParentWithTokenType(
+				detailAST, TokenTypes.CLASS_DEF, TokenTypes.ENUM_DEF,
+				TokenTypes.INTERFACE_DEF);
+
+			while (parentDetailAST != null) {
+				if (Objects.equals(getName(parentDetailAST), "Builder")) {
+					return parentDetailAST;
+				}
+
+				DetailAST builderClassDefinitionDetailAST =
+					_getBuilderClassDefinitionDetailAST(parentDetailAST);
+
+				if (builderClassDefinitionDetailAST != null) {
+					return builderClassDefinitionDetailAST;
+				}
+
+				parentDetailAST = getParentWithTokenType(
+					parentDetailAST, TokenTypes.CLASS_DEF, TokenTypes.ENUM_DEF,
+					TokenTypes.INTERFACE_DEF);
+			}
+
+			return null;
+		}
+
+		String outerTypeName = StringUtil.removeLast(typeName, ".Builder");
+
+		int index = outerTypeName.lastIndexOf(".");
+
+		if (index != -1) {
+			outerTypeName = outerTypeName.substring(index + 1);
+		}
+
+		List<DetailAST> childDetailASTs = getAllChildTokens(
+			getCompilationUnitDetailAST(detailAST), true, TokenTypes.CLASS_DEF,
+			TokenTypes.ENUM_DEF, TokenTypes.INTERFACE_DEF);
+
+		for (DetailAST childDetailAST : childDetailASTs) {
+			if (Objects.equals(getName(childDetailAST), outerTypeName)) {
+				return _getBuilderClassDefinitionDetailAST(childDetailAST);
+			}
+		}
+
+		return null;
+	}
+
+	private JavaClass _getBuilderJavaClass(JavaClass javaClass) {
+		for (JavaTerm childJavaTerm : javaClass.getChildJavaTerms()) {
+			if ((childJavaTerm instanceof JavaClass) &&
+				Objects.equals(childJavaTerm.getName(), "Builder")) {
+
+				return (JavaClass)childJavaTerm;
+			}
+		}
+
+		return null;
+	}
+
+	private Set<String> _getChainableMethodNames(
+		DetailAST builderClassDefinitionDetailAST) {
+
+		Set<String> chainableMethodNames = new HashSet<>();
+
+		Set<String> unchainableMethodNames = new HashSet<>();
+
+		DetailAST objBlockDetailAST =
+			builderClassDefinitionDetailAST.findFirstToken(TokenTypes.OBJBLOCK);
+
+		List<DetailAST> methodDefinitionDetailASTs = getAllChildTokens(
+			objBlockDetailAST, false, TokenTypes.METHOD_DEF);
+
+		for (DetailAST methodDefinitionDetailAST : methodDefinitionDetailASTs) {
+			if (_isBuilderTypeName(
+					getTypeName(methodDefinitionDetailAST, false))) {
+
+				chainableMethodNames.add(getName(methodDefinitionDetailAST));
+			}
+			else {
+				unchainableMethodNames.add(getName(methodDefinitionDetailAST));
+			}
+		}
+
+		chainableMethodNames.removeAll(unchainableMethodNames);
+
+		return chainableMethodNames;
+	}
+
+	private Set<String> _getChainableMethodNames(
+		DetailAST detailAST, String typeName) {
+
+		DetailAST builderClassDefinitionDetailAST =
+			_getBuilderClassDefinitionDetailAST(detailAST, typeName);
+
+		if (builderClassDefinitionDetailAST != null) {
+			return _getChainableMethodNames(builderClassDefinitionDetailAST);
+		}
+
+		JavaClass javaClass = getJavaClass(
+			getAbsolutePath(),
+			StringUtil.removeLast(
+				getFullyQualifiedTypeName(typeName, detailAST, true),
+				".Builder"));
+
+		if (javaClass == null) {
+			return Collections.emptySet();
+		}
+
+		JavaClass builderJavaClass = _getBuilderJavaClass(javaClass);
+
+		if (builderJavaClass == null) {
+			return Collections.emptySet();
+		}
+
+		return _getChainableMethodNames(builderJavaClass);
+	}
+
+	private Set<String> _getChainableMethodNames(JavaClass javaClass) {
+		Set<String> chainableMethodNames = new HashSet<>();
+
+		Set<String> unchainableMethodNames = new HashSet<>();
+
+		for (JavaTerm childJavaTerm : javaClass.getChildJavaTerms()) {
+			if (!(childJavaTerm instanceof JavaMethod) ||
+				!childJavaTerm.isPublic()) {
+
+				continue;
+			}
+
+			JavaMethod javaMethod = (JavaMethod)childJavaTerm;
+
+			JavaSignature javaSignature = javaMethod.getSignature();
+
+			if (_isBuilderTypeName(javaSignature.getReturnType())) {
+				chainableMethodNames.add(javaMethod.getName());
+			}
+			else {
+				unchainableMethodNames.add(javaMethod.getName());
+			}
+		}
+
+		chainableMethodNames.removeAll(unchainableMethodNames);
+
+		return chainableMethodNames;
+	}
+
+	private String _getNewInstanceTypeName(DetailAST detailAST) {
+		while (detailAST.getType() != TokenTypes.LITERAL_NEW) {
+			if (!TokenUtil.isOfType(
+					detailAST, TokenTypes.EXPR, TokenTypes.METHOD_CALL)) {
+
+				return null;
+			}
+
+			DetailAST firstChildDetailAST = detailAST.getFirstChild();
+
+			if ((detailAST.getType() == TokenTypes.METHOD_CALL) &&
+				(firstChildDetailAST.getType() == TokenTypes.DOT)) {
+
+				firstChildDetailAST = firstChildDetailAST.getFirstChild();
+			}
+
+			detailAST = firstChildDetailAST;
+		}
+
+		if (detailAST.findFirstToken(TokenTypes.OBJBLOCK) != null) {
+			return null;
+		}
+
+		return DetailASTUtil.getBaseTypeName(detailAST.getFirstChild());
+	}
+
+	private boolean _hasConditionalExecution(
+		DetailAST detailAST, DetailAST statementDetailAST) {
+
+		while (true) {
+			detailAST = detailAST.getParent();
+
+			if (TokenUtil.isOfType(
+					detailAST, TokenTypes.LAMBDA, TokenTypes.LAND,
+					TokenTypes.LITERAL_DO, TokenTypes.LITERAL_FOR,
+					TokenTypes.LITERAL_WHILE, TokenTypes.LOR,
+					TokenTypes.OBJBLOCK, TokenTypes.QUESTION,
+					TokenTypes.SLIST)) {
+
+				return true;
+			}
+
+			if (equals(detailAST, statementDetailAST)) {
+				return false;
+			}
+		}
+	}
+
+	private boolean _isBuilderTypeName(String typeName) {
+		return typeName.matches("(\\w+\\.)*Builder(<.*>)?");
+	}
+
+	private boolean _isChainableMethodCall(
+		Set<String> chainableMethodNames, DetailAST detailAST,
+		DetailAST variableCallerDetailAST) {
+
+		if (detailAST.getType() != TokenTypes.EXPR) {
+			return false;
+		}
+
+		DetailAST firstChildDetailAST = detailAST.getFirstChild();
+
+		while (firstChildDetailAST.getType() == TokenTypes.METHOD_CALL) {
+			if (!chainableMethodNames.contains(
+					getMethodName(firstChildDetailAST))) {
+
+				return false;
+			}
+
+			firstChildDetailAST = firstChildDetailAST.getFirstChild();
+
+			if (firstChildDetailAST.getType() != TokenTypes.DOT) {
+				return false;
+			}
+
+			firstChildDetailAST = firstChildDetailAST.getFirstChild();
+		}
+
+		return equals(firstChildDetailAST, variableCallerDetailAST);
+	}
+
+	private boolean _isMethodCall(DetailAST detailAST) {
+		DetailAST parentDetailAST = detailAST.getParent();
+
+		if ((parentDetailAST.getType() != TokenTypes.DOT) ||
+			!equals(parentDetailAST.getFirstChild(), detailAST)) {
+
+			return false;
+		}
+
+		DetailAST grandParentDetailAST = parentDetailAST.getParent();
+
+		if (grandParentDetailAST.getType() != TokenTypes.METHOD_CALL) {
+			return false;
+		}
+
+		return true;
+	}
+
+	private static final String _MSG_INCLUDE_BUILDER = "builder.include";
+
+	private static final String _MSG_INLINE_BUILDER = "builder.inline";
+
+}

@@ -68,9 +68,8 @@ public class IndexerHelper {
 	public AddNodeRequest createAddNodeRequest(
 		KaleoDefinitionVersion kaleoDefinitionVersion, KaleoNode kaleoNode) {
 
-		AddNodeRequest.Builder builder = new AddNodeRequest.Builder();
-
-		return builder.companyId(
+		return new AddNodeRequest.Builder(
+		).companyId(
 			kaleoNode.getCompanyId()
 		).createDate(
 			kaleoNode.getCreateDate()
@@ -96,9 +95,8 @@ public class IndexerHelper {
 	public AddNodeRequest createAddNodeRequest(
 		KaleoDefinitionVersion kaleoDefinitionVersion, KaleoTask kaleoTask) {
 
-		AddNodeRequest.Builder builder = new AddNodeRequest.Builder();
-
-		return builder.companyId(
+		return new AddNodeRequest.Builder(
+		).companyId(
 			kaleoTask.getCompanyId()
 		).createDate(
 			kaleoTask.getCreateDate()
@@ -124,9 +122,8 @@ public class IndexerHelper {
 	public AddProcessRequest createAddProcessRequest(
 		long companyId, KaleoDefinition kaleoDefinition) {
 
-		AddProcessRequest.Builder builder = new AddProcessRequest.Builder();
-
-		builder.active(
+		AddProcessRequest.Builder builder = new AddProcessRequest.Builder(
+		).active(
 			kaleoDefinition.isActive()
 		).companyId(
 			kaleoDefinition.getCompanyId()
@@ -180,9 +177,8 @@ public class IndexerHelper {
 		KaleoInstance kaleoInstance,
 		KaleoTaskInstanceToken kaleoTaskInstanceToken, String processVersion) {
 
-		AddTaskRequest.Builder builder = new AddTaskRequest.Builder();
-
-		builder.assetTitleMap(
+		AddTaskRequest.Builder builder = new AddTaskRequest.Builder(
+		).assetTitleMap(
 			createAssetTitleLocalizationMap(
 				kaleoTaskInstanceToken.getClassName(),
 				kaleoTaskInstanceToken.getClassPK(),
@@ -243,10 +239,8 @@ public class IndexerHelper {
 			KaleoTransition kaleoTransition, String processVersion)
 		throws PortalException {
 
-		AddTransitionRequest.Builder builder =
-			new AddTransitionRequest.Builder();
-
-		return builder.companyId(
+		return new AddTransitionRequest.Builder(
+		).companyId(
 			kaleoTransition.getCompanyId()
 		).createDate(
 			kaleoTransition.getCreateDate()
@@ -329,10 +323,8 @@ public class IndexerHelper {
 	public DeleteProcessRequest createDeleteProcessRequest(
 		KaleoDefinition kaleoDefinition) {
 
-		DeleteProcessRequest.Builder builder =
-			new DeleteProcessRequest.Builder();
-
-		return builder.companyId(
+		return new DeleteProcessRequest.Builder(
+		).companyId(
 			kaleoDefinition.getCompanyId()
 		).processId(
 			kaleoDefinition.getKaleoDefinitionId()
@@ -342,10 +334,8 @@ public class IndexerHelper {
 	public DeleteTransitionRequest createDeleteTransitionRequest(
 		KaleoTransition kaleoTransition) {
 
-		DeleteTransitionRequest.Builder builder =
-			new DeleteTransitionRequest.Builder();
-
-		return builder.companyId(
+		return new DeleteTransitionRequest.Builder(
+		).companyId(
 			kaleoTransition.getCompanyId()
 		).transitionId(
 			kaleoTransition.getKaleoTransitionId()
@@ -355,10 +345,8 @@ public class IndexerHelper {
 	public UpdateProcessRequest createUpdateProcessRequest(
 		KaleoDefinition kaleoDefinition) {
 
-		UpdateProcessRequest.Builder builder =
-			new UpdateProcessRequest.Builder();
-
-		return builder.active(
+		return new UpdateProcessRequest.Builder(
+		).active(
 			kaleoDefinition.isActive()
 		).companyId(
 			kaleoDefinition.getCompanyId()

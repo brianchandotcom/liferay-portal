@@ -3,6 +3,9 @@
 When possible, do not use static blocks to make method calls on variables.
 Instead, make those calls inside the variable definition.
 
+When a static block only assigns `static final` fields, assign them in their
+definitions instead.
+
 ### Examples
 
 ---
@@ -64,8 +67,8 @@ private static final List<Vegetable> _greenVegetablesList =
                     }
                 }
             }
-            catch (Exception e) {
-                _log.error(e, e);
+            catch (Exception exception) {
+                _log.error(exception, exception);
             }
         }
     };
@@ -83,8 +86,32 @@ static {
                 _greenVegetablesList.add(vegetable);
             }
         }
-    catch (Exception e) {
-        _log.error(e, e);
     }
+    catch (Exception exception) {
+        _log.error(exception, exception);
+    }
+}
+```
+
+---
+
+```java
+private static final TransactionConfig _transactionConfig =
+    new TransactionConfig.Builder(
+    ).setPropagation(
+        Propagation.SUPPORTS
+    ).build();
+```
+
+Instead of
+
+```java
+private static final TransactionConfig _transactionConfig;
+
+static {
+    _transactionConfig = new TransactionConfig.Builder(
+    ).setPropagation(
+        Propagation.SUPPORTS
+    ).build();
 }
 ```

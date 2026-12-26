@@ -1,0 +1,182 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @author Alan Huang
+ */
+public class StaticBlock {
+
+	public static class Class1 {
+
+		private static final List<String> _list1;
+		private static final List<String> _list2 = Arrays.asList("a", "b");
+
+		static {
+			_list1 = new ArrayList<>(_list2);
+		}
+
+	}
+
+	public static class Class2 {
+
+		private static List<String> _createList() {
+			return new ArrayList<>(_values);
+		}
+
+		private static final List<String> _list;
+		private static final List<String> _values = Arrays.asList("a", "b");
+
+		static {
+			_list = _createList();
+		}
+
+	}
+
+	public static class Class3 {
+
+		private static final String _VALUE;
+
+		private static final List<String> _list;
+
+		static {
+			_list = Arrays.asList("a", "b");
+
+			System.setProperty("a", "b");
+
+			_VALUE = System.getProperty("a");
+		}
+
+	}
+
+	public static class Class4 {
+
+		private static final List<String> _list1;
+		private static final List<String> _list2;
+
+		static {
+			_list1 = Arrays.asList("a", "b");
+			_list2 = Arrays.asList("c", "d");
+		}
+
+	}
+
+	public static class Class5 {
+
+		public static void clear() {
+			_list = null;
+		}
+
+		private static List<String> _list;
+
+		static {
+			_list = Arrays.asList("a", "b");
+		}
+
+	}
+
+	public static class Class6 {
+
+		private static final Map<String, String> _map = new HashMap<>();
+
+		static {
+			_map.put("a", "b");
+		}
+
+	}
+
+	public static class Class7 {
+
+		private static final List<String> _list = new ArrayList<>();
+
+		static {
+			Collections.addAll(_list, "a", "b");
+
+			_list.add("c");
+		}
+
+	}
+
+	public static class Class8 {
+
+		private static final Map<String, String> _map = new HashMap<>();
+		private static final Map<String, String> _valuesMap = new HashMap<>();
+
+		static {
+			_map.put("a", _valuesMap.get("a"));
+		}
+
+	}
+
+	public static class Class9 {
+
+		private static final Map<String, String> _map = new HashMap<>();
+
+		static {
+			String value = String.valueOf(System.currentTimeMillis());
+
+			_map.put("a", value);
+
+			System.setProperty("a", value);
+		}
+
+	}
+
+	public static class Class10 {
+
+		private static final Log _log = LogFactoryUtil.getLog(Class10.class);
+
+		static {
+			_log.error("message");
+		}
+
+	}
+
+	public static class Class11 {
+
+		private static final List<String> _list1;
+		private static final List<String> _list2 = Arrays.asList("a", "b");
+
+		static {
+			_list1 = Class11._list2;
+		}
+
+	}
+
+	public static class Class12 {
+
+		public static Object create() {
+
+			// The qualified type gives the anonymous class no simple name,
+			// which must not break the check
+
+			return new Class12.Base() {
+
+				private static final List<String> _list;
+
+				static {
+					_list = Arrays.asList("a", "b");
+				}
+
+			};
+		}
+
+		public static class Base {
+		}
+
+	}
+
+}

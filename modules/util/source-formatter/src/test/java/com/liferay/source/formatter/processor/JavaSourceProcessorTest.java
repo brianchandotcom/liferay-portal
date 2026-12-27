@@ -914,6 +914,30 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilPutAllCalls() throws Exception {
+		test(
+			"JSONUtilPutAllCalls.testjava",
+			"Use \"JSONUtil.putAll\" instead of chaining on \"JSONUtil.put\"",
+			17);
+	}
+
+	@Test
+	public void testJSONUtilPutCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutCalls.testjava"
+			).addExpectedMessage(
+				"Combine calls \"JSONFactoryUtil.createJSONObject\" (18) and " +
+					"\"jsonObject.put\" (20) into single call \"JSONUtil.put\"",
+				18
+			).addExpectedMessage(
+				"Combine calls \"JSONFactoryUtil.createJSONArray\" (26) and " +
+					"\"jsonArray.put\" (28) into single call \"JSONUtil.put\"",
+				26
+			));
+	}
+
+	@Test
 	public void testJSONUtilToJSONArrayCalls() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(
@@ -942,6 +966,18 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
 				171
+			));
+	}
+
+	@Test
+	public void testJSONUtilToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToStringCalls.testjava"
+			).addExpectedMessage(
+				"Use \"toString\" instead of \"String.valueOf\"", 16
+			).addExpectedMessage(
+				"Use \"toString\" instead of \"String.valueOf\"", 20
 			));
 	}
 

@@ -68,6 +68,22 @@ jsonArray.put(user4);
 
 ---
 
+```java
+JSONArray jsonArray = JSONUtil.putAll(user1, user2);
+```
+
+Instead of
+
+```java
+JSONArray jsonArray = JSONUtil.put(
+    user1
+).put(
+    user2
+);
+```
+
+---
+
 Use `JSONUtil.toJSONArray`, when possible.
 
 ### Example
@@ -126,4 +142,16 @@ String value = String.valueOf(
 	).put(
 		"place", "Los Angeles County Museum of Art"
 	));
+```
+
+---
+
+```java
+String value = jsonObject.toString();
+```
+
+Instead of
+
+```java
+String value = jsonObject.toJSONString();
 ```

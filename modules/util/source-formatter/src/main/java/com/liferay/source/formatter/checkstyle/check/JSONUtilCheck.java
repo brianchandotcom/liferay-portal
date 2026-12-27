@@ -69,15 +69,15 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			return;
 		}
 
-		DetailAST firstChildDetailAST = methodCallDetailAST.getFirstChild();
-
-		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
-
 		String variableName = getVariableName(detailAST, parentDetailAST);
 
 		if (variableName == null) {
 			return;
 		}
+
+		DetailAST firstChildDetailAST = methodCallDetailAST.getFirstChild();
+
+		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
 
 		String methodName = fullIdent1.getText();
 

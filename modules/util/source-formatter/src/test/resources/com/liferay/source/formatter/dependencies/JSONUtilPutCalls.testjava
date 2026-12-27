@@ -6,6 +6,7 @@
 package com.liferay.source.formatter.dependencies;
 
 import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 
@@ -39,5 +40,23 @@ public class JSONUtilPutCalls {
 
 		return jsonObject;
 	}
+
+	public JSONObject method4() {
+		JSONObject jsonObject = _jsonFactory.createJSONObject();
+
+		jsonObject.put("key", "value");
+
+		return jsonObject;
+	}
+
+	public JSONArray method5(JSONFactory jsonFactory) {
+		JSONArray jsonArray = jsonFactory.createJSONArray();
+
+		jsonArray.put("value");
+
+		return jsonArray;
+	}
+
+	private JSONFactory _jsonFactory;
 
 }

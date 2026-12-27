@@ -927,13 +927,21 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 			SourceProcessorTestParameters.create(
 				"JSONUtilPutCalls.testjava"
 			).addExpectedMessage(
-				"Combine calls \"JSONFactoryUtil.createJSONObject\" (18) and " +
-					"\"jsonObject.put\" (20) into single call \"JSONUtil.put\"",
-				18
+				"Combine calls \"JSONFactoryUtil.createJSONObject\" (19) and " +
+					"\"jsonObject.put\" (21) into single call \"JSONUtil.put\"",
+				19
 			).addExpectedMessage(
-				"Combine calls \"JSONFactoryUtil.createJSONArray\" (26) and " +
-					"\"jsonArray.put\" (28) into single call \"JSONUtil.put\"",
-				26
+				"Combine calls \"JSONFactoryUtil.createJSONArray\" (27) and " +
+					"\"jsonArray.put\" (29) into single call \"JSONUtil.put\"",
+				27
+			).addExpectedMessage(
+				"Combine calls \"_jsonFactory.createJSONObject\" (45) and " +
+					"\"jsonObject.put\" (47) into single call \"JSONUtil.put\"",
+				45
+			).addExpectedMessage(
+				"Combine calls \"jsonFactory.createJSONArray\" (53) and " +
+					"\"jsonArray.put\" (55) into single call \"JSONUtil.put\"",
+				53
 			));
 	}
 

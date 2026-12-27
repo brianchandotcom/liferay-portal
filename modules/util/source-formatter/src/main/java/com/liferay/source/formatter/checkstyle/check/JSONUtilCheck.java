@@ -87,9 +87,8 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			_checkToJSONArrayCalls(
 				detailAST, nextSiblingDetailAST.getNextSibling(), variableName);
 		}
-
-		if (!methodName.equals("JSONFactoryUtil.createJSONArray") &&
-			!methodName.equals("JSONFactoryUtil.createJSONObject")) {
+		else if (!_isJSONFactoryMethodCall(
+					detailAST, "createJSONObject", methodName)) {
 
 			return;
 		}

@@ -1,0 +1,246 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.json.JSONArrayImpl;
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.User;
+
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilToJSONArrayCalls {
+
+	public JSONArray method1(List<User> users) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (User user : users) {
+			jsonArray.put(JSONUtil.put("name", user.getFullName()));
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method2(String[] names) {
+		JSONArray jsonArray = _jsonFactory.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name.trim());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method3(JSONFactory jsonFactory, Set<String> names) {
+		JSONArray jsonArray = jsonFactory.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name.trim());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method4(User user) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (Role role : user.getRoles()) {
+			jsonArray.put(role.getName());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method5(List<com.liferay.portal.kernel.model.User> users) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (com.liferay.portal.kernel.model.User user : users) {
+			jsonArray.put(user.getFullName());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method6(List<String> names) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name);
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method7(long[] ids) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (long id : ids) {
+			jsonArray.put(String.valueOf(id));
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method8(long[] ids) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (Long id : ids) {
+			jsonArray.put(String.valueOf(id));
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method9(Iterable<User> users) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (User user : users) {
+			jsonArray.put(user.getFullName());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method10(JSONObject jsonObject) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (Object object : jsonObject.getJSONArray("items")) {
+			jsonArray.put(String.valueOf(object));
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method11(JSONObject jsonObject) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (Object object : (JSONArray)jsonObject.get("items")) {
+			jsonArray.put(String.valueOf(object));
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method12() {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : _getNames(jsonArray)) {
+			jsonArray.put(name.trim());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method13(List<User> users) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (User user : users) {
+			if (!user.isActive()) {
+				continue;
+			}
+
+			jsonArray.put(user.getFullName());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method14(List<String> names) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(jsonArray.length() + name);
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method15(List<String> names) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name.trim());
+		}
+
+		jsonArray.put("default");
+
+		return jsonArray;
+	}
+
+	public JSONArray method16(List<String> names, boolean upperCase) {
+		String prefix = "name";
+
+		if (upperCase) {
+			prefix = "NAME";
+		}
+
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(prefix + name);
+		}
+
+		return jsonArray;
+	}
+
+	public Consumer<String> method17() {
+		return prefix -> {
+			prefix = prefix.trim();
+
+			JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+			for (String name : _names) {
+				jsonArray.put(prefix + name);
+			}
+
+			_jsonArrays.add(jsonArray);
+		};
+	}
+
+	public JSONArray method18(Object object, List<String> names) {
+		if (object instanceof String prefix) {
+			prefix = prefix.trim();
+
+			JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+			for (String name : names) {
+				jsonArray.put(prefix + name);
+			}
+
+			return jsonArray;
+		}
+
+		return null;
+	}
+
+	public JSONArray method19(String json) throws Exception {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (Object object : new JSONArrayImpl(json)) {
+			jsonArray.put(String.valueOf(object));
+		}
+
+		return jsonArray;
+	}
+
+	private List<String> _getNames(JSONArray jsonArray) {
+		return JSONUtil.toStringList(jsonArray);
+	}
+
+	private List<JSONArray> _jsonArrays;
+	private JSONFactory _jsonFactory;
+	private List<String> _names;
+
+}

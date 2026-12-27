@@ -914,6 +914,38 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilToJSONArrayCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToJSONArrayCalls.testjava"
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				27
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				37
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				47
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				57
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				67
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				171
+			));
+	}
+
+	@Test
 	public void testJavaLogVariableDefinition() throws Exception {
 		test("JavaLogVariableDefinition.testjava");
 	}

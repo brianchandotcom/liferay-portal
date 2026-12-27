@@ -5,6 +5,7 @@
 
 package com.liferay.source.formatter.checkstyle.check;
 
+import com.liferay.petra.string.CharPool;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -72,17 +73,24 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
 
+		String variableName = getVariableName(detailAST, parentDetailAST);
+
+		if (variableName == null) {
+			return;
+		}
+
 		String methodName = fullIdent1.getText();
+
+		if (_isJSONFactoryMethodCall(
+				detailAST, "createJSONArray", methodName)) {
+
+			_checkToJSONArrayCalls(
+				detailAST, nextSiblingDetailAST.getNextSibling(), variableName);
+		}
 
 		if (!methodName.equals("JSONFactoryUtil.createJSONArray") &&
 			!methodName.equals("JSONFactoryUtil.createJSONObject")) {
 
-			return;
-		}
-
-		String variableName = getVariableName(detailAST, parentDetailAST);
-
-		if (variableName == null) {
 			return;
 		}
 
@@ -255,6 +263,106 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 	}
 
+	private void _checkToJSONArrayCalls(
+		DetailAST assignDetailAST, DetailAST detailAST, String variableName) {
+
+		if ((detailAST == null) ||
+			(detailAST.getType() != TokenTypes.LITERAL_FOR)) {
+
+			return;
+		}
+
+		DetailAST forEachClauseDetailAST = detailAST.findFirstToken(
+			TokenTypes.FOR_EACH_CLAUSE);
+
+		if (forEachClauseDetailAST == null) {
+			return;
+		}
+
+		DetailAST variableDefinitionDetailAST =
+			forEachClauseDetailAST.findFirstToken(TokenTypes.VARIABLE_DEF);
+
+		String typeName = getTypeName(variableDefinitionDetailAST, false);
+
+		typeName = typeName.substring(
+			typeName.lastIndexOf(CharPool.PERIOD) + 1);
+
+		if (Character.isLowerCase(typeName.charAt(0))) {
+			return;
+		}
+
+		DetailAST exprDetailAST = forEachClauseDetailAST.findFirstToken(
+			TokenTypes.EXPR);
+
+		if (containsVariableName(exprDetailAST, variableName, false) ||
+			!_isArrayOrCollection(exprDetailAST.getFirstChild())) {
+
+			return;
+		}
+
+		DetailAST slistDetailAST = detailAST.findFirstToken(TokenTypes.SLIST);
+
+		if ((slistDetailAST == null) || (slistDetailAST.getChildCount() != 3)) {
+			return;
+		}
+
+		DetailAST firstChildDetailAST = slistDetailAST.getFirstChild();
+
+		if (firstChildDetailAST.getType() != TokenTypes.EXPR) {
+			return;
+		}
+
+		firstChildDetailAST = firstChildDetailAST.getFirstChild();
+
+		if (firstChildDetailAST.getType() != TokenTypes.METHOD_CALL) {
+			return;
+		}
+
+		FullIdent fullIdent = FullIdent.createFullIdent(
+			firstChildDetailAST.getFirstChild());
+
+		if (!Objects.equals(fullIdent.getText(), variableName + ".put")) {
+			return;
+		}
+
+		DetailAST elistDetailAST = firstChildDetailAST.findFirstToken(
+			TokenTypes.ELIST);
+
+		if (elistDetailAST.getChildCount() != 1) {
+			return;
+		}
+
+		firstChildDetailAST = elistDetailAST.getFirstChild();
+
+		if (containsVariableName(firstChildDetailAST, variableName, false)) {
+			return;
+		}
+
+		DetailAST childDetailAST = firstChildDetailAST.getFirstChild();
+		String loopVariableName = getName(variableDefinitionDetailAST);
+
+		if ((childDetailAST.getType() == TokenTypes.IDENT) &&
+			loopVariableName.equals(childDetailAST.getText())) {
+
+			return;
+		}
+
+		for (DetailAST identDetailAST :
+				getAllChildTokens(
+					firstChildDetailAST, true, TokenTypes.IDENT)) {
+
+			String name = identDetailAST.getText();
+
+			if (!name.equals(loopVariableName) &&
+				!_isEffectivelyFinal(identDetailAST, name)) {
+
+				return;
+			}
+		}
+
+		log(assignDetailAST, _MSG_USE_JSON_UTIL_TO_JSON_ARRAY, variableName);
+	}
+
 	private void _checkToJSONStringCalls(DetailAST detailAST) {
 		if (!StringUtil.equals("toJSONString", getMethodName(detailAST))) {
 			return;
@@ -312,6 +420,87 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		return null;
 	}
 
+	private boolean _isArrayOrCollection(DetailAST detailAST) {
+		if (detailAST.getType() == TokenTypes.METHOD_CALL) {
+			String methodName = getMethodName(detailAST);
+
+			return !methodName.endsWith("JSONArray");
+		}
+
+		if (detailAST.getType() != TokenTypes.IDENT) {
+			return false;
+		}
+
+		String typeName = getVariableTypeName(
+			detailAST, detailAST.getText(), false);
+
+		typeName = typeName.substring(
+			typeName.lastIndexOf(CharPool.PERIOD) + 1);
+
+		if (typeName.endsWith("[]")) {
+			return !Character.isLowerCase(typeName.charAt(0));
+		}
+
+		return ArrayUtil.contains(_COLLECTION_TYPE_NAMES, typeName);
+	}
+
+	private boolean _isEffectivelyFinal(DetailAST identDetailAST, String name) {
+		DetailAST parentDetailAST = identDetailAST.getParent();
+
+		if ((parentDetailAST.getType() == TokenTypes.METHOD_CALL) ||
+			((parentDetailAST.getType() == TokenTypes.DOT) &&
+			 !equals(parentDetailAST.getFirstChild(), identDetailAST))) {
+
+			return true;
+		}
+
+		DetailAST variableDefinitionDetailAST = getVariableDefinitionDetailAST(
+			identDetailAST, name, false);
+
+		if (variableDefinitionDetailAST == null) {
+			return !Character.isLowerCase(name.charAt(0));
+		}
+
+		for (DetailAST variableCallerDetailAST :
+				getVariableCallerDetailASTs(
+					variableDefinitionDetailAST, name)) {
+
+			parentDetailAST = variableCallerDetailAST.getParent();
+
+			if (TokenUtil.isOfType(
+					parentDetailAST, TokenTypes.DEC, TokenTypes.INC,
+					TokenTypes.POST_DEC, TokenTypes.POST_INC) ||
+				(TokenUtil.isOfType(
+					parentDetailAST, ASSIGNMENT_OPERATOR_TOKEN_TYPES) &&
+				 equals(
+					 parentDetailAST.getFirstChild(),
+					 variableCallerDetailAST))) {
+
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private boolean _isJSONFactoryMethodCall(
+		DetailAST detailAST, String jsonFactoryMethodName, String methodName) {
+
+		if (methodName.equals("JSONFactoryUtil." + jsonFactoryMethodName)) {
+			return true;
+		}
+
+		if (!methodName.endsWith("." + jsonFactoryMethodName)) {
+			return false;
+		}
+
+		String variableName = StringUtil.removeLast(
+			methodName, "." + jsonFactoryMethodName);
+
+		return Objects.equals(
+			getVariableTypeName(detailAST, variableName, false), "JSONFactory");
+	}
+
 	private boolean _isJSONTypeMethodCall(
 		DetailAST detailAST, String methodName) {
 
@@ -358,10 +547,20 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		return _isJSONUtilCall(firstChildDetailAST);
 	}
 
+	private static final String[] _COLLECTION_TYPE_NAMES = {
+		"ArrayDeque", "ArrayList", "Collection", "CopyOnWriteArrayList",
+		"CopyOnWriteArraySet", "Deque", "HashSet", "LinkedHashSet",
+		"LinkedList", "List", "NavigableSet", "Queue", "Set", "SortedSet",
+		"TreeSet"
+	};
+
 	private static final String _MSG_USE_JSON_UTIL_PUT = "json.util.put.use";
 
 	private static final String _MSG_USE_JSON_UTIL_PUT_ALL =
 		"json.util.put.all.use";
+
+	private static final String _MSG_USE_JSON_UTIL_TO_JSON_ARRAY =
+		"json.util.to.json.array.use";
 
 	private static final String _MSG_USE_JSON_UTIL_TO_STRING_1 =
 		"json.util.to.string.use.1";

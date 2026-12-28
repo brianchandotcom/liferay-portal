@@ -940,7 +940,7 @@ Output ONLY valid JSON, with no Markdown code fence and no surrounding prose: {"
 		--argjson input_tokens "${input_tokens}" \
 		--argjson output_tokens "${output_tokens}" \
 		--argjson seconds "$(($(date +%s) - seconds))" \
-		--slurp "(.[-1] // empty) | {chance: (.chance | if type == \"number\" and . >= 0 and . <= 100 then floor else 0 end), input_tokens: \$input_tokens, output_tokens: \$output_tokens, seconds: \$seconds, violations: (.violations // [])}" 2> /dev/null) && [[ ! -z ${model_json} ]]
+		--slurp "(.[-1] // empty) | {chance: (.chance | tonumber? // 0 | if . == . then ([[., 0] | max, 100] | min | floor) else 0 end), input_tokens: \$input_tokens, output_tokens: \$output_tokens, seconds: \$seconds, violations: (.violations // [])}" 2> /dev/null) && [[ ! -z ${model_json} ]]
 	then
 		echo "${model_json}" > "${pr_dir}/${model}.json"
 	else
@@ -964,7 +964,7 @@ Output ONLY valid JSON, with no Markdown code fence and no surrounding prose: {"
 				--argjson output_tokens "${output_tokens}" \
 				--argjson seconds "$(($(date +%s) - seconds))" \
 				--null-input \
-				'{chance: $chance, input_tokens: $input_tokens, output_tokens: $output_tokens, salvaged: true, seconds: $seconds, violations: [$violations]}' > "${pr_dir}/${model}.json"
+				'{chance: ([$chance, 100] | min), input_tokens: $input_tokens, output_tokens: $output_tokens, salvaged: true, seconds: $seconds, violations: [$violations]}' > "${pr_dir}/${model}.json"
 		else
 			local failure_type=$(_classify_failure "${raw}" "${response}")
 			local transient=$(_is_transient_error "${raw}" && echo true || echo false)

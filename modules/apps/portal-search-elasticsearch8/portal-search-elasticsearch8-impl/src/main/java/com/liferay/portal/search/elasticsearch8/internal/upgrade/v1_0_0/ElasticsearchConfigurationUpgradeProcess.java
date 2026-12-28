@@ -7,7 +7,6 @@ package com.liferay.portal.search.elasticsearch8.internal.upgrade.v1_0_0;
 
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.persistence.upgrade.ConfigurationUpgradeStepFactory;
-import com.liferay.portal.file.install.constants.FileInstallConstants;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
@@ -18,7 +17,6 @@ import com.liferay.portal.search.elasticsearch8.configuration.ElasticsearchConfi
 import com.liferay.portal.search.elasticsearch8.configuration.ElasticsearchConnectionConfiguration;
 
 import java.util.Dictionary;
-import java.util.Enumeration;
 
 import org.osgi.service.cm.Configuration;
 import org.osgi.service.cm.ConfigurationAdmin;
@@ -114,47 +112,13 @@ public class ElasticsearchConfigurationUpgradeProcess extends UpgradeProcess {
 						"to the configuration may be required.");
 		}
 
-		Configuration elasticsearch7configuration =
-			elasticsearch7configurations[0];
-
-		Dictionary<String, Object> elasticsearch7properties =
-			elasticsearch7configuration.getProperties();
-
-		updateProperties(elasticsearch7properties);
-
 		UpgradeStep upgradeStep =
 			_configurationUpgradeStepFactory.createUpgradeStep(
 				_CLASS_NAME_ELASTICSEARCH_CONFIGURATION,
-				ElasticsearchConfiguration.class.getName());
+				ElasticsearchConfiguration.class.getName(),
+				ElasticsearchConfigurationUpgradeProcess::updateProperties);
 
 		upgradeStep.upgrade();
-
-		Configuration elasticsearch8configuration =
-			_configurationAdmin.getConfiguration(
-				ElasticsearchConfiguration.class.getName(),
-				StringPool.QUESTION);
-
-		Dictionary<String, Object> elasticsearch8properties =
-			elasticsearch8configuration.getProperties();
-
-		updateProperties(elasticsearch8properties);
-
-		Enumeration<String> enumeration = elasticsearch7properties.keys();
-
-		while (enumeration.hasMoreElements()) {
-			String key = enumeration.nextElement();
-
-			if (key.equals(FileInstallConstants.FELIX_FILE_INSTALL_FILENAME) ||
-				key.startsWith("service.")) {
-
-				continue;
-			}
-
-			elasticsearch8properties.put(
-				key, elasticsearch7properties.get(key));
-		}
-
-		elasticsearch8configuration.update(elasticsearch8properties);
 	}
 
 	private void _upgradeElasticsearchConnectionConfigurations()

@@ -7,6 +7,7 @@ package com.liferay.portal.search.elasticsearch8.internal.upgrade.v1_0_0.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.upgrade.UpgradeStep;
@@ -93,10 +94,8 @@ public class ElasticsearchConfigurationUpgradeProcessTest {
 
 	@After
 	public void tearDown() throws Exception {
-		Configuration configuration = _getConfiguration(
-			ElasticsearchConfiguration.class.getName());
-
-		configuration.update(_originalProperties);
+		ConfigurationTestUtil.saveConfiguration(
+			ElasticsearchConfiguration.class.getName(), _originalProperties);
 	}
 
 	@Test

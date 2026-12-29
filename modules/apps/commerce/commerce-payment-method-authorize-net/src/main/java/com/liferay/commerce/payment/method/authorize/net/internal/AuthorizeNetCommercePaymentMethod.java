@@ -23,8 +23,7 @@ import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
-import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.EmailAddress;
@@ -282,113 +281,81 @@ public class AuthorizeNetCommercePaymentMethod
 
 		List<SettingType> settingTypes = arrayOfSetting.getSetting();
 
-		JSONObject hostedPaymentReturnOptionsJSONObject =
-			_jsonFactory.createJSONObject();
-
-		hostedPaymentReturnOptionsJSONObject.put(
-			"cancelUrl", _fixURL(cancelURL)
-		).put(
-			"cancelUrlText", "Cancel"
-		).put(
-			"showReceipt", true
-		).put(
-			"url", _fixURL(returnURL)
-		).put(
-			"urlText", "Continue"
-		);
-
 		_addSettingType(
 			settingTypes, "hostedPaymentReturnOptions",
-			hostedPaymentReturnOptionsJSONObject.toString());
-
-		JSONObject hostedPaymentPaymentOptionsJSONObject =
-			_jsonFactory.createJSONObject();
+			JSONUtil.put(
+				"cancelUrl", _fixURL(cancelURL)
+			).put(
+				"cancelUrlText", "Cancel"
+			).put(
+				"showReceipt", true
+			).put(
+				"url", _fixURL(returnURL)
+			).put(
+				"urlText", "Continue"
+			).toString());
 
 		AuthorizeNetGroupServiceConfiguration
 			authorizeNetGroupServiceConfiguration =
 				_getAuthorizeNetGroupServiceConfiguration(groupId);
 
-		hostedPaymentPaymentOptionsJSONObject.put(
-			"cardCodeRequired",
-			authorizeNetGroupServiceConfiguration.requireCardCodeVerification()
-		).put(
-			"showBankAccount",
-			authorizeNetGroupServiceConfiguration.showBankAccount()
-		).put(
-			"showCreditCard",
-			authorizeNetGroupServiceConfiguration.showCreditCard()
-		);
-
 		_addSettingType(
 			settingTypes, "hostedPaymentPaymentOptions",
-			hostedPaymentPaymentOptionsJSONObject.toString());
-
-		JSONObject hostedPaymentSecurityOptionsJSONObject =
-			_jsonFactory.createJSONObject();
-
-		hostedPaymentSecurityOptionsJSONObject.put(
-			"captcha", authorizeNetGroupServiceConfiguration.requireCaptcha());
+			JSONUtil.put(
+				"cardCodeRequired",
+				authorizeNetGroupServiceConfiguration.
+					requireCardCodeVerification()
+			).put(
+				"showBankAccount",
+				authorizeNetGroupServiceConfiguration.showBankAccount()
+			).put(
+				"showCreditCard",
+				authorizeNetGroupServiceConfiguration.showCreditCard()
+			).toString());
 
 		_addSettingType(
 			settingTypes, "hostedPaymentSecurityOptions",
-			hostedPaymentSecurityOptionsJSONObject.toString());
-
-		JSONObject hostedPaymentShippingAddressOptionsJSONObject =
-			_jsonFactory.createJSONObject();
-
-		hostedPaymentShippingAddressOptionsJSONObject.put(
-			"required", false
-		).put(
-			"show", false
-		);
+			JSONUtil.put(
+				"captcha",
+				authorizeNetGroupServiceConfiguration.requireCaptcha()
+			).toString());
 
 		_addSettingType(
 			settingTypes, "hostedPaymentShippingAddressOptions",
-			hostedPaymentShippingAddressOptionsJSONObject.toString());
-
-		JSONObject hostedPaymentBillingAddressOptionsJSONObject =
-			_jsonFactory.createJSONObject();
-
-		hostedPaymentBillingAddressOptionsJSONObject.put(
-			"required", false
-		).put(
-			"show", false
-		);
+			JSONUtil.put(
+				"required", false
+			).put(
+				"show", false
+			).toString());
 
 		_addSettingType(
 			settingTypes, "hostedPaymentBillingAddressOptions",
-			hostedPaymentBillingAddressOptionsJSONObject.toString());
-
-		JSONObject hostedPaymentCustomerOptionsJSJSONObject =
-			_jsonFactory.createJSONObject();
-
-		hostedPaymentCustomerOptionsJSJSONObject.put(
-			"addPaymentProfile", false
-		).put(
-			"requiredEmail", false
-		).put(
-			"showEmail", false
-		);
+			JSONUtil.put(
+				"required", false
+			).put(
+				"show", false
+			).toString());
 
 		_addSettingType(
 			settingTypes, "hostedPaymentCustomerOptions",
-			hostedPaymentCustomerOptionsJSJSONObject.toString());
-
-		JSONObject hostedPaymentOrderOptionsJSONObject =
-			_jsonFactory.createJSONObject();
+			JSONUtil.put(
+				"addPaymentProfile", false
+			).put(
+				"requiredEmail", false
+			).put(
+				"showEmail", false
+			).toString());
 
 		CommerceChannel commerceChannel =
 			_commerceChannelLocalService.getCommerceChannelByGroupId(groupId);
 
-		hostedPaymentOrderOptionsJSONObject.put(
-			"merchantName", commerceChannel.getName()
-		).put(
-			"show", authorizeNetGroupServiceConfiguration.showStoreName()
-		);
-
 		_addSettingType(
 			settingTypes, "hostedPaymentOrderOptions",
-			hostedPaymentOrderOptionsJSONObject.toString());
+			JSONUtil.put(
+				"merchantName", commerceChannel.getName()
+			).put(
+				"show", authorizeNetGroupServiceConfiguration.showStoreName()
+			).toString());
 
 		return arrayOfSetting;
 	}
@@ -565,9 +532,6 @@ public class AuthorizeNetCommercePaymentMethod
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private Language _language;

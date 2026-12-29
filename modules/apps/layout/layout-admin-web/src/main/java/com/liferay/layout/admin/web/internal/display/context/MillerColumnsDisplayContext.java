@@ -42,7 +42,6 @@ import com.liferay.portal.kernel.service.LayoutSetBranchLocalServiceUtil;
 import com.liferay.portal.kernel.service.LayoutSetPrototypeLocalServiceUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalServiceUtil;
 import com.liferay.portal.kernel.service.RoleLocalServiceUtil;
-import com.liferay.portal.kernel.servlet.taglib.ui.BreadcrumbEntry;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HtmlUtil;
@@ -330,21 +329,13 @@ public class MillerColumnsDisplayContext {
 	}
 
 	private JSONArray _getBreadcrumbEntriesJSONArray() throws Exception {
-		JSONArray breadcrumbEntriesJSONArray =
-			JSONFactoryUtil.createJSONArray();
-
-		for (BreadcrumbEntry breadcrumbEntry :
-				_layoutsAdminDisplayContext.getPortletBreadcrumbEntries()) {
-
-			breadcrumbEntriesJSONArray.put(
-				JSONUtil.put(
-					"title", breadcrumbEntry.getTitle()
-				).put(
-					"url", breadcrumbEntry.getURL()
-				));
-		}
-
-		return breadcrumbEntriesJSONArray;
+		return JSONUtil.toJSONArray(
+			_layoutsAdminDisplayContext.getPortletBreadcrumbEntries(),
+			breadcrumbEntry -> JSONUtil.put(
+				"title", breadcrumbEntry.getTitle()
+			).put(
+				"url", breadcrumbEntry.getURL()
+			));
 	}
 
 	private String _getCreateLayoutPageTemplateEntryURL() {

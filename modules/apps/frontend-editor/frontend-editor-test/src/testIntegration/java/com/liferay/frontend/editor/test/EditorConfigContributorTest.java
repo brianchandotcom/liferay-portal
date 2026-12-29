@@ -11,6 +11,7 @@ import com.liferay.portal.kernel.editor.configuration.EditorConfiguration;
 import com.liferay.portal.kernel.editor.configuration.EditorConfigurationFactoryUtil;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.portlet.RequestBackedPortletURLFactory;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -528,17 +529,15 @@ public class EditorConfigContributorTest {
 			RequestBackedPortletURLFactory requestBackedPortletURLFactory) {
 
 			jsonObject.put(
-				"className", ImageEditorConfigContributor.class.getName());
-
-			JSONObject toolbarsJSONObject = _jsonFactory.createJSONObject();
-
-			toolbarsJSONObject.put(
-				"button1", "image"
+				"className", ImageEditorConfigContributor.class.getName()
 			).put(
-				"button2", "gif"
+				"toolbars",
+				JSONUtil.put(
+					"button1", "image"
+				).put(
+					"button2", "gif"
+				)
 			);
-
-			jsonObject.put("toolbars", toolbarsJSONObject);
 		}
 
 	}

@@ -6,7 +6,6 @@
 package com.liferay.fragment.web.internal.display.context;
 
 import com.liferay.fragment.constants.FragmentActionKeys;
-import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalServiceUtil;
 import com.liferay.fragment.web.internal.security.permission.resource.FragmentPermission;
 import com.liferay.frontend.taglib.clay.servlet.taglib.display.context.SearchContainerManagementToolbarDisplayContext;
@@ -14,8 +13,6 @@ import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItem;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemListBuilder;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
-import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
@@ -111,26 +108,16 @@ public class ContributedFragmentManagementToolbarDisplayContext
 			).buildString()
 		).put(
 			"fragmentCollections",
-			() -> {
-				JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
-
-				for (FragmentCollection fragmentCollection :
-						FragmentCollectionLocalServiceUtil.
-							getFragmentCollections(
-								themeDisplay.getScopeGroupId(),
-								QueryUtil.ALL_POS, QueryUtil.ALL_POS)) {
-
-					jsonArray.put(
-						JSONUtil.put(
-							"fragmentCollectionId",
-							fragmentCollection.getFragmentCollectionId()
-						).put(
-							"name", fragmentCollection.getName()
-						));
-				}
-
-				return jsonArray;
-			}
+			() -> JSONUtil.toJSONArray(
+				FragmentCollectionLocalServiceUtil.getFragmentCollections(
+					themeDisplay.getScopeGroupId(), QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS),
+				fragmentCollection -> JSONUtil.put(
+					"fragmentCollectionId",
+					fragmentCollection.getFragmentCollectionId()
+				).put(
+					"name", fragmentCollection.getName()
+				))
 		).build();
 	}
 

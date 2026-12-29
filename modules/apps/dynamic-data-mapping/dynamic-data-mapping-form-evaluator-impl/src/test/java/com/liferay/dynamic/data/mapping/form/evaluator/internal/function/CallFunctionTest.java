@@ -20,6 +20,7 @@ import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.KeyValuePair;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
@@ -58,9 +59,7 @@ public class CallFunctionTest {
 
 	@Test
 	public void testGetFieldValueFromJSONArray() {
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		jsonArray.put("value_1, value_2");
+		JSONArray jsonArray = JSONUtil.put("value_1, value_2");
 
 		_mockDDMExpressionFieldAccessor(jsonArray);
 

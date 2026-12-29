@@ -20,6 +20,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -201,20 +202,18 @@ public class DDMFormFieldSerializerUtil {
 		JSONArray jsonArray = jsonFactory.createJSONArray();
 
 		for (String optionValue : optionsValues) {
-			JSONObject jsonObject = jsonFactory.createJSONObject();
-
-			jsonObject.put(
-				"label",
-				_toJSONObject(
-					jsonFactory,
-					ddmFormFieldOptions.getOptionLabels(optionValue))
-			).put(
-				"reference", ddmFormFieldOptions.getOptionReference(optionValue)
-			).put(
-				"value", optionValue
-			);
-
-			jsonArray.put(jsonObject);
+			jsonArray.put(
+				JSONUtil.put(
+					"label",
+					_toJSONObject(
+						jsonFactory,
+						ddmFormFieldOptions.getOptionLabels(optionValue))
+				).put(
+					"reference",
+					ddmFormFieldOptions.getOptionReference(optionValue)
+				).put(
+					"value", optionValue
+				));
 		}
 
 		return jsonArray;
@@ -246,9 +245,7 @@ public class DDMFormFieldSerializerUtil {
 			return null;
 		}
 
-		JSONObject jsonObject = jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"errorMessage",
 			_toJSONObject(
 				jsonFactory,
@@ -256,31 +253,23 @@ public class DDMFormFieldSerializerUtil {
 		).put(
 			"expression",
 			_toJSONObject(
-				ddmFormFieldValidation.getDDMFormFieldValidationExpression(),
-				jsonFactory)
+				ddmFormFieldValidation.getDDMFormFieldValidationExpression())
 		).put(
 			"parameter",
 			_toJSONObject(
 				jsonFactory,
 				ddmFormFieldValidation.getParameterLocalizedValue())
 		);
-
-		return jsonObject;
 	}
 
 	private static JSONObject _toJSONObject(
-		DDMFormFieldValidationExpression ddmFormFieldValidationExpression,
-		JSONFactory jsonFactory) {
+		DDMFormFieldValidationExpression ddmFormFieldValidationExpression) {
 
-		JSONObject jsonObject = jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"name", ddmFormFieldValidationExpression.getName()
 		).put(
 			"value", ddmFormFieldValidationExpression.getValue()
 		);
-
-		return jsonObject;
 	}
 
 	private static JSONObject _toJSONObject(

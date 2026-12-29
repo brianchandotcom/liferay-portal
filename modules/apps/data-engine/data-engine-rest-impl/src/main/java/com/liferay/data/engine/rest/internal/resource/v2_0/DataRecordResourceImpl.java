@@ -408,11 +408,8 @@ public class DataRecordResourceImpl extends BaseDataRecordResourceImpl {
 			_ddmStructureLayoutLocalService, _ddmStructureLocalService, null,
 			_spiDDMFormRuleConverter);
 
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		for (DataRecord record : dataRecords) {
-			jsonArray.put(_toJSON(dataDefinition, record));
-		}
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			dataRecords, record -> _toJSON(dataDefinition, record));
 
 		return jsonArray.toString();
 	}

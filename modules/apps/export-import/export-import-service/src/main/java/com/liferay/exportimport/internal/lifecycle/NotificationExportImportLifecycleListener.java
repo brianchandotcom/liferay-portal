@@ -14,8 +14,8 @@ import com.liferay.portal.background.task.service.BackgroundTaskLocalService;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTaskThreadLocal;
 import com.liferay.portal.kernel.backgroundtask.constants.BackgroundTaskConstants;
 import com.liferay.portal.kernel.backgroundtask.constants.BackgroundTaskContextMapConstants;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.UserNotificationDeliveryConstants;
 import com.liferay.portal.kernel.service.UserNotificationEventLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
@@ -64,17 +64,13 @@ public class NotificationExportImportLifecycleListener
 	private JSONObject _getPayloadJSONObject(
 		long backgroundTaskId, long exportImportConfigurationId, int status) {
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"backgroundTaskId", backgroundTaskId
 		).put(
 			"exportImportConfigurationId", exportImportConfigurationId
 		).put(
 			"status", status
 		);
-
-		return jsonObject;
 	}
 
 	private void _sendNotification(int status) throws Exception {
@@ -105,9 +101,6 @@ public class NotificationExportImportLifecycleListener
 
 	@Reference
 	private BackgroundTaskLocalService _backgroundTaskLocalService;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private UserNotificationEventLocalService

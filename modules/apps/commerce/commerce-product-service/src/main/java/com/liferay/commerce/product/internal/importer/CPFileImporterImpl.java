@@ -33,6 +33,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -677,30 +678,24 @@ public class CPFileImporterImpl implements CPFileImporter {
 
 		content = _replaceJournalArticleImages(
 			content, _journalArticleJSONImagePattern,
-			fileEntry -> {
-				JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-				jsonObject.put(
-					"alt", fileEntry.getTitle()
-				).put(
-					"groupId", fileEntry.getGroupId()
-				).put(
-					"name", fileEntry.getFileName()
-				).put(
-					"title", fileEntry.getTitle()
-				).put(
-					"type", "document"
-				).put(
-					"url",
-					_portletFileRepository.getDownloadPortletFileEntryURL(
-						serviceContext.getThemeDisplay(), fileEntry,
-						StringPool.BLANK)
-				).put(
-					"uuid", fileEntry.getUuid()
-				);
-
-				return jsonObject.toString();
-			},
+			fileEntry -> JSONUtil.put(
+				"alt", fileEntry.getTitle()
+			).put(
+				"groupId", fileEntry.getGroupId()
+			).put(
+				"name", fileEntry.getFileName()
+			).put(
+				"title", fileEntry.getTitle()
+			).put(
+				"type", "document"
+			).put(
+				"url",
+				_portletFileRepository.getDownloadPortletFileEntryURL(
+					serviceContext.getThemeDisplay(), fileEntry,
+					StringPool.BLANK)
+			).put(
+				"uuid", fileEntry.getUuid()
+			).toString(),
 			classLoader, dependenciesFilePath, serviceContext);
 
 		return content;

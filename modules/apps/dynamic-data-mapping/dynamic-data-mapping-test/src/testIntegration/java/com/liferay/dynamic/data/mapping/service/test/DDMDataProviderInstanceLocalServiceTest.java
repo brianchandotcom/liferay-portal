@@ -16,9 +16,8 @@ import com.liferay.dynamic.data.mapping.storage.DDMFormValues;
 import com.liferay.dynamic.data.mapping.storage.StorageType;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
-import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -91,10 +90,7 @@ public class DDMDataProviderInstanceLocalServiceTest
 
 		ddmFormField.setProperty("dataSourceType", "data-provider");
 
-		JSONArray dataProviderInstanceIdJSONArray =
-			_jsonFactory.createJSONArray();
-
-		dataProviderInstanceIdJSONArray.put(
+		JSONArray dataProviderInstanceIdJSONArray = JSONUtil.put(
 			dataProviderInstance.getDataProviderInstanceId());
 
 		ddmFormField.setProperty(
@@ -154,7 +150,5 @@ public class DDMDataProviderInstanceLocalServiceTest
 			ServiceContextTestUtil.getServiceContext(
 				group.getGroupId(), TestPropsValues.getUserId()));
 	}
-
-	private final JSONFactory _jsonFactory = new JSONFactoryImpl();
 
 }

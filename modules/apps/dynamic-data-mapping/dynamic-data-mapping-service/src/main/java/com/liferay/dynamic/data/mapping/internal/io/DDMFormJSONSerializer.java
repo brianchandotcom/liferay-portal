@@ -17,6 +17,7 @@ import com.liferay.dynamic.data.mapping.model.LocalizedValue;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -101,17 +102,13 @@ public class DDMFormJSONSerializer implements DDMFormSerializer {
 	protected JSONObject toJSONObject(
 		DDMFormSuccessPageSettings ddmFormSuccessPageSettings) {
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"body", toJSONObject(ddmFormSuccessPageSettings.getBody())
 		).put(
 			"enabled", ddmFormSuccessPageSettings.isEnabled()
 		).put(
 			"title", toJSONObject(ddmFormSuccessPageSettings.getTitle())
 		);
-
-		return jsonObject;
 	}
 
 	protected JSONObject toJSONObject(LocalizedValue localizedValue) {

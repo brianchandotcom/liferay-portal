@@ -11,6 +11,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 
 import java.sql.PreparedStatement;
@@ -79,10 +80,7 @@ public class DDMFormInstanceEntriesUpgradeProcess extends UpgradeProcess {
 				continue;
 			}
 
-			JSONObject localizedValueJSONObject =
-				_jsonFactory.createJSONObject();
-
-			localizedValueJSONObject.put(
+			JSONObject localizedValueJSONObject = JSONUtil.put(
 				defaultLanguageId, fieldJSONObject.getString("value"));
 
 			fieldJSONObject.put("value", localizedValueJSONObject);

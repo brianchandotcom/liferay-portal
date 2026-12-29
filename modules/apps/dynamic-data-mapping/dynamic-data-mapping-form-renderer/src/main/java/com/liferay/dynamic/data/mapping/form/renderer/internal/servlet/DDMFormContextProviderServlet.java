@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONSerializer;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -79,9 +80,7 @@ public class DDMFormContextProviderServlet extends HttpServlet {
 			httpServletResponse.setStatus(
 				HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 
-			JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-			jsonObject.put(
+			JSONObject jsonObject = JSONUtil.put(
 				"error",
 				_language.get(httpServletRequest, "upload-size-is-too-large"));
 

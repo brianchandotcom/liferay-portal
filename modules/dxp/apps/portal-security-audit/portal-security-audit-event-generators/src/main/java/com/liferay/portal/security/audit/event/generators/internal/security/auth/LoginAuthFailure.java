@@ -10,6 +10,7 @@ import com.liferay.portal.kernel.audit.AuditMessage;
 import com.liferay.portal.kernel.audit.AuditRouter;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.User;
@@ -116,9 +117,7 @@ public class LoginAuthFailure implements AuthFailure {
 		User user, String userLogin, Map<String, String[]> headerMap,
 		String reason) {
 
-		JSONObject additionalInfoJSONObject = _jsonFactory.createJSONObject();
-
-		additionalInfoJSONObject.put(
+		JSONObject additionalInfoJSONObject = JSONUtil.put(
 			"headers",
 			_jsonFactory.serialize(
 				AuditHeaderMapUtil.filterHeaderMap(headerMap))

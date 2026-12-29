@@ -252,15 +252,12 @@ public class TranslateObjectEntryCMSServlet extends BaseCMSServlet {
 		for (SearchHit searchHit : searchHits.getSearchHits()) {
 			Document document = searchHit.getDocument();
 
-			JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-			jsonObject.put(
-				"className", document.getString("entryClassName")
-			).put(
-				"classPK", document.getLong("entryClassPK")
-			);
-
-			jsonArray.put(jsonObject);
+			jsonArray.put(
+				JSONUtil.put(
+					"className", document.getString("entryClassName")
+				).put(
+					"classPK", document.getLong("entryClassPK")
+				));
 		}
 
 		return jsonArray;

@@ -11,6 +11,7 @@ import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.util.StringUtil;
 
@@ -75,9 +76,7 @@ public class DataProviderInstanceUpgradeProcess extends UpgradeProcess {
 	private void _upgradeDataProviderInstanceFieldValues(
 		JSONArray fieldValuesJSONArray) {
 
-		JSONObject fieldValueJSONObject = _jsonFactory.createJSONObject();
-
-		fieldValueJSONObject.put(
+		JSONObject fieldValueJSONObject = JSONUtil.put(
 			"instanceId", StringUtil.randomString(8)
 		).put(
 			"name", "filterable"
@@ -87,9 +86,7 @@ public class DataProviderInstanceUpgradeProcess extends UpgradeProcess {
 
 		fieldValuesJSONArray.put(fieldValueJSONObject);
 
-		fieldValueJSONObject = _jsonFactory.createJSONObject();
-
-		fieldValueJSONObject.put(
+		fieldValueJSONObject = JSONUtil.put(
 			"instanceId", StringUtil.randomString(8)
 		).put(
 			"name", "filterParameterName"

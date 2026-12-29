@@ -7,13 +7,10 @@ package com.liferay.commerce.product.content.web.internal.info.item.renderer;
 
 import com.liferay.commerce.product.constants.CPPortletKeys;
 import com.liferay.commerce.product.content.helper.CPContentHelper;
-import com.liferay.commerce.product.content.util.CPMedia;
 import com.liferay.commerce.product.content.web.internal.util.AdaptiveMediaCPMediaImpl;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.info.item.renderer.InfoItemRenderer;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.PortletURLFactory;
@@ -31,7 +28,6 @@ import jakarta.portlet.PortletRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import java.util.List;
 import java.util.Locale;
 
 import org.osgi.service.component.annotations.Component;
@@ -79,43 +75,33 @@ public class ImageGalleryInfoItemRenderer
 					componentId),
 				HashMapBuilder.<String, Object>put(
 					"images",
-					() -> {
-						List<CPMedia> images = _cpContentHelper.getImages(
+					() -> JSONUtil.toJSONArray(
+						_cpContentHelper.getImages(
 							cpDefinition.getCPDefinitionId(), true,
-							themeDisplay);
+							themeDisplay),
+						cpMedia -> JSONUtil.put(
+							"adaptiveMediaImageHTMLTag",
+							() -> {
+								if (cpMedia instanceof
+										AdaptiveMediaCPMediaImpl) {
 
-						JSONArray jsonArray = _jsonFactory.createJSONArray();
+									AdaptiveMediaCPMediaImpl
+										adaptiveMediaCPMediaImpl =
+											(AdaptiveMediaCPMediaImpl)cpMedia;
 
-						for (CPMedia cpMedia : images) {
-							jsonArray.put(
-								JSONUtil.put(
-									"adaptiveMediaImageHTMLTag",
-									() -> {
-										if (cpMedia instanceof
-												AdaptiveMediaCPMediaImpl) {
+									return adaptiveMediaCPMediaImpl.
+										getAdaptiveMediaImageHTMLTag();
+								}
 
-											AdaptiveMediaCPMediaImpl
-												adaptiveMediaCPMediaImpl =
-													(AdaptiveMediaCPMediaImpl)
-														cpMedia;
-
-											return adaptiveMediaCPMediaImpl.
-												getAdaptiveMediaImageHTMLTag();
-										}
-
-										return StringPool.BLANK;
-									}
-								).put(
-									"thumbnailURL", cpMedia.getThumbnailURL()
-								).put(
-									"title", cpMedia.getTitle()
-								).put(
-									"URL", cpMedia.getURL()
-								));
-						}
-
-						return jsonArray;
-					}
+								return StringPool.BLANK;
+							}
+						).put(
+							"thumbnailURL", cpMedia.getThumbnailURL()
+						).put(
+							"title", cpMedia.getTitle()
+						).put(
+							"URL", cpMedia.getURL()
+						))
 				).put(
 					"namespace",
 					() -> {
@@ -153,9 +139,6 @@ public class ImageGalleryInfoItemRenderer
 
 	@Reference
 	private CPContentHelper _cpContentHelper;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private Language _language;

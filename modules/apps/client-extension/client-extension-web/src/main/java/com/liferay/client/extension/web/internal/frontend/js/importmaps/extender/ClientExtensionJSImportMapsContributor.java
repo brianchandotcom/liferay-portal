@@ -7,8 +7,8 @@ package com.liferay.client.extension.web.internal.frontend.js.importmaps.extende
 
 import com.liferay.client.extension.web.internal.type.deployer.Registrable;
 import com.liferay.frontend.js.importmaps.extender.JSImportMapsContributor;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 
 import java.util.Dictionary;
@@ -20,14 +20,11 @@ public class ClientExtensionJSImportMapsContributor
 	implements JSImportMapsContributor, Registrable {
 
 	public ClientExtensionJSImportMapsContributor(
-		String bareSpecifier, long companyId, JSONFactory jsonFactory,
-		String url) {
+		String bareSpecifier, long companyId, String url) {
 
 		_companyId = companyId;
 
-		_importMapsJSONObject = jsonFactory.createJSONObject();
-
-		_importMapsJSONObject.put(bareSpecifier, url);
+		_importMapsJSONObject = JSONUtil.put(bareSpecifier, url);
 	}
 
 	@Override

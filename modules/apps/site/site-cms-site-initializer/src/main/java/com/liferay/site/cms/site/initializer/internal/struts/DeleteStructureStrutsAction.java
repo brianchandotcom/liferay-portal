@@ -11,6 +11,7 @@ import com.liferay.object.service.ObjectDefinitionService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -69,9 +70,7 @@ public class DeleteStructureStrutsAction implements StrutsAction {
 			_deleteStructures(objectDefinitionId);
 		}
 		catch (Exception exception) {
-			jsonObject = _jsonFactory.createJSONObject();
-
-			jsonObject.put(
+			jsonObject = JSONUtil.put(
 				"error",
 				_language.get(
 					httpServletRequest.getLocale(),

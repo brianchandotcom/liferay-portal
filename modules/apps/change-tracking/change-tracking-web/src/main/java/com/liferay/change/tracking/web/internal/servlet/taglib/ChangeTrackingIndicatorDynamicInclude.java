@@ -33,7 +33,6 @@ import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.content.security.policy.ContentSecurityPolicyNonceProviderUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
@@ -563,9 +562,7 @@ public class ChangeTrackingIndicatorDynamicInclude extends BaseDynamicInclude {
 				themeDisplay.getCompanyId());
 
 			if (!ctRemotes.isEmpty()) {
-				JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-				jsonArray.put(
+				JSONArray jsonArray = JSONUtil.put(
 					JSONUtil.put(
 						"href",
 						PortletURLBuilder.create(
@@ -956,9 +953,6 @@ public class ChangeTrackingIndicatorDynamicInclude extends BaseDynamicInclude {
 	private CTSettingsConfigurationHelper _ctSettingsConfigurationHelper;
 
 	private volatile CTConfiguration _defaultCTConfiguration;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private Language _language;

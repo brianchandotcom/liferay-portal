@@ -19,8 +19,8 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONSerializer;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.util.AggregateResourceBundle;
 import com.liferay.portal.kernel.util.LinkedHashMapBuilder;
@@ -127,19 +127,16 @@ public class DDMFormBuilderSettingsRetrieverHelperImpl
 			new StructureNameComparator(true));
 
 		for (DDMStructure ddmStructure : ddmStructures) {
-			JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-			jsonObject.put(
-				"description", ddmStructure.getDescription(locale, true)
-			).put(
-				"icon", "forms"
-			).put(
-				"id", ddmStructure.getStructureId()
-			).put(
-				"name", ddmStructure.getName(locale, true)
-			);
-
-			jsonArray.put(jsonObject);
+			jsonArray.put(
+				JSONUtil.put(
+					"description", ddmStructure.getDescription(locale, true)
+				).put(
+					"icon", "forms"
+				).put(
+					"id", ddmStructure.getStructureId()
+				).put(
+					"name", ddmStructure.getName(locale, true)
+				));
 		}
 
 		return jsonArray;

@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -116,30 +117,18 @@ public class UpgradeDDMFormInstanceSettingsTest {
 	}
 
 	protected JSONArray createFieldValues(boolean hasSetting) {
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		jsonArray.put(
-			getFieldValueJSONObject("requireCaptcha", "false")
-		).put(
-			getFieldValueJSONObject("redirectURL", "")
-		).put(
+		JSONArray jsonArray = JSONUtil.putAll(
+			getFieldValueJSONObject("requireCaptcha", "false"),
+			getFieldValueJSONObject("redirectURL", ""),
 			getFieldValueJSONObject(
-				"storageType", StorageType.DEFAULT.getValue())
-		).put(
-			getFieldValueJSONObject("workflowDefinition", "")
-		).put(
-			getFieldValueJSONObject("sendEmailNotification", "false")
-		).put(
-			getFieldValueJSONObject("emailFromName", "")
-		).put(
-			getFieldValueJSONObject("emailFromAddress", "")
-		).put(
-			getFieldValueJSONObject("emailToAddress", "")
-		).put(
-			getFieldValueJSONObject("emailSubject", "")
-		).put(
-			getFieldValueJSONObject("published", "false")
-		);
+				"storageType", StorageType.DEFAULT.getValue()),
+			getFieldValueJSONObject("workflowDefinition", ""),
+			getFieldValueJSONObject("sendEmailNotification", "false"),
+			getFieldValueJSONObject("emailFromName", ""),
+			getFieldValueJSONObject("emailFromAddress", ""),
+			getFieldValueJSONObject("emailToAddress", ""),
+			getFieldValueJSONObject("emailSubject", ""),
+			getFieldValueJSONObject("published", "false"));
 
 		if (hasSetting) {
 			jsonArray.put(
@@ -169,9 +158,7 @@ public class UpgradeDDMFormInstanceSettingsTest {
 	}
 
 	protected String createSettings(boolean hasSetting) {
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		JSONObject jsonObject = JSONUtil.put(
 			"availableLanguageIdss", getAvailableLanguagesJSONArray("en_US")
 		).put(
 			"defaultLanguageId", "en_US"
@@ -185,25 +172,17 @@ public class UpgradeDDMFormInstanceSettingsTest {
 	}
 
 	protected JSONArray getAvailableLanguagesJSONArray(String languageId) {
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		jsonArray.put(languageId);
-
-		return jsonArray;
+		return JSONUtil.put(languageId);
 	}
 
 	protected JSONObject getFieldValueJSONObject(String name, String value) {
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"instanceId", RandomTestUtil.randomString()
 		).put(
 			"name", name
 		).put(
 			"value", value
 		);
-
-		return jsonObject;
 	}
 
 	protected JSONArray getFieldValuesJSONArray(String settings)

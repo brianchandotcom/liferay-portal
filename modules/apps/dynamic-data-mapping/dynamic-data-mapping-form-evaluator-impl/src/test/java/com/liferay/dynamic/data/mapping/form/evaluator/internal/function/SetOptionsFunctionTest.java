@@ -10,6 +10,7 @@ import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.util.KeyValuePair;
@@ -52,21 +53,14 @@ public class SetOptionsFunctionTest {
 			"pt_BR"
 		);
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
+		JSONArray jsonArray = JSONUtil.putAll(
+			_createJSONObject("label1", "value1"),
+			_createJSONObject("label2", "value2"),
+			_createJSONObject("label3", "value3"));
 
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		jsonArray.put(
-			_createJSONObject("label1", "value1")
-		).put(
-			_createJSONObject("label2", "value2")
-		).put(
-			_createJSONObject("label3", "value3")
-		);
-
-		jsonObject.put("pt_BR", jsonArray);
-
-		String json = jsonObject.toString();
+		String json = JSONUtil.put(
+			"pt_BR", jsonArray
+		).toString();
 
 		DefaultDDMExpressionObserver spyDefaultDDMExpressionObserver =
 			Mockito.spy(new DefaultDDMExpressionObserver());
@@ -170,15 +164,11 @@ public class SetOptionsFunctionTest {
 	}
 
 	private JSONObject _createJSONObject(String label, String value) {
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"label", label
 		).put(
 			"value", value
 		);
-
-		return jsonObject;
 	}
 
 	private static final JSONFactory _jsonFactory = new JSONFactoryImpl();

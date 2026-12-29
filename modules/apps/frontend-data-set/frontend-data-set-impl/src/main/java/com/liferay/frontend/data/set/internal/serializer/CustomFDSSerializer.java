@@ -714,8 +714,6 @@ public class CustomFDSSerializer implements FDSSerializer {
 	public JSONArray serializeViews(
 		String fdsName, HttpServletRequest httpServletRequest) {
 
-		JSONArray defaultViewsJSONArray = _jsonFactory.createJSONArray();
-
 		Map<String, Object> dataSetObjectEntryProperties =
 			getDataSetObjectEntryProperties(fdsName, httpServletRequest);
 
@@ -787,157 +785,162 @@ public class CustomFDSSerializer implements FDSSerializer {
 			}
 		}
 
-		defaultViewsJSONArray.put(
-			() -> {
-				List<ObjectEntry> objectEntries = getRelatedObjectEntries(
-					fdsName, httpServletRequest, (Predicate)null,
-					"dataSetToDataSetCardsSections");
+		return _getEnabledViewsJSONArray(
+			JSONUtil.put(
+				() -> {
+					List<ObjectEntry> objectEntries = getRelatedObjectEntries(
+						fdsName, httpServletRequest, (Predicate)null,
+						"dataSetToDataSetCardsSections");
 
-				if (objectEntries.isEmpty()) {
-					return null;
+					if (objectEntries.isEmpty()) {
+						return null;
+					}
+
+					return JSONUtil.put(
+						"contentRenderer", "cards"
+					).put(
+						"default", defaultVisualizationMode.equals("cards")
+					).put(
+						"label", LanguageUtil.get(httpServletRequest, "cards")
+					).put(
+						"name", "cards"
+					).put(
+						"schema", _serializeViewSchema(objectEntries)
+					).put(
+						"thumbnail", "cards2"
+					);
 				}
+			).put(
+				() -> {
+					List<ObjectEntry> objectEntries = getRelatedObjectEntries(
+						fdsName, httpServletRequest, (Predicate)null,
+						"dataSetToDataSetListSections");
 
-				return JSONUtil.put(
-					"contentRenderer", "cards"
-				).put(
-					"default", defaultVisualizationMode.equals("cards")
-				).put(
-					"label", LanguageUtil.get(httpServletRequest, "cards")
-				).put(
-					"name", "cards"
-				).put(
-					"schema", _serializeViewSchema(objectEntries)
-				).put(
-					"thumbnail", "cards2"
-				);
-			}
-		).put(
-			() -> {
-				List<ObjectEntry> objectEntries = getRelatedObjectEntries(
-					fdsName, httpServletRequest, (Predicate)null,
-					"dataSetToDataSetListSections");
+					if (objectEntries.isEmpty()) {
+						return null;
+					}
 
-				if (objectEntries.isEmpty()) {
-					return null;
+					return JSONUtil.put(
+						"contentRenderer", "list"
+					).put(
+						"default", defaultVisualizationMode.equals("list")
+					).put(
+						"label",
+						LanguageUtil.get(httpServletRequest, "list[noun]")
+					).put(
+						"name", "list"
+					).put(
+						"schema", _serializeViewSchema(objectEntries)
+					).put(
+						"thumbnail", "list"
+					);
 				}
+			).put(
+				() -> {
+					List<ObjectEntry> objectEntries =
+						getSortedRelatedObjectEntries(
+							fdsName, httpServletRequest, (Predicate)null,
+							"tableSectionsOrder",
+							"dataSetToDataSetTableSections");
 
-				return JSONUtil.put(
-					"contentRenderer", "list"
-				).put(
-					"default", defaultVisualizationMode.equals("list")
-				).put(
-					"label", LanguageUtil.get(httpServletRequest, "list[noun]")
-				).put(
-					"name", "list"
-				).put(
-					"schema", _serializeViewSchema(objectEntries)
-				).put(
-					"thumbnail", "list"
-				);
-			}
-		).put(
-			() -> {
-				List<ObjectEntry> objectEntries = getSortedRelatedObjectEntries(
-					fdsName, httpServletRequest, (Predicate)null,
-					"tableSectionsOrder", "dataSetToDataSetTableSections");
+					if (objectEntries.isEmpty()) {
+						return null;
+					}
 
-				if (objectEntries.isEmpty()) {
-					return null;
-				}
+					JSONArray fieldsJSONArray = JSONUtil.toJSONArray(
+						objectEntries,
+						(ObjectEntry objectEntry) -> {
+							Map<String, Object> properties =
+								objectEntry.getProperties();
 
-				JSONArray fieldsJSONArray = JSONUtil.toJSONArray(
-					objectEntries,
-					(ObjectEntry objectEntry) -> {
-						Map<String, Object> properties =
-							objectEntry.getProperties();
+							String fieldName = (String)properties.get(
+								"fieldName");
 
-						String fieldName = (String)properties.get("fieldName");
+							JSONObject schemaFieldJSONObject = schemaFields.get(
+								fieldName);
 
-						JSONObject schemaFieldJSONObject = schemaFields.get(
-							fieldName);
+							if (schemaFieldJSONObject == null) {
+								schemaFieldJSONObject =
+									_jsonFactory.createJSONObject();
+							}
 
-						if (schemaFieldJSONObject == null) {
-							schemaFieldJSONObject =
-								_jsonFactory.createJSONObject();
-						}
+							schemaFieldJSONObject.put(
+								"contentRenderer",
+								String.valueOf(properties.get("renderer"))
+							).put(
+								"fieldName", fieldName
+							).put(
+								"label",
+								MapUtil.getWithFallbackKey(
+									properties, "label", "fieldName")
+							).put(
+								"sortable", (boolean)properties.get("sortable")
+							);
 
-						schemaFieldJSONObject.put(
-							"contentRenderer",
-							String.valueOf(properties.get("renderer"))
-						).put(
-							"fieldName", fieldName
-						).put(
-							"label",
-							MapUtil.getWithFallbackKey(
-								properties, "label", "fieldName")
-						).put(
-							"sortable", (boolean)properties.get("sortable")
-						);
+							String rendererType = String.valueOf(
+								properties.get("rendererType"));
 
-						String rendererType = String.valueOf(
-							properties.get("rendererType"));
+							if (!Objects.equals(
+									rendererType, "clientExtension")) {
 
-						if (!Objects.equals(rendererType, "clientExtension")) {
-							return schemaFieldJSONObject;
-						}
-
-						String externalReferenceCode = String.valueOf(
-							properties.get("renderer"));
-
-						FDSCellRendererCET fdsCellRendererCET =
-							(FDSCellRendererCET)_cetManager.getCET(
-								PortalUtil.getCompanyId(httpServletRequest),
-								externalReferenceCode);
-
-						if (fdsCellRendererCET == null) {
-							boolean clientExtension =
-								schemaFieldJSONObject.getBoolean(
-									"contentRendererClientExtension");
-
-							if (!clientExtension) {
 								return schemaFieldJSONObject;
 							}
 
-							if (_log.isWarnEnabled()) {
-								_log.warn(
-									"No frontend data set cell renderer " +
-										"client extension type found for " +
-											externalReferenceCode);
+							String externalReferenceCode = String.valueOf(
+								properties.get("renderer"));
+
+							FDSCellRendererCET fdsCellRendererCET =
+								(FDSCellRendererCET)_cetManager.getCET(
+									PortalUtil.getCompanyId(httpServletRequest),
+									externalReferenceCode);
+
+							if (fdsCellRendererCET == null) {
+								boolean clientExtension =
+									schemaFieldJSONObject.getBoolean(
+										"contentRendererClientExtension");
+
+								if (!clientExtension) {
+									return schemaFieldJSONObject;
+								}
+
+								if (_log.isWarnEnabled()) {
+									_log.warn(
+										"No frontend data set cell renderer " +
+											"client extension type found for " +
+												externalReferenceCode);
+								}
+
+								return schemaFieldJSONObject.put(
+									"contentRenderer", "default"
+								).put(
+									"contentRendererClientExtension", false
+								);
 							}
 
 							return schemaFieldJSONObject.put(
-								"contentRenderer", "default"
+								"contentRendererClientExtension", true
 							).put(
-								"contentRendererClientExtension", false
+								"contentRendererModuleURL",
+								"default from " + fdsCellRendererCET.getURL()
 							);
-						}
+						});
 
-						return schemaFieldJSONObject.put(
-							"contentRendererClientExtension", true
-						).put(
-							"contentRendererModuleURL",
-							"default from " + fdsCellRendererCET.getURL()
-						);
-					});
-
-				return JSONUtil.put(
-					"contentRenderer", "table"
-				).put(
-					"default", defaultVisualizationMode.equals("table")
-				).put(
-					"label", LanguageUtil.get(httpServletRequest, "table")
-				).put(
-					"name", "table"
-				).put(
-					"schema", JSONUtil.put("fields", fieldsJSONArray)
-				).put(
-					"thumbnail", "table"
-				);
-			}
-		);
-
-		return _getEnabledViewsJSONArray(
-			defaultViewsJSONArray, defaultVisualizationMode, httpServletRequest,
+					return JSONUtil.put(
+						"contentRenderer", "table"
+					).put(
+						"default", defaultVisualizationMode.equals("table")
+					).put(
+						"label", LanguageUtil.get(httpServletRequest, "table")
+					).put(
+						"name", "table"
+					).put(
+						"schema", JSONUtil.put("fields", fieldsJSONArray)
+					).put(
+						"thumbnail", "table"
+					);
+				}
+			),
+			defaultVisualizationMode, httpServletRequest,
 			MapUtil.getString(
 				dataSetObjectEntryProperties, "visualizationModes"));
 	}

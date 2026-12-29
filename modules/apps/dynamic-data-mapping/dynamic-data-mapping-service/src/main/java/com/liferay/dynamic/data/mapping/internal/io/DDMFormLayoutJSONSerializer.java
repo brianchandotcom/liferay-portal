@@ -20,6 +20,7 @@ import com.liferay.dynamic.data.mapping.util.LocalizedValueUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
@@ -92,9 +93,8 @@ public class DDMFormLayoutJSONSerializer implements DDMFormLayoutSerializer {
 	}
 
 	protected JSONObject toJSONObject(DDMFormLayoutColumn ddmFormLayoutColumn) {
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put("size", ddmFormLayoutColumn.getSize());
+		JSONObject jsonObject = JSONUtil.put(
+			"size", ddmFormLayoutColumn.getSize());
 
 		_addFieldNames(jsonObject, ddmFormLayoutColumn.getDDMFormFieldNames());
 

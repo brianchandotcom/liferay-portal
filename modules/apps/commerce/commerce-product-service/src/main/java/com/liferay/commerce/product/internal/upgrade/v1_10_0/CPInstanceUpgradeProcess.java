@@ -9,6 +9,7 @@ import com.liferay.portal.kernel.dao.jdbc.AutoBatchPreparedStatementUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 
 import java.sql.PreparedStatement;
@@ -80,16 +81,12 @@ public class CPInstanceUpgradeProcess extends UpgradeProcess {
 						valueOutputJSONArray.put(resultSet3.getString("key_"));
 					}
 
-					JSONObject outputJSONObject =
-						_jsonFactory.createJSONObject();
-
-					outputJSONObject.put(
-						"key", resultSet2.getString("key_")
-					).put(
-						"value", valueOutputJSONArray
-					);
-
-					outputJSONArray.put(outputJSONObject);
+					outputJSONArray.put(
+						JSONUtil.put(
+							"key", resultSet2.getString("key_")
+						).put(
+							"value", valueOutputJSONArray
+						));
 				}
 
 				preparedStatement.setString(1, outputJSONArray.toString());

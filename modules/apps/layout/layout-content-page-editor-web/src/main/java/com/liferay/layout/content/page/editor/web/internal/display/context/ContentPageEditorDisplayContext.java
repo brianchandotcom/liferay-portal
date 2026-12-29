@@ -12,7 +12,6 @@ import com.liferay.design.library.util.DesignLibraryUtil;
 import com.liferay.exportimport.kernel.staging.Staging;
 import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentPortletKeys;
-import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.model.FragmentComposition;
 import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.renderer.DefaultFragmentRendererContext;
@@ -78,7 +77,6 @@ import com.liferay.portal.kernel.editor.configuration.EditorConfiguration;
 import com.liferay.portal.kernel.editor.configuration.EditorConfigurationFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -389,26 +387,16 @@ public class ContentPageEditorDisplayContext {
 					themeDisplay)
 			).put(
 				"fragmentCollections",
-				() -> {
-					JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-					for (FragmentCollection fragmentCollection :
-							FragmentCollectionLocalServiceUtil.
-								getFragmentCollections(
-									themeDisplay.getScopeGroupId(),
-									QueryUtil.ALL_POS, QueryUtil.ALL_POS)) {
-
-						jsonArray.put(
-							JSONUtil.put(
-								"fragmentCollectionId",
-								fragmentCollection.getFragmentCollectionId()
-							).put(
-								"name", fragmentCollection.getName()
-							));
-					}
-
-					return jsonArray;
-				}
+				() -> JSONUtil.toJSONArray(
+					FragmentCollectionLocalServiceUtil.getFragmentCollections(
+						themeDisplay.getScopeGroupId(), QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS),
+					fragmentCollection -> JSONUtil.put(
+						"fragmentCollectionId",
+						fragmentCollection.getFragmentCollectionId()
+					).put(
+						"name", fragmentCollection.getName()
+					))
 			).put(
 				"fragmentCompositionDescriptionMaxLength",
 				() -> ModelHintsUtil.getMaxLength(

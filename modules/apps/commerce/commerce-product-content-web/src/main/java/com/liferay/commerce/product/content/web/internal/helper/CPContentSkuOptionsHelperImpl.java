@@ -17,6 +17,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
@@ -68,9 +69,7 @@ public class CPContentSkuOptionsHelperImpl
 		}
 
 		for (SkuOption skuOption : skuOptions) {
-			JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-			jsonObject.put(
+			JSONObject jsonObject = JSONUtil.put(
 				"key", skuOption.getSkuOptionKey()
 			).put(
 				"skuOptionName", skuOption.getSkuOptionName()

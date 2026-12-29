@@ -350,6 +350,15 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 				getAllChildTokens(
 					firstChildDetailAST, true, TokenTypes.IDENT)) {
 
+			DetailAST parentDetailAST = identDetailAST.getParent();
+
+			if ((parentDetailAST.getType() == TokenTypes.METHOD_CALL) ||
+				((parentDetailAST.getType() == TokenTypes.DOT) &&
+				 !equals(parentDetailAST.getFirstChild(), identDetailAST))) {
+
+				continue;
+			}
+
 			String name = identDetailAST.getText();
 
 			if (!name.equals(loopVariableName) &&
@@ -444,15 +453,6 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 	}
 
 	private boolean _isEffectivelyFinal(DetailAST identDetailAST, String name) {
-		DetailAST parentDetailAST = identDetailAST.getParent();
-
-		if ((parentDetailAST.getType() == TokenTypes.METHOD_CALL) ||
-			((parentDetailAST.getType() == TokenTypes.DOT) &&
-			 !equals(parentDetailAST.getFirstChild(), identDetailAST))) {
-
-			return true;
-		}
-
 		DetailAST variableDefinitionDetailAST = getVariableDefinitionDetailAST(
 			identDetailAST, name, false);
 
@@ -464,7 +464,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 				getVariableCallerDetailASTs(
 					variableDefinitionDetailAST, name)) {
 
-			parentDetailAST = variableCallerDetailAST.getParent();
+			DetailAST parentDetailAST = variableCallerDetailAST.getParent();
 
 			if (TokenUtil.isOfType(
 					parentDetailAST, TokenTypes.DEC, TokenTypes.INC,

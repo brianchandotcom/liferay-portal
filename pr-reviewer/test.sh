@@ -16,6 +16,7 @@ function main {
 	_test_is_transient_error
 	_test_salvage_chance
 	_test_salvage_violations
+	_test_write_model_json_file
 
 	echo ""
 	echo "Ran ${_TESTS_RUN} tests, ${_TESTS_FAILED} failed."
@@ -66,6 +67,28 @@ function _assert_extract_last_json_block {
 	fi
 
 	_assert_equals "${chance}" "${expected}" "${message}"
+}
+
+function _assert_write_model_json_file {
+	local expected=${2}
+	local message=${3}
+	local response=${1}
+
+	local pr_dir
+
+	pr_dir=$(mktemp -d)
+
+	_RAW=$(jq --arg result "${response}" --null-input '{result: $result}')
+
+	_write_model_json_file sonnet-4.6
+
+	_assert_equals "$(jq --raw-output '.failure_type // .chance' ${pr_dir}/sonnet-4.6.json)" "${expected}" "${message}"
+
+	rm -fr ${pr_dir}
+}
+
+function _invoke_model {
+	echo "${_RAW}"
 }
 
 function _test_classify_failure {
@@ -136,6 +159,7 @@ function _test_is_transient_error {
 function _test_salvage_chance {
 	_assert_equals "$(printf "%s" '**chance**: 46, details below' | _salvage_chance)" 46 "Salvage a chance from a Markdown reply."
 	_assert_equals "$(printf "%s" 'I could not review.' | _salvage_chance)" "" "Salvage nothing when there is no chance."
+	_assert_equals "$(printf "%s" '{"chance": 150, "violations": ["uses "quotes""]}' | _salvage_chance)" 100 "Salvage a chance above 100 as 100."
 	_assert_equals "$(printf "%s" '{"chance": 72, "violations": ["uses "quotes""]}' | _salvage_chance)" 72 "Salvage a chance from malformed JSON."
 }
 
@@ -150,6 +174,17 @@ function _test_salvage_violations {
 	_assert_equals "$(printf "%s" '{"chance": 5, "violations": ["bad "quotes" here", "second"]}' | _salvage_violations)" '"bad "quotes" here", "second"' "Salvage the violations text from malformed JSON."
 }
 
+function _test_write_model_json_file {
+	_assert_write_model_json_file '{"chance": "85%", "violations": ["x"]}' malformed_json "Fail on an unreadable chance."
+	_assert_write_model_json_file '{"chance": "95", "violations": ["x"]}' 95 "Convert a numeric string chance."
+	_assert_write_model_json_file '{"chance": -0, "violations": ["x"]}' 0 "Read a negative zero chance as 0."
+	_assert_write_model_json_file '{"chance": -5, "violations": ["x"]}' malformed_json "Fail on a negative chance."
+	_assert_write_model_json_file '{"chance": 0.5, "violations": ["x"]}' 1 "Round a fractional chance up."
+	_assert_write_model_json_file '{"chance": 150, "violations": ["x"]}' 100 "Cap a chance above 100."
+	_assert_write_model_json_file '{"chance": 42, "violations": ["x"]}' 42 "Keep a whole number chance."
+}
+
+_RAW=""
 _TESTS_FAILED=0
 _TESTS_RUN=0
 

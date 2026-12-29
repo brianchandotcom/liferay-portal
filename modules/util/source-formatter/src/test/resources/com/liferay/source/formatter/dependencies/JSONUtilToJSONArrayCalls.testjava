@@ -289,6 +289,16 @@ public class JSONUtilToJSONArrayCalls {
 			});
 	}
 
+	public JSONArray method24(List<String> names) throws Exception {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(() -> "name_" + name);
+		}
+
+		return jsonArray;
+	}
+
 	private List<String> _getNames(JSONArray jsonArray) {
 		return JSONUtil.toStringList(jsonArray);
 	}

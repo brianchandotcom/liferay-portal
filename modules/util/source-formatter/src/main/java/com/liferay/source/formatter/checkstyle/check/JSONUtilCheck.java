@@ -357,6 +357,14 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 
 		DetailAST childDetailAST = firstChildDetailAST.getFirstChild();
+
+		if (TokenUtil.isOfType(firstChildDetailAST, TokenTypes.LAMBDA) ||
+			TokenUtil.isOfType(
+				childDetailAST, TokenTypes.LAMBDA, TokenTypes.METHOD_REF)) {
+
+			return;
+		}
+
 		String loopVariableName = getName(variableDefinitionDetailAST);
 
 		if ((childDetailAST.getType() == TokenTypes.IDENT) &&

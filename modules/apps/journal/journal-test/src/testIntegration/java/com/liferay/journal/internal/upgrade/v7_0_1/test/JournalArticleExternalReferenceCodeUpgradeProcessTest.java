@@ -6,6 +6,7 @@
 package com.liferay.journal.internal.upgrade.v7_0_1.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.journal.constants.JournalContentPortletKeys;
 import com.liferay.journal.constants.JournalFolderConstants;
 import com.liferay.journal.model.JournalArticle;
@@ -19,7 +20,13 @@ import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.orm.EntityCache;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.LayoutRevision;
+import com.liferay.portal.kernel.model.PortletItem;
+import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.service.LayoutRevisionLocalService;
+import com.liferay.portal.kernel.service.PortletItemLocalService;
+import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -28,6 +35,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.test.rule.Inject;
@@ -35,6 +43,7 @@ import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 import com.liferay.portal.upgrade.test.util.UpgradeTestUtil;
+import com.liferay.portlet.PortletPreferencesImpl;
 import com.liferay.site.navigation.model.SiteNavigationMenu;
 import com.liferay.site.navigation.model.SiteNavigationMenuItem;
 import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
@@ -65,6 +74,7 @@ public class JournalArticleExternalReferenceCodeUpgradeProcessTest {
 	@TestInfo("LPD-123236")
 	public void testUpgrade() throws Exception {
 		_testUpgradeLiveGroup();
+		_testUpgradePortletPreferences();
 		_testUpgradeSharedResourcePrimKey();
 		_testUpgradeStagingGroup();
 		_testUpgradeWithoutRemoteStaging();
@@ -108,6 +118,40 @@ public class JournalArticleExternalReferenceCodeUpgradeProcessTest {
 
 		_entityCache.clearCache();
 		_multiVMPool.clear();
+	}
+
+	private void _testPortletPreferences(
+			Group group, String groupExternalReferenceCode, long ownerId,
+			int ownerType, long plid, String lfrScopeType, boolean upgraded)
+		throws Exception {
+
+		JournalArticle journalArticle = _addJournalArticle(group);
+
+		PortletPreferences portletPreferences = new PortletPreferencesImpl();
+
+		portletPreferences.setValue(
+			"articleExternalReferenceCode", journalArticle.getArticleId());
+		portletPreferences.setValue(
+			"groupExternalReferenceCode", groupExternalReferenceCode);
+		portletPreferences.setValue("lfrScopeType", lfrScopeType);
+
+		String portletId =
+			JournalContentPortletKeys.JOURNAL_CONTENT + "_INSTANCE_" +
+				RandomTestUtil.randomString();
+
+		_portletPreferencesLocalService.addPortletPreferences(
+			group.getCompanyId(), ownerId, ownerType, plid, portletId, null,
+			PortletPreferencesFactoryUtil.toXML(portletPreferences));
+
+		_runUpgrade();
+
+		portletPreferences = _portletPreferencesLocalService.fetchPreferences(
+			group.getCompanyId(), ownerId, ownerType, plid, portletId);
+
+		Assert.assertEquals(
+			upgraded ? journalArticle.getArticleResourceUuid() :
+				journalArticle.getArticleId(),
+			portletPreferences.getValue("articleExternalReferenceCode", null));
 	}
 
 	private void _testReferences(
@@ -173,18 +217,83 @@ public class JournalArticleExternalReferenceCodeUpgradeProcessTest {
 		Group group = _addLiveGroup();
 
 		JournalArticle journalArticle1 = _addJournalArticle(group);
-		JournalArticle journalArticle2 = JournalTestUtil.addArticle(
+		JournalArticle journalArticle2 = _addJournalArticle(group);
+
+		JournalArticle journalArticle3 = _updateExternalReferenceCode(
+			journalArticle1.getArticleId(),
+			JournalTestUtil.updateArticle(journalArticle2));
+
+		JournalArticle journalArticle4 = _updateExternalReferenceCode(
+			String.valueOf(RandomTestUtil.nextLong()),
+			_addJournalArticle(group));
+		JournalArticle journalArticle5 = JournalTestUtil.addArticle(
 			group.getGroupId(),
 			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
 
 		_testReferences(
-			journalArticle1.getArticleResourceUuid(),
+			journalArticle2.getArticleResourceUuid(),
 			journalArticle1.getArticleId(), group, null);
 
 		_assertExternalReferenceCode(
 			journalArticle1.getArticleResourceUuid(), journalArticle1);
 		_assertExternalReferenceCode(
-			journalArticle2.getExternalReferenceCode(), journalArticle2);
+			journalArticle2.getArticleResourceUuid(), journalArticle2);
+		_assertExternalReferenceCode(
+			journalArticle2.getArticleResourceUuid(), journalArticle3);
+		_assertExternalReferenceCode(
+			journalArticle4.getArticleResourceUuid(), journalArticle4);
+		_assertExternalReferenceCode(
+			journalArticle5.getExternalReferenceCode(), journalArticle5);
+	}
+
+	private void _testUpgradePortletPreferences() throws Exception {
+		Group group = _addLiveGroup();
+
+		Layout layout = LayoutTestUtil.addTypePortletLayout(group);
+
+		_testPortletPreferences(
+			group, RandomTestUtil.randomString(),
+			PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(), "company",
+			false);
+		_testPortletPreferences(
+			group, RandomTestUtil.randomString(),
+			PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(), "layout",
+			false);
+		_testPortletPreferences(
+			group, RandomTestUtil.randomString(),
+			PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(), null, true);
+
+		LayoutRevision layoutRevision =
+			_layoutRevisionLocalService.createLayoutRevision(
+				_counterLocalService.increment());
+
+		layoutRevision.setGroupId(group.getGroupId());
+		layoutRevision.setCompanyId(group.getCompanyId());
+
+		layoutRevision = _layoutRevisionLocalService.addLayoutRevision(
+			layoutRevision);
+
+		_testPortletPreferences(
+			group, null, PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+			layoutRevision.getLayoutRevisionId(), null, true);
+
+		PortletItem portletItem = _portletItemLocalService.addPortletItem(
+			TestPropsValues.getUserId(), group.getGroupId(),
+			RandomTestUtil.randomString(),
+			JournalContentPortletKeys.JOURNAL_CONTENT,
+			com.liferay.portal.kernel.model.PortletPreferences.class.getName());
+
+		_testPortletPreferences(
+			group, null, portletItem.getPortletItemId(),
+			PortletKeys.PREFS_OWNER_TYPE_ARCHIVED, 0, null, true);
+
+		_testPortletPreferences(
+			group, null, group.getGroupId(), PortletKeys.PREFS_OWNER_TYPE_GROUP,
+			0, null, true);
 	}
 
 	private void _testUpgradeSharedResourcePrimKey() throws Exception {
@@ -278,6 +387,9 @@ public class JournalArticleExternalReferenceCodeUpgradeProcessTest {
 	}
 
 	@Inject
+	private CounterLocalService _counterLocalService;
+
+	@Inject
 	private EntityCache _entityCache;
 
 	@Inject
@@ -287,7 +399,16 @@ public class JournalArticleExternalReferenceCodeUpgradeProcessTest {
 	private JournalArticleLocalService _journalArticleLocalService;
 
 	@Inject
+	private LayoutRevisionLocalService _layoutRevisionLocalService;
+
+	@Inject
 	private MultiVMPool _multiVMPool;
+
+	@Inject
+	private PortletItemLocalService _portletItemLocalService;
+
+	@Inject
+	private PortletPreferencesLocalService _portletPreferencesLocalService;
 
 	@Inject
 	private SiteNavigationMenuItemLocalService

@@ -29,4 +29,12 @@ public class JSONUtilPutAllCalls {
 		return JSONUtil.put("value1");
 	}
 
+	public JSONArray method4() {
+		return JSONUtil.put(
+			() -> "value1"
+		).put(
+			() -> "value2"
+		);
+	}
+
 }

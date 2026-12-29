@@ -152,7 +152,9 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		DetailAST elistDetailAST = methodCallDetailAST.findFirstToken(
 			TokenTypes.ELIST);
 
-		if (elistDetailAST.getChildCount() != 1) {
+		if ((elistDetailAST.getChildCount() != 1) ||
+			_isLambdaOrMethodReference(elistDetailAST.getFirstChild())) {
+
 			return;
 		}
 
@@ -170,11 +172,19 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		DetailAST nextSiblingDetailAST = methodCallDetailAST.getNextSibling();
 
-		if ((nextSiblingDetailAST.getType() == TokenTypes.IDENT) &&
-			Objects.equals(nextSiblingDetailAST.getText(), "put")) {
+		if ((nextSiblingDetailAST.getType() != TokenTypes.IDENT) ||
+			!Objects.equals(nextSiblingDetailAST.getText(), "put")) {
 
-			log(methodCallDetailAST, _MSG_USE_JSON_UTIL_PUT_ALL);
+			return;
 		}
+
+		elistDetailAST = parentDetailAST.findFirstToken(TokenTypes.ELIST);
+
+		if (_isLambdaOrMethodReference(elistDetailAST.getFirstChild())) {
+			return;
+		}
+
+		log(methodCallDetailAST, _MSG_USE_JSON_UTIL_PUT_ALL);
 	}
 
 	private void _checkStringValueOfCalls(DetailAST detailAST) {
@@ -352,19 +362,13 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		firstChildDetailAST = elistDetailAST.getFirstChild();
 
-		if (containsVariableName(firstChildDetailAST, variableName, false)) {
+		if (containsVariableName(firstChildDetailAST, variableName, false) ||
+			_isLambdaOrMethodReference(firstChildDetailAST)) {
+
 			return;
 		}
 
 		DetailAST childDetailAST = firstChildDetailAST.getFirstChild();
-
-		if (TokenUtil.isOfType(firstChildDetailAST, TokenTypes.LAMBDA) ||
-			TokenUtil.isOfType(
-				childDetailAST, TokenTypes.LAMBDA, TokenTypes.METHOD_REF)) {
-
-			return;
-		}
-
 		String loopVariableName = getName(variableDefinitionDetailAST);
 
 		if ((childDetailAST.getType() == TokenTypes.IDENT) &&
@@ -621,6 +625,22 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 
 		return _isJSONUtilCall(firstChildDetailAST);
+	}
+
+	private boolean _isLambdaOrMethodReference(DetailAST detailAST) {
+		if (detailAST == null) {
+			return false;
+		}
+
+		if (TokenUtil.isOfType(detailAST, TokenTypes.LAMBDA) ||
+			TokenUtil.isOfType(
+				detailAST.getFirstChild(), TokenTypes.LAMBDA,
+				TokenTypes.METHOD_REF)) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private static final String[] _COLLECTION_TYPE_NAMES = {

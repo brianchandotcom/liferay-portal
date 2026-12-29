@@ -105,21 +105,15 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 				nextSiblingDetailAST, variableName, "put");
 
 			if (fullIdent2 != null) {
-				int count = 0;
-
-				for (DetailAST identDetailAST :
+				for (DetailAST childDetailAST :
 						getAllChildTokens(
-							nextSiblingDetailAST, true, TokenTypes.IDENT)) {
+							nextSiblingDetailAST, true, TokenTypes.ELIST)) {
 
-					if (!variableName.equals(identDetailAST.getText())) {
-						continue;
+					if (containsVariableName(
+							childDetailAST, variableName, false)) {
+
+						return;
 					}
-
-					count++;
-				}
-
-				if (count > 1) {
-					return;
 				}
 
 				log(

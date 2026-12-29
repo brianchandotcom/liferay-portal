@@ -6,6 +6,7 @@
 package com.liferay.source.formatter.dependencies;
 
 import com.liferay.portal.json.JSONArrayImpl;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -15,6 +16,7 @@ import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -23,7 +25,7 @@ import java.util.function.Consumer;
  */
 public class JSONUtilToJSONArrayCalls {
 
-	public JSONArray method1(List<User> users) {
+	public JSONArray method1(List<User> users) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (User user : users) {
@@ -33,7 +35,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method2(String[] names) {
+	public JSONArray method2(String[] names) throws Exception {
 		JSONArray jsonArray = _jsonFactory.createJSONArray();
 
 		for (String name : names) {
@@ -43,7 +45,9 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method3(JSONFactory jsonFactory, Set<String> names) {
+	public JSONArray method3(JSONFactory jsonFactory, Set<String> names)
+		throws Exception {
+
 		JSONArray jsonArray = jsonFactory.createJSONArray();
 
 		for (String name : names) {
@@ -53,7 +57,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method4(User user) {
+	public JSONArray method4(User user) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (Role role : user.getRoles()) {
@@ -63,17 +67,17 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method5(List<com.liferay.portal.kernel.model.User> users) {
+	public JSONArray method5(Map<String, String> map) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
-		for (com.liferay.portal.kernel.model.User user : users) {
-			jsonArray.put(user.getFullName());
+		for (Map.Entry<String, String> entry : map.entrySet()) {
+			jsonArray.put(entry.getKey());
 		}
 
 		return jsonArray;
 	}
 
-	public JSONArray method6(List<String> names) {
+	public JSONArray method6(List<String> names) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (String name : names) {
@@ -83,7 +87,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method7(long[] ids) {
+	public JSONArray method7(long[] ids) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (long id : ids) {
@@ -93,7 +97,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method8(long[] ids) {
+	public JSONArray method8(long[] ids) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (Long id : ids) {
@@ -103,7 +107,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method9(Iterable<User> users) {
+	public JSONArray method9(Iterable<User> users) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (User user : users) {
@@ -113,7 +117,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method10(JSONObject jsonObject) {
+	public JSONArray method10(JSONObject jsonObject) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (Object object : jsonObject.getJSONArray("items")) {
@@ -123,7 +127,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method11(JSONObject jsonObject) {
+	public JSONArray method11(JSONObject jsonObject) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (Object object : (JSONArray)jsonObject.get("items")) {
@@ -133,7 +137,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method12() {
+	public JSONArray method12() throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (String name : _getNames(jsonArray)) {
@@ -143,7 +147,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method13(List<User> users) {
+	public JSONArray method13(List<User> users) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (User user : users) {
@@ -157,7 +161,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method14(List<String> names) {
+	public JSONArray method14(List<String> names) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (String name : names) {
@@ -167,7 +171,7 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method15(List<String> names) {
+	public JSONArray method15(List<String> names) throws Exception {
 		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
 
 		for (String name : names) {
@@ -179,7 +183,9 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
-	public JSONArray method16(List<String> names, boolean upperCase) {
+	public JSONArray method16(List<String> names, boolean upperCase)
+		throws Exception {
+
 		String prefix = "name";
 
 		if (upperCase) {
@@ -209,7 +215,9 @@ public class JSONUtilToJSONArrayCalls {
 		};
 	}
 
-	public JSONArray method18(Object object, List<String> names) {
+	public JSONArray method18(Object object, List<String> names)
+		throws Exception {
+
 		if (object instanceof String prefix) {
 			prefix = prefix.trim();
 
@@ -233,6 +241,52 @@ public class JSONUtilToJSONArrayCalls {
 		}
 
 		return jsonArray;
+	}
+
+	public JSONArray method20(List<String> names) {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name.trim());
+		}
+
+		return jsonArray;
+	}
+
+	public JSONArray method21(List<String> names) throws PortalException {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(name.trim());
+		}
+
+		return jsonArray;
+	}
+
+	public Consumer<String> method22() throws Exception {
+		return prefix -> {
+			JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+			for (String name : _names) {
+				jsonArray.put(name.trim());
+			}
+
+			_jsonArrays.add(jsonArray);
+		};
+	}
+
+	public JSONObject method23(List<String> names) {
+		return JSONUtil.put(
+			"names",
+			() -> {
+				JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+				for (String name : names) {
+					jsonArray.put(name.trim());
+				}
+
+				return jsonArray;
+			});
 	}
 
 	private List<String> _getNames(JSONArray jsonArray) {

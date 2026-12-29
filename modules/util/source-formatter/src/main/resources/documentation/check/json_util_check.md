@@ -107,13 +107,9 @@ for (User user : users) {
 `null`, while `put` adds them, so check the values before replacing a loop
 whose `put` can receive `null`.
 
-The two argument `JSONUtil.toJSONArray` throws `Exception`. In a method that
-does not declare it, pass a `Log` as the third argument instead:
-
-```java
-JSONArray jsonArray = JSONUtil.toJSONArray(
-    users, user -> JSONUtil.put("name", user.getFullName()), _log);
-```
+The check only reports loops in a method that declares `throws Exception` or
+in a lambda passed to a `put` method, where the two argument
+`JSONUtil.toJSONArray` compiles.
 
 ---
 

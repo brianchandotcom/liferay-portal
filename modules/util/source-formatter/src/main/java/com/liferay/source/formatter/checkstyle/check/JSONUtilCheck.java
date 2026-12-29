@@ -284,7 +284,8 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		DetailAST assignDetailAST, DetailAST detailAST, String variableName) {
 
 		if ((detailAST == null) ||
-			(detailAST.getType() != TokenTypes.LITERAL_FOR)) {
+			(detailAST.getType() != TokenTypes.LITERAL_FOR) ||
+			!_isExceptionAllowed(detailAST)) {
 
 			return;
 		}
@@ -503,6 +504,51 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 
 		return true;
+	}
+
+	private boolean _isExceptionAllowed(DetailAST detailAST) {
+		DetailAST parentDetailAST = getParentWithTokenType(
+			detailAST, TokenTypes.CTOR_DEF, TokenTypes.INSTANCE_INIT,
+			TokenTypes.LAMBDA, TokenTypes.METHOD_DEF, TokenTypes.STATIC_INIT);
+
+		if (parentDetailAST == null) {
+			return false;
+		}
+
+		if (parentDetailAST.getType() == TokenTypes.LAMBDA) {
+			parentDetailAST = parentDetailAST.getParent();
+
+			if (parentDetailAST.getType() == TokenTypes.EXPR) {
+				parentDetailAST = parentDetailAST.getParent();
+			}
+
+			if (parentDetailAST.getType() != TokenTypes.ELIST) {
+				return false;
+			}
+
+			return Objects.equals(
+				getMethodName(parentDetailAST.getParent()), "put");
+		}
+
+		DetailAST literalThrowsDetailAST = parentDetailAST.findFirstToken(
+			TokenTypes.LITERAL_THROWS);
+
+		if (literalThrowsDetailAST == null) {
+			return false;
+		}
+
+		for (DetailAST identDetailAST :
+				getAllChildTokens(
+					literalThrowsDetailAST, false, TokenTypes.IDENT)) {
+
+			if (Objects.equals(identDetailAST.getText(), "Exception") ||
+				Objects.equals(identDetailAST.getText(), "Throwable")) {
+
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private boolean _isJSONFactoryMethodCall(

@@ -953,27 +953,31 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				27
+				29
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				37
+				39
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				47
+				51
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				57
+				61
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				67
+				71
 			).addExpectedMessage(
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
-				171
+				175
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				282
 			));
 	}
 

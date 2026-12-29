@@ -1526,3 +1526,14 @@ app.artifacts-1.0.138=\
 app.change.log-1.0.138=LPD-112974 LPD-45811 LPD-92633 LPS-146089 LPS-166543 LPS-172919 LPS-188912
 
 app.git.id-1.0.138=a42c8b7fd355bf61600ee64e75ff67b40fbb1959
+
+#
+# Liferay App Version 1.0.139
+#
+
+app.artifacts-1.0.139=\
+	
+
+app.change.log-1.0.139=LPD-112974 LPD-45811 LPD-92633 LPS-146089 LPS-166543 LPS-172919 LPS-188912
+
+app.git.id-1.0.139=7191bfb3afb9bc55251d3b4939802a1cfdd4f41c

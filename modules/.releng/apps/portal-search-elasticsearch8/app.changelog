@@ -228,3 +228,14 @@ app.artifacts-1.0.20=\
 app.change.log-1.0.20=LPD-111586 LPD-112986 LPD-65357 LPD-67964 LPD-76617 LPD-78414 LPD-79774 LPD-80700 LPD-80840 LPD-92633 
 
 app.git.id-1.0.20=a42c8b7fd355bf61600ee64e75ff67b40fbb1959
+
+#
+# Liferay App Version 1.0.21
+#
+
+app.artifacts-1.0.21=\
+	org.codehaus.stax2-4.2.1.jar
+
+app.change.log-1.0.21=LPD-111586 LPD-112986 LPD-65357 LPD-67964 LPD-76617 LPD-78414 LPD-79774 LPD-80700 LPD-80840 LPD-92633 
+
+app.git.id-1.0.21=7191bfb3afb9bc55251d3b4939802a1cfdd4f41c

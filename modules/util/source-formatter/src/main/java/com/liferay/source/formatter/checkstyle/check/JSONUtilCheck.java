@@ -105,6 +105,23 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 				nextSiblingDetailAST, variableName, "put");
 
 			if (fullIdent2 != null) {
+				int count = 0;
+
+				for (DetailAST identDetailAST :
+						getAllChildTokens(
+							nextSiblingDetailAST, true, TokenTypes.IDENT)) {
+
+					if (!variableName.equals(identDetailAST.getText())) {
+						continue;
+					}
+
+					count++;
+				}
+
+				if (count > 1) {
+					return;
+				}
+
 				log(
 					detailAST, _MSG_USE_JSON_UTIL_PUT, methodName,
 					fullIdent1.getLineNo(), variableName + ".put",

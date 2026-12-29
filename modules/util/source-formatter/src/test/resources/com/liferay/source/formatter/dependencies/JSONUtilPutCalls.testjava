@@ -57,6 +57,18 @@ public class JSONUtilPutCalls {
 		return jsonArray;
 	}
 
+	public JSONObject method6() {
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject();
+
+		jsonObject.put("size", _getSize(jsonObject));
+
+		return jsonObject;
+	}
+
+	private int _getSize(JSONObject jsonObject) {
+		return jsonObject.length();
+	}
+
 	private JSONFactory _jsonFactory;
 
 }

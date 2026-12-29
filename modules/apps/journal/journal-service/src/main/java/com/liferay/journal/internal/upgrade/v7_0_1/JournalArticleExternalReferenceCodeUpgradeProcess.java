@@ -61,9 +61,10 @@ public class JournalArticleExternalReferenceCodeUpgradeProcess
 				String uuid = resultSet.getString("uuid_");
 
 				if (Validator.isNull(uuid) ||
-					!Objects.equals(
-						externalReferenceCode,
-						resultSet.getString("articleId"))) {
+					(!Validator.isDigit(externalReferenceCode) &&
+					 !Objects.equals(
+						 externalReferenceCode,
+						 resultSet.getString("articleId")))) {
 
 					continue;
 				}
@@ -137,16 +138,39 @@ public class JournalArticleExternalReferenceCodeUpgradeProcess
 			return groupId;
 		}
 
+		String lfrScopeType = _getPortletPreferenceValue(
+			"lfrScopeType", portletPreferencesId);
+
+		if (Objects.equals(lfrScopeType, "company") ||
+			Objects.equals(lfrScopeType, "layout")) {
+
+			return 0;
+		}
+
 		long ownerId = resultSet.getLong("ownerId");
 		int ownerType = resultSet.getInt("ownerType");
+
+		if (ownerType == PortletKeys.PREFS_OWNER_TYPE_ARCHIVED) {
+			return _getLong(
+				"select groupId from PortletItem where portletItemId = ?",
+				ownerId);
+		}
 
 		if (ownerType != PortletKeys.PREFS_OWNER_TYPE_LAYOUT) {
 			return ownerId;
 		}
 
+		long plid = resultSet.getLong("plid");
+
+		groupId = _getLong("select groupId from Layout where plid = ?", plid);
+
+		if (groupId > 0) {
+			return groupId;
+		}
+
 		return _getLong(
-			"select groupId from Layout where plid = ?",
-			resultSet.getLong("plid"));
+			"select groupId from LayoutRevision where layoutRevisionId = ?",
+			plid);
 	}
 
 	private String _getKey(String externalReferenceCode, long groupId) {

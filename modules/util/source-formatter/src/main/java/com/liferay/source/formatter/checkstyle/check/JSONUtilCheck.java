@@ -6,6 +6,7 @@
 package com.liferay.source.formatter.checkstyle.check;
 
 import com.liferay.petra.string.CharPool;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -361,9 +362,14 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 			String name = identDetailAST.getText();
 
-			if (!name.equals(loopVariableName) &&
-				!_isEffectivelyFinal(identDetailAST, name)) {
+			if (Character.isUpperCase(name.charAt(0)) ||
+				name.equals(loopVariableName) ||
+				name.startsWith(StringPool.UNDERLINE)) {
 
+				continue;
+			}
+
+			if (!_isEffectivelyFinal(identDetailAST, name)) {
 				return;
 			}
 		}
@@ -457,7 +463,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			identDetailAST, name, false);
 
 		if (variableDefinitionDetailAST == null) {
-			return !Character.isLowerCase(name.charAt(0));
+			return false;
 		}
 
 		for (DetailAST variableCallerDetailAST :

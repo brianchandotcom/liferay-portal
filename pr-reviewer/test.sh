@@ -50,8 +50,8 @@ function _assert_equals {
 }
 
 function _assert_extract_last_json_block {
-	local input=${1}
 	local expected=${2}
+	local input=${1}
 	local message=${3}
 
 	local block
@@ -69,10 +69,10 @@ function _assert_extract_last_json_block {
 }
 
 function _test_classify_failure {
-	_assert_equals "$(_classify_failure '{"is_error": false}' 'I could not review.')" no_verdict "Classify a missing verdict."
-	_assert_equals "$(_classify_failure '{"is_error": true}' 'API Error: 500')" api_error "Classify an API error."
 	_assert_equals "$(_classify_failure '' '')" empty "Classify an empty result."
+	_assert_equals "$(_classify_failure '{"is_error": false}' 'I could not review.')" no_verdict "Classify a missing verdict."
 	_assert_equals "$(_classify_failure '{"is_error": false}' '{"chance": 5, "violations": ["x" "y"]}')" malformed_json "Classify malformed JSON."
+	_assert_equals "$(_classify_failure '{"is_error": true}' 'API Error: 500')" api_error "Classify an API error."
 }
 
 function _test_extract_last_json_block {
@@ -117,8 +117,8 @@ Final:
 }
 
 function _test_format_tokens {
-	_assert_equals "$(_format_tokens 500)" 500 "Format a token count below a thousand."
 	_assert_equals "$(_format_tokens 48301)" 48k "Format a token count in thousands."
+	_assert_equals "$(_format_tokens 500)" 500 "Format a token count below a thousand."
 }
 
 function _test_get_indefinite_article_for_number {
@@ -135,19 +135,19 @@ function _test_is_transient_error {
 
 function _test_salvage_chance {
 	_assert_equals "$(printf "%s" '**chance**: 46, details below' | _salvage_chance)" 46 "Salvage a chance from a Markdown reply."
-	_assert_equals "$(printf "%s" '{"chance": 72, "violations": ["uses "quotes""]}' | _salvage_chance)" 72 "Salvage a chance from malformed JSON."
 	_assert_equals "$(printf "%s" 'I could not review.' | _salvage_chance)" "" "Salvage nothing when there is no chance."
+	_assert_equals "$(printf "%s" '{"chance": 72, "violations": ["uses "quotes""]}' | _salvage_chance)" 72 "Salvage a chance from malformed JSON."
 }
 
 function _test_salvage_violations {
-	_assert_equals "$(printf "%s" 'I could not review.' | _salvage_violations)" "" "Salvage nothing when there are no violations."
-	_assert_equals "$(printf "%s" 'Key findings: one issue found.
-{"chance": 35, "violations": ["x"]}' | _salvage_violations)" 'Key findings: one issue found.' "Salvage the analysis above a JSON verdict."
-	_assert_equals "$(printf "%s" '{"chance": 5, "violations": ["bad "quotes" here", "second"]}' | _salvage_violations)" '"bad "quotes" here", "second"' "Salvage the violations text from malformed JSON."
 	_assert_equals "$(printf "%s" '**violations**:
 1. First violation
 2. Second violation' | _salvage_violations)" '1. First violation
 2. Second violation' "Salvage violations from a Markdown reply."
+	_assert_equals "$(printf "%s" 'I could not review.' | _salvage_violations)" "" "Salvage nothing when there are no violations."
+	_assert_equals "$(printf "%s" 'Key findings: one issue found.
+{"chance": 35, "violations": ["x"]}' | _salvage_violations)" 'Key findings: one issue found.' "Salvage the analysis above a JSON verdict."
+	_assert_equals "$(printf "%s" '{"chance": 5, "violations": ["bad "quotes" here", "second"]}' | _salvage_violations)" '"bad "quotes" here", "second"' "Salvage the violations text from malformed JSON."
 }
 
 _TESTS_FAILED=0

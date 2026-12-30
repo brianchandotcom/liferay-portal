@@ -97,7 +97,23 @@ public class MCPServerRestUpgradeStepRegistrator
 					"')")));
 
 		registry.register(
-			"1.5.0", "1.6.0",
+			"1.5.0", "1.5.1",
+			new MCPServerPromptUpgradeProcess(
+				_companyLocalService, _listTypeDefinitionLocalService,
+				_objectDefinitionLocalService, _objectEntryLocalService,
+				_objectFieldLocalService, _objectFieldSettingLocalService,
+				_objectValidationRuleLocalService));
+
+		registry.register(
+			"1.5.1", "1.5.2",
+			new MCPServerProfileUpgradeProcess(
+				_companyLocalService, _listTypeDefinitionLocalService,
+				_objectDefinitionLocalService, _objectEntryLocalService,
+				_objectFieldLocalService, _objectFieldSettingLocalService,
+				_objectFolderLocalService, _objectRelationshipLocalService));
+
+		registry.register(
+			"1.5.2", "1.6.0",
 			new MCPServerProfilePathUpgradeProcess(
 				_companyLocalService, _objectDefinitionLocalService,
 				_objectEntryLocalService, _objectFieldLocalService,

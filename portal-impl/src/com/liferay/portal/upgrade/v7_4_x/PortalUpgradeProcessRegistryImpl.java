@@ -891,6 +891,11 @@ public class PortalUpgradeProcessRegistryImpl
 
 		upgradeVersionTreeMap.put(
 			new Version(40, 1, 2), new TicketExpirationDateUpgradeProcess());
+
+		upgradeVersionTreeMap.put(
+			new Version(40, 1, 3),
+			UpgradeModulesFactory.create(
+				new String[] {"com.liferay.mcp.server.rest.impl"}, null));
 	}
 
 }

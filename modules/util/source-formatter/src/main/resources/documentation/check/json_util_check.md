@@ -135,6 +135,28 @@ in a lambda passed to a `put` method, where the two argument
 
 ---
 
+Call `toString()` on `JSONUtil.toJSONArray` directly when the variable is only
+used to call `toString()`.
+
+### Example
+
+```java
+return JSONUtil.toJSONArray(
+    users, user -> user.getFullName()
+).toString();
+```
+
+Instead of
+
+```java
+JSONArray jsonArray = JSONUtil.toJSONArray(
+    users, user -> user.getFullName());
+
+return jsonArray.toString();
+```
+
+---
+
 Use `JSONUtil.toString`, when possible.
 
 ### Examples

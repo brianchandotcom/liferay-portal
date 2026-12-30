@@ -1,0 +1,96 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.User;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilToJSONArrayToStringCalls {
+
+	public String method1(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		return jsonArray.toString();
+	}
+
+	public void method2(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		_write(jsonArray.toString());
+	}
+
+	public JSONArray method3(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		_write(jsonArray.toString());
+
+		return jsonArray;
+	}
+
+	public String method4(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		return jsonArray.toString(4);
+	}
+
+	public Supplier<String> method5(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		return () -> jsonArray.toString().trim();
+	}
+
+	public void method6(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		_setValid(_enabled && _isValid(jsonArray.toString()));
+	}
+
+	public String method7(JSONArray jsonArray, List<User> users)
+		throws Exception {
+
+		jsonArray = JSONUtil.toJSONArray(users, user -> user.getFullName());
+
+		return jsonArray.toString();
+	}
+
+	public String method8(List<User> users) throws Exception {
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users, user -> user.getFullName());
+
+		_write(jsonArray.toString());
+
+		return jsonArray.getString(0);
+	}
+
+	private boolean _isValid(String json) {
+		return !json.isEmpty();
+	}
+
+	private void _setValid(boolean valid) {
+		_jsons.add(String.valueOf(valid));
+	}
+
+	private void _write(String json) {
+		_jsons.add(json);
+	}
+
+	private boolean _enabled;
+	private List<String> _jsons;
+
+}

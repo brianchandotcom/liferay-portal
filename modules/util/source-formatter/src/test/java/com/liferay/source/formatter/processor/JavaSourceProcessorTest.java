@@ -1022,6 +1022,24 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilToJSONArrayToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToJSONArrayToStringCalls.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.toJSONArray\" on " +
+						"line \"24\".",
+				21
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.toJSONArray\" on " +
+						"line \"31\".",
+				28
+			));
+	}
+
+	@Test
 	public void testJSONUtilToStringCalls() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(

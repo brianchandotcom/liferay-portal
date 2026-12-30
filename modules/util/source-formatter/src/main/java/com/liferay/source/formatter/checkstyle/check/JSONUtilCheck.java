@@ -78,6 +78,20 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			return;
 		}
 
+		DetailAST firstChildDetailAST = methodCallDetailAST.getFirstChild();
+
+		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
+
+		if (Objects.equals(fullIdent1.getText(), "JSONUtil.toJSONArray")) {
+			if (parentDetailAST.getType() == TokenTypes.VARIABLE_DEF) {
+				_checkToStringCall(
+					detailAST, nextSiblingDetailAST.getNextSibling(),
+					getVariableName(detailAST, parentDetailAST));
+			}
+
+			return;
+		}
+
 		DetailAST elistDetailAST = methodCallDetailAST.findFirstToken(
 			TokenTypes.ELIST);
 
@@ -90,10 +104,6 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		if (variableName == null) {
 			return;
 		}
-
-		DetailAST firstChildDetailAST = methodCallDetailAST.getFirstChild();
-
-		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
 
 		String methodName = fullIdent1.getText();
 
@@ -479,6 +489,92 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 	}
 
+	private void _checkToStringCall(
+		DetailAST assignDetailAST, DetailAST detailAST, String variableName) {
+
+		if ((variableName == null) ||
+			!TokenUtil.isOfType(
+				detailAST, TokenTypes.EXPR, TokenTypes.LITERAL_RETURN,
+				TokenTypes.VARIABLE_DEF)) {
+
+			return;
+		}
+
+		DetailAST identDetailAST = null;
+
+		for (DetailAST childDetailAST :
+				getAllChildTokens(detailAST, true, TokenTypes.IDENT)) {
+
+			if (!variableName.equals(childDetailAST.getText())) {
+				continue;
+			}
+
+			if (identDetailAST != null) {
+				return;
+			}
+
+			identDetailAST = childDetailAST;
+		}
+
+		if ((identDetailAST == null) ||
+			(identDetailAST.getPreviousSibling() != null)) {
+
+			return;
+		}
+
+		DetailAST parentDetailAST = identDetailAST.getParent();
+
+		if (parentDetailAST.getType() != TokenTypes.DOT) {
+			return;
+		}
+
+		DetailAST nextSiblingDetailAST = identDetailAST.getNextSibling();
+
+		if (!Objects.equals(nextSiblingDetailAST.getText(), "toString")) {
+			return;
+		}
+
+		parentDetailAST = parentDetailAST.getParent();
+
+		if (parentDetailAST.getType() != TokenTypes.METHOD_CALL) {
+			return;
+		}
+
+		DetailAST elistDetailAST = parentDetailAST.findFirstToken(
+			TokenTypes.ELIST);
+
+		if (elistDetailAST.getChildCount() > 0) {
+			return;
+		}
+
+		while (parentDetailAST != detailAST) {
+			if (TokenUtil.isOfType(
+					parentDetailAST, TokenTypes.LAMBDA, TokenTypes.LAND,
+					TokenTypes.LOR, TokenTypes.OBJBLOCK, TokenTypes.QUESTION)) {
+
+				return;
+			}
+
+			parentDetailAST = parentDetailAST.getParent();
+		}
+
+		nextSiblingDetailAST = detailAST.getNextSibling();
+
+		while (nextSiblingDetailAST != null) {
+			if (containsVariableName(
+					nextSiblingDetailAST, variableName, false)) {
+
+				return;
+			}
+
+			nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
+		}
+
+		log(
+			assignDetailAST, _MSG_INLINE_JSON_UTIL_TO_STRING, variableName,
+			"JSONUtil.toJSONArray", identDetailAST.getLineNo());
+	}
+
 	private FullIdent _getJSONUtilPutFullIdent(DetailAST detailAST) {
 		while (true) {
 			String methodName = getMethodName(detailAST);
@@ -723,6 +819,9 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 	private static final String _MSG_INCLUDE_JSON_UTIL_PUT =
 		"json.util.put.include";
+
+	private static final String _MSG_INLINE_JSON_UTIL_TO_STRING =
+		"json.util.to.string.inline";
 
 	private static final String _MSG_USE_JSON_UTIL_PUT = "json.util.put.use";
 

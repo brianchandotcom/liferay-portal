@@ -157,17 +157,17 @@ return jsonArray.toString();
 
 ---
 
-Use `JSONUtil.toString`, when possible.
+Use `toString()` to convert a JSON object to a string, when possible.
 
 ### Examples
 
 ```java
 String value = JSONUtil.put(
-	"city", "Los Angeles"
+    "city", "Los Angeles"
 ).put(
-	"country", "United States"
+    "country", "United States"
 ).put(
-	"place", "Los Angeles County Museum of Art"
+    "place", "Acme Museum"
 ).toString();
 ```
 
@@ -175,13 +175,13 @@ Instead of
 
 ```java
 String value = String.valueOf(
-	JSONUtil.put(
-		"city", "Los Angeles"
-	).put(
-		"country", "United States"
-	).put(
-		"place", "Los Angeles County Museum of Art"
-	));
+    JSONUtil.put(
+        "city", "Los Angeles"
+    ).put(
+        "country", "United States"
+    ).put(
+        "place", "Acme Museum"
+    ));
 ```
 
 ---

@@ -76,25 +76,23 @@ public class DataProviderInstanceUpgradeProcess extends UpgradeProcess {
 	private void _upgradeDataProviderInstanceFieldValues(
 		JSONArray fieldValuesJSONArray) {
 
-		JSONObject fieldValueJSONObject = JSONUtil.put(
-			"instanceId", StringUtil.randomString(8)
+		fieldValuesJSONArray.put(
+			JSONUtil.put(
+				"instanceId", StringUtil.randomString(8)
+			).put(
+				"name", "filterable"
+			).put(
+				"value", "false"
+			)
 		).put(
-			"name", "filterable"
-		).put(
-			"value", "false"
+			JSONUtil.put(
+				"instanceId", StringUtil.randomString(8)
+			).put(
+				"name", "filterParameterName"
+			).put(
+				"value", ""
+			)
 		);
-
-		fieldValuesJSONArray.put(fieldValueJSONObject);
-
-		fieldValueJSONObject = JSONUtil.put(
-			"instanceId", StringUtil.randomString(8)
-		).put(
-			"name", "filterParameterName"
-		).put(
-			"value", ""
-		);
-
-		fieldValuesJSONArray.put(fieldValueJSONObject);
 	}
 
 	private final JSONFactory _jsonFactory;

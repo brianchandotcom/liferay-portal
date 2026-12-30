@@ -312,20 +312,11 @@ public class AuthorizeNetCommercePaymentMethod
 				"showCreditCard",
 				authorizeNetGroupServiceConfiguration.showCreditCard()
 			).toString());
-
 		_addSettingType(
 			settingTypes, "hostedPaymentSecurityOptions",
 			JSONUtil.put(
 				"captcha",
 				authorizeNetGroupServiceConfiguration.requireCaptcha()
-			).toString());
-
-		_addSettingType(
-			settingTypes, "hostedPaymentShippingAddressOptions",
-			JSONUtil.put(
-				"required", false
-			).put(
-				"show", false
 			).toString());
 
 		_addSettingType(
@@ -335,7 +326,6 @@ public class AuthorizeNetCommercePaymentMethod
 			).put(
 				"show", false
 			).toString());
-
 		_addSettingType(
 			settingTypes, "hostedPaymentCustomerOptions",
 			JSONUtil.put(
@@ -344,6 +334,13 @@ public class AuthorizeNetCommercePaymentMethod
 				"requiredEmail", false
 			).put(
 				"showEmail", false
+			).toString());
+		_addSettingType(
+			settingTypes, "hostedPaymentShippingAddressOptions",
+			JSONUtil.put(
+				"required", false
+			).put(
+				"show", false
 			).toString());
 
 		CommerceChannel commerceChannel =

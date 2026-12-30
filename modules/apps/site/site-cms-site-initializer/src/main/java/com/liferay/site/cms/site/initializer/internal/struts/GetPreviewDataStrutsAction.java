@@ -104,7 +104,6 @@ public class GetPreviewDataStrutsAction implements StrutsAction {
 						layoutPageTemplateEntry.getPlid(), "p_p_state",
 						LiferayWindowState.POP_UP.toString())
 				));
-
 			Group group = _groupService.getGroup(toGroupId);
 
 			jsonArray.put(

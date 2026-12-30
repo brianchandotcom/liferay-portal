@@ -31,7 +31,6 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -689,12 +688,12 @@ public class FDSFragmentRenderer implements FragmentRenderer {
 			_getConfigurationValuesJSONObject(fragmentRendererContext);
 
 		try {
-			JSONArray jsonArray = JSONUtil.toJSONArray(
-				autoResolvedTokenNames,
-				autoResolvedTokenName -> autoResolvedTokenName);
-
 			configurationValuesJSONObject.put(
-				"autoResolvedTokenNames", jsonArray.toString());
+				"autoResolvedTokenNames",
+				JSONUtil.toJSONArray(
+					autoResolvedTokenNames,
+					autoResolvedTokenName -> autoResolvedTokenName
+				).toString());
 		}
 		catch (Exception exception) {
 			if (_log.isWarnEnabled()) {

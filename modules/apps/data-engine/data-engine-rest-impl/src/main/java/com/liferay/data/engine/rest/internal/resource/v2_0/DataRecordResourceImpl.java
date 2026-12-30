@@ -408,10 +408,9 @@ public class DataRecordResourceImpl extends BaseDataRecordResourceImpl {
 			_ddmStructureLayoutLocalService, _ddmStructureLocalService, null,
 			_spiDDMFormRuleConverter);
 
-		JSONArray jsonArray = JSONUtil.toJSONArray(
-			dataRecords, record -> _toJSON(dataDefinition, record));
-
-		return jsonArray.toString();
+		return JSONUtil.toJSONArray(
+			dataRecords, record -> _toJSON(dataDefinition, record)
+		).toString();
 	}
 
 	private BooleanFilter _getBooleanFilter(

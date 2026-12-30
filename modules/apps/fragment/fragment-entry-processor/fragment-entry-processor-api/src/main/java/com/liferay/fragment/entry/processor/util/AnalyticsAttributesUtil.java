@@ -37,7 +37,6 @@ import com.liferay.object.model.ObjectEntry;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFactory;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -179,7 +178,7 @@ public class AnalyticsAttributesUtil {
 				classPKInfoItemIdentifier.getClassPK());
 
 		if (ListUtil.isNotEmpty(assetCategories)) {
-			JSONArray jsonArray = JSONUtil.toJSONArray(
+			return JSONUtil.toJSONArray(
 				assetCategories,
 				assetCategory -> {
 					AssetVocabulary assetVocabulary =
@@ -202,9 +201,8 @@ public class AnalyticsAttributesUtil {
 						"vocabularyName", vocabularyName
 					);
 				},
-				_log);
-
-			return jsonArray.toString();
+				_log
+			).toString();
 		}
 
 		return null;
@@ -262,16 +260,15 @@ public class AnalyticsAttributesUtil {
 			classPKInfoItemIdentifier.getClassPK());
 
 		if (ListUtil.isNotEmpty(assetTags)) {
-			JSONArray jsonArray = JSONUtil.toJSONArray(
+			return JSONUtil.toJSONArray(
 				assetTags,
 				assetTag -> JSONUtil.put(
 					"id", assetTag.getTagId()
 				).put(
 					"name", assetTag.getName()
 				),
-				_log);
-
-			return jsonArray.toString();
+				_log
+			).toString();
 		}
 
 		return null;
@@ -323,16 +320,15 @@ public class AnalyticsAttributesUtil {
 			return null;
 		}
 
-		JSONArray jsonArray = JSONUtil.toJSONArray(
+		return JSONUtil.toJSONArray(
 			assetVocabularies,
 			assetVocabulary -> JSONUtil.put(
 				"id", assetVocabulary.getVocabularyId()
 			).put(
 				"name", assetVocabulary.getTitle(locale)
 			),
-			_log);
-
-		return jsonArray.toString();
+			_log
+		).toString();
 	}
 
 	private static Map<String, Object> _getAnalyticsAttributes(

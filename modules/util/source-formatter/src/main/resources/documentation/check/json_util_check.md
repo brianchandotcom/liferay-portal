@@ -84,6 +84,28 @@ JSONArray jsonArray = JSONUtil.put(
 
 ---
 
+```java
+JSONObject jsonObject = JSONUtil.put(
+    "key1", "value1"
+).put(
+    "key2", "value2"
+);
+```
+
+Instead of
+
+```java
+JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+jsonObject.put("key2", "value2");
+```
+
+The check only reports a `put` call in the statement right after the
+declaration, so including it does not change when the other arguments are
+evaluated.
+
+---
+
 Use `JSONUtil.toJSONArray`, when possible.
 
 ### Example

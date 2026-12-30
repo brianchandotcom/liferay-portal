@@ -914,6 +914,26 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilIncludePutCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilIncludePutCalls.testjava"
+			).addExpectedMessage(
+				"Include method call \"jsonObject.put\" (20) in " +
+					"\"JSONUtil.put\" (18)",
+				18
+			).addExpectedMessage(
+				"Include method call \"jsonArray.put\" (42) in " +
+					"\"JSONUtil.putAll\" (40)",
+				40
+			).addExpectedMessage(
+				"Include method call \"jsonObject.put\" (92) in " +
+					"\"JSONUtil.put\" (86)",
+				86
+			));
+	}
+
+	@Test
 	public void testJSONUtilPutAllCalls() throws Exception {
 		test(
 			"JSONUtilPutAllCalls.testjava",

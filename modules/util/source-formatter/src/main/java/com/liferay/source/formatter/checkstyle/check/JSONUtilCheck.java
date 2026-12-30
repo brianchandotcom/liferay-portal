@@ -63,6 +63,21 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			return;
 		}
 
+		FullIdent jsonUtilPutFullIdent = _getJSONUtilPutFullIdent(
+			methodCallDetailAST);
+
+		if (jsonUtilPutFullIdent != null) {
+			String variableName = getVariableName(detailAST, parentDetailAST);
+
+			if (variableName != null) {
+				_checkPutCallsToInclude(
+					detailAST, nextSiblingDetailAST.getNextSibling(),
+					jsonUtilPutFullIdent, variableName);
+			}
+
+			return;
+		}
+
 		DetailAST elistDetailAST = methodCallDetailAST.findFirstToken(
 			TokenTypes.ELIST);
 
@@ -179,6 +194,35 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 
 		log(methodCallDetailAST, _MSG_USE_JSON_UTIL_PUT_ALL);
+	}
+
+	private void _checkPutCallsToInclude(
+		DetailAST assignDetailAST, DetailAST detailAST,
+		FullIdent jsonUtilPutFullIdent, String variableName) {
+
+		if (detailAST == null) {
+			return;
+		}
+
+		FullIdent putCallFullIdent = getMethodCallFullIdent(
+			detailAST, variableName, "put");
+
+		if (putCallFullIdent == null) {
+			return;
+		}
+
+		for (DetailAST elistDetailAST :
+				getAllChildTokens(detailAST, true, TokenTypes.ELIST)) {
+
+			if (containsVariableName(elistDetailAST, variableName, false)) {
+				return;
+			}
+		}
+
+		log(
+			assignDetailAST, _MSG_INCLUDE_JSON_UTIL_PUT,
+			putCallFullIdent.getText(), putCallFullIdent.getLineNo(),
+			jsonUtilPutFullIdent.getText(), jsonUtilPutFullIdent.getLineNo());
 	}
 
 	private void _checkStringValueOfCalls(DetailAST detailAST) {
@@ -435,6 +479,39 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 	}
 
+	private FullIdent _getJSONUtilPutFullIdent(DetailAST detailAST) {
+		while (true) {
+			String methodName = getMethodName(detailAST);
+
+			if (!Objects.equals(methodName, "put") &&
+				!Objects.equals(methodName, "putAll")) {
+
+				return null;
+			}
+
+			DetailAST firstChildDetailAST = detailAST.getFirstChild();
+
+			if (firstChildDetailAST.getType() != TokenTypes.DOT) {
+				return null;
+			}
+
+			FullIdent fullIdent = FullIdent.createFullIdent(
+				firstChildDetailAST);
+
+			if (Objects.equals(fullIdent.getText(), "JSONUtil.put") ||
+				Objects.equals(fullIdent.getText(), "JSONUtil.putAll")) {
+
+				return fullIdent;
+			}
+
+			detailAST = firstChildDetailAST.getFirstChild();
+
+			if (detailAST.getType() != TokenTypes.METHOD_CALL) {
+				return null;
+			}
+		}
+	}
+
 	private DetailAST _getMethodCallDetailAST(
 		DetailAST assignDetailAST, DetailAST parentDetailAST) {
 
@@ -643,6 +720,9 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		"LinkedList", "List", "NavigableSet", "Queue", "Set", "SortedSet",
 		"TreeSet"
 	};
+
+	private static final String _MSG_INCLUDE_JSON_UTIL_PUT =
+		"json.util.put.include";
 
 	private static final String _MSG_USE_JSON_UTIL_PUT = "json.util.put.use";
 

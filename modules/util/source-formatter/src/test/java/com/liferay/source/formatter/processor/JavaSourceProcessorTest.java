@@ -966,6 +966,26 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilPutVariableInline() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutVariableInline.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"actionIdsJSONArray\". Pass " +
+					"the method call directly as parameter on line \"20\".",
+				18
+			).addExpectedMessage(
+				"No need to declare variable \"actionIdsJSONArray\". Pass " +
+					"the method call directly as parameter on line \"26\".",
+				24
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Pass the method " +
+					"call directly as parameter on line \"32\".",
+				30
+			));
+	}
+
+	@Test
 	public void testJSONUtilToJSONArrayCalls() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(

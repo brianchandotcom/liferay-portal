@@ -69,7 +69,9 @@ public abstract class BaseAsUsedCheck extends BaseCheck {
 					return;
 				}
 
-				if (!_matchesGetOrSetCall(
+				if (!_isJSONUtilPutArgument(
+						assignExpressionDetailAST, identDetailAST) &&
+					!_matchesGetOrSetCall(
 						assignExpressionDetailAST, identDetailAST,
 						variableName)) {
 
@@ -600,6 +602,40 @@ public abstract class BaseAsUsedCheck extends BaseCheck {
 
 			parentDetailAST = grandParentDetailAST;
 		}
+	}
+
+	private boolean _isJSONUtilPutArgument(
+		DetailAST assignMethodCallDetailAST, DetailAST identDetailAST) {
+
+		DetailAST firstChildDetailAST =
+			assignMethodCallDetailAST.getFirstChild();
+
+		if (firstChildDetailAST.getType() != TokenTypes.DOT) {
+			return false;
+		}
+
+		FullIdent fullIdent = FullIdent.createFullIdent(firstChildDetailAST);
+
+		if (!Objects.equals(fullIdent.getText(), "JSONUtil.put") &&
+			!Objects.equals(fullIdent.getText(), "JSONUtil.putAll")) {
+
+			return false;
+		}
+
+		DetailAST parentDetailAST = identDetailAST.getParent();
+
+		if (parentDetailAST.getType() != TokenTypes.EXPR) {
+			return false;
+		}
+
+		parentDetailAST = parentDetailAST.getParent();
+
+		if (parentDetailAST.getType() != TokenTypes.ELIST) {
+			return false;
+		}
+
+		return Objects.equals(
+			getMethodName(parentDetailAST.getParent()), "put");
 	}
 
 	private boolean _matchesGetOrSetCall(

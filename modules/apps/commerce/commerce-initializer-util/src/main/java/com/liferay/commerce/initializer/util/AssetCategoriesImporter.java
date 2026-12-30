@@ -135,17 +135,14 @@ public class AssetCategoriesImporter {
 			AssetVocabulary assetVocabulary)
 		throws PortalException {
 
-		JSONObject jsonObject = JSONUtil.put(
-			"roleName", "User"
-		).put(
-			"scope", 4
-		);
-
-		JSONArray actionIdsJSONArray = JSONUtil.put("VIEW");
-
-		jsonObject.put("actionIds", actionIdsJSONArray);
-
-		JSONArray jsonArray = JSONUtil.put(jsonObject);
+		JSONArray jsonArray = JSONUtil.put(
+			JSONUtil.put(
+				"actionIds", JSONUtil.put("VIEW")
+			).put(
+				"roleName", "User"
+			).put(
+				"scope", 4
+			));
 
 		updatePermissions(
 			assetVocabulary.getCompanyId(), assetVocabulary.getModelClassName(),

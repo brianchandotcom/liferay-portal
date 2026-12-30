@@ -7,7 +7,6 @@ package com.liferay.dynamic.data.mapping.form.evaluator.internal.function;
 
 import com.liferay.dynamic.data.mapping.expression.UpdateFieldPropertyRequest;
 import com.liferay.portal.json.JSONFactoryImpl;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -53,13 +52,12 @@ public class SetOptionsFunctionTest {
 			"pt_BR"
 		);
 
-		JSONArray jsonArray = JSONUtil.putAll(
-			_createJSONObject("label1", "value1"),
-			_createJSONObject("label2", "value2"),
-			_createJSONObject("label3", "value3"));
-
 		String json = JSONUtil.put(
-			"pt_BR", jsonArray
+			"pt_BR",
+			JSONUtil.putAll(
+				_createJSONObject("label1", "value1"),
+				_createJSONObject("label2", "value2"),
+				_createJSONObject("label3", "value3"))
 		).toString();
 
 		DefaultDDMExpressionObserver spyDefaultDDMExpressionObserver =

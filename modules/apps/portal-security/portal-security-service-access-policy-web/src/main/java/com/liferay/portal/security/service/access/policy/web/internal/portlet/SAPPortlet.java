@@ -7,7 +7,6 @@ package com.liferay.portal.security.service.access.policy.web.internal.portlet;
 
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCPortlet;
 import com.liferay.portal.kernel.security.access.control.AccessControlled;
@@ -106,16 +105,15 @@ public class SAPPortlet extends MVCPortlet {
 			for (JSONWebServiceActionMapping jsonWebServiceActionMapping :
 					jsonWebServiceActionMappingsSet) {
 
-				JSONObject jsonObject = JSONUtil.put(
-					"actionMethodName",
-					() -> {
-						Method method =
-							jsonWebServiceActionMapping.getActionMethod();
+				jsonArray.put(
+					JSONUtil.put(
+						"actionMethodName",
+						() -> {
+							Method method =
+								jsonWebServiceActionMapping.getActionMethod();
 
-						return method.getName();
-					});
-
-				jsonArray.put(jsonObject);
+							return method.getName();
+						}));
 			}
 		}
 

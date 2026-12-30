@@ -99,9 +99,7 @@ public class ViewCPAttachmentsMVCResourceCommand
 				String attachmentURL = _commerceMediaResolver.getDefaultURL(
 					company.getGroupId());
 
-				JSONObject jsonObject = JSONUtil.put("url", attachmentURL);
-
-				jsonArray.put(jsonObject);
+				jsonArray.put(JSONUtil.put("url", attachmentURL));
 			}
 
 			JSONPortletResponseUtil.writeJSON(

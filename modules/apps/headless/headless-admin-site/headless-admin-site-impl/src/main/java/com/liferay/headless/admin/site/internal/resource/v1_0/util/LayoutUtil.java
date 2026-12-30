@@ -678,15 +678,14 @@ public class LayoutUtil {
 			widgetLookAndFeelConfig.getAdvancedStylingConfig();
 
 		if (advancedStylingConfig != null) {
-			JSONObject advancedDataJSONObject = JSONUtil.put(
-				"customCSS", advancedStylingConfig.getCustomCSS());
-
-			advancedDataJSONObject.put(
-				"customCSSClassName",
-				advancedStylingConfig.getCustomCSSClassNames());
-
 			JSONObject portletSetupCssJSONObject = JSONUtil.put(
-				"advancedData", advancedDataJSONObject);
+				"advancedData",
+				JSONUtil.put(
+					"customCSS", advancedStylingConfig.getCustomCSS()
+				).put(
+					"customCSSClassName",
+					advancedStylingConfig.getCustomCSSClassNames()
+				));
 
 			map.put("portletSetupCss", portletSetupCssJSONObject.toString());
 		}

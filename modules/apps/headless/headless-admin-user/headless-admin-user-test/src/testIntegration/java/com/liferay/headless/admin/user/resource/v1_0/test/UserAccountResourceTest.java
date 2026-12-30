@@ -2357,13 +2357,12 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 
 		_assertListEntries(jsonObject.getJSONArray(objectFieldName));
 
-		JSONArray jsonArray = JSONUtil.putAll(
-			JSONUtil.put("key", listTypeEntryKey1),
-			JSONUtil.put("key", listTypeEntryKey2));
-
 		HTTPTestUtil.invokeToJSONObject(
 			JSONUtil.put(
-				objectFieldName, jsonArray
+				objectFieldName,
+				JSONUtil.putAll(
+					JSONUtil.put("key", listTypeEntryKey1),
+					JSONUtil.put("key", listTypeEntryKey2))
 			).toString(),
 			"headless-admin-user/v1.0/user-accounts/" + user.getUserId(),
 			Http.Method.PATCH);

@@ -116,6 +116,10 @@ public class DDMDataDefinitionConverterImpl
 	public DDMFormLayout convertDDMFormLayoutDataDefinition(
 		DDMForm ddmForm, DDMFormLayout ddmFormLayout) {
 
+		if (Objects.equals(ddmFormLayout.getDefinitionSchemaVersion(), "2.0")) {
+			return ddmFormLayout;
+		}
+
 		ddmFormLayout.setDefinitionSchemaVersion("2.0");
 		ddmFormLayout.setPaginationMode(DDMFormLayout.SINGLE_PAGE_MODE);
 

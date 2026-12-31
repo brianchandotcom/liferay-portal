@@ -175,7 +175,6 @@ public class CTProcessResourceImpl extends BaseCTProcessResourceImpl {
 				() -> {
 					if ((backgroundTask.getStatus() !=
 							BackgroundTaskConstants.STATUS_SUCCESSFUL) ||
-						(ctCollection == null) ||
 						!_ctSchemaVersionLocalService.isLatestCTSchemaVersion(
 							ctCollection.getSchemaVersionId()) ||
 						!_portletResourcePermission.contains(

@@ -15,7 +15,6 @@ import com.liferay.change.tracking.service.CTCollectionLocalService;
 import com.liferay.change.tracking.service.CTEntryLocalService;
 import com.liferay.change.tracking.spi.history.CTCollectionHistoryProvider;
 import com.liferay.change.tracking.spi.history.CTCollectionHistoryProviderRegistry;
-import com.liferay.change.tracking.spi.history.DefaultCTCollectionHistoryProvider;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -131,11 +130,6 @@ public class GetConflictInfoMVCResourceCommand extends BaseMVCResourceCommand {
 		CTCollectionHistoryProvider<?> ctCollectionHistoryProvider =
 			_ctCollectionHistoryProviderRegistry.getCTCollectionHistoryProvider(
 				classNameId);
-
-		if (ctCollectionHistoryProvider == null) {
-			ctCollectionHistoryProvider =
-				new DefaultCTCollectionHistoryProvider<>();
-		}
 
 		CTCollection possibleConflictCollection = null;
 

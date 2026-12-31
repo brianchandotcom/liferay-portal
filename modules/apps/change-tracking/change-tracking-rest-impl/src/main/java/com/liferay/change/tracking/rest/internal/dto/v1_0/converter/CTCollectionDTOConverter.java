@@ -89,10 +89,6 @@ public class CTCollectionDTOConverter
 		com.liferay.change.tracking.model.CTCollection ctCollection,
 		HttpServletRequest httpServletRequest) {
 
-		if (ctCollection == null) {
-			return StringPool.BLANK;
-		}
-
 		if (ctCollection.getStatus() == WorkflowConstants.STATUS_APPROVED) {
 			Date statusDate = ctCollection.getStatusDate();
 

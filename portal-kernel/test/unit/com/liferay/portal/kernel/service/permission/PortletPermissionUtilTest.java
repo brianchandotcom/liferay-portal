@@ -8,6 +8,7 @@ package com.liferay.portal.kernel.service.permission;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.Portlet;
+import com.liferay.portal.kernel.portlet.ControlPanelEntry;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
@@ -102,6 +103,68 @@ public class PortletPermissionUtilTest {
 					_mockPermissionChecker(companyId, true), groupId,
 					_mockLayout(companyId + 1), portlet, ActionKeys.VIEW, false,
 					false));
+		}
+	}
+
+	@Test
+	@TestInfo("LPD-124672")
+	public void testHasControlPanelAccessPermission() throws Exception {
+		try (MockedStatic<GroupLocalServiceUtil>
+				groupLocalServiceUtilMockedStatic = Mockito.mockStatic(
+					GroupLocalServiceUtil.class)) {
+
+			long companyId = RandomTestUtil.randomLong();
+			Group group = Mockito.mock(Group.class);
+
+			Mockito.when(
+				group.getCompanyId()
+			).thenReturn(
+				companyId
+			);
+
+			long groupId = RandomTestUtil.randomLong();
+
+			groupLocalServiceUtilMockedStatic.when(
+				() -> GroupLocalServiceUtil.getGroup(groupId)
+			).thenReturn(
+				group
+			);
+
+			Portlet portlet = Mockito.mock(Portlet.class);
+
+			ControlPanelEntry controlPanelEntry = Mockito.mock(
+				ControlPanelEntry.class);
+
+			Mockito.when(
+				controlPanelEntry.hasAccessPermission(
+					Mockito.any(), Mockito.any(), Mockito.any())
+			).thenReturn(
+				true
+			);
+
+			Mockito.when(
+				portlet.getControlPanelEntryInstance()
+			).thenReturn(
+				controlPanelEntry
+			);
+
+			// Group from a different company
+
+			Assert.assertFalse(
+				PortletPermissionUtil.hasControlPanelAccessPermission(
+					_mockPermissionChecker(companyId + 1, false), groupId,
+					portlet));
+			Assert.assertTrue(
+				PortletPermissionUtil.hasControlPanelAccessPermission(
+					_mockPermissionChecker(companyId + 1, true), groupId,
+					portlet));
+
+			// Group from the same company
+
+			Assert.assertTrue(
+				PortletPermissionUtil.hasControlPanelAccessPermission(
+					_mockPermissionChecker(companyId, false), groupId,
+					portlet));
 		}
 	}
 

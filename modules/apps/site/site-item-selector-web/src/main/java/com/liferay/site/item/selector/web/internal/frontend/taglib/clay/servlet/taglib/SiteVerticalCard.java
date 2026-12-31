@@ -7,13 +7,11 @@ package com.liferay.site.item.selector.web.internal.frontend.taglib.clay.servlet
 
 import com.liferay.frontend.taglib.clay.servlet.taglib.VerticalCard;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
-import com.liferay.portal.kernel.service.GroupServiceUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -23,17 +21,16 @@ import com.liferay.site.provider.GroupURLProvider;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.Collections;
-import java.util.List;
-
 /**
  * @author Eudaldo Alonso
  */
 public class SiteVerticalCard implements VerticalCard {
 
 	public SiteVerticalCard(
-		Group group, LiferayPortletRequest liferayPortletRequest) {
+		int childSitesCount, Group group,
+		LiferayPortletRequest liferayPortletRequest) {
 
+		_childSitesCount = childSitesCount;
 		_group = group;
 		_liferayPortletRequest = liferayPortletRequest;
 
@@ -72,22 +69,8 @@ public class SiteVerticalCard implements VerticalCard {
 			return StringPool.DASH;
 		}
 
-		List<Group> childSites = null;
-
-		try {
-			childSites = GroupServiceUtil.getGroups(
-				_group.getCompanyId(), _group.getGroupId(), true);
-		}
-		catch (PortalException portalException) {
-			if (_log.isDebugEnabled()) {
-				_log.debug(portalException);
-			}
-
-			childSites = Collections.emptyList();
-		}
-
 		return LanguageUtil.format(
-			_httpServletRequest, "x-child-sites", childSites.size());
+			_httpServletRequest, "x-child-sites", _childSitesCount);
 	}
 
 	@Override
@@ -113,6 +96,7 @@ public class SiteVerticalCard implements VerticalCard {
 	private static final Log _log = LogFactoryUtil.getLog(
 		SiteVerticalCard.class);
 
+	private final int _childSitesCount;
 	private final Group _group;
 	private final GroupURLProvider _groupURLProvider;
 	private final HttpServletRequest _httpServletRequest;

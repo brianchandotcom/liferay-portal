@@ -152,7 +152,7 @@ String target = ParamUtil.getString(request, "target", groupItemSelectorCriterio
 						"prevent-selection", true
 					).build();
 
-					SiteVerticalCard siteVerticalCard = new SiteVerticalCard(group, liferayPortletRequest);
+					SiteVerticalCard siteVerticalCard = new SiteVerticalCard(childGroups.size(), group, liferayPortletRequest);
 					%>
 
 					<liferay-ui:search-container-column-text>

@@ -156,17 +156,6 @@ public class CTRemoteResourceImpl extends BaseCTRemoteResourceImpl {
 			com.liferay.change.tracking.model.CTRemote serviceBuilderCTRemote)
 		throws Exception {
 
-		if (serviceBuilderCTRemote == null) {
-			return null;
-		}
-
-		return _toCTRemote(serviceBuilderCTRemote.getCtRemoteId());
-	}
-
-	private CTRemote _toCTRemote(Long ctRemoteId) throws Exception {
-		com.liferay.change.tracking.model.CTRemote serviceBuilderCTRemote =
-			_ctRemoteLocalService.getCTRemote(ctRemoteId);
-
 		_ctRemoteModelResourcePermission.check(
 			PermissionThreadLocal.getPermissionChecker(),
 			serviceBuilderCTRemote, ActionKeys.VIEW);
@@ -174,6 +163,10 @@ public class CTRemoteResourceImpl extends BaseCTRemoteResourceImpl {
 		return _ctRemoteDTOConverter.toDTO(
 			_getDTOConverterContext(serviceBuilderCTRemote),
 			serviceBuilderCTRemote);
+	}
+
+	private CTRemote _toCTRemote(Long ctRemoteId) throws Exception {
+		return _toCTRemote(_ctRemoteLocalService.getCTRemote(ctRemoteId));
 	}
 
 	private static final EntityModel _entityModel = new CTRemoteEntityModel();

@@ -36,10 +36,12 @@ import com.liferay.wiki.service.WikiPageLocalServiceUtil;
 import jakarta.portlet.PortletURL;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.Set;
 
 /**
  * @author Miguel Pastor
@@ -61,6 +63,8 @@ public class XhtmlTranslator extends XhtmlTranslationVisitor {
 		_editPageURL = editPageURL;
 		_attachmentURLPrefix = attachmentURLPrefix;
 		_rootWikiPageNode = wikiPageNode;
+
+		_attachmentTitles = null;
 
 		return super.translate(wikiPageNode);
 	}
@@ -363,12 +367,18 @@ public class XhtmlTranslator extends XhtmlTranslationVisitor {
 
 	private String _searchLinkInAttachments(LinkNode linkNode) {
 		try {
-			for (FileEntry fileEntry : _page.getAttachmentsFileEntries()) {
-				String title = fileEntry.getTitle();
+			if (_attachmentTitles == null) {
+				Set<String> attachmentTitles = new HashSet<>();
 
-				if (title.equals(linkNode.getLink())) {
-					return title;
+				for (FileEntry fileEntry : _page.getAttachmentsFileEntries()) {
+					attachmentTitles.add(fileEntry.getTitle());
 				}
+
+				_attachmentTitles = attachmentTitles;
+			}
+
+			if (_attachmentTitles.contains(linkNode.getLink())) {
+				return linkNode.getLink();
 			}
 		}
 		catch (Exception exception) {
@@ -385,6 +395,7 @@ public class XhtmlTranslator extends XhtmlTranslationVisitor {
 	private static final Log _log = LogFactoryUtil.getLog(
 		XhtmlTranslator.class);
 
+	private Set<String> _attachmentTitles;
 	private String _attachmentURLPrefix;
 	private PortletURL _editPageURL;
 	private final Map<String, Integer> _headingCounts = new HashMap<>();

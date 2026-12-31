@@ -578,12 +578,28 @@ public class ObjectDefinitionLocalServiceUtil {
 			userId, objectDefinitionId);
 	}
 
+	public static ObjectDefinition publishCustomObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
+		throws PortalException {
+
+		return getService().publishCustomObjectDefinition(
+			userId, objectDefinition);
+	}
+
 	public static ObjectDefinition publishSystemObjectDefinition(
 			long userId, long objectDefinitionId)
 		throws PortalException {
 
 		return getService().publishSystemObjectDefinition(
 			userId, objectDefinitionId);
+	}
+
+	public static ObjectDefinition publishSystemObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
+		throws PortalException {
+
+		return getService().publishSystemObjectDefinition(
+			userId, objectDefinition);
 	}
 
 	public static void undeployObjectDefinition(
@@ -710,4 +726,4 @@ public class ObjectDefinitionLocalServiceUtil {
 			ObjectDefinitionLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:485926550
+// LIFERAY-SERVICE-BUILDER-HASH:269043636

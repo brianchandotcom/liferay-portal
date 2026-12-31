@@ -675,11 +675,33 @@ public class ObjectDefinitionLocalServiceWrapper
 
 	@Override
 	public com.liferay.object.model.ObjectDefinition
+			publishCustomObjectDefinition(
+				long userId,
+				com.liferay.object.model.ObjectDefinition objectDefinition)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _objectDefinitionLocalService.publishCustomObjectDefinition(
+			userId, objectDefinition);
+	}
+
+	@Override
+	public com.liferay.object.model.ObjectDefinition
 			publishSystemObjectDefinition(long userId, long objectDefinitionId)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _objectDefinitionLocalService.publishSystemObjectDefinition(
 			userId, objectDefinitionId);
+	}
+
+	@Override
+	public com.liferay.object.model.ObjectDefinition
+			publishSystemObjectDefinition(
+				long userId,
+				com.liferay.object.model.ObjectDefinition objectDefinition)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _objectDefinitionLocalService.publishSystemObjectDefinition(
+			userId, objectDefinition);
 	}
 
 	@Override
@@ -839,4 +861,4 @@ public class ObjectDefinitionLocalServiceWrapper
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1164829515
+// LIFERAY-SERVICE-BUILDER-HASH:-1612230913

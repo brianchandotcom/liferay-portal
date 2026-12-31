@@ -254,12 +254,15 @@ public class ObjectDefinitionServiceImpl
 			long objectDefinitionId)
 		throws PortalException {
 
+		ObjectDefinition objectDefinition =
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId);
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			getPermissionChecker(), objectDefinition,
 			ObjectActionKeys.PUBLISH_OBJECT_DEFINITION);
 
 		return objectDefinitionLocalService.publishCustomObjectDefinition(
-			getUserId(), objectDefinitionId);
+			getUserId(), objectDefinition);
 	}
 
 	@Override
@@ -267,12 +270,15 @@ public class ObjectDefinitionServiceImpl
 			long objectDefinitionId)
 		throws PortalException {
 
+		ObjectDefinition objectDefinition =
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId);
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			getPermissionChecker(), objectDefinition,
 			ObjectActionKeys.PUBLISH_OBJECT_DEFINITION);
 
 		return objectDefinitionLocalService.publishSystemObjectDefinition(
-			getUserId(), objectDefinitionId);
+			getUserId(), objectDefinition);
 	}
 
 	@Override

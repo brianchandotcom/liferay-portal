@@ -560,6 +560,10 @@ public class FragmentEditableElementUtil {
 	private static FragmentInlineValue _getFragmentInlineValue(
 		JSONObject jsonObject) {
 
+		if (jsonObject == null) {
+			return null;
+		}
+
 		Map<String, String> i18nMap = LocalizedMapUtil.getI18nMap(
 			true,
 			LocalizedMapUtil.populateLocalizedMap(

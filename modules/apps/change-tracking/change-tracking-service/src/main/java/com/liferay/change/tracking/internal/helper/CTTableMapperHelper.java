@@ -61,10 +61,10 @@ public class CTTableMapperHelper {
 	}
 
 	public CTMappingTableInfo getCTMappingTableInfo(long ctCollectionId) {
-		List<Map.Entry<Long, Long>> addedMappings = _getCTMappingChangeList(
-			ctCollectionId, true);
-		List<Map.Entry<Long, Long>> removedMappings = _getCTMappingChangeList(
-			ctCollectionId, false);
+		List<Map.Entry<Long, Long>> addedMappings = new ArrayList<>();
+		List<Map.Entry<Long, Long>> removedMappings = new ArrayList<>();
+
+		_populateMappings(addedMappings, ctCollectionId, removedMappings);
 
 		if (addedMappings.isEmpty() && removedMappings.isEmpty()) {
 			return null;
@@ -176,12 +176,11 @@ public class CTTableMapperHelper {
 		}
 	}
 
-	private List<Map.Entry<Long, Long>> _getCTMappingChangeList(
-		long ctCollectionId, boolean ctChangeType) {
+	private void _populateMappings(
+		List<Map.Entry<Long, Long>> addedMappings, long ctCollectionId,
+		List<Map.Entry<Long, Long>> removedMappings) {
 
 		CTPersistence<?> ctPersistence = _ctService.getCTPersistence();
-
-		List<Map.Entry<Long, Long>> mappingChanges = new ArrayList<>();
 
 		Session session = ctPersistence.getCurrentSession();
 
@@ -191,27 +190,30 @@ public class CTTableMapperHelper {
 						connection.prepareStatement(
 							StringBundler.concat(
 								"select ", _leftColumnName, ", ",
-								_rightColumnName, " from ", _tableName,
-								" where ctCollectionId = ? and ctChangeType = ",
-								"?"))) {
+								_rightColumnName, ", ctChangeType from ",
+								_tableName, " where ctCollectionId = ?"))) {
 
 					preparedStatement.setLong(1, ctCollectionId);
-					preparedStatement.setBoolean(2, ctChangeType);
 
 					try (ResultSet resultSet =
 							preparedStatement.executeQuery()) {
 
 						while (resultSet.next()) {
-							mappingChanges.add(
+							Map.Entry<Long, Long> entry =
 								new AbstractMap.SimpleImmutableEntry<>(
 									resultSet.getLong(_leftColumnName),
-									resultSet.getLong(_rightColumnName)));
+									resultSet.getLong(_rightColumnName));
+
+							if (resultSet.getBoolean("ctChangeType")) {
+								addedMappings.add(entry);
+							}
+							else {
+								removedMappings.add(entry);
+							}
 						}
 					}
 				}
 			});
-
-		return mappingChanges;
 	}
 
 	private int _publish(CTPersistence<?> ctPersistence, long ctCollectionId)

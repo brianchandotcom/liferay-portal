@@ -5,6 +5,8 @@
 
 package com.liferay.message.boards.comment.internal;
 
+import com.liferay.asset.kernel.model.AssetEntry;
+import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.comment.configuration.CommentGroupServiceConfiguration;
 import com.liferay.depot.constants.DepotConstants;
 import com.liferay.depot.model.DepotEntry;
@@ -87,7 +89,22 @@ public class MBDiscussionPermissionImpl extends BaseDiscussionPermission {
 			className);
 
 		if (!resourceActions.contains(actionId)) {
-			return true;
+			long assetEntryCompanyId = companyId;
+
+			AssetEntry assetEntry = _assetEntryLocalService.fetchEntry(
+				className, classPK);
+
+			if (assetEntry != null) {
+				assetEntryCompanyId = assetEntry.getCompanyId();
+			}
+
+			if ((assetEntryCompanyId == permissionChecker.getCompanyId()) ||
+				permissionChecker.isOmniadmin()) {
+
+				return true;
+			}
+
+			return false;
 		}
 
 		Boolean hasPermission = ModelResourcePermissionUtil.contains(
@@ -175,6 +192,12 @@ public class MBDiscussionPermissionImpl extends BaseDiscussionPermission {
 			String actionId)
 		throws ConfigurationException {
 
+		if ((message.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		String className = message.getClassName();
 
 		if (className.equals(WorkflowInstance.class.getName())) {
@@ -261,6 +284,9 @@ public class MBDiscussionPermissionImpl extends BaseDiscussionPermission {
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		MBDiscussionPermissionImpl.class);
+
+	@Reference
+	private AssetEntryLocalService _assetEntryLocalService;
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;

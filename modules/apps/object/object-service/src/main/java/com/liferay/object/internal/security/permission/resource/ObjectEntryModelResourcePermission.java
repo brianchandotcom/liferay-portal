@@ -146,6 +146,12 @@ public class ObjectEntryModelResourcePermission
 			String actionId)
 		throws PortalException {
 
+		if ((objectEntry.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (objectEntry.isTypeDraft() &&
 			Objects.equals(actionId, ActionKeys.VIEW)) {
 

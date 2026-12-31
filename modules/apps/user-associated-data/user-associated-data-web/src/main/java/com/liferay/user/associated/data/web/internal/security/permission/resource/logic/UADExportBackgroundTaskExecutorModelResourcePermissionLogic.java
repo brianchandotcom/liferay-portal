@@ -28,7 +28,7 @@ public class UADExportBackgroundTaskExecutorModelResourcePermissionLogic
 			BackgroundTask backgroundTask, String actionId)
 		throws PortalException {
 
-		return permissionChecker.isCompanyAdmin();
+		return permissionChecker.isCompanyAdmin(backgroundTask.getCompanyId());
 	}
 
 }

@@ -91,6 +91,12 @@ public class OrganizationPermissionUtil {
 			Organization organization, String actionId)
 		throws PortalException {
 
+		if ((organization.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		while ((organization != null) &&
 			   (organization.getOrganizationId() !=
 				   OrganizationConstants.DEFAULT_PARENT_ORGANIZATION_ID)) {

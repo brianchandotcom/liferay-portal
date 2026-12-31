@@ -13,6 +13,8 @@ SearchContainer<AccountEntryDisplay> accountEntryDisplaySearchContainer = Accoun
 ViewAccountEntriesManagementToolbarDisplayContext viewAccountEntriesManagementToolbarDisplayContext = new ViewAccountEntriesManagementToolbarDisplayContext(request, liferayPortletRequest, liferayPortletResponse, accountEntryDisplaySearchContainer);
 %>
 
+<liferay-ui:error exception="<%= RequiredAccountEntryException.class %>" message="you-cannot-delete-accounts-that-are-in-use" />
+
 <clay:management-toolbar
 	managementToolbarDisplayContext="<%= viewAccountEntriesManagementToolbarDisplayContext %>"
 	propsTransformer="{AccountEntriesManagementToolbarPropsTransformer} from account-admin-web"

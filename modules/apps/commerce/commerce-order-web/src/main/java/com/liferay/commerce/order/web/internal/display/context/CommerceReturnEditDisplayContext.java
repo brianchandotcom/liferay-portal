@@ -327,21 +327,15 @@ public class CommerceReturnEditDisplayContext {
 			return _commerceOrderItem;
 		}
 
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
-			getCommerceReturnItemId());
+		CommerceReturnItem commerceReturnItem = getCommerceReturnItem();
 
-		if (objectEntry == null) {
+		if (commerceReturnItem == null) {
 			return null;
 		}
 
-		Map<String, Serializable> values = objectEntry.getValues();
-
 		_commerceOrderItem =
 			_commerceOrderItemLocalService.fetchCommerceOrderItem(
-				GetterUtil.getLong(
-					values.get(
-						"r_commerceOrderItemToCommerceReturnItems_" +
-							"commerceOrderItemId")));
+				commerceReturnItem.getCommerceOrderItemId());
 
 		return _commerceOrderItem;
 	}
@@ -671,6 +665,10 @@ public class CommerceReturnEditDisplayContext {
 	private List<ObjectEntry> _getCommerceReturnItemObjectEntries()
 		throws Exception {
 
+		if (_commerceReturnItemObjectEntries != null) {
+			return _commerceReturnItemObjectEntries;
+		}
+
 		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
 			getCommerceReturnId());
 
@@ -679,11 +677,14 @@ public class CommerceReturnEditDisplayContext {
 				objectEntry.getObjectDefinitionId(),
 				"commerceReturnToCommerceReturnItems");
 
-		return _objectEntryLocalService.getRelatedObjectEntries(
-			objectEntry.getGroupId(),
-			objectRelationship.getObjectRelationshipId(), null, false,
-			objectEntry.getObjectEntryId(), true, null, QueryUtil.ALL_POS,
-			QueryUtil.ALL_POS, null);
+		_commerceReturnItemObjectEntries =
+			_objectEntryLocalService.getRelatedObjectEntries(
+				objectEntry.getGroupId(),
+				objectRelationship.getObjectRelationshipId(), null, false,
+				objectEntry.getObjectEntryId(), true, null, QueryUtil.ALL_POS,
+				QueryUtil.ALL_POS, null);
+
+		return _commerceReturnItemObjectEntries;
 	}
 
 	private boolean _hasStatusCompleted() throws Exception {
@@ -784,6 +785,7 @@ public class CommerceReturnEditDisplayContext {
 	private long _commerceReturnId;
 	private CommerceReturnItem _commerceReturnItem;
 	private long _commerceReturnItemId;
+	private List<ObjectEntry> _commerceReturnItemObjectEntries;
 	private final CommerceReturnRequestHelper _commerceReturnRequestHelper;
 	private final Language _language;
 	private final ListTypeDefinitionService _listTypeDefinitionService;

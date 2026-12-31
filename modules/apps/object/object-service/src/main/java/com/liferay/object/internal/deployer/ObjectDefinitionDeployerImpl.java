@@ -451,8 +451,9 @@ public class ObjectDefinitionDeployerImpl implements ObjectDefinitionDeployer {
 			PortletResourcePermissionFactory.create(
 				objectDefinition.getResourceName(),
 				new ObjectEntryPortletResourcePermissionLogic(
-					_accountEntryLocalService, _groupLocalService,
-					_objectDefinitionLocalService, _organizationLocalService));
+					_accountEntryLocalService, objectDefinition.getCompanyId(),
+					_groupLocalService, _objectDefinitionLocalService,
+					_organizationLocalService));
 
 		ModelResourcePermission<ObjectEntry> modelResourcePermission =
 			new ObjectEntryModelResourcePermission(

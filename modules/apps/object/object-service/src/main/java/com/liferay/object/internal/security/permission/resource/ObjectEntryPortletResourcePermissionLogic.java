@@ -33,12 +33,13 @@ public class ObjectEntryPortletResourcePermissionLogic
 	implements PortletResourcePermissionLogic {
 
 	public ObjectEntryPortletResourcePermissionLogic(
-		AccountEntryLocalService accountEntryLocalService,
+		AccountEntryLocalService accountEntryLocalService, long companyId,
 		GroupLocalService groupLocalService,
 		ObjectDefinitionLocalService objectDefinitionLocalService,
 		OrganizationLocalService organizationLocalService) {
 
 		_accountEntryLocalService = accountEntryLocalService;
+		_companyId = companyId;
 		_groupLocalService = groupLocalService;
 		_objectDefinitionLocalService = objectDefinitionLocalService;
 		_organizationLocalService = organizationLocalService;
@@ -64,8 +65,18 @@ public class ObjectEntryPortletResourcePermissionLogic
 			String actionId)
 		throws PortalException {
 
+		if ((permissionChecker.getCompanyId() != _companyId) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (permissionChecker.hasPermission(group, name, 0, actionId)) {
 			return true;
+		}
+
+		if ((group != null) && (group.getCompanyId() != _companyId)) {
+			return false;
 		}
 
 		ObjectDefinition objectDefinition =
@@ -116,6 +127,7 @@ public class ObjectEntryPortletResourcePermissionLogic
 		ObjectEntryPortletResourcePermissionLogic.class);
 
 	private final AccountEntryLocalService _accountEntryLocalService;
+	private final long _companyId;
 	private final GroupLocalService _groupLocalService;
 	private final ObjectDefinitionLocalService _objectDefinitionLocalService;
 	private final OrganizationLocalService _organizationLocalService;

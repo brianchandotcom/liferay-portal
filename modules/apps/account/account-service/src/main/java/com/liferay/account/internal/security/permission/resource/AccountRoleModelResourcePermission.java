@@ -109,6 +109,12 @@ public class AccountRoleModelResourcePermission
 				group, AccountRole.class.getName(), 0L, actionId);
 		}
 
+		if ((accountRole.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		long accountRoleAccountEntryId = accountRole.getAccountEntryId();
 
 		if ((accountRoleAccountEntryId >

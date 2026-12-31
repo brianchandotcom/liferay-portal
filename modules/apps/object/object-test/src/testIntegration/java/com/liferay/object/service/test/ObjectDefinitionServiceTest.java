@@ -24,6 +24,7 @@ import com.liferay.petra.function.UnsafeBiConsumer;
 import com.liferay.petra.function.UnsafeTriConsumer;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
@@ -43,6 +44,7 @@ import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -418,6 +420,7 @@ public class ObjectDefinitionServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-124680")
 	public void testPublishCustomObjectDefinition() throws Exception {
 
 		// Can publish custom object definition with permission
@@ -429,6 +432,29 @@ public class ObjectDefinitionServiceTest {
 
 		_testPublishCustomObjectDefinition(
 			_addCustomObjectDefinition(_adminUser), _user);
+
+		// Cannot publish custom object definition of another company
+
+		_company = CompanyTestUtil.addCompany();
+
+		ObjectDefinition objectDefinition = _addCustomObjectDefinition(
+			_adminUser);
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try {
+			_testPublishCustomObjectDefinition(objectDefinition, user);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertEquals(user.getUserId(), principalException.userId);
+		}
+
+		objectDefinition = _objectDefinitionLocalService.getObjectDefinition(
+			objectDefinition.getObjectDefinitionId());
+
+		Assert.assertFalse(objectDefinition.isApproved());
 
 		// Cannot publish custom object definition without permission
 
@@ -454,6 +480,46 @@ public class ObjectDefinitionServiceTest {
 
 		_testPublishCustomObjectDefinition(
 			_addCustomObjectDefinition(_adminUser), _addCMSAdministratorUser());
+	}
+
+	@Test
+	@TestInfo("LPD-124680")
+	public void testPublishSystemObjectDefinition() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.addModifiableSystemObjectDefinition(
+				_adminUser.getUserId(), null,
+				RandomTestUtil.randomLocaleStringMap(),
+				ObjectDefinitionTestUtil.
+					getRandomModifiableSystemObjectDefinitionName(),
+				null, null, RandomTestUtil.randomLocaleStringMap(),
+				ObjectDefinitionConstants.SCOPE_COMPANY, null, 1,
+				Collections.singletonList(
+					ObjectFieldUtil.createObjectField(
+						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
+						ObjectFieldConstants.DB_TYPE_STRING,
+						RandomTestUtil.randomString(), StringUtil.randomId())));
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			_objectDefinitionService.publishSystemObjectDefinition(
+				objectDefinition.getObjectDefinitionId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertEquals(user.getUserId(), principalException.userId);
+		}
+
+		objectDefinition =
+			_objectDefinitionService.publishSystemObjectDefinition(
+				objectDefinition.getObjectDefinitionId());
+
+		Assert.assertTrue(objectDefinition.isApproved());
 	}
 
 	@Test
@@ -1079,6 +1145,9 @@ public class ObjectDefinitionServiceTest {
 	}
 
 	private User _adminUser;
+
+	@DeleteAfterTestRun
+	private Company _company;
 
 	@Inject
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;

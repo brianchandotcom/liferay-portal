@@ -19,6 +19,7 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
@@ -26,10 +27,13 @@ import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.Inject;
@@ -70,7 +74,14 @@ public class ObjectFieldServiceTest {
 				"Test", null, null,
 				LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
 				ObjectDefinitionConstants.SCOPE_COMPANY, null, 1,
-				Collections.<ObjectField>emptyList());
+				Collections.singletonList(
+					new TextObjectFieldBuilder(
+					).labelMap(
+						LocalizedMapUtil.getLocalizedMap(
+							RandomTestUtil.randomString())
+					).name(
+						StringUtil.randomId()
+					).build()));
 		_originalName = PrincipalThreadLocal.getName();
 		_originalPermissionChecker =
 			PermissionThreadLocal.getPermissionChecker();
@@ -85,6 +96,7 @@ public class ObjectFieldServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-124680")
 	public void testAddCustomObjectField() throws Exception {
 		try {
 			_testAddCustomObjectField(
@@ -118,8 +130,24 @@ public class ObjectFieldServiceTest {
 						"permission for")));
 		}
 
+		_company = CompanyTestUtil.addCompany();
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try {
+			_testAddCustomObjectField(
+				_systemObjectDefinition.getObjectDefinitionId(), user);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertEquals(user.getUserId(), principalException.userId);
+		}
+
 		_testAddCustomObjectField(
 			_objectDefinition.getObjectDefinitionId(), _user);
+		_testAddCustomObjectField(
+			_systemObjectDefinition.getObjectDefinitionId(), _user);
 	}
 
 	@Test
@@ -282,6 +310,9 @@ public class ObjectFieldServiceTest {
 			}
 		}
 	}
+
+	@DeleteAfterTestRun
+	private Company _company;
 
 	private User _guestUser;
 

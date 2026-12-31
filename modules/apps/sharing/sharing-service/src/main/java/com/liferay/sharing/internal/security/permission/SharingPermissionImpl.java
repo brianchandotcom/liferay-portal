@@ -157,12 +157,19 @@ public class SharingPermissionImpl implements SharingPermission {
 			long groupId)
 		throws PortalException {
 
+		AssetEntry assetEntry = _assetEntryLocalService.fetchEntry(
+			classNameId, classPK);
+
+		if ((assetEntry != null) &&
+			(assetEntry.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (permissionChecker.isGroupAdmin(groupId)) {
 			return true;
 		}
-
-		AssetEntry assetEntry = _assetEntryLocalService.fetchEntry(
-			classNameId, classPK);
 
 		if (assetEntry == null) {
 			return false;
@@ -195,7 +202,10 @@ public class SharingPermissionImpl implements SharingPermission {
 		AssetEntry assetEntry = _assetEntryLocalService.fetchEntry(
 			classNameId, classPK);
 
-		if (assetEntry == null) {
+		if ((assetEntry == null) ||
+			((assetEntry.getCompanyId() != permissionChecker.getCompanyId()) &&
+			 !permissionChecker.isOmniadmin())) {
+
 			return false;
 		}
 

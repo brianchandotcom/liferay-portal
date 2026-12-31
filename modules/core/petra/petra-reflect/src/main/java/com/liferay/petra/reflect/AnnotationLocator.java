@@ -161,34 +161,28 @@ public class AnnotationLocator {
 				continue;
 			}
 
-			T annotation = null;
+			Method specificMethod = ReflectionUtil.fetchDeclaredMethod(
+				false, clazz, method.getName(), method.getParameterTypes());
 
-			try {
-				Method specificMethod = clazz.getDeclaredMethod(
-					method.getName(), method.getParameterTypes());
-
-				annotation = specificMethod.getAnnotation(annotationClass);
+			if (specificMethod != null) {
+				T annotation = specificMethod.getAnnotation(annotationClass);
 
 				if (annotation != null) {
 					return annotation;
 				}
 			}
-			catch (Exception exception) {
-			}
 
-			try {
+			// Ensure the class has a publicly inherited method
 
-				// Ensure the class has a publicly inherited method
+			Method publicMethod = ReflectionUtil.fetchMethod(
+				false, clazz, method.getName(), method.getParameterTypes());
 
-				clazz.getMethod(method.getName(), method.getParameterTypes());
+			if (publicMethod != null) {
+				T annotation = clazz.getAnnotation(annotationClass);
 
-				annotation = clazz.getAnnotation(annotationClass);
-			}
-			catch (Exception exception) {
-			}
-
-			if (annotation != null) {
-				return annotation;
+				if (annotation != null) {
+					return annotation;
+				}
 			}
 
 			_queueSuperTypes(clazz, queue);

@@ -227,5 +227,6 @@
 		<exception>DuplicateAccountEntryOrganizationRel</exception>
 		<exception>DuplicateAccountEntryUserRel</exception>
 		<exception>DuplicateAccountGroupRel</exception>
+		<exception>RequiredAccountEntry</exception>
 	</exceptions>
 </service-builder>

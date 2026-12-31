@@ -6,9 +6,12 @@
 package com.liferay.portal.workflow.metrics.rest.resource.v1_0.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.counter.kernel.service.CounterLocalService;
+import com.liferay.petra.function.UnsafeFunction;
 import com.liferay.petra.function.UnsafeTriConsumer;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -17,16 +20,19 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.search.test.rule.SearchTestRule;
 import com.liferay.portal.test.rule.Inject;
+import com.liferay.portal.workflow.metrics.model.WorkflowMetricsSLADefinition;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.Node;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.NodeKey;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.Process;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.SLA;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.StartNodeKeys;
 import com.liferay.portal.workflow.metrics.rest.client.dto.v1_0.StopNodeKeys;
+import com.liferay.portal.workflow.metrics.rest.client.http.HttpInvoker;
 import com.liferay.portal.workflow.metrics.rest.client.pagination.Page;
 import com.liferay.portal.workflow.metrics.rest.client.pagination.Pagination;
 import com.liferay.portal.workflow.metrics.rest.client.resource.v1_0.SLAResource;
 import com.liferay.portal.workflow.metrics.rest.resource.v1_0.test.helper.WorkflowMetricsRESTTestHelper;
+import com.liferay.portal.workflow.metrics.service.WorkflowMetricsSLADefinitionLocalService;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,9 +87,11 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 
 	@Override
 	@Test
+	@TestInfo("LPD-124685")
 	public void testDeleteSLA() throws Exception {
 		super.testDeleteSLA();
 
+		_testDeleteSLAOfAnotherCompany();
 		_testDeleteSLAWithoutPermission();
 	}
 
@@ -106,6 +114,15 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 				Arrays.asList(sla2, sla1), (List<SLA>)page.getItems()));
 	}
 
+	@Override
+	@Test
+	@TestInfo("LPD-124685")
+	public void testGetSLA() throws Exception {
+		super.testGetSLA();
+
+		_testGetSLAOfAnotherCompany();
+	}
+
 	@Ignore
 	@Override
 	@Test
@@ -123,9 +140,11 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 
 	@Override
 	@Test
+	@TestInfo("LPD-124685")
 	public void testPutSLA() throws Exception {
 		super.testPutSLA();
 
+		_testPutSLAOfAnotherCompany();
 		_testPutSLAWithoutPermission();
 	}
 
@@ -240,6 +259,52 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 		return sla;
 	}
 
+	private void _assertOtherCompanySLAStatusCode(
+			int expectedHttpResponseStatusCode,
+			UnsafeFunction<Long, HttpInvoker.HttpResponse, Exception>
+				unsafeFunction)
+		throws Exception {
+
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
+			_workflowMetricsSLADefinitionLocalService.
+				createWorkflowMetricsSLADefinition(
+					_counterLocalService.increment());
+
+		workflowMetricsSLADefinition.setCompanyId(
+			testCompany.getCompanyId() + 1);
+		workflowMetricsSLADefinition.setActive(true);
+		workflowMetricsSLADefinition.setName(RandomTestUtil.randomString());
+		workflowMetricsSLADefinition.setProcessId(_process.getId());
+		workflowMetricsSLADefinition.setVersion("1.0");
+
+		workflowMetricsSLADefinition =
+			_workflowMetricsSLADefinitionLocalService.
+				addWorkflowMetricsSLADefinition(workflowMetricsSLADefinition);
+
+		long workflowMetricsSLADefinitionId =
+			workflowMetricsSLADefinition.getWorkflowMetricsSLADefinitionId();
+
+		try {
+			assertHttpResponseStatusCode(
+				expectedHttpResponseStatusCode,
+				unsafeFunction.apply(workflowMetricsSLADefinitionId));
+
+			WorkflowMetricsSLADefinition persistedWorkflowMetricsSLADefinition =
+				_workflowMetricsSLADefinitionLocalService.
+					getWorkflowMetricsSLADefinition(
+						workflowMetricsSLADefinitionId);
+
+			Assert.assertEquals(
+				workflowMetricsSLADefinition.getMvccVersion(),
+				persistedWorkflowMetricsSLADefinition.getMvccVersion());
+		}
+		finally {
+			_workflowMetricsSLADefinitionLocalService.
+				deleteWorkflowMetricsSLADefinition(
+					workflowMetricsSLADefinitionId);
+		}
+	}
+
 	private void _deleteSLAs() throws Exception {
 		for (SLA sla : _slas) {
 			slaResource.deleteSLA(sla.getId());
@@ -262,6 +327,11 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 		).locale(
 			LocaleUtil.getDefault()
 		).build();
+	}
+
+	private void _testDeleteSLAOfAnotherCompany() throws Exception {
+		_assertOtherCompanySLAStatusCode(
+			403, slaResource::deleteSLAHttpResponse);
 	}
 
 	private void _testDeleteSLAWithoutPermission() throws Exception {
@@ -297,6 +367,10 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 		unsafeTriConsumer.accept(sla1, sla2, page);
 	}
 
+	private void _testGetSLAOfAnotherCompany() throws Exception {
+		_assertOtherCompanySLAStatusCode(404, slaResource::getSLAHttpResponse);
+	}
+
 	private void _testPostProcessSLAWithoutPermission() throws Exception {
 		Page<SLA> page = slaResource.getProcessSLAsPage(
 			_process.getId(), null, Pagination.of(1, 1));
@@ -316,6 +390,13 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 		Assert.assertEquals(totalCount, page.getTotalCount());
 	}
 
+	private void _testPutSLAOfAnotherCompany() throws Exception {
+		SLA sla = randomSLA();
+
+		_assertOtherCompanySLAStatusCode(
+			403, slaId -> slaResource.putSLAHttpResponse(slaId, sla));
+	}
+
 	private void _testPutSLAWithoutPermission() throws Exception {
 		SLA sla = testPutSLA_addSLA();
 
@@ -327,11 +408,18 @@ public class SLAResourceTest extends BaseSLAResourceTestCase {
 		assertEquals(sla, slaResource.getSLA(sla.getId()));
 	}
 
+	@Inject
+	private CounterLocalService _counterLocalService;
+
 	private Node _node;
 	private Process _process;
 	private final List<SLA> _slas = new ArrayList<>();
 
 	@Inject
 	private WorkflowMetricsRESTTestHelper _workflowMetricsRESTTestHelper;
+
+	@Inject
+	private WorkflowMetricsSLADefinitionLocalService
+		_workflowMetricsSLADefinitionLocalService;
 
 }

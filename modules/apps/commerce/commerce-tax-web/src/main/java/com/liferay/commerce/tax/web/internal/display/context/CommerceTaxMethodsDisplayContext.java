@@ -100,11 +100,17 @@ public class CommerceTaxMethodsDisplayContext {
 	}
 
 	public String getCommerceTaxMethodEngineName(Locale locale) {
+		if (_engineName != null) {
+			return _engineName;
+		}
+
 		CommerceTaxEngine commerceTaxEngine =
 			_commerceTaxEngineRegistry.getCommerceTaxEngine(
 				getCommerceTaxMethodEngineKey());
 
-		return commerceTaxEngine.getName(locale);
+		_engineName = commerceTaxEngine.getName(locale);
+
+		return _engineName;
 	}
 
 	public PortletURL getPortletURL() {
@@ -153,6 +159,7 @@ public class CommerceTaxMethodsDisplayContext {
 	private final CommerceTaxEngineRegistry _commerceTaxEngineRegistry;
 	private CommerceTaxMethod _commerceTaxMethod;
 	private final CommerceTaxMethodService _commerceTaxMethodService;
+	private String _engineName;
 	private final RenderRequest _renderRequest;
 	private final RenderResponse _renderResponse;
 

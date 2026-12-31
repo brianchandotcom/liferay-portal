@@ -172,10 +172,7 @@ public class EditVocabularySettingsDisplayContext {
 	public long[] getSelectedClassNameIds() {
 		if (_vocabulary != null) {
 			long[] selectedClassNameIds = ArrayUtil.filter(
-				_vocabulary.getSelectedClassNameIds(),
-				classNameId ->
-					ClassNameLocalServiceUtil.fetchClassName(classNameId) !=
-						null);
+				_vocabulary.getSelectedClassNameIds(), this::_isSelectable);
 
 			if (ArrayUtil.isNotEmpty(selectedClassNameIds)) {
 				return selectedClassNameIds;
@@ -187,7 +184,21 @@ public class EditVocabularySettingsDisplayContext {
 
 	public long[] getSelectedClassTypePKs() {
 		if (_vocabulary != null) {
-			return _vocabulary.getSelectedClassTypePKs();
+			List<Long> selectableClassTypePKs = new ArrayList<>();
+			long[] selectedClassNameIds = _vocabulary.getSelectedClassNameIds();
+			long[] selectedClassTypePKs = _vocabulary.getSelectedClassTypePKs();
+
+			for (int i = 0; i < selectedClassNameIds.length; i++) {
+				if (!_isSelectable(selectedClassNameIds[i])) {
+					continue;
+				}
+
+				selectableClassTypePKs.add(selectedClassTypePKs[i]);
+			}
+
+			if (!selectableClassTypePKs.isEmpty()) {
+				return ArrayUtil.toLongArray(selectableClassTypePKs);
+			}
 		}
 
 		return AssetVocabularySettingsHelper.DEFAULT_SELECTED_CLASS_TYPE_PKS;
@@ -232,6 +243,16 @@ public class EditVocabularySettingsDisplayContext {
 			_vocabulary.getSettings());
 
 		return _assetVocabularySettingsHelper;
+	}
+
+	private boolean _isSelectable(long classNameId) {
+		if ((classNameId == AssetCategoryConstants.ALL_CLASS_NAME_ID) ||
+			(ClassNameLocalServiceUtil.fetchClassName(classNameId) != null)) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private AssetVocabularySettingsHelper _assetVocabularySettingsHelper;

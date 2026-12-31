@@ -173,7 +173,7 @@ public class FDSSamplePortlet extends MVCPortlet {
 
 		objectDefinition =
 			_objectDefinitionLocalService.publishCustomObjectDefinition(
-				user.getUserId(), objectDefinition.getObjectDefinitionId());
+				user.getUserId(), objectDefinition);
 
 		String[] colors = {"Blue", "Green", "Red", "Yellow"};
 		String[] priorities = {"High", "Medium", "Low"};

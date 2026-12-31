@@ -431,7 +431,7 @@ public class MCPServerProfileUpgradeProcess extends UpgradeProcess {
 
 		try {
 			return _objectDefinitionLocalService.publishSystemObjectDefinition(
-				userId, objectDefinition.getObjectDefinitionId());
+				userId, objectDefinition);
 		}
 		catch (PortalException portalException) {
 			objectDefinition =

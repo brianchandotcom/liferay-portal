@@ -26,11 +26,11 @@ public class CommerceReturnsRolesObjectDefinitionLocalServiceWrapper
 
 	@Override
 	public ObjectDefinition publishSystemObjectDefinition(
-			long userId, long objectDefinitionId)
+			long userId, ObjectDefinition objectDefinition)
 		throws PortalException {
 
-		ObjectDefinition objectDefinition = super.publishSystemObjectDefinition(
-			userId, objectDefinitionId);
+		objectDefinition = super.publishSystemObjectDefinition(
+			userId, objectDefinition);
 
 		if (!Objects.equals(
 				objectDefinition.getExternalReferenceCode(),

@@ -15,10 +15,6 @@ import com.liferay.asset.entry.rel.model.AssetEntryAssetCategoryRelTable;
 import com.liferay.asset.kernel.model.AssetCategoryTable;
 import com.liferay.asset.kernel.model.AssetEntries_AssetTagsTable;
 import com.liferay.asset.kernel.model.AssetEntryTable;
-import com.liferay.asset.kernel.model.AssetTagGroupRelTable;
-import com.liferay.asset.kernel.model.AssetTagTable;
-import com.liferay.asset.kernel.model.AssetVocabularyGroupRelTable;
-import com.liferay.asset.kernel.model.AssetVocabularyTable;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.object.model.ObjectDefinitionTable;
 import com.liferay.object.model.ObjectEntryTable;
@@ -114,25 +110,12 @@ public class OverviewResourceImpl extends BaseOverviewResourceImpl {
 		AssetEntryAssetCategoryRelTable assetEntryAssetCategoryRelTable =
 			AssetEntryAssetCategoryRelTable.INSTANCE;
 		AssetEntryTable assetEntryTable = AssetEntryTable.INSTANCE;
-		AssetTagTable assetTagTable = AssetTagTable.INSTANCE;
-		AssetTagGroupRelTable assetTagGroupRelTable =
-			AssetTagGroupRelTable.INSTANCE;
-		AssetVocabularyTable assetVocabularyTable =
-			AssetVocabularyTable.INSTANCE;
-		AssetVocabularyGroupRelTable assetVocabularyGroupRelTable =
-			AssetVocabularyGroupRelTable.INSTANCE;
 		ObjectDefinitionTable objectDefinitionTable =
 			ObjectDefinitionTable.INSTANCE;
 		ObjectEntryTable objectEntryTable = ObjectEntryTable.INSTANCE;
 		ObjectEntryVersionTable objectEntryVersionTable =
 			ObjectEntryVersionTable.INSTANCE;
 		ObjectFolderTable objectFolderTable = ObjectFolderTable.INSTANCE;
-
-		Long[] assetGroupIds = groupIds;
-
-		if (ArrayUtil.isNotEmpty(groupIds)) {
-			assetGroupIds = ArrayUtil.append(assetGroupIds, -1L);
-		}
 
 		DSLQuery dslQuery = DSLQueryFactoryUtil.select(
 			DSLFunctionFactoryUtil.countDistinct(
@@ -182,16 +165,6 @@ public class OverviewResourceImpl extends BaseOverviewResourceImpl {
 			assetEntriesAssetTagsTable,
 			assetEntriesAssetTagsTable.entryId.eq(assetEntryTable.entryId)
 		).leftJoinOn(
-			assetTagTable,
-			assetTagTable.tagId.eq(assetEntriesAssetTagsTable.tagId)
-		).leftJoinOn(
-			assetTagGroupRelTable,
-			assetTagGroupRelTable.tagId.eq(
-				assetTagTable.tagId
-			).and(
-				assetTagGroupRelTable.groupId.in(assetGroupIds)
-			)
-		).leftJoinOn(
 			assetEntryAssetCategoryRelTable,
 			assetEntryAssetCategoryRelTable.assetEntryId.eq(
 				assetEntryTable.entryId)
@@ -199,17 +172,6 @@ public class OverviewResourceImpl extends BaseOverviewResourceImpl {
 			assetCategoryTable,
 			assetCategoryTable.categoryId.eq(
 				assetEntryAssetCategoryRelTable.assetCategoryId)
-		).leftJoinOn(
-			assetVocabularyTable,
-			assetVocabularyTable.vocabularyId.eq(
-				assetCategoryTable.vocabularyId)
-		).leftJoinOn(
-			assetVocabularyGroupRelTable,
-			assetVocabularyGroupRelTable.vocabularyId.eq(
-				assetVocabularyTable.vocabularyId
-			).and(
-				assetVocabularyGroupRelTable.groupId.in(assetGroupIds)
-			)
 		).where(
 			_getPredicate(
 				externalReferenceCode, groupIds, languageId, false, rangeEnd,

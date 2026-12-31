@@ -113,9 +113,12 @@ public class PortletCategoryManagerImpl implements PortletCategoryManager {
 
 		Map<String, JSONObject> portletCategoryJSONObjectsMap =
 			_getPortletCategoryJSONObjectsMap(
+				_getFragmentEntryLinksPortletNames(true, themeDisplay),
+				_getFragmentEntryLinksPortletNames(false, themeDisplay),
 				_getHighlightedPortletIds(
 					httpServletRequest, highlightedPortletCategory),
-				httpServletRequest, portletCategory, themeDisplay);
+				httpServletRequest, _getLayoutDecodedPortletNames(themeDisplay),
+				portletCategory, themeDisplay);
 
 		List<String> sortedPortletCategoryKeys = _getSortedPortletCategoryKeys(
 			_portletPreferencesFactory.getPortalPreferences(
@@ -287,20 +290,16 @@ public class PortletCategoryManagerImpl implements PortletCategoryManager {
 	}
 
 	private Map<String, JSONObject> _getPortletCategoryJSONObjectsMap(
+			Set<String> deletedFragmentEntryLinksPortletNames,
+			Set<String> fragmentEntryLinksPortletNames,
 			Set<String> highlightedPortletIds,
 			HttpServletRequest httpServletRequest,
+			Set<String> layoutDecodedPortletNames,
 			PortletCategory portletCategory, ThemeDisplay themeDisplay)
 		throws Exception {
 
 		Map<String, JSONObject> portletCategoryJSONObjectsMap =
 			new LinkedHashMap<>();
-
-		Set<String> deletedFragmentEntryLinksPortletNames =
-			_getFragmentEntryLinksPortletNames(true, themeDisplay);
-		Set<String> fragmentEntryLinksPortletNames =
-			_getFragmentEntryLinksPortletNames(false, themeDisplay);
-		Set<String> layoutDecodedPortletNames = _getLayoutDecodedPortletNames(
-			themeDisplay);
 
 		List<PortletCategory> portletCategories = ListUtil.fromCollection(
 			portletCategory.getCategories());
@@ -320,7 +319,9 @@ public class PortletCategoryManagerImpl implements PortletCategoryManager {
 
 			Map<String, JSONObject> childPortletCategoryJSONObjectsMap =
 				_getPortletCategoryJSONObjectsMap(
-					highlightedPortletIds, httpServletRequest,
+					deletedFragmentEntryLinksPortletNames,
+					fragmentEntryLinksPortletNames, highlightedPortletIds,
+					httpServletRequest, layoutDecodedPortletNames,
 					currentPortletCategory, themeDisplay);
 
 			JSONArray childPortletCategoriesJSONArray = JSONUtil.toJSONArray(

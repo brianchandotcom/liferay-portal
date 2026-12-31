@@ -515,6 +515,15 @@ public class PortletPermissionUtil {
 			groupId = layout.getGroupId();
 		}
 
+		long companyId = permissionChecker.getCompanyId();
+
+		if (((group.getCompanyId() != companyId) ||
+			 (layout.getCompanyId() != companyId)) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if ((group.isControlPanel() || layout.isTypeControlPanel()) &&
 			actionId.equals(ActionKeys.VIEW)) {
 

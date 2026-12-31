@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.internal.model.listener;
 
+import com.liferay.account.exception.RequiredAccountEntryException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.commerce.exception.CommerceAccountOrdersException;
 import com.liferay.commerce.model.CommerceOrder;
@@ -74,7 +75,10 @@ public class AccountEntryModelListener extends BaseModelListener<AccountEntry> {
 						accountEntry.getAccountEntryId());
 
 			if (count > 0) {
-				throw new CommerceAccountOrdersException();
+				throw new CommerceAccountOrdersException(
+					new RequiredAccountEntryException(
+						"Account entry " + accountEntry.getAccountEntryId() +
+							" has commerce orders"));
 			}
 		}
 

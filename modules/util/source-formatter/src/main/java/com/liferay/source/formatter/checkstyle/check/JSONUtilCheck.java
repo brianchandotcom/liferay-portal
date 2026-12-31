@@ -63,30 +63,34 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			return;
 		}
 
+		String variableName = getVariableName(detailAST, parentDetailAST);
+
+		if (variableName == null) {
+			return;
+		}
+
+		nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
+
 		FullIdent jsonUtilPutFullIdent = _getJSONUtilPutFullIdent(
 			methodCallDetailAST);
 
 		if (jsonUtilPutFullIdent != null) {
-			String variableName = getVariableName(detailAST, parentDetailAST);
-
-			if (variableName != null) {
-				_checkPutCallsToInclude(
-					detailAST, nextSiblingDetailAST.getNextSibling(),
-					jsonUtilPutFullIdent, variableName);
-			}
+			_checkPutCallsToInclude(
+				detailAST, nextSiblingDetailAST, jsonUtilPutFullIdent,
+				variableName);
 
 			return;
 		}
 
-		DetailAST firstChildDetailAST = methodCallDetailAST.getFirstChild();
+		FullIdent fullIdent = FullIdent.createFullIdent(
+			methodCallDetailAST.getFirstChild());
 
-		FullIdent fullIdent1 = FullIdent.createFullIdent(firstChildDetailAST);
+		String methodName = fullIdent.getText();
 
-		if (Objects.equals(fullIdent1.getText(), "JSONUtil.toJSONArray")) {
+		if (methodName.equals("JSONUtil.toJSONArray")) {
 			if (parentDetailAST.getType() == TokenTypes.VARIABLE_DEF) {
 				_checkToStringCall(
-					detailAST, nextSiblingDetailAST.getNextSibling(),
-					getVariableName(detailAST, parentDetailAST));
+					detailAST, nextSiblingDetailAST, variableName);
 			}
 
 			return;
@@ -99,59 +103,19 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			return;
 		}
 
-		String variableName = getVariableName(detailAST, parentDetailAST);
-
-		if (variableName == null) {
-			return;
-		}
-
-		String methodName = fullIdent1.getText();
-
 		if (_isJSONFactoryMethodCall(
 				detailAST, "createJSONArray", methodName)) {
 
 			_checkToJSONArrayCalls(
-				detailAST, nextSiblingDetailAST.getNextSibling(), variableName);
+				detailAST, nextSiblingDetailAST, variableName);
+			_checkPutCalls(
+				detailAST, nextSiblingDetailAST, fullIdent, variableName);
 		}
-		else if (!_isJSONFactoryMethodCall(
+		else if (_isJSONFactoryMethodCall(
 					detailAST, "createJSONObject", methodName)) {
 
-			return;
-		}
-
-		while (true) {
-			nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
-
-			if (nextSiblingDetailAST == null) {
-				return;
-			}
-
-			FullIdent fullIdent2 = getMethodCallFullIdent(
-				nextSiblingDetailAST, variableName, "put");
-
-			if (fullIdent2 != null) {
-				for (DetailAST childDetailAST :
-						getAllChildTokens(
-							nextSiblingDetailAST, true, TokenTypes.ELIST)) {
-
-					if (containsVariableName(
-							childDetailAST, variableName, false)) {
-
-						return;
-					}
-				}
-
-				log(
-					detailAST, _MSG_USE_JSON_UTIL_PUT, methodName,
-					fullIdent1.getLineNo(), variableName + ".put",
-					fullIdent2.getLineNo(), "JSONUtil.put");
-			}
-
-			if (containsVariableName(
-					nextSiblingDetailAST, variableName, true)) {
-
-				return;
-			}
+			_checkPutCalls(
+				detailAST, nextSiblingDetailAST, fullIdent, variableName);
 		}
 	}
 
@@ -204,6 +168,40 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		}
 
 		log(methodCallDetailAST, _MSG_USE_JSON_UTIL_PUT_ALL);
+	}
+
+	private void _checkPutCalls(
+		DetailAST assignDetailAST, DetailAST detailAST, FullIdent fullIdent,
+		String variableName) {
+
+		while (detailAST != null) {
+			FullIdent putCallFullIdent = getMethodCallFullIdent(
+				detailAST, variableName, "put");
+
+			if (putCallFullIdent != null) {
+				for (DetailAST elistDetailAST :
+						getAllChildTokens(detailAST, true, TokenTypes.ELIST)) {
+
+					if (containsVariableName(
+							elistDetailAST, variableName, false)) {
+
+						return;
+					}
+				}
+
+				log(
+					assignDetailAST, _MSG_USE_JSON_UTIL_PUT,
+					fullIdent.getText(), fullIdent.getLineNo(),
+					variableName + ".put", putCallFullIdent.getLineNo(),
+					"JSONUtil.put");
+			}
+
+			if (containsVariableName(detailAST, variableName, true)) {
+				return;
+			}
+
+			detailAST = detailAST.getNextSibling();
+		}
 	}
 
 	private void _checkPutCallsToInclude(
@@ -492,8 +490,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 	private void _checkToStringCall(
 		DetailAST assignDetailAST, DetailAST detailAST, String variableName) {
 
-		if ((variableName == null) ||
-			!TokenUtil.isOfType(
+		if (!TokenUtil.isOfType(
 				detailAST, TokenTypes.EXPR, TokenTypes.LITERAL_RETURN,
 				TokenTypes.VARIABLE_DEF)) {
 

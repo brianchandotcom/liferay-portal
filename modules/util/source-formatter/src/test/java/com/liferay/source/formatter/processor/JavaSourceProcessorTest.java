@@ -1018,6 +1018,10 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 				"Use \"JSONUtil.toJSONArray\" instead of calling " +
 					"\"jsonArray.put\" in a loop",
 				282
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				303
 			));
 	}
 

@@ -299,6 +299,20 @@ public class JSONUtilToJSONArrayCalls {
 		return jsonArray;
 	}
 
+	public JSONArray method25(List<String> names) throws Exception {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		for (String name : names) {
+			jsonArray.put(_prefix + name);
+		}
+
+		return jsonArray;
+	}
+
+	public void setPrefix(String prefix) {
+		_prefix = prefix;
+	}
+
 	private List<String> _getNames(JSONArray jsonArray) {
 		return JSONUtil.toStringList(jsonArray);
 	}
@@ -306,5 +320,6 @@ public class JSONUtilToJSONArrayCalls {
 	private List<JSONArray> _jsonArrays;
 	private JSONFactory _jsonFactory;
 	private List<String> _names;
+	private String _prefix;
 
 }

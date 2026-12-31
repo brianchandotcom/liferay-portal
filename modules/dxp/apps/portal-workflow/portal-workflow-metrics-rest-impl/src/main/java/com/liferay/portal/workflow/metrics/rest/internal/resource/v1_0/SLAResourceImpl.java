@@ -49,14 +49,15 @@ public class SLAResourceImpl extends BaseSLAResourceImpl {
 	public void deleteSLA(Long slaId) throws Exception {
 		WorkflowMetricsPermissionUtil.check();
 
-		_checkCompany(
-			ActionKeys.DELETE,
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
 			_workflowMetricsSLADefinitionLocalService.
-				getWorkflowMetricsSLADefinition(slaId));
+				getWorkflowMetricsSLADefinition(slaId);
+
+		_checkCompany(ActionKeys.DELETE, workflowMetricsSLADefinition);
 
 		_workflowMetricsSLADefinitionLocalService.
 			deactivateWorkflowMetricsSLADefinition(
-				slaId, _createServiceContext());
+				workflowMetricsSLADefinition, _createServiceContext());
 	}
 
 	@Override
@@ -161,16 +162,17 @@ public class SLAResourceImpl extends BaseSLAResourceImpl {
 	public SLA putSLA(Long slaId, SLA sla) throws Exception {
 		WorkflowMetricsPermissionUtil.check();
 
-		_checkCompany(
-			ActionKeys.UPDATE,
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
 			_workflowMetricsSLADefinitionLocalService.
-				getWorkflowMetricsSLADefinition(slaId));
+				getWorkflowMetricsSLADefinition(slaId);
+
+		_checkCompany(ActionKeys.UPDATE, workflowMetricsSLADefinition);
 
 		return _toSLA(
 			_workflowMetricsSLADefinitionLocalService.
 				updateWorkflowMetricsSLADefinition(
-					slaId, sla.getCalendarKey(), sla.getDescription(),
-					sla.getDuration(), sla.getName(),
+					workflowMetricsSLADefinition, sla.getCalendarKey(),
+					sla.getDescription(), sla.getDuration(), sla.getName(),
 					_toStringArray(sla.getPauseNodeKeys()),
 					_toStringArray(sla.getStartNodeKeys()),
 					_toStringArray(sla.getStopNodeKeys()),

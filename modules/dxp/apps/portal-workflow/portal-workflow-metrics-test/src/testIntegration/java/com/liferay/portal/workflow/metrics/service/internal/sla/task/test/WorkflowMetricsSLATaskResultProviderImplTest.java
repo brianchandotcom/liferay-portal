@@ -171,8 +171,7 @@ public class WorkflowMetricsSLATaskResultProviderImplTest
 
 			_workflowMetricsSLADefinitionLocalService.
 				deactivateWorkflowMetricsSLADefinition(
-					workflowMetricsSLADefinition1.
-						getWorkflowMetricsSLADefinitionId(),
+					workflowMetricsSLADefinition1,
 					ServiceContextTestUtil.getServiceContext());
 		}
 

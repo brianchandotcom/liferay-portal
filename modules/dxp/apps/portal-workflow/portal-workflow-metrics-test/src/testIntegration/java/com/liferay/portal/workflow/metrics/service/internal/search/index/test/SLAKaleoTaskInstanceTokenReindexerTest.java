@@ -170,8 +170,7 @@ public class SLAKaleoTaskInstanceTokenReindexerTest
 
 				_workflowMetricsSLADefinitionLocalService.
 					deactivateWorkflowMetricsSLADefinition(
-						workflowMetricsSLADefinition1.
-							getWorkflowMetricsSLADefinitionId(),
+						workflowMetricsSLADefinition1,
 						ServiceContextTestUtil.getServiceContext());
 			}
 
@@ -185,12 +184,12 @@ public class SLAKaleoTaskInstanceTokenReindexerTest
 					WorkflowThreadLocal.setWaitForCompletionWithSafeCloseable(
 						true)) {
 
+				String name = workflowMetricsSLADefinition2.getName();
+
 				_workflowMetricsSLADefinitionLocalService.
 					updateWorkflowMetricsSLADefinition(
-						workflowMetricsSLADefinition2.
-							getWorkflowMetricsSLADefinitionId(),
-						StringPool.BLANK, StringPool.BLANK, Time.DAY,
-						workflowMetricsSLADefinition2.getName(), new String[0],
+						workflowMetricsSLADefinition2, StringPool.BLANK,
+						StringPool.BLANK, Time.DAY, name, new String[0],
 						new String[] {getInitialNodeKey(workflowDefinition)},
 						new String[] {getTerminalNodeKey(workflowDefinition)},
 						WorkflowConstants.STATUS_APPROVED,

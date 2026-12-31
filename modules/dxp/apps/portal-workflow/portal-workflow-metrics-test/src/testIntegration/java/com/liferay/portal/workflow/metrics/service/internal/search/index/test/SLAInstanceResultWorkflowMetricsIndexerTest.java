@@ -86,8 +86,7 @@ public class SLAInstanceResultWorkflowMetricsIndexerTest
 
 		_workflowMetricsSLADefinitionLocalService.
 			deactivateWorkflowMetricsSLADefinition(
-				firstWorkflowMetricsSLADefinition.
-					getWorkflowMetricsSLADefinitionId(),
+				firstWorkflowMetricsSLADefinition,
 				ServiceContextTestUtil.getServiceContext());
 
 		for (BlogsEntry blogsEntry : blogsEntries) {

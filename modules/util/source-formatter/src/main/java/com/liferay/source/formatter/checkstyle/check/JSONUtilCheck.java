@@ -71,12 +71,12 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
 
-		FullIdent jsonUtilPutFullIdent = _getJSONUtilPutFullIdent(
+		FullIdent jsonUtilPutCallFullIdent = _getJSONUtilPutCallFullIdent(
 			methodCallDetailAST);
 
-		if (jsonUtilPutFullIdent != null) {
+		if (jsonUtilPutCallFullIdent != null) {
 			_checkPutCallsToInclude(
-				detailAST, nextSiblingDetailAST, jsonUtilPutFullIdent,
+				detailAST, nextSiblingDetailAST, jsonUtilPutCallFullIdent,
 				variableName);
 
 			return;
@@ -106,10 +106,10 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		if (_isJSONFactoryMethodCall(
 				detailAST, "createJSONArray", methodName)) {
 
-			_checkToJSONArrayCalls(
-				detailAST, nextSiblingDetailAST, variableName);
 			_checkPutCalls(
 				detailAST, nextSiblingDetailAST, fullIdent, variableName);
+			_checkToJSONArrayCalls(
+				detailAST, nextSiblingDetailAST, variableName);
 		}
 		else if (_isJSONFactoryMethodCall(
 					detailAST, "createJSONObject", methodName)) {
@@ -206,7 +206,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 	private void _checkPutCallsToInclude(
 		DetailAST assignDetailAST, DetailAST detailAST,
-		FullIdent jsonUtilPutFullIdent, String variableName) {
+		FullIdent jsonUtilPutCallFullIdent, String variableName) {
 
 		if (detailAST == null) {
 			return;
@@ -230,7 +230,8 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 		log(
 			assignDetailAST, _MSG_INCLUDE_JSON_UTIL_PUT,
 			putCallFullIdent.getText(), putCallFullIdent.getLineNo(),
-			jsonUtilPutFullIdent.getText(), jsonUtilPutFullIdent.getLineNo());
+			jsonUtilPutCallFullIdent.getText(),
+			jsonUtilPutCallFullIdent.getLineNo());
 	}
 
 	private void _checkStringValueOfCalls(DetailAST detailAST) {
@@ -572,7 +573,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 			"JSONUtil.toJSONArray", identDetailAST.getLineNo());
 	}
 
-	private FullIdent _getJSONUtilPutFullIdent(DetailAST detailAST) {
+	private FullIdent _getJSONUtilPutCallFullIdent(DetailAST detailAST) {
 		while (true) {
 			String methodName = getMethodName(detailAST);
 

@@ -1037,14 +1037,21 @@ public class ObjectDefinitionLocalServiceImpl
 		return false;
 	}
 
-	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public ObjectDefinition publishCustomObjectDefinition(
 			long userId, long objectDefinitionId)
 		throws PortalException {
 
-		ObjectDefinition objectDefinition =
-			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId);
+		return objectDefinitionLocalService.publishCustomObjectDefinition(
+			userId,
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId));
+	}
+
+	@Indexable(type = IndexableType.REINDEX)
+	@Override
+	public ObjectDefinition publishCustomObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
+		throws PortalException {
 
 		if (objectDefinition.isUnmodifiableSystemObject()) {
 			throw new ObjectDefinitionStatusException(
@@ -1054,14 +1061,21 @@ public class ObjectDefinitionLocalServiceImpl
 		return _publishObjectDefinition(userId, objectDefinition);
 	}
 
-	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public ObjectDefinition publishSystemObjectDefinition(
 			long userId, long objectDefinitionId)
 		throws PortalException {
 
-		ObjectDefinition objectDefinition =
-			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId);
+		return objectDefinitionLocalService.publishSystemObjectDefinition(
+			userId,
+			objectDefinitionPersistence.findByPrimaryKey(objectDefinitionId));
+	}
+
+	@Indexable(type = IndexableType.REINDEX)
+	@Override
+	public ObjectDefinition publishSystemObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
+		throws PortalException {
 
 		return _publishObjectDefinition(userId, objectDefinition);
 	}

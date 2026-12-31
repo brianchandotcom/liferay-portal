@@ -82,6 +82,13 @@ public class AccountGroupModelResourcePermission
 			accountGroupId);
 
 		if ((accountGroup != null) &&
+			(accountGroup.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
+		if ((accountGroup != null) &&
 			permissionChecker.hasOwnerPermission(
 				permissionChecker.getCompanyId(), AccountGroup.class.getName(),
 				accountGroupId, accountGroup.getUserId(), actionId)) {

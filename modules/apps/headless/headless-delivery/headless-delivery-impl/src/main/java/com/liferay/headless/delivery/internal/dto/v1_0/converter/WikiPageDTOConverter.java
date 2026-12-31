@@ -28,10 +28,10 @@ import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
 import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
 import com.liferay.ratings.kernel.service.RatingsStatsLocalService;
 import com.liferay.subscription.service.SubscriptionLocalService;
+import com.liferay.wiki.service.WikiPageLocalService;
 import com.liferay.wiki.service.WikiPageService;
 
 import java.util.Collections;
-import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -94,16 +94,8 @@ public class WikiPageDTOConverter
 				setNumberOfAttachments(
 					wikiPage::getAttachmentsFileEntriesCount);
 				setNumberOfWikiPages(
-					() -> {
-						List<com.liferay.wiki.model.WikiPage> wikiPages =
-							wikiPage.getChildPages();
-
-						if (wikiPages != null) {
-							return wikiPages.size();
-						}
-
-						return 0;
-					});
+					() -> _wikiPageLocalService.getChildrenCount(
+						wikiPage.getNodeId(), true, wikiPage.getTitle()));
 				setParentWikiPageId(
 					() -> {
 						com.liferay.wiki.model.WikiPage parentWikiPage =
@@ -197,6 +189,9 @@ public class WikiPageDTOConverter
 
 	@Reference
 	private UserLocalService _userLocalService;
+
+	@Reference
+	private WikiPageLocalService _wikiPageLocalService;
 
 	@Reference
 	private WikiPageService _wikiPageService;

@@ -6,6 +6,7 @@
 package com.liferay.portal.kernel.security.permission.resource;
 
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.ShardedModel;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 
@@ -21,6 +22,21 @@ public interface PortletResourcePermission {
 	public void check(
 			PermissionChecker permissionChecker, long groupId, String actionId)
 		throws PrincipalException;
+
+	public default void check(
+			PermissionChecker permissionChecker, ShardedModel shardedModel,
+			String actionId)
+		throws PrincipalException {
+
+		if ((permissionChecker.getCompanyId() != shardedModel.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			throw new PrincipalException.MustHavePermission(
+				permissionChecker, getResourceName(), 0, actionId);
+		}
+
+		check(permissionChecker, 0, actionId);
+	}
 
 	public boolean contains(
 		PermissionChecker permissionChecker, Group group, String actionId);

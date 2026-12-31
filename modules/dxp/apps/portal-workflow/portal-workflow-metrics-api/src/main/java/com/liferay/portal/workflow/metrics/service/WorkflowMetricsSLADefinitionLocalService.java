@@ -92,7 +92,8 @@ public interface WorkflowMetricsSLADefinitionLocalService
 		long workflowMetricsSLADefinitionId);
 
 	public void deactivateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId, ServiceContext serviceContext)
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
+			ServiceContext serviceContext)
 		throws PortalException;
 
 	/**
@@ -354,13 +355,6 @@ public interface WorkflowMetricsSLADefinitionLocalService
 	public int getWorkflowMetricsSLADefinitionsCount(
 		long companyId, boolean active, long processId, int status);
 
-	public WorkflowMetricsSLADefinition updateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId, String calendarKey,
-			String description, long duration, String name,
-			String[] pauseNodeKeys, String[] startNodeKeys,
-			String[] stopNodeKeys, int status, ServiceContext serviceContext)
-		throws PortalException;
-
 	/**
 	 * Updates the workflow metrics sla definition in the database or adds it if it does not yet exist. Also notifies the appropriate model listeners.
 	 *
@@ -375,5 +369,12 @@ public interface WorkflowMetricsSLADefinitionLocalService
 	public WorkflowMetricsSLADefinition updateWorkflowMetricsSLADefinition(
 		WorkflowMetricsSLADefinition workflowMetricsSLADefinition);
 
+	public WorkflowMetricsSLADefinition updateWorkflowMetricsSLADefinition(
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
+			String calendarKey, String description, long duration, String name,
+			String[] pauseNodeKeys, String[] startNodeKeys,
+			String[] stopNodeKeys, int status, ServiceContext serviceContext)
+		throws PortalException;
+
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1091666949
+// LIFERAY-SERVICE-BUILDER-HASH:-1813589963

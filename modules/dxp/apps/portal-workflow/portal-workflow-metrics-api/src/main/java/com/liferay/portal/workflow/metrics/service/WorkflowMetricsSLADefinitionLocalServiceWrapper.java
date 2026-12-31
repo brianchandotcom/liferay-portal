@@ -99,13 +99,14 @@ public class WorkflowMetricsSLADefinitionLocalServiceWrapper
 
 	@Override
 	public void deactivateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId,
+			com.liferay.portal.workflow.metrics.model.
+				WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
 			com.liferay.portal.kernel.service.ServiceContext serviceContext)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		_workflowMetricsSLADefinitionLocalService.
 			deactivateWorkflowMetricsSLADefinition(
-				workflowMetricsSLADefinitionId, serviceContext);
+				workflowMetricsSLADefinition, serviceContext);
 	}
 
 	/**
@@ -530,25 +531,6 @@ public class WorkflowMetricsSLADefinitionLocalServiceWrapper
 				companyId, active, processId, status);
 	}
 
-	@Override
-	public
-		com.liferay.portal.workflow.metrics.model.WorkflowMetricsSLADefinition
-				updateWorkflowMetricsSLADefinition(
-					long workflowMetricsSLADefinitionId, String calendarKey,
-					String description, long duration, String name,
-					String[] pauseNodeKeys, String[] startNodeKeys,
-					String[] stopNodeKeys, int status,
-					com.liferay.portal.kernel.service.ServiceContext
-						serviceContext)
-			throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _workflowMetricsSLADefinitionLocalService.
-			updateWorkflowMetricsSLADefinition(
-				workflowMetricsSLADefinitionId, calendarKey, description,
-				duration, name, pauseNodeKeys, startNodeKeys, stopNodeKeys,
-				status, serviceContext);
-	}
-
 	/**
 	 * Updates the workflow metrics sla definition in the database or adds it if it does not yet exist. Also notifies the appropriate model listeners.
 	 *
@@ -568,6 +550,27 @@ public class WorkflowMetricsSLADefinitionLocalServiceWrapper
 
 		return _workflowMetricsSLADefinitionLocalService.
 			updateWorkflowMetricsSLADefinition(workflowMetricsSLADefinition);
+	}
+
+	@Override
+	public
+		com.liferay.portal.workflow.metrics.model.WorkflowMetricsSLADefinition
+				updateWorkflowMetricsSLADefinition(
+					com.liferay.portal.workflow.metrics.model.
+						WorkflowMetricsSLADefinition
+							workflowMetricsSLADefinition,
+					String calendarKey, String description, long duration,
+					String name, String[] pauseNodeKeys, String[] startNodeKeys,
+					String[] stopNodeKeys, int status,
+					com.liferay.portal.kernel.service.ServiceContext
+						serviceContext)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _workflowMetricsSLADefinitionLocalService.
+			updateWorkflowMetricsSLADefinition(
+				workflowMetricsSLADefinition, calendarKey, description,
+				duration, name, pauseNodeKeys, startNodeKeys, stopNodeKeys,
+				status, serviceContext);
 	}
 
 	@Override
@@ -593,4 +596,4 @@ public class WorkflowMetricsSLADefinitionLocalServiceWrapper
 		_workflowMetricsSLADefinitionLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2048565957
+// LIFERAY-SERVICE-BUILDER-HASH:-53447525

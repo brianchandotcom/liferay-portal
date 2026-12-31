@@ -90,12 +90,12 @@ public class WorkflowMetricsSLADefinitionLocalServiceUtil {
 	}
 
 	public static void deactivateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId,
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
 			com.liferay.portal.kernel.service.ServiceContext serviceContext)
 		throws PortalException {
 
 		getService().deactivateWorkflowMetricsSLADefinition(
-			workflowMetricsSLADefinitionId, serviceContext);
+			workflowMetricsSLADefinition, serviceContext);
 	}
 
 	/**
@@ -440,21 +440,6 @@ public class WorkflowMetricsSLADefinitionLocalServiceUtil {
 			companyId, active, processId, status);
 	}
 
-	public static WorkflowMetricsSLADefinition
-			updateWorkflowMetricsSLADefinition(
-				long workflowMetricsSLADefinitionId, String calendarKey,
-				String description, long duration, String name,
-				String[] pauseNodeKeys, String[] startNodeKeys,
-				String[] stopNodeKeys, int status,
-				com.liferay.portal.kernel.service.ServiceContext serviceContext)
-		throws PortalException {
-
-		return getService().updateWorkflowMetricsSLADefinition(
-			workflowMetricsSLADefinitionId, calendarKey, description, duration,
-			name, pauseNodeKeys, startNodeKeys, stopNodeKeys, status,
-			serviceContext);
-	}
-
 	/**
 	 * Updates the workflow metrics sla definition in the database or adds it if it does not yet exist. Also notifies the appropriate model listeners.
 	 *
@@ -473,6 +458,21 @@ public class WorkflowMetricsSLADefinitionLocalServiceUtil {
 			workflowMetricsSLADefinition);
 	}
 
+	public static WorkflowMetricsSLADefinition
+			updateWorkflowMetricsSLADefinition(
+				WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
+				String calendarKey, String description, long duration,
+				String name, String[] pauseNodeKeys, String[] startNodeKeys,
+				String[] stopNodeKeys, int status,
+				com.liferay.portal.kernel.service.ServiceContext serviceContext)
+		throws PortalException {
+
+		return getService().updateWorkflowMetricsSLADefinition(
+			workflowMetricsSLADefinition, calendarKey, description, duration,
+			name, pauseNodeKeys, startNodeKeys, stopNodeKeys, status,
+			serviceContext);
+	}
+
 	public static WorkflowMetricsSLADefinitionLocalService getService() {
 		return _serviceSnapshot.get();
 	}
@@ -483,4 +483,4 @@ public class WorkflowMetricsSLADefinitionLocalServiceUtil {
 			WorkflowMetricsSLADefinitionLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:230867521
+// LIFERAY-SERVICE-BUILDER-HASH:-1562379103

@@ -32,6 +32,7 @@ import com.liferay.fragment.renderer.constants.FragmentRendererConstants;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.fragment.service.FragmentEntryLocalService;
+import com.liferay.headless.admin.site.client.dto.v1_0.ActionFragmentEditableElementValue;
 import com.liferay.headless.admin.site.client.dto.v1_0.ActionInteraction;
 import com.liferay.headless.admin.site.client.dto.v1_0.BackgroundImageValue;
 import com.liferay.headless.admin.site.client.dto.v1_0.BasicFragmentInstancePageElementDefinition;
@@ -92,6 +93,8 @@ import com.liferay.headless.admin.site.client.dto.v1_0.ModulePageElementDefiniti
 import com.liferay.headless.admin.site.client.dto.v1_0.ModuleViewport;
 import com.liferay.headless.admin.site.client.dto.v1_0.ModuleViewportDefinition;
 import com.liferay.headless.admin.site.client.dto.v1_0.NavigationMenuFragmentConfigurationFieldValue;
+import com.liferay.headless.admin.site.client.dto.v1_0.NoneActionInteraction;
+import com.liferay.headless.admin.site.client.dto.v1_0.NotificationActionInteraction;
 import com.liferay.headless.admin.site.client.dto.v1_0.PageElement;
 import com.liferay.headless.admin.site.client.dto.v1_0.PageElementDefinition;
 import com.liferay.headless.admin.site.client.dto.v1_0.SitePageFormContainerSubmissionResult;
@@ -280,12 +283,13 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo({"LPD-96206", "LPD-107120"})
+	@TestInfo({"LPD-96206", "LPD-107120", "LPD-124684"})
 	public void testGetSitePageSpecificationPageExperiencePageElement()
 		throws Exception {
 
 		super.testGetSitePageSpecificationPageExperiencePageElement();
 
+		_testGetSitePageSpecificationPageExperiencePageElementWithIncompleteActionInteractions();
 		_testGetSitePageSpecificationPageExperiencePageElementWithMismatchedPageSpecification();
 		_testGetSitePageSpecificationPageExperiencePageElementWithNonexistentPageElement();
 		_testGetSitePageSpecificationPageExperiencePageElementWithNonexistentPageExperience();
@@ -2405,6 +2409,139 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 						_draftLayout.getExternalReferenceCode(),
 						segmentsExperience.getExternalReferenceCode(),
 						pageElementExternalReferenceCode, null));
+	}
+
+	private void _testGetSitePageSpecificationPageExperiencePageElementWithIncompleteActionInteractions()
+		throws Exception {
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			testGroup.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		PageElement pageElement =
+			testPostSitePageSpecificationPageExperiencePageElement_addPageElement(
+				_getFragmentInstancePageElement(
+					PageElementsTestUtil.
+						getBasicFragmentInstancePageElementDefinition(
+							null, null,
+							new FragmentEditableElement[] {
+								FragmentEditableElementTestUtil.
+									getActionFragmentEditableElement(
+										FragmentEditableElementTestUtil.
+											getNoneActionInteraction(),
+										FragmentMappedValueTestUtil.
+											getFragmentMappedValue(
+												JournalArticle.class.getName(),
+												journalArticle.
+													getExternalReferenceCode(),
+												"JournalArticle_displayPageURL",
+												null),
+										"element-action1",
+										FragmentEditableElementTestUtil.
+											getNoneActionInteraction(),
+										FragmentEditableElementTestUtil.
+											getTextFragmentInlineValue())
+							},
+							_addFragmentEntry(
+								StringPool.BLANK, testGroup.getGroupId(),
+								ServiceContextTestUtil.getServiceContext(
+									testGroup.getGroupId())),
+							testGroup.getGroupId()),
+					RandomTestUtil.randomString()));
+
+		BasicFragmentInstancePageElementDefinition
+			basicFragmentInstancePageElementDefinition =
+				(BasicFragmentInstancePageElementDefinition)
+					pageElement.getPageElementDefinition();
+
+		FragmentInstance fragmentInstance =
+			basicFragmentInstancePageElementDefinition.getFragmentInstance();
+
+		FragmentEntryLink fragmentEntryLink =
+			_fragmentEntryLinkLocalService.
+				getFragmentEntryLinkByExternalReferenceCode(
+					fragmentInstance.getFragmentInstanceExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		JSONObject editableValuesJSONObject =
+			fragmentEntryLink.getEditableValuesJSONObject();
+
+		JSONObject editableJSONObject = editableValuesJSONObject.getJSONObject(
+			FragmentEntryProcessorConstants.
+				KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR);
+
+		JSONObject elementJSONObject = editableJSONObject.getJSONObject(
+			"element-action1");
+
+		JSONObject configJSONObject = elementJSONObject.getJSONObject("config");
+
+		configJSONObject.put(
+			"onError", JSONUtil.put("reload", true)
+		).put(
+			"onSuccess",
+			JSONUtil.put(
+				"interaction", "notification"
+			).put(
+				"reload", true
+			)
+		);
+
+		_fragmentEntryLinkLocalService.updateFragmentEntryLink(
+			TestPropsValues.getUserId(),
+			fragmentEntryLink.getFragmentEntryLinkId(),
+			editableValuesJSONObject.toString(), true);
+
+		SegmentsExperience segmentsExperience =
+			_segmentsExperienceLocalService.fetchSegmentsExperience(
+				testGroup.getGroupId(), SegmentsExperienceConstants.KEY_DEFAULT,
+				_layout.getPlid());
+
+		pageElement =
+			pageElementResource.
+				getSitePageSpecificationPageExperiencePageElement(
+					testGroup.getExternalReferenceCode(),
+					_draftLayout.getExternalReferenceCode(),
+					segmentsExperience.getExternalReferenceCode(),
+					pageElement.getExternalReferenceCode());
+
+		basicFragmentInstancePageElementDefinition =
+			(BasicFragmentInstancePageElementDefinition)
+				pageElement.getPageElementDefinition();
+
+		fragmentInstance =
+			basicFragmentInstancePageElementDefinition.getFragmentInstance();
+
+		ActionFragmentEditableElementValue actionFragmentEditableElementValue =
+			null;
+
+		for (FragmentEditableElement fragmentEditableElement :
+				fragmentInstance.getFragmentEditableElements()) {
+
+			if (!Objects.equals(
+					fragmentEditableElement.getId(), "element-action1")) {
+
+				continue;
+			}
+
+			actionFragmentEditableElementValue =
+				(ActionFragmentEditableElementValue)
+					fragmentEditableElement.getFragmentEditableElementValue();
+
+			break;
+		}
+
+		NoneActionInteraction noneActionInteraction =
+			(NoneActionInteraction)
+				actionFragmentEditableElementValue.getErrorActionInteraction();
+
+		Assert.assertTrue(noneActionInteraction.getReload());
+
+		NotificationActionInteraction notificationActionInteraction =
+			(NotificationActionInteraction)
+				actionFragmentEditableElementValue.
+					getSuccessActionInteraction();
+
+		Assert.assertTrue(notificationActionInteraction.getReload());
 	}
 
 	private void _testGetSitePageSpecificationPageExperiencePageElementWithMismatchedPageSpecification()

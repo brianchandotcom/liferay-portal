@@ -51,6 +51,7 @@ import com.liferay.portal.vulcan.pagination.Pagination;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
@@ -205,7 +206,8 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 
 		return Page.of(
 			_toSKUs(
-				channelId, accountId, cpInstances, cpDefinition, currencyCode),
+				accountId, commerceChannel, cpDefinition, cpInstances,
+				currencyCode),
 			pagination, totalCount);
 	}
 
@@ -378,12 +380,17 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 	}
 
 	private List<Sku> _toSKUs(
-			Long channelId, Long accountId, List<CPInstance> cpInstances,
-			CPDefinition cpDefinition, String currencyCode)
+			Long accountId, CommerceChannel commerceChannel,
+			CPDefinition cpDefinition, List<CPInstance> cpInstances,
+			String currencyCode)
 		throws Exception {
 
-		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(channelId);
+		if (cpInstances.isEmpty()) {
+			return Collections.emptyList();
+		}
+
+		CommerceContext commerceContext = _getCommerceContext(
+			accountId, commerceChannel, currencyCode);
 
 		return transform(
 			cpInstances,
@@ -393,9 +400,8 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 
 				return _skuDTOConverter.toDTO(
 					new SkuDTOConverterContext(
-						_getCommerceContext(
-							accountId, commerceChannel, currencyCode),
-						contextCompany.getCompanyId(), cpDefinition,
+						commerceContext, contextCompany.getCompanyId(),
+						cpDefinition,
 						contextAcceptLanguage.getPreferredLocale(),
 						_getDefaultQuantity(
 							cpInstance, defaultUnitOfMeasureKey),

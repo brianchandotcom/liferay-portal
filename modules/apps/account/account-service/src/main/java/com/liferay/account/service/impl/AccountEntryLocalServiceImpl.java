@@ -242,9 +242,8 @@ public class AccountEntryLocalServiceImpl
 				status = WorkflowConstants.STATUS_EMPTY;
 			}
 
-			accountEntry = updateStatus(
-				userId, accountEntryId, status, workflowServiceContext,
-				Collections.emptyMap());
+			accountEntry = _updateStatus(
+				userId, accountEntry, status, workflowServiceContext);
 		}
 
 		return accountEntry;
@@ -695,9 +694,9 @@ public class AccountEntryLocalServiceImpl
 					workflowUserId, accountEntry, workflowServiceContext);
 			}
 			else {
-				updateStatus(
-					workflowUserId, accountEntryId, status,
-					workflowServiceContext, Collections.emptyMap());
+				accountEntry = _updateStatus(
+					workflowUserId, accountEntry, status,
+					workflowServiceContext);
 			}
 
 			return accountEntry;
@@ -827,26 +826,8 @@ public class AccountEntryLocalServiceImpl
 			Map<String, Serializable> workflowContext)
 		throws PortalException {
 
-		AccountEntry accountEntry = getAccountEntry(accountEntryId);
-
-		if (accountEntry.getStatus() == status) {
-			return accountEntry;
-		}
-
-		accountEntry.setStatus(status);
-
-		User user = _userLocalService.getUser(userId);
-
-		accountEntry.setStatusByUserId(user.getUserId());
-		accountEntry.setStatusByUserName(user.getFullName());
-
-		if (serviceContext == null) {
-			serviceContext = new ServiceContext();
-		}
-
-		accountEntry.setStatusDate(serviceContext.getModifiedDate(new Date()));
-
-		return updateAccountEntry(accountEntry);
+		return _updateStatus(
+			userId, getAccountEntry(accountEntryId), status, serviceContext);
 	}
 
 	private void _checkStatus(int oldStatus, int newStatus) {
@@ -1181,6 +1162,31 @@ public class AccountEntryLocalServiceImpl
 			serviceContext.getAssetTagNames(), true, true, null, null, null,
 			null, null, accountEntry.getName(), accountEntry.getDescription(),
 			null, null, null, 0, 0, null);
+	}
+
+	private AccountEntry _updateStatus(
+			long userId, AccountEntry accountEntry, int status,
+			ServiceContext serviceContext)
+		throws PortalException {
+
+		if (accountEntry.getStatus() == status) {
+			return accountEntry;
+		}
+
+		accountEntry.setStatus(status);
+
+		User user = _userLocalService.getUser(userId);
+
+		accountEntry.setStatusByUserId(user.getUserId());
+		accountEntry.setStatusByUserName(user.getFullName());
+
+		if (serviceContext == null) {
+			serviceContext = new ServiceContext();
+		}
+
+		accountEntry.setStatusDate(serviceContext.getModifiedDate(new Date()));
+
+		return updateAccountEntry(accountEntry);
 	}
 
 	private void _validate(

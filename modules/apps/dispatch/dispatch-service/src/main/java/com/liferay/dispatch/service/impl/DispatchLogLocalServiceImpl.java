@@ -52,14 +52,22 @@ public class DispatchLogLocalServiceImpl
 		DispatchTrigger dispatchTrigger =
 			_dispatchTriggerPersistence.findByPrimaryKey(dispatchTriggerId);
 
-		User user = _userLocalService.getUser(userId);
-
 		DispatchLog dispatchLog = dispatchLogPersistence.create(
 			counterLocalService.increment());
 
-		dispatchLog.setCompanyId(user.getCompanyId());
-		dispatchLog.setUserId(user.getUserId());
-		dispatchLog.setUserName(user.getFullName());
+		dispatchLog.setCompanyId(dispatchTrigger.getCompanyId());
+
+		User user = _userLocalService.fetchUser(userId);
+
+		if (user == null) {
+			dispatchLog.setUserId(dispatchTrigger.getUserId());
+			dispatchLog.setUserName(dispatchTrigger.getUserName());
+		}
+		else {
+			dispatchLog.setUserId(user.getUserId());
+			dispatchLog.setUserName(user.getFullName());
+		}
+
 		dispatchLog.setDispatchTriggerId(
 			dispatchTrigger.getDispatchTriggerId());
 		dispatchLog.setEndDate(endDate);

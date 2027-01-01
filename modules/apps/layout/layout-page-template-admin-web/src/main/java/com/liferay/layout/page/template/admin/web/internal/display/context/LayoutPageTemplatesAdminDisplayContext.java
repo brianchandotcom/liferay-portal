@@ -162,10 +162,18 @@ public class LayoutPageTemplatesAdminDisplayContext {
 	}
 
 	public boolean isShowPageTemplates() {
+		Group group = _themeDisplay.getScopeGroup();
+
+		long groupId = group.getGroupId();
+
+		if (group.isStagingGroup()) {
+			groupId = group.getLiveGroupId();
+		}
+
 		int layoutPageTemplateEntriesCountByType =
 			LayoutPageTemplateEntryServiceUtil.
 				getLayoutPageTemplateEntriesCountByType(
-					_themeDisplay.getScopeGroupId(),
+					groupId,
 					LayoutPageTemplateConstants.
 						PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT,
 					LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE);

@@ -149,15 +149,15 @@ public class GetObjectEntriesValuesStrutsActionTest {
 		MockHttpServletRequest mockHttpServletRequest =
 			_getMockHttpServletRequest(TestPropsValues.getUser());
 
-		JSONArray objectEntriesJSONArray = JSONUtil.put(
-			JSONUtil.put(
-				"className", objectDefinition.getClassName()
-			).put(
-				"objectEntryId", objectEntry.getObjectEntryId()
-			));
-
 		mockHttpServletRequest.setParameter(
-			"objectEntries", objectEntriesJSONArray.toString());
+			"objectEntries",
+			JSONUtil.put(
+				JSONUtil.put(
+					"className", objectDefinition.getClassName()
+				).put(
+					"objectEntryId", objectEntry.getObjectEntryId()
+				)
+			).toString());
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
@@ -308,15 +308,15 @@ public class GetObjectEntriesValuesStrutsActionTest {
 		MockHttpServletRequest mockHttpServletRequest =
 			_getMockHttpServletRequest(TestPropsValues.getUser());
 
-		JSONArray objectEntriesJSONArray = JSONUtil.put(
-			JSONUtil.put(
-				"className", parentObjectDefinition.getClassName()
-			).put(
-				"objectEntryId", parentObjectEntry.getObjectEntryId()
-			));
-
 		mockHttpServletRequest.setParameter(
-			"objectEntries", objectEntriesJSONArray.toString());
+			"objectEntries",
+			JSONUtil.put(
+				JSONUtil.put(
+					"className", parentObjectDefinition.getClassName()
+				).put(
+					"objectEntryId", parentObjectEntry.getObjectEntryId()
+				)
+			).toString());
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();

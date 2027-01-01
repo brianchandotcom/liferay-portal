@@ -84,15 +84,14 @@ public class GroupModelListenerTest {
 			String... scopeGroupExternalReferenceCodes)
 		throws Exception {
 
-		JSONObject generalConfigurationJSONObject = JSONUtil.put(
-			"generalConfiguration",
-			JSONUtil.put(
-				"scope",
-				JSONUtil.putAll((Object[])scopeGroupExternalReferenceCodes)));
-
 		SXPBlueprint sxpBlueprint = _sxpBlueprintLocalService.addSXPBlueprint(
 			null, TestPropsValues.getUserId(),
-			generalConfigurationJSONObject.toString(),
+			JSONUtil.put(
+				"generalConfiguration",
+				JSONUtil.put(
+					"scope",
+					JSONUtil.putAll((Object[])scopeGroupExternalReferenceCodes))
+			).toString(),
 			Collections.singletonMap(LocaleUtil.US, StringPool.BLANK),
 			StringPool.BLANK, StringPool.BLANK,
 			Collections.singletonMap(

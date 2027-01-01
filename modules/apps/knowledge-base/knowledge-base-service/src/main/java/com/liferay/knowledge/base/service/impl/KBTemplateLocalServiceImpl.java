@@ -26,7 +26,6 @@ import com.liferay.portal.kernel.dao.orm.Property;
 import com.liferay.portal.kernel.dao.orm.PropertyFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -97,12 +96,12 @@ public class KBTemplateLocalServiceImpl extends KBTemplateLocalServiceBaseImpl {
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", kbTemplate.getTitle());
-
 		_socialActivityLocalService.addActivity(
 			userId, groupId, KBTemplate.class.getName(), kbTemplateId,
-			AdminActivityKeys.ADD_KB_TEMPLATE, extraDataJSONObject.toString(),
+			AdminActivityKeys.ADD_KB_TEMPLATE,
+			JSONUtil.put(
+				"title", kbTemplate.getTitle()
+			).toString(),
 			0);
 
 		return kbTemplate;
@@ -214,14 +213,14 @@ public class KBTemplateLocalServiceImpl extends KBTemplateLocalServiceBaseImpl {
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", kbTemplate.getTitle());
-
 		_socialActivityLocalService.addActivity(
 			kbTemplate.getUserId(), kbTemplate.getGroupId(),
 			KBTemplate.class.getName(), kbTemplateId,
 			AdminActivityKeys.UPDATE_KB_TEMPLATE,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", kbTemplate.getTitle()
+			).toString(),
+			0);
 
 		return kbTemplate;
 	}

@@ -201,14 +201,13 @@ public class ConfigurationUtil {
 			return null;
 		}
 
-		JSONObject configurationJSONObject = JSONUtil.put(
+		return JSONUtil.put(
 			"fieldSets",
 			JSONUtil.toJSONArray(
 				configuration.getFieldSets(),
 				fieldSet -> _toFieldSetJSONObject(
-					fieldSet, groupId, infoItemServiceRegistry)));
-
-		return configurationJSONObject.toString();
+					fieldSet, groupId, infoItemServiceRegistry))
+		).toString();
 	}
 
 	private static Long _getClassPK(

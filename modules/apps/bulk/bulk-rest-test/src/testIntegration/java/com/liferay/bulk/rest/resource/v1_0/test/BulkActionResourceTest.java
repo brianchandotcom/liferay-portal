@@ -1451,18 +1451,16 @@ public class BulkActionResourceTest extends BaseBulkActionResourceTestCase {
 
 		_postBulkAction(defaultPermissionObjectBulkSelectionAction);
 
-		JSONObject singleRoleDefaultPermissionsJSONObject = JSONUtil.put(
-			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
-			JSONUtil.put(
-				role1.getName(),
-				JSONUtil.putAll(ActionKeys.DELETE, ActionKeys.UPDATE)
-			).put(
-				role2.getName(), JSONUtil.putAll(ActionKeys.ADD_ENTRY)
-			));
-
 		defaultPermissionObjectBulkSelectionAction.setDefaultPermissions(
-			singleRoleDefaultPermissionsJSONObject.toString());
-
+			JSONUtil.put(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+				JSONUtil.put(
+					role1.getName(),
+					JSONUtil.putAll(ActionKeys.DELETE, ActionKeys.UPDATE)
+				).put(
+					role2.getName(), JSONUtil.putAll(ActionKeys.ADD_ENTRY)
+				)
+			).toString());
 		defaultPermissionObjectBulkSelectionAction.setRoleKey(role1.getName());
 
 		_postBulkAction(defaultPermissionObjectBulkSelectionAction);

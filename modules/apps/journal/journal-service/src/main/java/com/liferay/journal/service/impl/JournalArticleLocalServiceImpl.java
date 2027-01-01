@@ -3684,12 +3684,12 @@ public class JournalArticleLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", article.getTitleMapAsXML());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, article, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", article.getTitleMapAsXML()
+			).toString(),
+			0);
 
 		if (oldStatus == WorkflowConstants.STATUS_PENDING) {
 			_workflowInstanceLinkLocalService.deleteWorkflowInstanceLink(
@@ -3924,12 +3924,12 @@ public class JournalArticleLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", article.getTitleMapAsXML());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, article, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", article.getTitleMapAsXML()
+			).toString(),
+			0);
 
 		return article;
 	}

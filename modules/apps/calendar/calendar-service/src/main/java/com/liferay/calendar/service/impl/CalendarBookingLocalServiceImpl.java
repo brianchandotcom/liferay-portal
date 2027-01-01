@@ -53,7 +53,6 @@ import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -1840,10 +1839,9 @@ public class CalendarBookingLocalServiceImpl
 	}
 
 	private String _getExtraDataJSON(CalendarBooking calendarBooking) {
-		JSONObject jsonObject = JSONUtil.put(
-			"title", calendarBooking.getTitle());
-
-		return jsonObject.toString();
+		return JSONUtil.put(
+			"title", calendarBooking.getTitle()
+		).toString();
 	}
 
 	private int _getNewChildStatus(

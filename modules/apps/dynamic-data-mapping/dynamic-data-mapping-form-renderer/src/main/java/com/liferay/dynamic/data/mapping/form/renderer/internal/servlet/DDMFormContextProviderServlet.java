@@ -80,12 +80,13 @@ public class DDMFormContextProviderServlet extends HttpServlet {
 			httpServletResponse.setStatus(
 				HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 
-			JSONObject jsonObject = JSONUtil.put(
-				"error",
-				_language.get(httpServletRequest, "upload-size-is-too-large"));
-
 			ServletResponseUtil.write(
-				httpServletResponse, jsonObject.toString());
+				httpServletResponse,
+				JSONUtil.put(
+					"error",
+					_language.get(
+						httpServletRequest, "upload-size-is-too-large")
+				).toString());
 
 			return;
 		}

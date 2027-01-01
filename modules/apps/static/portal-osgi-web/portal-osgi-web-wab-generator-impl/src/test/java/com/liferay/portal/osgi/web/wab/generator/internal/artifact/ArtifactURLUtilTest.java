@@ -7,7 +7,6 @@ package com.liferay.portal.osgi.web.wab.generator.internal.artifact;
 
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.FileUtil;
@@ -91,11 +90,11 @@ public class ArtifactURLUtilTest {
 	public void testClientExtensionURLWithStringConfigValueFallsBack()
 		throws Exception {
 
-		JSONObject jsonObject = JSONUtil.put(
-			RandomTestUtil.randomString(), RandomTestUtil.randomString());
-
 		String query = _transformClientExtensionConfigToQuery(
-			jsonObject.toString(), "nonobjectconfig.zip");
+			JSONUtil.put(
+				RandomTestUtil.randomString(), RandomTestUtil.randomString()
+			).toString(),
+			"nonobjectconfig.zip");
 
 		Assert.assertTrue(
 			query.contains(Constants.BUNDLE_SYMBOLICNAME + "=nonobjectconfig"));
@@ -125,12 +124,11 @@ public class ArtifactURLUtilTest {
 	public void testClientExtensionURLWithVersionUsesConfigWebContextPath()
 		throws Exception {
 
-		JSONObject jsonObject = JSONUtil.put(
-			RandomTestUtil.randomString(),
-			JSONUtil.put("webContextPath", "/liferay-sample-global-js"));
-
 		String query = _transformClientExtensionConfigToQuery(
-			jsonObject.toString(),
+			JSONUtil.put(
+				RandomTestUtil.randomString(),
+				JSONUtil.put("webContextPath", "/liferay-sample-global-js")
+			).toString(),
 			"liferay-sample-global-js-1.0.0-SNAPSHOT.zip");
 
 		Assert.assertTrue(
@@ -144,12 +142,12 @@ public class ArtifactURLUtilTest {
 	public void testClientExtensionURLWithWebContextPathWithoutLeadingSlash()
 		throws Exception {
 
-		JSONObject jsonObject = JSONUtil.put(
-			RandomTestUtil.randomString(),
-			JSONUtil.put("webContextPath", "no-slash"));
-
 		String query = _transformClientExtensionConfigToQuery(
-			jsonObject.toString(), "noleadingslash.zip");
+			JSONUtil.put(
+				RandomTestUtil.randomString(),
+				JSONUtil.put("webContextPath", "no-slash")
+			).toString(),
+			"noleadingslash.zip");
 
 		Assert.assertTrue(query.contains("Web-ContextPath=/no-slash"));
 		Assert.assertFalse(query.contains("Web-ContextPath=//no-slash"));

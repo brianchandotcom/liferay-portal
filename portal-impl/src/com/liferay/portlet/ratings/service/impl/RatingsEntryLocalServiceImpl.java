@@ -9,7 +9,6 @@ import com.liferay.asset.kernel.model.AssetEntry;
 import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.portal.kernel.bean.BeanReference;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
@@ -99,12 +98,12 @@ public class RatingsEntryLocalServiceImpl
 			className, classPK);
 
 		if (assetEntry != null) {
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", assetEntry.getTitle());
-
 			SocialActivityManagerUtil.addActivity(
 				userId, assetEntry, SocialActivityConstants.TYPE_REVOKE_VOTE,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", assetEntry.getTitle()
+				).toString(),
+				0);
 		}
 	}
 
@@ -232,12 +231,12 @@ public class RatingsEntryLocalServiceImpl
 			className, classPK);
 
 		if (assetEntry != null) {
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", assetEntry.getTitle());
-
 			SocialActivityManagerUtil.addActivity(
 				userId, assetEntry, SocialActivityConstants.TYPE_ADD_VOTE,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", assetEntry.getTitle()
+				).toString(),
+				0);
 		}
 
 		return entry;

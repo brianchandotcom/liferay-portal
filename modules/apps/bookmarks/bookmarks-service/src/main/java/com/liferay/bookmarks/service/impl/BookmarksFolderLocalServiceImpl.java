@@ -24,7 +24,6 @@ import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.orm.QueryDefinition;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.SystemEventConstants;
@@ -456,13 +455,13 @@ public class BookmarksFolderLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", folder.getName());
-
 		_socialActivityLocalService.addActivity(
 			userId, folder.getGroupId(), BookmarksFolder.class.getName(),
 			folder.getFolderId(), SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", folder.getName()
+			).toString(),
+			0);
 
 		return folder;
 	}
@@ -540,14 +539,14 @@ public class BookmarksFolderLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", folder.getName());
-
 		_socialActivityLocalService.addActivity(
 			userId, folder.getGroupId(), BookmarksFolder.class.getName(),
 			folder.getFolderId(),
 			SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", folder.getName()
+			).toString(),
+			0);
 
 		return folder;
 	}

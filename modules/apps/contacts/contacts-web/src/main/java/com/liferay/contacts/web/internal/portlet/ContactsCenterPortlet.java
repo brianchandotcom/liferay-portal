@@ -451,12 +451,12 @@ public class ContactsCenterPortlet extends MVCPortlet {
 				portletId = ContactsPortletKeys.CONTACTS_CENTER;
 			}
 
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"portletId", portletId);
-
 			SocialRequest socialRequest = socialRequestLocalService.addRequest(
 				themeDisplay.getUserId(), 0, User.class.getName(),
-				themeDisplay.getUserId(), type, extraDataJSONObject.toString(),
+				themeDisplay.getUserId(), type,
+				JSONUtil.put(
+					"portletId", portletId
+				).toString(),
 				userId);
 
 			_sendNotificationEvent(socialRequest);

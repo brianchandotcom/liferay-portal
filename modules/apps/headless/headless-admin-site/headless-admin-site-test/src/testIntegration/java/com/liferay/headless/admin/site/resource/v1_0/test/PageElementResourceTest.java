@@ -3189,22 +3189,22 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 				testGroup.getGroupId(), SegmentsExperienceConstants.KEY_DEFAULT,
 				_layout.getPlid());
 
-		JSONObject configurationJSONObject = JSONUtil.put(
-			"fieldSets",
-			JSONUtil.put(
-				JSONUtil.put(
-					"fields",
-					JSONUtil.put(
-						JSONUtil.put(
-							"defaultValue", StringPool.BLANK
-						).put(
-							"name", "navigationMenu"
-						).put(
-							"type", "navigationMenuSelector"
-						)))));
-
 		FragmentEntry fragmentEntry = _addFragmentEntry(
-			configurationJSONObject.toString(), testGroup.getGroupId(),
+			JSONUtil.put(
+				"fieldSets",
+				JSONUtil.put(
+					JSONUtil.put(
+						"fields",
+						JSONUtil.put(
+							JSONUtil.put(
+								"defaultValue", StringPool.BLANK
+							).put(
+								"name", "navigationMenu"
+							).put(
+								"type", "navigationMenuSelector"
+							))))
+			).toString(),
+			testGroup.getGroupId(),
 			ServiceContextTestUtil.getServiceContext(testGroup.getGroupId()));
 
 		BasicFragmentInstancePageElementDefinition

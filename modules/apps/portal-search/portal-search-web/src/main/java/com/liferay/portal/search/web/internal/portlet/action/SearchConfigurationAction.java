@@ -77,10 +77,11 @@ public class SearchConfigurationAction extends DefaultConfigurationAction {
 			facetsJSONArray.put(facetJSONObject);
 		}
 
-		JSONObject jsonObject = JSONUtil.put("facets", facetsJSONArray);
-
 		setPreference(
-			actionRequest, "searchConfiguration", jsonObject.toString());
+			actionRequest, "searchConfiguration",
+			JSONUtil.put(
+				"facets", facetsJSONArray
+			).toString());
 
 		super.processAction(portletConfig, actionRequest, actionResponse);
 	}

@@ -1121,30 +1121,29 @@ public class AssetListAssetEntryProviderFiltersTest {
 		String propertyName = RandomTestUtil.randomString();
 		String value = RandomTestUtil.randomString();
 
-		JSONArray filtersJSONArray = JSONUtil.putAll(
-			JSONUtil.put(
-				"objectDefinitionExternalReferenceCode",
-				_objectDefinition.getExternalReferenceCode()
-			).put(
-				"operatorName", "contains"
-			).put(
-				"propertyName", propertyName
-			).put(
-				"value", value
-			),
-			JSONUtil.put(
-				"objectDefinitionExternalReferenceCode",
-				_objectDefinition.getExternalReferenceCode()
-			).put(
-				"operatorName", "eq"
-			).put(
-				"propertyName", RandomTestUtil.randomString()
-			).put(
-				"value", String.valueOf(RandomTestUtil.randomInt())
-			));
-
 		AssetListEntry assetListEntry = _addDynamicAssetListEntryWithFilters(
-			filtersJSONArray.toString());
+			JSONUtil.putAll(
+				JSONUtil.put(
+					"objectDefinitionExternalReferenceCode",
+					_objectDefinition.getExternalReferenceCode()
+				).put(
+					"operatorName", "contains"
+				).put(
+					"propertyName", propertyName
+				).put(
+					"value", value
+				),
+				JSONUtil.put(
+					"objectDefinitionExternalReferenceCode",
+					_objectDefinition.getExternalReferenceCode()
+				).put(
+					"operatorName", "eq"
+				).put(
+					"propertyName", RandomTestUtil.randomString()
+				).put(
+					"value", String.valueOf(RandomTestUtil.randomInt())
+				)
+			).toString());
 
 		AssetEntryQuery assetEntryQuery =
 			_assetListAssetEntryProvider.getAssetEntryQuery(

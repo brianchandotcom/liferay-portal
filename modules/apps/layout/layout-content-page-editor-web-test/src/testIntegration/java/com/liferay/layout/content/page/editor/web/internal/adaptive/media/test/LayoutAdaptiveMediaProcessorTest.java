@@ -230,23 +230,22 @@ public class LayoutAdaptiveMediaProcessorTest {
 			FileUtil.getBytes(getClass(), "dependencies/image.jpg"), null, null,
 			null, _serviceContext);
 
-		JSONObject editableValuesJSONObject = JSONUtil.put(
-			FragmentEntryProcessorConstants.
-				KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put(
-				"image-square",
-				JSONUtil.put(
-					LocaleUtil.toLanguageId(LocaleUtil.getDefault()),
-					JSONUtil.put(
-						"fileEntryId", fileEntry.getFileEntryId()
-					).put(
-						"url", "test"
-					))));
-
 		_fragmentEntryLink = _fragmentEntryLinkService.addFragmentEntryLink(
 			null, _group.getGroupId(), fragmentEntry.getExternalReferenceCode(),
 			null, defaultSegmentsExperienceId, layout.getPlid(),
-			editableValuesJSONObject.toString(),
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put(
+					"image-square",
+					JSONUtil.put(
+						LocaleUtil.toLanguageId(LocaleUtil.getDefault()),
+						JSONUtil.put(
+							"fileEntryId", fileEntry.getFileEntryId()
+						).put(
+							"url", "test"
+						)))
+			).toString(),
 			fragmentEntry.getFragmentEntryKey(), _serviceContext);
 
 		LayoutStructure layoutStructure = new LayoutStructure();

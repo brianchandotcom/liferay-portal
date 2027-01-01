@@ -11,7 +11,6 @@ import com.liferay.asset.kernel.model.AssetRendererFactory;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -54,12 +53,13 @@ public abstract class BaseTrashHandler implements TrashHandler {
 			String referrerClassName)
 		throws PortalException {
 
-		JSONObject extraDataJSONObject = JSONUtil.put("inTrash", true);
-
 		return SystemEventLocalServiceUtil.addSystemEvent(
 			userId, groupId, StringPool.BLANK, getSystemEventClassName(),
 			classPK, classUuid, referrerClassName,
-			SystemEventConstants.TYPE_DELETE, extraDataJSONObject.toString());
+			SystemEventConstants.TYPE_DELETE,
+			JSONUtil.put(
+				"inTrash", true
+			).toString());
 	}
 
 	@Override

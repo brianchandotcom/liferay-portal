@@ -21,7 +21,6 @@ import com.liferay.layout.util.structure.StyledLayoutStructureItem;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
@@ -146,7 +145,7 @@ public class CMPDescriptionDisplayPageTemplateUpgradeProcessTest {
 	}
 
 	private String _getEditableValues(String inputFieldId) {
-		JSONObject jsonObject = JSONUtil.put(
+		return JSONUtil.put(
 			FragmentEntryProcessorConstants.
 				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
 			JSONUtil.put(
@@ -159,9 +158,8 @@ public class CMPDescriptionDisplayPageTemplateUpgradeProcessTest {
 				"placeholder", StringPool.BLANK
 			).put(
 				"showCharactersCount", false
-			));
-
-		return jsonObject.toString();
+			)
+		).toString();
 	}
 
 	private void _testUpgrade(Layout layout) throws Exception {

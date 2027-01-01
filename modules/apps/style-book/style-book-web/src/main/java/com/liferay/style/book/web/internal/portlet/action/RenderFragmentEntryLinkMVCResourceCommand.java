@@ -90,13 +90,12 @@ public class RenderFragmentEntryLinkMVCResourceCommand
 			JSONObject configurationValuesJSONObject =
 				_jsonFactory.createJSONObject(configurationValues);
 
-			JSONObject editableValuesJSONObject = JSONUtil.put(
-				FragmentEntryProcessorConstants.
-					KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
-				configurationValuesJSONObject);
-
 			fragmentEntryLink.setEditableValues(
-				editableValuesJSONObject.toString());
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					configurationValuesJSONObject
+				).toString());
 		}
 
 		fragmentEntryLink.setType(fragmentEntry.getType());

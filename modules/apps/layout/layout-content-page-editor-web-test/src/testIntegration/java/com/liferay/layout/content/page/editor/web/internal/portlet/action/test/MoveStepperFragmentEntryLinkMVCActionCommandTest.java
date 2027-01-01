@@ -190,11 +190,6 @@ public class MoveStepperFragmentEntryLinkMVCActionCommandTest {
 
 		FragmentEntry fragmentEntry = fragmentEntries.get("INPUTS-stepper");
 
-		JSONObject editableValuesJSONObject = JSONUtil.put(
-			FragmentEntryProcessorConstants.
-				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put("numberOfSteps", 2));
-
 		return _fragmentEntryLinkLocalService.addFragmentEntryLink(
 			null, TestPropsValues.getUserId(), _group.getGroupId(), null,
 			fragmentEntry.getExternalReferenceCode(),
@@ -203,8 +198,12 @@ public class MoveStepperFragmentEntryLinkMVCActionCommandTest {
 			_segmentsExperienceId, _draftLayout.getPlid(),
 			fragmentEntry.getCss(), fragmentEntry.getHtml(),
 			fragmentEntry.getJs(), fragmentEntry.getConfiguration(),
-			editableValuesJSONObject.toString(), StringPool.BLANK, 0,
-			"INPUTS-stepper", fragmentEntry.getType(),
+			JSONUtil.put(
+				FragmentEntryProcessorConstants.
+					KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+				JSONUtil.put("numberOfSteps", 2)
+			).toString(),
+			StringPool.BLANK, 0, "INPUTS-stepper", fragmentEntry.getType(),
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 	}
 

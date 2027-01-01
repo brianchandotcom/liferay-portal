@@ -14,7 +14,6 @@ import com.liferay.fragment.test.util.FragmentEntryTestUtil;
 import com.liferay.fragment.test.util.FragmentTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
@@ -176,10 +175,9 @@ public class FragmentEntryLinkServicePermissionTest {
 	}
 
 	private String _createEditableValues() {
-		JSONObject jsonObject = JSONUtil.put(
-			RandomTestUtil.randomString(), RandomTestUtil.randomString());
-
-		return jsonObject.toString();
+		return JSONUtil.put(
+			RandomTestUtil.randomString(), RandomTestUtil.randomString()
+		).toString();
 	}
 
 	private long _defaultSegmentsExperienceId;

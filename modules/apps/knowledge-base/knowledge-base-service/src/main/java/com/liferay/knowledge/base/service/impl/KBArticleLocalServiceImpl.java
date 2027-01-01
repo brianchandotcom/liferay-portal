@@ -1290,13 +1290,13 @@ public class KBArticleLocalServiceImpl extends KBArticleLocalServiceBaseImpl {
 			_assetEntryLocalService.updateVisible(
 				KBArticle.class.getName(), classPK, false);
 
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", kbArticle.getTitle());
-
 			_socialActivityLocalService.addActivity(
 				userId, kbArticle.getGroupId(), KBArticle.class.getName(),
 				resourcePrimKey, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", kbArticle.getTitle()
+				).toString(),
+				0);
 
 			TrashEntry trashEntry = _trashEntryLocalService.addTrashEntry(
 				userId, kbArticle.getGroupId(), KBArticle.class.getName(),
@@ -1354,13 +1354,13 @@ public class KBArticleLocalServiceImpl extends KBArticleLocalServiceBaseImpl {
 				KBArticle.class.getName(), resourcePrimKey, true);
 		}
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", kbArticle.getTitle());
-
 		_socialActivityLocalService.addActivity(
 			userId, kbArticle.getGroupId(), KBArticle.class.getName(),
 			resourcePrimKey, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", kbArticle.getTitle()
+			).toString(),
+			0);
 
 		restoreDependentKBArticlesFromTrash(resourcePrimKey);
 

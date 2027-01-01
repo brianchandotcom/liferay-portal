@@ -7,7 +7,6 @@ package com.liferay.document.library.analytics.internal.servlet;
 
 import com.liferay.document.library.analytics.internal.constants.DocumentLibraryAnalyticsConstants;
 import com.liferay.document.library.kernel.service.DLAppService;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -92,10 +91,10 @@ public class ResolveFileEntryUUIDServlet extends HttpServlet {
 
 		PrintWriter printWriter = httpServletResponse.getWriter();
 
-		JSONObject jsonObject = JSONUtil.put(
-			"fileEntryId", fileEntry.getFileEntryId());
-
-		printWriter.write(jsonObject.toString());
+		printWriter.write(
+			JSONUtil.put(
+				"fileEntryId", fileEntry.getFileEntryId()
+			).toString());
 
 		httpServletResponse.setStatus(200);
 	}

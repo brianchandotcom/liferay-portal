@@ -56,7 +56,6 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
@@ -678,16 +677,17 @@ public class LayoutUtil {
 			widgetLookAndFeelConfig.getAdvancedStylingConfig();
 
 		if (advancedStylingConfig != null) {
-			JSONObject portletSetupCssJSONObject = JSONUtil.put(
-				"advancedData",
+			map.put(
+				"portletSetupCss",
 				JSONUtil.put(
-					"customCSS", advancedStylingConfig.getCustomCSS()
-				).put(
-					"customCSSClassName",
-					advancedStylingConfig.getCustomCSSClassNames()
-				));
-
-			map.put("portletSetupCss", portletSetupCssJSONObject.toString());
+					"advancedData",
+					JSONUtil.put(
+						"customCSS", advancedStylingConfig.getCustomCSS()
+					).put(
+						"customCSSClassName",
+						advancedStylingConfig.getCustomCSSClassNames()
+					)
+				).toString());
 		}
 
 		GeneralConfig generalConfig =

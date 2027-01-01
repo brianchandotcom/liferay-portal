@@ -951,12 +951,12 @@ public class BlogsEntryLocalServiceImpl extends BlogsEntryLocalServiceBaseImpl {
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", entry.getTitle());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, entry, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", entry.getTitle()
+			).toString(),
+			0);
 
 		// Workflow
 
@@ -1016,12 +1016,12 @@ public class BlogsEntryLocalServiceImpl extends BlogsEntryLocalServiceBaseImpl {
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", entry.getTitle());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, entry, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", entry.getTitle()
+			).toString(),
+			0);
 
 		return entry;
 	}

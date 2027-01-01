@@ -154,11 +154,13 @@ public class BookmarksEntryLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put("title", entry.getName());
-
 		_socialActivityLocalService.addActivity(
 			userId, groupId, BookmarksEntry.class.getName(), entryId,
-			BookmarksActivityKeys.ADD_ENTRY, extraDataJSONObject.toString(), 0);
+			BookmarksActivityKeys.ADD_ENTRY,
+			JSONUtil.put(
+				"title", entry.getName()
+			).toString(),
+			0);
 
 		// Subscriptions
 
@@ -568,11 +570,12 @@ public class BookmarksEntryLocalServiceImpl
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put("title", entry.getName());
-
 		_socialActivityLocalService.addActivity(
 			userId, entry.getGroupId(), BookmarksEntry.class.getName(), entryId,
-			BookmarksActivityKeys.UPDATE_ENTRY, extraDataJSONObject.toString(),
+			BookmarksActivityKeys.UPDATE_ENTRY,
+			JSONUtil.put(
+				"title", entry.getName()
+			).toString(),
 			0);
 
 		// Subscriptions

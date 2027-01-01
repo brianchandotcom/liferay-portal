@@ -14,6 +14,7 @@ import com.liferay.info.item.provider.InfoItemObjectProvider;
 import com.liferay.info.item.provider.InfoItemPermissionProvider;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.ShardedModel;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 
@@ -33,7 +34,8 @@ public class InfoItemPermissionUtil {
 				infoItemReference.getClassName());
 
 		if (infoItemPermissionProvider == null) {
-			return true;
+			return _hasCompanyPermission(
+				infoItemReference, infoItemServiceRegistry, permissionChecker);
 		}
 
 		InfoItemIdentifier infoItemIdentifier =
@@ -69,6 +71,44 @@ public class InfoItemPermissionUtil {
 		}
 
 		return false;
+	}
+
+	private static boolean _hasCompanyPermission(
+		InfoItemReference infoItemReference,
+		InfoItemServiceRegistry infoItemServiceRegistry,
+		PermissionChecker permissionChecker) {
+
+		InfoItemIdentifier infoItemIdentifier =
+			infoItemReference.getInfoItemIdentifier();
+
+		InfoItemObjectProvider<Object> infoItemObjectProvider =
+			infoItemServiceRegistry.getFirstInfoItemService(
+				InfoItemObjectProvider.class, infoItemReference.getClassName(),
+				infoItemIdentifier.getInfoItemServiceFilter());
+
+		if (infoItemObjectProvider == null) {
+			return true;
+		}
+
+		try {
+			Object infoItem = infoItemObjectProvider.getInfoItem(
+				infoItemIdentifier);
+
+			if ((infoItem instanceof ShardedModel shardedModel) &&
+				(shardedModel.getCompanyId() !=
+					permissionChecker.getCompanyId()) &&
+				!permissionChecker.isOmniadmin()) {
+
+				return false;
+			}
+		}
+		catch (NoSuchInfoItemException noSuchInfoItemException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(noSuchInfoItemException);
+			}
+		}
+
+		return true;
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

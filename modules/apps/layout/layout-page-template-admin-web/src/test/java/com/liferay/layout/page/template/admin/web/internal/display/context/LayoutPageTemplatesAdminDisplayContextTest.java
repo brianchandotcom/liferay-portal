@@ -238,9 +238,13 @@ public class LayoutPageTemplatesAdminDisplayContextTest {
 
 	@Test
 	public void testIsShowPageTemplates() {
-		_testIsShowPageTemplates(false, 0, false);
-		_testIsShowPageTemplates(false, RandomTestUtil.randomInt(), true);
-		_testIsShowPageTemplates(true, RandomTestUtil.randomInt(), true);
+		_testIsShowPageTemplates(false, _group.getGroupId(), 0, false);
+		_testIsShowPageTemplates(
+			false, _group.getGroupId(), RandomTestUtil.randomInt(), true);
+		_testIsShowPageTemplates(
+			true, _group.getGroupId(), RandomTestUtil.randomInt(), true);
+
+		_testIsShowPageTemplatesInStagingGroup();
 	}
 
 	private String _getTabs1() {
@@ -368,8 +372,8 @@ public class LayoutPageTemplatesAdminDisplayContextTest {
 	}
 
 	private void _testIsShowPageTemplates(
-		boolean featureFlagEnabled, int layoutPageTemplateEntriesCountByType,
-		boolean showPageTemplates) {
+		boolean featureFlagEnabled, long groupId,
+		int layoutPageTemplateEntriesCountByType, boolean showPageTemplates) {
 
 		try (MockedStatic<FeatureFlagManagerUtil>
 				featureFlagManagerUtilMockedStatic = Mockito.mockStatic(
@@ -390,7 +394,7 @@ public class LayoutPageTemplatesAdminDisplayContextTest {
 				() ->
 					LayoutPageTemplateEntryServiceUtil.
 						getLayoutPageTemplateEntriesCountByType(
-							Mockito.anyLong(),
+							Mockito.eq(groupId),
 							Mockito.eq(
 								LayoutPageTemplateConstants.
 									PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT),
@@ -410,6 +414,23 @@ public class LayoutPageTemplatesAdminDisplayContextTest {
 				showPageTemplates,
 				layoutPageTemplatesAdminDisplayContext.isShowPageTemplates());
 		}
+	}
+
+	private void _testIsShowPageTemplatesInStagingGroup() {
+		Mockito.when(
+			_group.getLiveGroupId()
+		).thenReturn(
+			RandomTestUtil.randomLong()
+		);
+
+		Mockito.when(
+			_group.isStagingGroup()
+		).thenReturn(
+			true
+		);
+
+		_testIsShowPageTemplates(
+			false, _group.getLiveGroupId(), RandomTestUtil.randomInt(), true);
 	}
 
 	private final MockedStatic<DesignLibraryUtil>

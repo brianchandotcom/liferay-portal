@@ -42,6 +42,7 @@ public class LayoutPageTemplatesPanelAppTest {
 		_testIsShowWhenFeatureFlagIsEnabled();
 		_testIsShowWithCompanyGroupAndNoWidgetPageTemplates();
 		_testIsShowWithCompanyGroupAndWidgetPageTemplates();
+		_testIsShowWithCompanyStagingGroup();
 		_testIsShowWithLocalLiveGroup();
 		_testIsShowWithRemoteLiveGroup();
 		_testIsShowWithSiteGroup();
@@ -172,6 +173,58 @@ public class LayoutPageTemplatesPanelAppTest {
 			layoutPageTemplateEntryService.
 				getLayoutPageTemplateEntriesCountByType(
 					Mockito.anyLong(),
+					Mockito.eq(
+						LayoutPageTemplateConstants.
+							PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT),
+					Mockito.eq(
+						LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE))
+		).thenReturn(
+			RandomTestUtil.randomInt()
+		);
+
+		LayoutPageTemplatesPanelApp layoutPageTemplatesPanelApp =
+			_createLayoutPageTemplatesPanelApp(
+				layoutPageTemplateEntryService,
+				Mockito.mock(StagingGroupHelper.class));
+
+		try (MockedStatic<FeatureFlagManagerUtil>
+				featureFlagManagerUtilMockedStatic = Mockito.mockStatic(
+					FeatureFlagManagerUtil.class)) {
+
+			Assert.assertTrue(
+				layoutPageTemplatesPanelApp.isShow(
+					Mockito.mock(PermissionChecker.class), group));
+		}
+	}
+
+	private void _testIsShowWithCompanyStagingGroup() throws Exception {
+		Group group = Mockito.mock(Group.class);
+
+		Mockito.when(
+			group.getLiveGroupId()
+		).thenReturn(
+			RandomTestUtil.randomLong()
+		);
+
+		Mockito.when(
+			group.isCompany()
+		).thenReturn(
+			true
+		);
+
+		Mockito.when(
+			group.isStagingGroup()
+		).thenReturn(
+			true
+		);
+
+		LayoutPageTemplateEntryService layoutPageTemplateEntryService =
+			Mockito.mock(LayoutPageTemplateEntryService.class);
+
+		Mockito.when(
+			layoutPageTemplateEntryService.
+				getLayoutPageTemplateEntriesCountByType(
+					Mockito.eq(group.getLiveGroupId()),
 					Mockito.eq(
 						LayoutPageTemplateConstants.
 							PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT),

@@ -135,10 +135,24 @@ in a lambda passed to a `put` method, where the two argument
 
 ---
 
-Call `toString()` on `JSONUtil.toJSONArray` directly when the variable is only
-used to call `toString()`.
+Call `toString()` directly on `JSONUtil.put`, `JSONUtil.putAll`, or
+`JSONUtil.toJSONArray` when the variable is only used to call `toString()`.
 
-### Example
+### Examples
+
+```java
+return JSONUtil.put("name", user.getFullName()).toString();
+```
+
+Instead of
+
+```java
+JSONObject jsonObject = JSONUtil.put("name", user.getFullName());
+
+return jsonObject.toString();
+```
+
+---
 
 ```java
 return JSONUtil.toJSONArray(
@@ -154,6 +168,9 @@ JSONArray jsonArray = JSONUtil.toJSONArray(
 
 return jsonArray.toString();
 ```
+
+The check only reports a variable declaration whose next statement uses it
+once, to call `toString()`, and does not use it afterwards.
 
 ---
 

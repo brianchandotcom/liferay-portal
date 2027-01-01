@@ -71,6 +71,11 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		nextSiblingDetailAST = nextSiblingDetailAST.getNextSibling();
 
+		FullIdent fullIdent = FullIdent.createFullIdent(
+			methodCallDetailAST.getFirstChild());
+
+		String methodName = fullIdent.getText();
+
 		FullIdent jsonUtilPutCallFullIdent = _getJSONUtilPutCallFullIdent(
 			methodCallDetailAST);
 
@@ -79,18 +84,20 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 				detailAST, nextSiblingDetailAST, jsonUtilPutCallFullIdent,
 				variableName);
 
+			if (methodName.equals(jsonUtilPutCallFullIdent.getText()) &&
+				(parentDetailAST.getType() == TokenTypes.VARIABLE_DEF)) {
+
+				_checkToStringCall(
+					detailAST, nextSiblingDetailAST, methodName, variableName);
+			}
+
 			return;
 		}
-
-		FullIdent fullIdent = FullIdent.createFullIdent(
-			methodCallDetailAST.getFirstChild());
-
-		String methodName = fullIdent.getText();
 
 		if (methodName.equals("JSONUtil.toJSONArray")) {
 			if (parentDetailAST.getType() == TokenTypes.VARIABLE_DEF) {
 				_checkToStringCall(
-					detailAST, nextSiblingDetailAST, variableName);
+					detailAST, nextSiblingDetailAST, methodName, variableName);
 			}
 
 			return;
@@ -489,7 +496,8 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 	}
 
 	private void _checkToStringCall(
-		DetailAST assignDetailAST, DetailAST detailAST, String variableName) {
+		DetailAST assignDetailAST, DetailAST detailAST, String methodName,
+		String variableName) {
 
 		if (!TokenUtil.isOfType(
 				detailAST, TokenTypes.EXPR, TokenTypes.LITERAL_RETURN,
@@ -570,7 +578,7 @@ public class JSONUtilCheck extends BaseChainedMethodCheck {
 
 		log(
 			assignDetailAST, _MSG_INLINE_JSON_UTIL_TO_STRING, variableName,
-			"JSONUtil.toJSONArray", identDetailAST.getLineNo());
+			methodName, identDetailAST.getLineNo());
 	}
 
 	private FullIdent _getJSONUtilPutCallFullIdent(DetailAST detailAST) {

@@ -966,6 +966,32 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilPutToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutToStringCalls.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Call " +
+					"\"toString()\" directly on \"JSONUtil.put\" on line " +
+						"\"22\".",
+				20
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.putAll\" on line " +
+						"\"28\".",
+				26
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Call " +
+					"\"toString()\" directly on \"JSONUtil.put\" on line " +
+						"\"35\".",
+				32
+			).addExpectedMessage(
+				"Simplify by adding \"toString()\" to the chain on line \"39\"",
+				45
+			));
+	}
+
+	@Test
 	public void testJSONUtilPutVariableInline() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(

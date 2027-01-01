@@ -86,6 +86,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.VirtualHostLocalService;
 import com.liferay.portal.kernel.service.persistence.PortletUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.randomizerbumpers.NumericStringRandomizerBumper;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
@@ -307,15 +308,19 @@ public class CompanyLocalServiceTest {
 		Group companyGroup = null;
 		Group companyStagingGroup = null;
 
-		try (SafeCloseable safeCloseable =
+		User user = UserTestUtil.getAdminUser(company.getCompanyId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user);
+			SafeCloseable safeCloseable =
 				CompanyThreadLocal.setCompanyIdWithSafeCloseable(
 					company.getCompanyId())) {
 
 			companyGroup = company.getGroup();
 
 			_stagingLocalService.enableLocalStaging(
-				_userLocalService.getGuestUserId(company.getCompanyId()),
-				companyGroup, false, false, new ServiceContext());
+				user.getUserId(), companyGroup, false, false,
+				new ServiceContext());
 
 			companyStagingGroup = companyGroup.getStagingGroup();
 		}

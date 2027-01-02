@@ -22,6 +22,7 @@ page import="com.liferay.portal.kernel.dao.orm.QueryUtil" %><%@
 page import="com.liferay.portal.kernel.search.RelatedSearchResult" %><%@
 page import="com.liferay.portal.kernel.servlet.HttpHeaders" %><%@
 page import="com.liferay.portal.kernel.util.TempFileEntryUtil" %><%@
+page import="com.liferay.portal.kernel.util.URLCodec" %><%@
 page import="com.liferay.trash.TrashHelper" %><%@
 page import="com.liferay.trash.util.TrashWebKeys" %><%@
 page import="com.liferay.wiki.configuration.WikiGroupServiceConfiguration" %><%@

@@ -169,7 +169,7 @@ PortalUtil.addPortletBreadcrumbEntry(request, LanguageUtil.get(request, "details
 					delta="<%= GetterUtil.getInteger(wikiGroupServiceConfiguration.rssDelta()) %>"
 					displayStyle="<%= wikiGroupServiceConfiguration.rssDisplayStyle() %>"
 					feedType="<%= wikiGroupServiceConfiguration.rssFeedType() %>"
-					url='<%= themeDisplay.getPathMain() + "/wiki/rss?nodeId=" + wikiPage.getNodeId() + "&title=" + wikiPage.getTitle() %>'
+					url='<%= themeDisplay.getPathMain() + "/wiki/rss?nodeId=" + wikiPage.getNodeId() + "&title=" + URLCodec.encodeURL(wikiPage.getTitle()) %>'
 				/>
 			</td>
 		</tr>

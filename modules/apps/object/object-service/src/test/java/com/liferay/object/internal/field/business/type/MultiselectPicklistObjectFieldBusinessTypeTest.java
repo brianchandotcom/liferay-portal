@@ -5,10 +5,30 @@
 
 package com.liferay.object.internal.field.business.type;
 
+import com.liferay.dynamic.data.mapping.model.DDMFormFieldOptions;
+import com.liferay.dynamic.data.mapping.model.LocalizedValue;
+import com.liferay.list.type.model.ListTypeEntry;
+import com.liferay.list.type.model.ListTypeEntryWrapper;
+import com.liferay.list.type.service.ListTypeEntryLocalServiceWrapper;
 import com.liferay.object.constants.ObjectFieldConstants;
+import com.liferay.object.field.render.ObjectFieldRenderingContext;
+import com.liferay.object.model.impl.ObjectFieldImpl;
+import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.test.ReflectionTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.LocalizationUtil;
+import com.liferay.portal.language.LanguageImpl;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
+import com.liferay.portal.util.LocalizationImpl;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -23,6 +43,17 @@ public class MultiselectPicklistObjectFieldBusinessTypeTest {
 	public static final LiferayUnitTestRule liferayUnitTestRule =
 		LiferayUnitTestRule.INSTANCE;
 
+	@Before
+	public void setUp() {
+		LanguageUtil languageUtil = new LanguageUtil();
+
+		languageUtil.setLanguage(new LanguageImpl());
+
+		LocalizationUtil localizationUtil = new LocalizationUtil();
+
+		localizationUtil.setLocalization(new LocalizationImpl());
+	}
+
 	@Test
 	public void testGetDBType() {
 		MultiselectPicklistObjectFieldBusinessType
@@ -32,6 +63,66 @@ public class MultiselectPicklistObjectFieldBusinessTypeTest {
 		Assert.assertEquals(
 			ObjectFieldConstants.DB_TYPE_CLOB,
 			multiselectPicklistObjectFieldBusinessType.getDBType());
+	}
+
+	@Test
+	public void testGetProperties() throws Exception {
+		MultiselectPicklistObjectFieldBusinessType
+			multiselectPicklistObjectFieldBusinessType =
+				new MultiselectPicklistObjectFieldBusinessType();
+
+		String key = RandomTestUtil.randomString();
+		String name = RandomTestUtil.randomString();
+
+		ListTypeEntry listTypeEntry = new ListTypeEntryWrapper(null) {
+
+			@Override
+			public String getDefaultLanguageId() {
+				return LocaleUtil.toLanguageId(LocaleUtil.US);
+			}
+
+			@Override
+			public String getKey() {
+				return key;
+			}
+
+			@Override
+			public Map<Locale, String> getNameMap() {
+				return Collections.singletonMap(LocaleUtil.US, name);
+			}
+
+		};
+
+		ReflectionTestUtil.setFieldValue(
+			multiselectPicklistObjectFieldBusinessType,
+			"_listTypeEntryLocalService",
+			new ListTypeEntryLocalServiceWrapper() {
+
+				@Override
+				public List<ListTypeEntry> getListTypeEntries(
+					long listTypeDefinitionId) {
+
+					return Collections.singletonList(listTypeEntry);
+				}
+
+			});
+
+		ObjectFieldRenderingContext objectFieldRenderingContext =
+			new ObjectFieldRenderingContext();
+
+		objectFieldRenderingContext.setLocale(LocaleUtil.BRAZIL);
+
+		Map<String, Object> properties =
+			multiselectPicklistObjectFieldBusinessType.getProperties(
+				new ObjectFieldImpl(), objectFieldRenderingContext);
+
+		DDMFormFieldOptions ddmFormFieldOptions =
+			(DDMFormFieldOptions)properties.get("options");
+
+		LocalizedValue localizedValue = ddmFormFieldOptions.getOptionLabels(
+			key);
+
+		Assert.assertEquals(name, localizedValue.getString(LocaleUtil.BRAZIL));
 	}
 
 }

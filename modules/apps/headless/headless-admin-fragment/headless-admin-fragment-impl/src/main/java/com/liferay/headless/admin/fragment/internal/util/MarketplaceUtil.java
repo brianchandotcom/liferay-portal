@@ -16,7 +16,7 @@ import com.liferay.portal.kernel.util.Validator;
  */
 public class MarketplaceUtil {
 
-	public static boolean isMarketplaceContentIncluded(
+	public static boolean isMarketplaceIncluded(
 		PortletDataContext portletDataContext) {
 
 		if (ExportImportThreadLocal.isStagingInProcess()) {

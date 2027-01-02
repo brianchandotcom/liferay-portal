@@ -92,14 +92,13 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 	public void testPrepareManifestSummary() throws Exception {
 		super.testPrepareManifestSummary();
 
-		_testPrepareManifestSummaryWithMarketplaceContent(
-			1, 1, 0, 0, getGroup());
+		_testPrepareManifestSummaryWithMarketplace(1, 1, 0, 0, getGroup());
 
 		Group liveGroup = getTargetGroup();
 
 		GroupTestUtil.enableLocalStaging(liveGroup);
 
-		_testPrepareManifestSummaryWithMarketplaceContent(
+		_testPrepareManifestSummaryWithMarketplace(
 			2, 3, 1, 1,
 			_groupLocalService.fetchStagingGroup(liveGroup.getGroupId()));
 
@@ -111,7 +110,7 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 		typeSettingsUnicodeProperties.setProperty(
 			"stagedRemotely", Boolean.TRUE.toString());
 
-		_testPrepareManifestSummaryWithMarketplaceContent(
+		_testPrepareManifestSummaryWithMarketplace(
 			2, 3, 1, 1,
 			_groupLocalService.updateGroup(
 				_group.getGroupId(), typeSettingsUnicodeProperties.toString()));
@@ -265,7 +264,7 @@ public class FragmentSetSiteBatchEnginePortletDataHandlerTest
 				externalReferenceCode, groupId);
 	}
 
-	private void _testPrepareManifestSummaryWithMarketplaceContent(
+	private void _testPrepareManifestSummaryWithMarketplace(
 			int expectedFragmentSetsCount, int expectedFragmentsCount,
 			int expectedResourceFilesCount, int expectedResourceFoldersCount,
 			Group group)

@@ -130,7 +130,7 @@ public class ResourceFolderResourceImpl
 				return HashMapBuilder.<String, Serializable>put(
 					"filter",
 					() -> {
-						if (MarketplaceUtil.isMarketplaceContentIncluded(
+						if (MarketplaceUtil.isMarketplaceIncluded(
 								portletDataContext)) {
 
 							return null;

@@ -72,6 +72,13 @@ public class MicroblogsEntryModelResourcePermission
 		PermissionChecker permissionChecker, MicroblogsEntry microblogsEntry,
 		String actionId) {
 
+		if ((microblogsEntry.getCompanyId() !=
+				permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (actionId.equals(ActionKeys.DELETE) ||
 			actionId.equals(ActionKeys.UPDATE)) {
 

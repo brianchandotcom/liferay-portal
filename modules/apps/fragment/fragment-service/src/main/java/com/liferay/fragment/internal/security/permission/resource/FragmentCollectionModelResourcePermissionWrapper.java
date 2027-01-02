@@ -9,6 +9,7 @@ import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
+import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.BaseModelResourcePermissionWrapper;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -39,6 +40,15 @@ public class FragmentCollectionModelResourcePermissionWrapper
 			_portletResourcePermission,
 			(modelResourcePermission, consumer) -> consumer.accept(
 				(permissionChecker, name, model, actionId) -> {
+					if ((model.getGroupId() !=
+							GroupConstants.DEFAULT_PARENT_GROUP_ID) &&
+						(model.getCompanyId() !=
+							permissionChecker.getCompanyId()) &&
+						!permissionChecker.isOmniadmin()) {
+
+						return false;
+					}
+
 					if (actionId.equals(ActionKeys.VIEW) ||
 						_portletResourcePermission.contains(
 							permissionChecker, model.getGroupId(),

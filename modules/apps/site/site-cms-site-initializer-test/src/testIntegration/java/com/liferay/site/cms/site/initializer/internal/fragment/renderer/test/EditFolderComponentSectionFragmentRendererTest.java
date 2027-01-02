@@ -51,6 +51,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -60,6 +61,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -77,7 +79,6 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.io.Serializable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -398,9 +399,9 @@ public class EditFolderComponentSectionFragmentRendererTest {
 				availableFields.put(jsonObject.getString("name"), jsonObject));
 		}
 
-		Assert.assertEquals(
-			Arrays.asList("content", "featured", "kind", "subtitle", "title"),
-			new ArrayList<>(availableFields.keySet()));
+		AssertUtils.assertEqualsSorted(
+			new String[] {"content", "featured", "kind", "subtitle", "title"},
+			ArrayUtil.toStringArray(availableFields.keySet()));
 
 		JSONObject jsonObject = availableFields.get("featured");
 

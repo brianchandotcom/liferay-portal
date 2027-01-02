@@ -28,6 +28,8 @@ public class JdbcReportFillManager extends BaseReportFillManager {
 
 		Properties properties = new Properties();
 
+		properties.setProperty("maxIdle", "0");
+
 		ReportRequestContext reportRequestContext =
 			reportRequest.getReportRequestContext();
 

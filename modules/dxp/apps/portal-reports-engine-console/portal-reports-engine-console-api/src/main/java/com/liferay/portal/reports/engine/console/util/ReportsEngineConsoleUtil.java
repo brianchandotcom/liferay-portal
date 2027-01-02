@@ -115,6 +115,7 @@ public class ReportsEngineConsoleUtil {
 			Properties properties = new Properties();
 
 			properties.setProperty("driverClassName", driverClassName);
+			properties.setProperty("maxIdle", "0");
 			properties.setProperty("password", driverPassword);
 			properties.setProperty("url", driverUrl);
 			properties.setProperty("username", driverUserName);

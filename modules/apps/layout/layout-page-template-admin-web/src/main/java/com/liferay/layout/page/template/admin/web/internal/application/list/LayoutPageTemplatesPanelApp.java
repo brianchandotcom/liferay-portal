@@ -79,10 +79,16 @@ public class LayoutPageTemplatesPanelApp extends BasePanelApp {
 			!FeatureFlagManagerUtil.isEnabled(
 				group.getCompanyId(), "LPD-76864")) {
 
+			long groupId = group.getGroupId();
+
+			if (group.isStagingGroup()) {
+				groupId = group.getLiveGroupId();
+			}
+
 			int count =
 				_layoutPageTemplateEntryService.
 					getLayoutPageTemplateEntriesCountByType(
-						group.getGroupId(),
+						groupId,
 						LayoutPageTemplateConstants.
 							PARENT_LAYOUT_PAGE_TEMPLATE_COLLECTION_ID_DEFAULT,
 						LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE);

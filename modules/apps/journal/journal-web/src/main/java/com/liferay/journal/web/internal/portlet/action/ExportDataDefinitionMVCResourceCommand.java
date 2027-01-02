@@ -89,6 +89,10 @@ public class ExportDataDefinitionMVCResourceCommand
 
 		DataLayout dataLayout = dataDefinition.getDefaultDataLayout();
 
+		if (dataLayout == null) {
+			return;
+		}
+
 		dataLayout.setDataDefinitionId(() -> (Long)null);
 		dataLayout.setDataLayoutKey(() -> (String)null);
 		dataLayout.setDateCreated(() -> (Date)null);

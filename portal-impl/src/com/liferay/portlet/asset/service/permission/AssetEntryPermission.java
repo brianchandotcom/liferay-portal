@@ -57,6 +57,12 @@ public class AssetEntryPermission {
 			String actionId)
 		throws PortalException {
 
+		if ((entry.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		String className = PortalUtil.getClassName(entry.getClassNameId());
 
 		AssetRendererFactory<?> assetRendererFactory =
@@ -93,13 +99,28 @@ public class AssetEntryPermission {
 				className);
 
 		try {
-			return assetRendererFactory.hasPermission(
-				permissionChecker, classPK, actionId);
+			if (!assetRendererFactory.hasPermission(
+					permissionChecker, classPK, actionId)) {
+
+				return false;
+			}
 		}
 		catch (Exception exception) {
 			throw new PrincipalException.MustHavePermission(
 				permissionChecker, className, classPK, exception, actionId);
 		}
+
+		AssetEntry assetEntry = AssetEntryLocalServiceUtil.fetchEntry(
+			className, classPK);
+
+		if ((assetEntry == null) ||
+			(assetEntry.getCompanyId() == permissionChecker.getCompanyId()) ||
+			permissionChecker.isOmniadmin()) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 }

@@ -560,6 +560,10 @@ public class FragmentEditableElementUtil {
 	private static FragmentInlineValue _getFragmentInlineValue(
 		JSONObject jsonObject) {
 
+		if (jsonObject == null) {
+			return null;
+		}
+
 		Map<String, String> i18nMap = LocalizedMapUtil.getI18nMap(
 			true,
 			LocalizedMapUtil.populateLocalizedMap(
@@ -875,12 +879,16 @@ public class FragmentEditableElementUtil {
 	private static ActionInteraction _toActionInteraction(
 		long companyId, JSONObject jsonObject, long scopeGroupId) {
 
-		if ((jsonObject == null) || !jsonObject.has("interaction")) {
+		if ((jsonObject == null) ||
+			(!jsonObject.has("interaction") && !jsonObject.has("reload"))) {
+
 			return null;
 		}
 
 		ActionInteraction.Type type = ActionInteractionTypeUtil.toExternalType(
-			jsonObject.getString("interaction"));
+			jsonObject.getString(
+				"interaction",
+				ActionEditableElementConstants.INTERACTION_NONE));
 
 		if (Objects.equals(ActionInteraction.Type.DISPLAY_PAGE, type)) {
 			return _toDisplayPageActionInteraction(jsonObject);

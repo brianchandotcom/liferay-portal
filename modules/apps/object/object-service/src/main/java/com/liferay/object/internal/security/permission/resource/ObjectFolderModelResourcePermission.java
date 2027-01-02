@@ -79,6 +79,12 @@ public class ObjectFolderModelResourcePermission
 			String actionId)
 		throws PortalException {
 
+		if ((objectFolder.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (objectFolder.isDefault() ||
 			permissionChecker.hasOwnerPermission(
 				permissionChecker.getCompanyId(), ObjectFolder.class.getName(),

@@ -91,7 +91,7 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermission
 			return _contains(permissionChecker, objectEntry, actionId);
 		}
 
-		if (permissionChecker.isCompanyAdmin()) {
+		if (permissionChecker.isCompanyAdmin(objectEntry.getCompanyId())) {
 			return true;
 		}
 
@@ -127,7 +127,7 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermission
 				permissionChecker.getCompanyId(),
 				objectDefinition.getClassName(), objectEntry.getObjectEntryId(),
 				objectEntry.getUserId(), actionId) ||
-			permissionChecker.isCompanyAdmin()) {
+			permissionChecker.isCompanyAdmin(objectEntry.getCompanyId())) {
 
 			return true;
 		}

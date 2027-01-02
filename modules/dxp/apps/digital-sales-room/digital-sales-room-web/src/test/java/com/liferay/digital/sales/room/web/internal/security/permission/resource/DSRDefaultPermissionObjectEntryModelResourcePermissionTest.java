@@ -12,6 +12,7 @@ import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -103,6 +104,7 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermissionTest {
 	}
 
 	@Test
+	@TestInfo("LPD-124674")
 	public void testContains() throws Exception {
 		_mockRoom(
 			WorkflowConstants.STATUS_APPROVED, RandomTestUtil.randomLong());
@@ -214,11 +216,51 @@ public class DSRDefaultPermissionObjectEntryModelResourcePermissionTest {
 		_mockRoom(
 			WorkflowConstants.STATUS_APPROVED, RandomTestUtil.randomLong());
 
+		long companyId = RandomTestUtil.randomLong();
+
+		Mockito.when(
+			_objectEntry.getCompanyId()
+		).thenReturn(
+			companyId
+		);
+
+		Mockito.when(
+			_permissionChecker.hasOwnerPermission(
+				Mockito.anyLong(), Mockito.anyString(), Mockito.anyLong(),
+				Mockito.anyLong(), Mockito.anyString())
+		).thenReturn(
+			false
+		);
+
 		Mockito.when(
 			_permissionChecker.isCompanyAdmin()
 		).thenReturn(
 			true
 		);
+
+		Assert.assertFalse(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.UPDATE));
+
+		_mockRoom(
+			WorkflowConstants.STATUS_INACTIVE, RandomTestUtil.randomLong());
+
+		Assert.assertFalse(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.UPDATE));
+
+		Mockito.when(
+			_permissionChecker.isCompanyAdmin(companyId)
+		).thenReturn(
+			true
+		);
+
+		Assert.assertTrue(
+			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(
+				_permissionChecker, _objectEntry, ActionKeys.UPDATE));
+
+		_mockRoom(
+			WorkflowConstants.STATUS_APPROVED, RandomTestUtil.randomLong());
 
 		Assert.assertTrue(
 			_dsrDefaultPermissionObjectEntryModelResourcePermission.contains(

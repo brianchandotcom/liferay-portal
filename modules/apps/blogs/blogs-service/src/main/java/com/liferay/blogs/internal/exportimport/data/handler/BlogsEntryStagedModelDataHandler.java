@@ -296,9 +296,6 @@ public class BlogsEntryStagedModelDataHandler
 		ServiceContextThreadLocal.pushServiceContext(serviceContext);
 
 		try {
-
-			// Cover image
-
 			Map<Long, Long> fileEntryIds =
 				(Map<Long, Long>)portletDataContext.getNewPrimaryKeysMap(
 					FileEntry.class);
@@ -306,18 +303,6 @@ public class BlogsEntryStagedModelDataHandler
 			importedEntry.setCoverImageFileEntryId(
 				MapUtil.getLong(
 					fileEntryIds, entry.getCoverImageFileEntryId(), 0));
-
-			importedEntry = _blogsEntryLocalService.updateBlogsEntry(
-				importedEntry);
-
-			if ((existingCoverImageFileEntryId != 0) &&
-				(entry.getCoverImageFileEntryId() == 0)) {
-
-				_portletFileRepository.deletePortletFileEntry(
-					existingCoverImageFileEntryId);
-			}
-
-			// Small image
 
 			long smallImageFileEntryId = 0;
 
@@ -340,6 +325,13 @@ public class BlogsEntryStagedModelDataHandler
 
 			importedEntry = _blogsEntryLocalService.updateBlogsEntry(
 				importedEntry);
+
+			if ((existingCoverImageFileEntryId != 0) &&
+				(entry.getCoverImageFileEntryId() == 0)) {
+
+				_portletFileRepository.deletePortletFileEntry(
+					existingCoverImageFileEntryId);
+			}
 
 			if ((existingSmallImageFileEntryId != 0) &&
 				(entry.getSmallImageFileEntryId() == 0)) {

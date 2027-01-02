@@ -112,6 +112,8 @@ public class AssetListEntryVariationActionDropdownItemsProvider {
 			_liferayPortletResponse
 		).setActionName(
 			"/asset_list/delete_asset_list_entry_variation"
+		).setBackURL(
+			_editAssetListDisplayContext.getBackURL()
 		).setParameter(
 			"assetListEntryId",
 			_editAssetListDisplayContext.getAssetListEntryId()

@@ -106,11 +106,17 @@ public class CommerceShippingMethodsDisplayContext {
 	}
 
 	public String getCommerceShippingMethodEngineName(Locale locale) {
+		if (_engineName != null) {
+			return _engineName;
+		}
+
 		CommerceShippingEngine commerceShippingEngine =
 			_commerceShippingEngineRegistry.getCommerceShippingEngine(
 				getCommerceShippingMethodEngineKey());
 
-		return commerceShippingEngine.getName(locale);
+		_engineName = commerceShippingEngine.getName(locale);
+
+		return _engineName;
 	}
 
 	public int getCommerceShippingOptionsCount() throws PortalException {
@@ -141,5 +147,6 @@ public class CommerceShippingMethodsDisplayContext {
 		_commerceShippingMethodRequestHelper;
 	private final CommerceShippingMethodService _commerceShippingMethodService;
 	private final CountryService _countryService;
+	private String _engineName;
 
 }

@@ -7,6 +7,7 @@ package com.liferay.wiki.web.internal.display.context;
 
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.URLCodec;
 import com.liferay.wiki.model.WikiNode;
 import com.liferay.wiki.model.WikiPage;
 import com.liferay.wiki.service.WikiPageLocalServiceUtil;
@@ -44,7 +45,7 @@ public class WikiPageInfoPanelDisplayContext {
 
 		return StringBundler.concat(
 			themeDisplay.getPathMain(), "/wiki/rss?nodeId=", page.getNodeId(),
-			"&title=", page.getTitle());
+			"&title=", URLCodec.encodeURL(page.getTitle()));
 	}
 
 	public int getPagesCount() {

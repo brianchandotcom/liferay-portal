@@ -97,17 +97,11 @@ public class CPInstanceUnitOfMeasureModelListener
 				cpInstanceUnitOfMeasure.getSku());
 		}
 		else {
-			for (CommerceInventoryWarehouse commerceInventoryWarehouse :
-					_commerceInventoryWarehouseLocalService.
-						getCommerceInventoryWarehouses(
-							cpInstanceUnitOfMeasure.getCompanyId())) {
-
-				_commerceInventoryWarehouseItemLocalService.
-					deleteCommerceInventoryWarehouseItems(
-						commerceInventoryWarehouse.getCompanyId(),
-						cpInstanceUnitOfMeasure.getSku(),
-						cpInstanceUnitOfMeasure.getKey());
-			}
+			_commerceInventoryWarehouseItemLocalService.
+				deleteCommerceInventoryWarehouseItems(
+					cpInstanceUnitOfMeasure.getCompanyId(),
+					cpInstanceUnitOfMeasure.getSku(),
+					cpInstanceUnitOfMeasure.getKey());
 		}
 	}
 

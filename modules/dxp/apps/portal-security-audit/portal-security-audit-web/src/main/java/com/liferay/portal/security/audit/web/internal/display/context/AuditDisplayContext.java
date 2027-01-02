@@ -197,7 +197,7 @@ public class AuditDisplayContext {
 		}
 
 		_groupId = _getParamWithOrWithoutNamespace(
-			ParamUtil::getInteger, "groupId", 0);
+			ParamUtil::getLong, "groupId", 0L);
 
 		return _groupId;
 	}
@@ -505,7 +505,7 @@ public class AuditDisplayContext {
 	private Integer _endDateMonth;
 	private Integer _endDateYear;
 	private String _eventType;
-	private Integer _groupId;
+	private Long _groupId;
 	private final HttpServletRequest _httpServletRequest;
 	private final LiferayPortletRequest _liferayPortletRequest;
 	private final LiferayPortletResponse _liferayPortletResponse;

@@ -260,6 +260,8 @@ public class InstanceResourceTest extends BaseInstanceResourceTestCase {
 			new String[] {"Completed", "Pending"},
 			instances -> assertEqualsIgnoringOrder(
 				Arrays.asList(instance1, instance2, instance3), instances));
+
+		_testGetProcessInstancesPageWithMoreThanTenInstances();
 	}
 
 	@Override
@@ -630,6 +632,23 @@ public class InstanceResourceTest extends BaseInstanceResourceTestCase {
 		_instances.add(instance);
 
 		return instance;
+	}
+
+	private void _testGetProcessInstancesPageWithMoreThanTenInstances()
+		throws Exception {
+
+		_deleteInstances();
+
+		for (int i = 0; i < 11; i++) {
+			testGetProcessInstancesPage_addInstance(
+				_process.getId(), randomInstance());
+		}
+
+		Page<Instance> page = instanceResource.getProcessInstancesPage(
+			_process.getId(), null, null, null, null, null, null, null,
+			Pagination.of(1, 11), null);
+
+		assertEqualsIgnoringOrder(_instances, (List<Instance>)page.getItems());
 	}
 
 	private SLAResult _toSLAResult(

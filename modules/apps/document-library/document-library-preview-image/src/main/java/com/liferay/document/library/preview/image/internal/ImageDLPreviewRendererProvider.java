@@ -94,6 +94,10 @@ public class ImageDLPreviewRendererProvider
 						fileVersion.getGroupId()));
 			}
 
+			if (!imageProcessor.isImageSupported(fileVersion)) {
+				throw new DLFileEntryPreviewGenerationException();
+			}
+
 			throw new DLPreviewGenerationInProcessException();
 		}
 	}

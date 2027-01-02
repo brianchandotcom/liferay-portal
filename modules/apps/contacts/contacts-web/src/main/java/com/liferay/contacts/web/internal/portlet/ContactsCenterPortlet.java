@@ -934,6 +934,13 @@ public class ContactsCenterPortlet extends MVCPortlet {
 					themeDisplay.getUserId(),
 					SocialRelationConstants.TYPE_UNI_FOLLOWER, start, end);
 
+			int socialRelationsCount =
+				socialRelationLocalService.getInverseRelationsCount(
+					themeDisplay.getUserId(),
+					SocialRelationConstants.TYPE_UNI_FOLLOWER);
+
+			jsonObject.put("count", socialRelationsCount);
+
 			for (SocialRelation socialRelation : socialRelations) {
 				jsonArray.put(
 					_getUserJSONObject(

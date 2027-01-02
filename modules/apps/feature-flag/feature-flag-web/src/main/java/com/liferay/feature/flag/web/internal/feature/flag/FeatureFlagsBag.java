@@ -90,7 +90,7 @@ public class FeatureFlagsBag {
 	public void setEnabled(String key, boolean enabled) {
 		FeatureFlag featureFlag = _featureFlagsMap.get(key);
 
-		if ((featureFlag == null) || (enabled == featureFlag.isEnabled())) {
+		if (featureFlag == null) {
 			return;
 		}
 

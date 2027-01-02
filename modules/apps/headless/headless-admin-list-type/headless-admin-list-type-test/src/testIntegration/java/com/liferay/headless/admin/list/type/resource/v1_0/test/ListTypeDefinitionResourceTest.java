@@ -417,6 +417,7 @@ public class ListTypeDefinitionResourceTest
 				listTypeDefinition.getId(), listTypeDefinition));
 
 		_testPutListTypeDefinitionPriority();
+		_testPutListTypeDefinitionWithAnotherListTypeEntryKey();
 	}
 
 	@Override
@@ -750,6 +751,29 @@ public class ListTypeDefinitionResourceTest
 
 			_assertListTypeEntry("baker", 500, listTypeEntries[0]);
 		}
+	}
+
+	private void _testPutListTypeDefinitionWithAnotherListTypeEntryKey()
+		throws Exception {
+
+		ListTypeDefinition listTypeDefinition =
+			testPutListTypeDefinition_addListTypeDefinition();
+
+		ListTypeEntry[] listTypeEntries =
+			listTypeDefinition.getListTypeEntries();
+
+		String key = listTypeEntries[0].getKey();
+
+		listTypeEntries[0].setKey(RandomTestUtil.randomString());
+
+		listTypeDefinition = listTypeDefinitionResource.putListTypeDefinition(
+			listTypeDefinition.getId(), listTypeDefinition);
+
+		listTypeEntries = listTypeDefinition.getListTypeEntries();
+
+		Assert.assertEquals(key, listTypeEntries[0].getKey());
+		Assert.assertEquals(
+			Arrays.toString(listTypeEntries), 1, listTypeEntries.length);
 	}
 
 	private ListTypeEntry _toListTypeEntry(String key, Integer priority) {

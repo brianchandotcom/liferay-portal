@@ -40,7 +40,6 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.permission.ModelPermissions;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.LocaleUtil;
-import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -334,9 +333,7 @@ public class ListTypeDefinitionLocalServiceImpl
 				existingListTypeEntry.getListTypeEntryId(),
 				listTypeEntry.getNameMap(), listTypeEntry.getPriority());
 
-			existingListTypeEntries.removeIf(
-				listTypeEntry1 -> StringUtil.equals(
-					listTypeEntry1.getKey(), listTypeEntry.getKey()));
+			existingListTypeEntries.remove(existingListTypeEntry);
 		}
 
 		for (ListTypeEntry listTypeEntry : existingListTypeEntries) {

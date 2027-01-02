@@ -472,6 +472,10 @@ public class SiteNavigationAdminDisplayContext {
 				_themeDisplay.getScopeGroupId(),
 				PortalUtil.getClassNameId(NavItem.class));
 
+		if (portletDisplayDDMTemplate == null) {
+			return null;
+		}
+
 		_ddmTemplateKey = portletDisplayDDMTemplate.getTemplateKey();
 
 		return _ddmTemplateKey;

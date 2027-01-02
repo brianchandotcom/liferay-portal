@@ -24,5 +24,5 @@ renderResponse.setTitle(article.getTitle(themeDisplay.getLocale()));
 
 <liferay-layout:layout-classed-model-usages-admin
 	className="<%= JournalArticle.class.getName() %>"
-	classPK="<%= JournalArticleAssetRenderer.getClassPK(article) %>"
+	classPK="<%= article.getResourcePrimKey() %>"
 />

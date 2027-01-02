@@ -43,6 +43,12 @@ public class UserGroupRolePermissionUtil {
 			PermissionChecker permissionChecker, Group group, Role role)
 		throws PortalException {
 
+		if ((role.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if (role.getType() == RoleConstants.TYPE_REGULAR) {
 			return false;
 		}

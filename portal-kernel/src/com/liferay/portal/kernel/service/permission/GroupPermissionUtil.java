@@ -106,6 +106,12 @@ public class GroupPermissionUtil {
 			PermissionChecker permissionChecker, Group group, String actionId)
 		throws PortalException {
 
+		if ((group.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		if ((actionId.equals(ActionKeys.ADD_LAYOUT) ||
 			 actionId.equals(ActionKeys.MANAGE_LAYOUTS)) &&
 			((group.hasLocalOrRemoteStagingGroup() &&

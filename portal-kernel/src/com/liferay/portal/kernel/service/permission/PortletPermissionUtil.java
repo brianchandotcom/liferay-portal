@@ -442,6 +442,12 @@ public class PortletPermissionUtil {
 
 		Group group = GroupLocalServiceUtil.getGroup(scopeGroupId);
 
+		if ((group.getCompanyId() != permissionChecker.getCompanyId()) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
+		}
+
 		ControlPanelEntry controlPanelEntry =
 			portlet.getControlPanelEntryInstance();
 
@@ -513,6 +519,15 @@ public class PortletPermissionUtil {
 			group = layout.getGroup();
 
 			groupId = layout.getGroupId();
+		}
+
+		long companyId = permissionChecker.getCompanyId();
+
+		if (((group.getCompanyId() != companyId) ||
+			 (layout.getCompanyId() != companyId)) &&
+			!permissionChecker.isOmniadmin()) {
+
+			return false;
 		}
 
 		if ((group.isControlPanel() || layout.isTypeControlPanel()) &&

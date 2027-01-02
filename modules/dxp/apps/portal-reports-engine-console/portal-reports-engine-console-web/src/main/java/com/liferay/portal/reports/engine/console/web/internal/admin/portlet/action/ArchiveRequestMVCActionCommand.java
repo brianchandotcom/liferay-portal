@@ -22,6 +22,7 @@ import org.osgi.service.component.annotations.Reference;
  */
 @Component(
 	property = {
+		"jakarta.portlet.name=" + ReportsEngineConsolePortletKeys.DISPLAY_REPORTS,
 		"jakarta.portlet.name=" + ReportsEngineConsolePortletKeys.REPORTS_ADMIN,
 		"mvc.command.name=/reports_admin/archive_request"
 	},

@@ -83,6 +83,10 @@ public class DDMFormFieldOptionsFactoryImplTest {
 			argumentCaptor.getValue();
 
 		Assert.assertEquals(
+			"S\u00e3o Paulo",
+			ddmDataProviderRequest.getParameter(
+				"filterParameterValue", String.class));
+		Assert.assertEquals(
 			LocaleUtil.BRAZIL, ddmDataProviderRequest.getLocale());
 
 		_mockDDMDataProviderResponse(
@@ -195,6 +199,12 @@ public class DDMFormFieldOptionsFactoryImplTest {
 				).put(
 					"value", "value2"
 				).build())
+		);
+
+		Mockito.when(
+			_ddmFormFieldRenderingContext.getValue()
+		).thenReturn(
+			"S\u00e3o Paulo"
 		);
 	}
 

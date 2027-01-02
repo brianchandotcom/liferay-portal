@@ -116,12 +116,12 @@ public class CommerceProductPriceCalculationV2Impl
 		CommerceContext commerceContext =
 			commerceProductPriceRequest.getCommerceContext();
 
-		long commercePriceListId = _getCommercePriceListId(
+		long unitCommercePriceListId = _getCommercePriceListId(
 			cpInstanceId, commerceProductPriceRequest.getUnitOfMeasureKey(),
 			commerceContext);
 
 		CommercePriceEntry unitCommercePriceEntry = _getUnitPriceEntry(
-			commercePriceListId, cpInstanceId, unitOfMeasureKey);
+			unitCommercePriceListId, cpInstanceId, unitOfMeasureKey);
 
 		BigDecimal unitOfMeasureIncrementalOrderQuantity = BigDecimal.ONE;
 
@@ -133,12 +133,13 @@ public class CommerceProductPriceCalculationV2Impl
 		}
 
 		CommerceMoney unitPriceCommerceMoney = _getUnitPriceCommerceMoney(
-			unitCommercePriceEntry, commercePriceListId, quantity,
+			unitCommercePriceEntry, unitCommercePriceListId, quantity,
 			commerceContext);
 
 		CommerceMoney pricingQuantityUnitPriceCommerceMoney =
 			_getPricingQuantityUnitPriceCommerceMoney(
-				unitCommercePriceEntry, commercePriceListId, commerceContext);
+				unitCommercePriceEntry, unitCommercePriceListId,
+				commerceContext);
 
 		boolean priceOnApplication =
 			unitPriceCommerceMoney.isPriceOnApplication();
@@ -151,6 +152,8 @@ public class CommerceProductPriceCalculationV2Impl
 		CommerceMoney promoPriceCommerceMoney = _getPromoPriceCommerceMoney(
 			commercePromoPriceListId, cpInstanceId, quantity, unitOfMeasureKey,
 			commerceContext);
+
+		long commercePriceListId = unitCommercePriceListId;
 
 		if (!promoPriceCommerceMoney.isEmpty() &&
 			BigDecimalUtil.gt(
@@ -319,7 +322,7 @@ public class CommerceProductPriceCalculationV2Impl
 
 		if (commerceProductPriceRequest.isCalculateTax() ||
 			_hasGrossPricePriceList(
-				cpInstanceId, unitOfMeasureKey, commerceContext)) {
+				unitCommercePriceListId, commercePromoPriceListId)) {
 
 			setCommerceProductPriceWithTaxAmount(
 				cpInstanceId, finalPriceWithTaxAmount, commerceProductPriceImpl,
@@ -1446,14 +1449,11 @@ public class CommerceProductPriceCalculationV2Impl
 	}
 
 	private boolean _hasGrossPricePriceList(
-			long cpInstanceId, String unitOfMeasureKey,
-			CommerceContext commerceContext)
-		throws PortalException {
+		long commercePriceListId, long commercePromoPriceListId) {
 
 		CommercePriceList commercePriceList =
 			_commercePriceListLocalService.fetchCommercePriceList(
-				_getCommercePriceListId(
-					cpInstanceId, unitOfMeasureKey, commerceContext));
+				commercePriceListId);
 
 		if ((commercePriceList != null) && !commercePriceList.isNetPrice()) {
 			return true;
@@ -1461,8 +1461,7 @@ public class CommerceProductPriceCalculationV2Impl
 
 		CommercePriceList commercePromoPriceList =
 			_commercePriceListLocalService.fetchCommercePriceList(
-				_getCommercePromoPriceListId(
-					cpInstanceId, commerceContext, unitOfMeasureKey));
+				commercePromoPriceListId);
 
 		if ((commercePromoPriceList != null) &&
 			!commercePromoPriceList.isNetPrice()) {

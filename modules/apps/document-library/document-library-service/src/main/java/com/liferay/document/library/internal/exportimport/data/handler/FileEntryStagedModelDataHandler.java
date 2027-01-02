@@ -51,7 +51,6 @@ import com.liferay.friendly.url.service.FriendlyURLEntryLocalService;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFactory;
 import com.liferay.petra.function.transform.TransformUtil;
-import com.liferay.petra.io.DummyOutputStream;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -527,26 +526,10 @@ public class FileEntryStagedModelDataHandler
 						deleteFileEntry = true;
 						updateFileEntry = true;
 					}
-					else {
-						try (InputStream existingFileVersionInputStream =
-								latestExistingFileVersion.getContentStream(
-									false)) {
+					else if (!_hasFile(
+								existingFileEntry, latestExistingFileVersion)) {
 
-							if (existingFileVersionInputStream == null) {
-								updateFileEntry = true;
-							}
-							else {
-								existingFileVersionInputStream.transferTo(
-									new DummyOutputStream());
-							}
-						}
-						catch (Exception exception) {
-							if (_log.isDebugEnabled()) {
-								_log.debug(exception);
-							}
-
-							updateFileEntry = true;
-						}
+						updateFileEntry = true;
 					}
 
 					try {
@@ -964,6 +947,32 @@ public class FileEntryStagedModelDataHandler
 					portletDataContext, ddmStructure, ddmFormValues);
 
 		return DDMBeanTranslatorUtil.translate(ddmFormValues);
+	}
+
+	private boolean _hasFile(FileEntry fileEntry, FileVersion fileVersion) {
+		try {
+			DLFileEntry dlFileEntry = (DLFileEntry)fileEntry.getModel();
+			DLFileVersion dlFileVersion = (DLFileVersion)fileVersion.getModel();
+
+			if (DLStoreUtil.hasFile(
+					dlFileEntry.getCompanyId(),
+					dlFileEntry.getDataRepositoryId(), dlFileEntry.getName(),
+					dlFileVersion.getStoreFileName()) ||
+				DLStoreUtil.hasFile(
+					dlFileEntry.getCompanyId(),
+					dlFileEntry.getDataRepositoryId(), dlFileEntry.getName(),
+					dlFileVersion.getVersion())) {
+
+				return true;
+			}
+		}
+		catch (Exception exception) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(exception);
+			}
+		}
+
+		return false;
 	}
 
 	private void _importAssetDisplayPage(

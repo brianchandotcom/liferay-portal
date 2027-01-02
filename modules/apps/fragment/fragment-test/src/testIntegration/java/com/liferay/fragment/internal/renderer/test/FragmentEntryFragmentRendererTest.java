@@ -557,6 +557,19 @@ public class FragmentEntryFragmentRendererTest {
 				_serviceContext);
 
 		_testRenderWithNonce(fragmentEntryLink, RandomTestUtil.randomString());
+
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						TestPropsValues.getCompanyId(),
+						FragmentJavaScriptConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"javaScriptModuleEnabled", false
+						).build())) {
+
+			_testRenderWithNonce(
+				fragmentEntryLink, RandomTestUtil.randomString());
+		}
 	}
 
 	@Test

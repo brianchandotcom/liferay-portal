@@ -191,8 +191,8 @@ public class WorkflowMetricsSLADefinitionLocalServiceTest
 		workflowMetricsSLADefinition =
 			_workflowMetricsSLADefinitionLocalService.
 				updateWorkflowMetricsSLADefinition(
-					workflowMetricsSLADefinition.getPrimaryKey(),
-					StringPool.BLANK, StringPool.BLANK, 1, "Abc", new String[0],
+					workflowMetricsSLADefinition, StringPool.BLANK,
+					StringPool.BLANK, 1, "Abc", new String[0],
 					new String[] {getInitialNodeKey(workflowDefinition)},
 					new String[] {getTerminalNodeKey(workflowDefinition)},
 					WorkflowConstants.STATUS_APPROVED,
@@ -206,8 +206,8 @@ public class WorkflowMetricsSLADefinitionLocalServiceTest
 		workflowMetricsSLADefinition =
 			_workflowMetricsSLADefinitionLocalService.
 				updateWorkflowMetricsSLADefinition(
-					workflowMetricsSLADefinition.getPrimaryKey(),
-					StringPool.BLANK, StringPool.BLANK, 1, "Abc", new String[0],
+					workflowMetricsSLADefinition, StringPool.BLANK,
+					StringPool.BLANK, 1, "Abc", new String[0],
 					new String[] {getInitialNodeKey(workflowDefinition)},
 					new String[] {getTerminalNodeKey(workflowDefinition)},
 					WorkflowConstants.STATUS_DRAFT,
@@ -240,7 +240,7 @@ public class WorkflowMetricsSLADefinitionLocalServiceTest
 
 		_workflowMetricsSLADefinitionLocalService.
 			updateWorkflowMetricsSLADefinition(
-				workflowMetricsSLADefinition.getPrimaryKey(), StringPool.BLANK,
+				workflowMetricsSLADefinition, StringPool.BLANK,
 				StringPool.BLANK, 1, "Def", new String[0], new String[] {""},
 				new String[] {""}, WorkflowConstants.STATUS_APPROVED,
 				ServiceContextTestUtil.getServiceContext());

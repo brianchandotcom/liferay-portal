@@ -57,8 +57,7 @@ public class WorkflowMetricsSLAProcessSchedulerJobConfigurationTest
 
 		_workflowMetricsSLADefinitionLocalService.
 			deactivateWorkflowMetricsSLADefinition(
-				workflowMetricsSLADefinition.
-					getWorkflowMetricsSLADefinitionId(),
+				workflowMetricsSLADefinition,
 				ServiceContextTestUtil.getServiceContext());
 
 		assertCount(

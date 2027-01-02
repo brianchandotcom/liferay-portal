@@ -8,6 +8,8 @@ package com.liferay.portal.workflow.metrics.rest.internal.resource.v1_0;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -47,9 +49,15 @@ public class SLAResourceImpl extends BaseSLAResourceImpl {
 	public void deleteSLA(Long slaId) throws Exception {
 		WorkflowMetricsPermissionUtil.check();
 
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
+			_workflowMetricsSLADefinitionLocalService.
+				getWorkflowMetricsSLADefinition(slaId);
+
+		_checkCompany(ActionKeys.DELETE, workflowMetricsSLADefinition);
+
 		_workflowMetricsSLADefinitionLocalService.
 			deactivateWorkflowMetricsSLADefinition(
-				slaId, _createServiceContext());
+				workflowMetricsSLADefinition, _createServiceContext());
 	}
 
 	@Override
@@ -126,9 +134,13 @@ public class SLAResourceImpl extends BaseSLAResourceImpl {
 
 	@Override
 	public SLA getSLA(Long slaId) throws Exception {
-		return _toSLA(
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
 			_workflowMetricsSLADefinitionLocalService.
-				getWorkflowMetricsSLADefinition(slaId, true));
+				getWorkflowMetricsSLADefinition(slaId, true);
+
+		_checkCompany(ActionKeys.VIEW, workflowMetricsSLADefinition);
+
+		return _toSLA(workflowMetricsSLADefinition);
 	}
 
 	@Override
@@ -150,17 +162,40 @@ public class SLAResourceImpl extends BaseSLAResourceImpl {
 	public SLA putSLA(Long slaId, SLA sla) throws Exception {
 		WorkflowMetricsPermissionUtil.check();
 
+		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
+			_workflowMetricsSLADefinitionLocalService.
+				getWorkflowMetricsSLADefinition(slaId);
+
+		_checkCompany(ActionKeys.UPDATE, workflowMetricsSLADefinition);
+
 		return _toSLA(
 			_workflowMetricsSLADefinitionLocalService.
 				updateWorkflowMetricsSLADefinition(
-					slaId, sla.getCalendarKey(), sla.getDescription(),
-					sla.getDuration(), sla.getName(),
+					workflowMetricsSLADefinition, sla.getCalendarKey(),
+					sla.getDescription(), sla.getDuration(), sla.getName(),
 					_toStringArray(sla.getPauseNodeKeys()),
 					_toStringArray(sla.getStartNodeKeys()),
 					_toStringArray(sla.getStopNodeKeys()),
 					GetterUtil.getInteger(
 						sla.getStatus(), WorkflowConstants.STATUS_APPROVED),
 					_createServiceContext()));
+	}
+
+	private void _checkCompany(
+			String actionId,
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition)
+		throws Exception {
+
+		if (workflowMetricsSLADefinition.getCompanyId() !=
+				contextCompany.getCompanyId()) {
+
+			throw new PrincipalException.MustHavePermission(
+				PermissionThreadLocal.getPermissionChecker(),
+				WorkflowMetricsSLADefinition.class.getName(),
+				workflowMetricsSLADefinition.
+					getWorkflowMetricsSLADefinitionId(),
+				actionId);
+		}
 	}
 
 	private ServiceContext _createServiceContext() {

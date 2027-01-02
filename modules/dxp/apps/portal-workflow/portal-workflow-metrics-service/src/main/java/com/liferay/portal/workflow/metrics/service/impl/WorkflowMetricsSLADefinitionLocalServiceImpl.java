@@ -139,12 +139,9 @@ public class WorkflowMetricsSLADefinitionLocalServiceImpl
 
 	@Override
 	public void deactivateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId, ServiceContext serviceContext)
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
+			ServiceContext serviceContext)
 		throws PortalException {
-
-		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
-			workflowMetricsSLADefinitionPersistence.findByPrimaryKey(
-				workflowMetricsSLADefinitionId);
 
 		workflowMetricsSLADefinition.setActive(false);
 		workflowMetricsSLADefinition.setVersion(
@@ -160,6 +157,8 @@ public class WorkflowMetricsSLADefinitionLocalServiceImpl
 
 		long companyId = workflowMetricsSLADefinition.getCompanyId();
 		long processId = workflowMetricsSLADefinition.getProcessId();
+		long workflowMetricsSLADefinitionId =
+			workflowMetricsSLADefinition.getWorkflowMetricsSLADefinitionId();
 
 		_workflowMetricsPortalExecutor.execute(
 			() -> _slaInstanceResultWorkflowMetricsIndexer.deleteDocuments(
@@ -244,15 +243,11 @@ public class WorkflowMetricsSLADefinitionLocalServiceImpl
 
 	@Override
 	public WorkflowMetricsSLADefinition updateWorkflowMetricsSLADefinition(
-			long workflowMetricsSLADefinitionId, String calendarKey,
-			String description, long duration, String name,
+			WorkflowMetricsSLADefinition workflowMetricsSLADefinition,
+			String calendarKey, String description, long duration, String name,
 			String[] pauseNodeKeys, String[] startNodeKeys,
 			String[] stopNodeKeys, int status, ServiceContext serviceContext)
 		throws PortalException {
-
-		WorkflowMetricsSLADefinition workflowMetricsSLADefinition =
-			workflowMetricsSLADefinitionPersistence.findByPrimaryKey(
-				workflowMetricsSLADefinitionId);
 
 		String latestProcessVersion = _getLatestProcessVersion(
 			workflowMetricsSLADefinition.getCompanyId(),
@@ -306,6 +301,8 @@ public class WorkflowMetricsSLADefinitionLocalServiceImpl
 
 		long companyId = workflowMetricsSLADefinition.getCompanyId();
 		long processId = workflowMetricsSLADefinition.getProcessId();
+		long workflowMetricsSLADefinitionId =
+			workflowMetricsSLADefinition.getWorkflowMetricsSLADefinitionId();
 
 		if (status == WorkflowConstants.STATUS_DRAFT) {
 			_workflowMetricsPortalExecutor.execute(

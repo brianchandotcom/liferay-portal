@@ -203,24 +203,23 @@ public class WorkflowMetricsSLADefinitionTransformer {
 			status = WorkflowConstants.STATUS_DRAFT;
 		}
 
-		_workflowMetricsSLADefinitionLocalService.
-			updateWorkflowMetricsSLADefinition(
-				workflowMetricsSLADefinition.
-					getWorkflowMetricsSLADefinitionId(),
-				workflowMetricsSLADefinition.getCalendarKey(),
-				workflowMetricsSLADefinition.getDescription(),
-				workflowMetricsSLADefinition.getDuration(),
-				workflowMetricsSLADefinition.getName(), pauseNodeKeys,
-				startNodeKeys, stopNodeKeys, status,
-				new ServiceContext() {
-					{
-						setCompanyId(
-							workflowMetricsSLADefinition.getCompanyId());
-						setScopeGroupId(
-							workflowMetricsSLADefinition.getGroupId());
-						setUserId(workflowMetricsSLADefinition.getUserId());
-					}
-				});
+		ServiceContext serviceContext = new ServiceContext();
+
+		serviceContext.setCompanyId(
+			workflowMetricsSLADefinition.getCompanyId());
+		serviceContext.setScopeGroupId(
+			workflowMetricsSLADefinition.getGroupId());
+		serviceContext.setUserId(workflowMetricsSLADefinition.getUserId());
+
+		workflowMetricsSLADefinition =
+			_workflowMetricsSLADefinitionLocalService.
+				updateWorkflowMetricsSLADefinition(
+					workflowMetricsSLADefinition,
+					workflowMetricsSLADefinition.getCalendarKey(),
+					workflowMetricsSLADefinition.getDescription(),
+					workflowMetricsSLADefinition.getDuration(),
+					workflowMetricsSLADefinition.getName(), pauseNodeKeys,
+					startNodeKeys, stopNodeKeys, status, serviceContext);
 	}
 
 	private String[] _transformNodeKeys(

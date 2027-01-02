@@ -32,7 +32,6 @@ import com.liferay.portal.search.query.BooleanQuery;
 import com.liferay.portal.search.query.QueriesUtil;
 import com.liferay.portal.search.spi.model.index.contributor.ModelDocumentContributor;
 import com.liferay.portal.test.rule.Inject;
-import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.workflow.kaleo.model.KaleoInstance;
 import com.liferay.portal.workflow.kaleo.model.KaleoTaskInstanceToken;
 import com.liferay.portal.workflow.kaleo.service.KaleoTaskInstanceTokenLocalService;
@@ -52,8 +51,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.Assert;
-import org.junit.ClassRule;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -69,11 +66,6 @@ import org.osgi.framework.ServiceRegistration;
 @RunWith(Arquillian.class)
 public class SLAKaleoTaskInstanceTokenReindexerTest
 	extends BaseWorkflowMetricsIndexerTestCase {
-
-	@ClassRule
-	@Rule
-	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
-		new LiferayIntegrationTestRule();
 
 	@Test
 	public void testReindex() throws Exception {
@@ -178,8 +170,7 @@ public class SLAKaleoTaskInstanceTokenReindexerTest
 
 				_workflowMetricsSLADefinitionLocalService.
 					deactivateWorkflowMetricsSLADefinition(
-						workflowMetricsSLADefinition1.
-							getWorkflowMetricsSLADefinitionId(),
+						workflowMetricsSLADefinition1,
 						ServiceContextTestUtil.getServiceContext());
 			}
 
@@ -193,12 +184,12 @@ public class SLAKaleoTaskInstanceTokenReindexerTest
 					WorkflowThreadLocal.setWaitForCompletionWithSafeCloseable(
 						true)) {
 
+				String name = workflowMetricsSLADefinition2.getName();
+
 				_workflowMetricsSLADefinitionLocalService.
 					updateWorkflowMetricsSLADefinition(
-						workflowMetricsSLADefinition2.
-							getWorkflowMetricsSLADefinitionId(),
-						StringPool.BLANK, StringPool.BLANK, Time.DAY,
-						workflowMetricsSLADefinition2.getName(), new String[0],
+						workflowMetricsSLADefinition2, StringPool.BLANK,
+						StringPool.BLANK, Time.DAY, name, new String[0],
 						new String[] {getInitialNodeKey(workflowDefinition)},
 						new String[] {getTerminalNodeKey(workflowDefinition)},
 						WorkflowConstants.STATUS_APPROVED,

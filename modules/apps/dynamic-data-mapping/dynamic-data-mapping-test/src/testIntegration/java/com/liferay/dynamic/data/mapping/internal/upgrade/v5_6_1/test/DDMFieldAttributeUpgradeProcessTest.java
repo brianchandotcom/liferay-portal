@@ -6,6 +6,7 @@
 package com.liferay.dynamic.data.mapping.internal.upgrade.v5_6_1.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFileEntryTypeConstants;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
@@ -23,6 +24,8 @@ import com.liferay.petra.io.unsync.UnsyncByteArrayInputStream;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.cache.MultiVMPool;
+import com.liferay.portal.kernel.dao.db.DB;
+import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.orm.EntityCache;
 import com.liferay.portal.kernel.exception.NoSuchUserException;
 import com.liferay.portal.kernel.language.LanguageUtil;
@@ -130,6 +133,8 @@ public class DDMFieldAttributeUpgradeProcessTest {
 		_assertContains(
 			journalArticle.getContent(),
 			"data-fileentryid=\"" + _dlFileEntry.getFileEntryId() + "\"");
+
+		_testUpgradeProcessWithMultipleBatches();
 	}
 
 	@Test
@@ -312,9 +317,54 @@ public class DDMFieldAttributeUpgradeProcessTest {
 		_multiVMPool.clear();
 	}
 
+	private void _testUpgradeProcessWithMultipleBatches() throws Exception {
+		_journalArticleLocalService.deleteArticle(_journalArticle);
+
+		_addJournalArticle(
+			StringBundler.concat(
+				"<img src=\"", _getPreviewURL(), "\"/><p>",
+				RandomTestUtil.randomString(300), "</p>"));
+
+		DB db = DBManagerUtil.getDB();
+
+		for (int i = 0; i < 100; i++) {
+			db.runSQL(
+				StringBundler.concat(
+					"insert into DDMFieldAttribute (mvccVersion, ",
+					"ctCollectionId, fieldAttributeId, companyId, fieldId, ",
+					"storageId, attributeName, languageId, ",
+					"largeAttributeValue, smallAttributeValue) select ",
+					"mvccVersion, ctCollectionId, ",
+					_counterLocalService.increment(), ", companyId, fieldId, ",
+					"storageId, attributeName, '",
+					RandomTestUtil.randomString(),
+					"', largeAttributeValue, smallAttributeValue from ",
+					"DDMFieldAttribute where storageId = ",
+					_journalArticle.getId(), " and languageId = 'en_US'"));
+		}
+
+		_runUpgrade();
+
+		List<DDMFieldAttribute> ddmFieldAttributes =
+			_ddmFieldLocalService.getDDMFieldAttributes(
+				_journalArticle.getId(), null);
+
+		Assert.assertEquals(
+			ddmFieldAttributes.toString(), 101, ddmFieldAttributes.size());
+
+		for (DDMFieldAttribute ddmFieldAttribute : ddmFieldAttributes) {
+			_assertContains(
+				ddmFieldAttribute.getAttributeValue(),
+				"data-fileentryid=\"" + _dlFileEntry.getFileEntryId() + "\"");
+		}
+	}
+
 	private static final String _CLASS_NAME =
 		"com.liferay.dynamic.data.mapping.internal.upgrade.v5_6_1." +
 			"DDMFieldAttributeUpgradeProcess";
+
+	@Inject
+	private CounterLocalService _counterLocalService;
 
 	@Inject
 	private DDMFieldLocalService _ddmFieldLocalService;

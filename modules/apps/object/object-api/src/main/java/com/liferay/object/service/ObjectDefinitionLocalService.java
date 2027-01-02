@@ -440,14 +440,22 @@ public interface ObjectDefinitionLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public boolean hasObjectRelationship(long objectDefinitionId);
 
-	@Indexable(type = IndexableType.REINDEX)
 	public ObjectDefinition publishCustomObjectDefinition(
 			long userId, long objectDefinitionId)
 		throws PortalException;
 
 	@Indexable(type = IndexableType.REINDEX)
+	public ObjectDefinition publishCustomObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
+		throws PortalException;
+
 	public ObjectDefinition publishSystemObjectDefinition(
 			long userId, long objectDefinitionId)
+		throws PortalException;
+
+	@Indexable(type = IndexableType.REINDEX)
+	public ObjectDefinition publishSystemObjectDefinition(
+			long userId, ObjectDefinition objectDefinition)
 		throws PortalException;
 
 	public void undeployObjectDefinition(ObjectDefinition objectDefinition);
@@ -521,4 +529,4 @@ public interface ObjectDefinitionLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2085231753
+// LIFERAY-SERVICE-BUILDER-HASH:1717385657

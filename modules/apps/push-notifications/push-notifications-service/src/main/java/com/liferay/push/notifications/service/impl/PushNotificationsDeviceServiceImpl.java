@@ -72,12 +72,16 @@ public class PushNotificationsDeviceServiceImpl
 			long pushNotificationsDeviceId)
 		throws PortalException {
 
+		PushNotificationsDevice pushNotificationsDevice =
+			pushNotificationsDevicePersistence.findByPrimaryKey(
+				pushNotificationsDeviceId);
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), 0,
+			getPermissionChecker(), pushNotificationsDevice,
 			PushNotificationsActionKeys.MANAGE_DEVICES);
 
 		return pushNotificationsDeviceLocalService.
-			deletePushNotificationsDevice(pushNotificationsDeviceId);
+			deletePushNotificationsDevice(pushNotificationsDevice);
 	}
 
 	@AccessControlled(guestAccessEnabled = true)

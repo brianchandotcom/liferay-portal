@@ -50,12 +50,11 @@ public class CommerceReturnsRolesObjectDefinitionLocalServiceWrapperTest {
 
 		ObjectDefinition objectDefinition = _mockObjectDefinition(
 			RandomTestUtil.randomLong(), RandomTestUtil.randomString());
-		long objectDefinitionId = RandomTestUtil.randomLong();
 		long userId = RandomTestUtil.randomLong();
 
 		Mockito.when(
 			objectDefinitionLocalService.publishSystemObjectDefinition(
-				userId, objectDefinitionId)
+				userId, objectDefinition)
 		).thenReturn(
 			objectDefinition
 		);
@@ -63,7 +62,7 @@ public class CommerceReturnsRolesObjectDefinitionLocalServiceWrapperTest {
 		Assert.assertSame(
 			objectDefinition,
 			commerceReturnsRolesObjectDefinitionLocalServiceWrapper.
-				publishSystemObjectDefinition(userId, objectDefinitionId));
+				publishSystemObjectDefinition(userId, objectDefinition));
 
 		Mockito.verifyNoInteractions(commerceRoleHelper);
 
@@ -74,7 +73,7 @@ public class CommerceReturnsRolesObjectDefinitionLocalServiceWrapperTest {
 
 		Mockito.when(
 			objectDefinitionLocalService.publishSystemObjectDefinition(
-				userId, objectDefinitionId)
+				userId, objectDefinition)
 		).thenReturn(
 			objectDefinition
 		);
@@ -82,7 +81,7 @@ public class CommerceReturnsRolesObjectDefinitionLocalServiceWrapperTest {
 		Assert.assertSame(
 			objectDefinition,
 			commerceReturnsRolesObjectDefinitionLocalServiceWrapper.
-				publishSystemObjectDefinition(userId, objectDefinitionId));
+				publishSystemObjectDefinition(userId, objectDefinition));
 
 		Mockito.verify(
 			commerceRoleHelper

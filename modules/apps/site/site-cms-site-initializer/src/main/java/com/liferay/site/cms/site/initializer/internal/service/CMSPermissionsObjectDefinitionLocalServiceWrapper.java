@@ -37,20 +37,20 @@ public class CMSPermissionsObjectDefinitionLocalServiceWrapper
 
 	@Override
 	public ObjectDefinition publishCustomObjectDefinition(
-			long userId, long objectDefinitionId)
+			long userId, ObjectDefinition objectDefinition)
 		throws PortalException {
 
 		return _setResourcePermissions(
-			super.publishCustomObjectDefinition(userId, objectDefinitionId));
+			super.publishCustomObjectDefinition(userId, objectDefinition));
 	}
 
 	@Override
 	public ObjectDefinition publishSystemObjectDefinition(
-			long userId, long objectDefinitionId)
+			long userId, ObjectDefinition objectDefinition)
 		throws PortalException {
 
 		return _setResourcePermissions(
-			super.publishSystemObjectDefinition(userId, objectDefinitionId));
+			super.publishSystemObjectDefinition(userId, objectDefinition));
 	}
 
 	private void _addCMSDefaultPermissionResourcePermission(

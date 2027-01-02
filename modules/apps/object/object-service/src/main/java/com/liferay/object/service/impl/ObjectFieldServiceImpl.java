@@ -54,7 +54,7 @@ public class ObjectFieldServiceImpl extends ObjectFieldServiceBaseImpl {
 
 		if (objectDefinition.isUnmodifiableSystemObject()) {
 			_portletResourcePermission.check(
-				getPermissionChecker(), null,
+				getPermissionChecker(), objectDefinition,
 				ObjectActionKeys.EXTEND_SYSTEM_OBJECT_DEFINITION);
 		}
 		else {

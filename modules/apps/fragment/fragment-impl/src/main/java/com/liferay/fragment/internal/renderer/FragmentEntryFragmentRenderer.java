@@ -380,7 +380,9 @@ public class FragmentEntryFragmentRenderer implements FragmentRenderer {
 			sb.append(StringPool.GREATER_THAN);
 		}
 		else {
-			sb.append("<script>(function() {");
+			sb.append("<script ");
+			sb.append(nonce);
+			sb.append(">(function() {");
 		}
 
 		sb.append("const configuration = ");

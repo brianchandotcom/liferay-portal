@@ -5,6 +5,7 @@
 
 package com.liferay.asset.categories.admin.web.internal.display.context;
 
+import com.liferay.asset.kernel.model.AssetCategoryConstants;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.portal.kernel.model.ClassName;
 import com.liferay.portal.kernel.service.ClassNameLocalServiceUtil;
@@ -78,6 +79,55 @@ public class EditVocabularySettingsDisplayContextTest {
 		Assert.assertEquals(
 			Arrays.toString(selectedClassNameIds), 1,
 			selectedClassNameIds.length);
+	}
+
+	@Test
+	public void testGetSelectedClassTypePKs() {
+		long existingClassNameId = RandomTestUtil.randomLong();
+
+		_classNameLocalServiceUtilMockedStatic.when(
+			() -> ClassNameLocalServiceUtil.fetchClassName(existingClassNameId)
+		).thenReturn(
+			Mockito.mock(ClassName.class)
+		);
+
+		AssetVocabulary assetVocabulary = Mockito.mock(AssetVocabulary.class);
+
+		Mockito.when(
+			assetVocabulary.getSelectedClassNameIds()
+		).thenReturn(
+			new long[] {
+				AssetCategoryConstants.ALL_CLASS_NAME_ID,
+				RandomTestUtil.randomLong(), existingClassNameId
+			}
+		);
+
+		long existingClassTypePK = RandomTestUtil.randomLong();
+
+		Mockito.when(
+			assetVocabulary.getSelectedClassTypePKs()
+		).thenReturn(
+			new long[] {
+				AssetCategoryConstants.ALL_CLASS_TYPE_PK,
+				RandomTestUtil.randomLong(), existingClassTypePK
+			}
+		);
+
+		EditVocabularySettingsDisplayContext
+			editVocabularySettingsDisplayContext =
+				new EditVocabularySettingsDisplayContext(
+					new MockHttpServletRequest(), assetVocabulary);
+
+		Assert.assertArrayEquals(
+			new long[] {
+				AssetCategoryConstants.ALL_CLASS_NAME_ID, existingClassNameId
+			},
+			editVocabularySettingsDisplayContext.getSelectedClassNameIds());
+		Assert.assertArrayEquals(
+			new long[] {
+				AssetCategoryConstants.ALL_CLASS_TYPE_PK, existingClassTypePK
+			},
+			editVocabularySettingsDisplayContext.getSelectedClassTypePKs());
 	}
 
 	private static final MockedStatic<ClassNameLocalServiceUtil>

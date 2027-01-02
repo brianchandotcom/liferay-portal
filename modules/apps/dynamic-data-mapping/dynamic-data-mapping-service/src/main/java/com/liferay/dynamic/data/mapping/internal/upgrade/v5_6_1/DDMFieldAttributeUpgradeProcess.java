@@ -30,10 +30,16 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
+import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -61,74 +67,57 @@ public class DDMFieldAttributeUpgradeProcess extends UpgradeProcess {
 	protected void doUpgrade() throws Exception {
 		DB db = DBManagerUtil.getDB();
 
+		Map<Long, List<Long>> fieldAttributeIdsMap = new HashMap<>();
+
 		try (SafeCloseable safeCloseable = db.addTemporaryIndex(
 				connection, "DDMFieldAttribute", false, "ctCollectionId",
-				"fieldId")) {
+				"fieldId");
+			PreparedStatement preparedStatement = connection.prepareStatement(
+				StringBundler.concat(
+					"select DDMFieldAttribute.ctCollectionId, ",
+					"DDMFieldAttribute.fieldAttributeId from DDMStructure ",
+					"inner join DDMStructureVersion on DDMStructure.",
+					"ctCollectionId = DDMStructureVersion.ctCollectionId and ",
+					"DDMStructure.structureId = DDMStructureVersion.",
+					"structureId inner join DDMField on DDMStructureVersion.",
+					"ctCollectionId = DDMField.ctCollectionId and ",
+					"DDMStructureVersion.structureVersionId = DDMField.",
+					"structureVersionId inner join DDMFieldAttribute on ",
+					"DDMField.ctCollectionId = DDMFieldAttribute.",
+					"ctCollectionId and DDMField.fieldId = DDMFieldAttribute.",
+					"fieldId where DDMStructure.classNameId = ? and DDMField.",
+					"fieldType = 'rich_text' and (DDMFieldAttribute.",
+					"largeAttributeValue like '%<img%/documents/%' or ",
+					"DDMFieldAttribute.smallAttributeValue like ",
+					"'%<img%/documents/%')"))) {
 
-			String selectSQL = StringBundler.concat(
-				"select DDMFieldAttribute.ctCollectionId, DDMFieldAttribute.",
-				"fieldAttributeId, DDMFieldAttribute.companyId, ",
-				"DDMFieldAttribute.largeAttributeValue, DDMFieldAttribute.",
-				"smallAttributeValue from DDMStructure inner join ",
-				"DDMStructureVersion on DDMStructure.ctCollectionId = ",
-				"DDMStructureVersion.ctCollectionId and DDMStructure.",
-				"structureId = DDMStructureVersion.structureId inner join ",
-				"DDMField on DDMStructureVersion.ctCollectionId = DDMField.",
-				"ctCollectionId and DDMStructureVersion.structureVersionId = ",
-				"DDMField.structureVersionId inner join DDMFieldAttribute on ",
-				"DDMField.ctCollectionId = DDMFieldAttribute.ctCollectionId ",
-				"and DDMField.fieldId = DDMFieldAttribute.fieldId where ",
-				"DDMStructure.classNameId = ? and DDMField.fieldType = ",
-				"'rich_text'");
+			preparedStatement.setLong(
+				1,
+				_classNameLocalService.getClassNameId(
+					"com.liferay.journal.model.JournalArticle"));
 
-			String updateSQL =
-				"update DDMFieldAttribute set largeAttributeValue = ?, " +
-					"smallAttributeValue = ? where ctCollectionId = ? and " +
-						"fieldAttributeId = ?";
+			try (ResultSet resultSet = preparedStatement.executeQuery()) {
+				while (resultSet.next()) {
+					List<Long> fieldAttributeIds =
+						fieldAttributeIdsMap.computeIfAbsent(
+							resultSet.getLong("ctCollectionId"),
+							key -> new ArrayList<>());
 
-			try (PreparedStatement preparedStatement1 =
-					connection.prepareStatement(selectSQL);
-				PreparedStatement preparedStatement2 =
-					AutoBatchPreparedStatementUtil.autoBatch(
-						connection, updateSQL)) {
-
-				preparedStatement1.setLong(
-					1,
-					_classNameLocalService.getClassNameId(
-						"com.liferay.journal.model.JournalArticle"));
-
-				try (ResultSet resultSet = preparedStatement1.executeQuery()) {
-					while (resultSet.next()) {
-						long companyId = resultSet.getLong("companyId");
-
-						String largeAttributeValue = _transform(
-							companyId,
-							resultSet.getString("largeAttributeValue"));
-						String smallAttributeValue = _transform(
-							companyId,
-							resultSet.getString("smallAttributeValue"));
-
-						if ((smallAttributeValue != null) &&
-							(smallAttributeValue.length() > 255)) {
-
-							largeAttributeValue = smallAttributeValue;
-
-							smallAttributeValue = null;
-						}
-
-						preparedStatement2.setString(1, largeAttributeValue);
-						preparedStatement2.setString(2, smallAttributeValue);
-
-						preparedStatement2.setLong(
-							3, resultSet.getLong("ctCollectionId"));
-						preparedStatement2.setLong(
-							4, resultSet.getLong("fieldAttributeId"));
-
-						preparedStatement2.addBatch();
-					}
+					fieldAttributeIds.add(
+						resultSet.getLong("fieldAttributeId"));
 				}
+			}
+		}
 
-				preparedStatement2.executeBatch();
+		for (Map.Entry<Long, List<Long>> entry :
+				fieldAttributeIdsMap.entrySet()) {
+
+			List<Long> fieldAttributeIds = entry.getValue();
+
+			for (int i = 0; i < fieldAttributeIds.size(); i += _BATCH_SIZE) {
+				_upgradeDDMFieldAttributes(
+					entry.getKey(),
+					ListUtil.subList(fieldAttributeIds, i, i + _BATCH_SIZE));
 			}
 		}
 	}
@@ -368,7 +357,60 @@ public class DDMFieldAttributeUpgradeProcess extends UpgradeProcess {
 		}
 	}
 
+	private void _upgradeDDMFieldAttributes(
+			long ctCollectionId, List<Long> fieldAttributeIds)
+		throws Exception {
+
+		try (PreparedStatement preparedStatement1 = connection.prepareStatement(
+				StringBundler.concat(
+					"select fieldAttributeId, companyId, largeAttributeValue, ",
+					"smallAttributeValue from DDMFieldAttribute where ",
+					"ctCollectionId = ? and fieldAttributeId in (",
+					StringUtil.merge(fieldAttributeIds), ")"));
+			PreparedStatement preparedStatement2 =
+				AutoBatchPreparedStatementUtil.autoBatch(
+					connection,
+					"update DDMFieldAttribute set largeAttributeValue = ?, " +
+						"smallAttributeValue = ? where ctCollectionId = ? " +
+							"and fieldAttributeId = ?")) {
+
+			preparedStatement1.setLong(1, ctCollectionId);
+
+			try (ResultSet resultSet = preparedStatement1.executeQuery()) {
+				while (resultSet.next()) {
+					long companyId = resultSet.getLong("companyId");
+
+					String largeAttributeValue = _transform(
+						companyId, resultSet.getString("largeAttributeValue"));
+					String smallAttributeValue = _transform(
+						companyId, resultSet.getString("smallAttributeValue"));
+
+					if ((smallAttributeValue != null) &&
+						(smallAttributeValue.length() > 255)) {
+
+						largeAttributeValue = smallAttributeValue;
+
+						smallAttributeValue = null;
+					}
+
+					preparedStatement2.setString(1, largeAttributeValue);
+					preparedStatement2.setString(2, smallAttributeValue);
+
+					preparedStatement2.setLong(3, ctCollectionId);
+					preparedStatement2.setLong(
+						4, resultSet.getLong("fieldAttributeId"));
+
+					preparedStatement2.addBatch();
+				}
+			}
+
+			preparedStatement2.executeBatch();
+		}
+	}
+
 	private static final String _ATTRIBUTE_TOKEN_SRC = "src=";
+
+	private static final int _BATCH_SIZE = 100;
 
 	private static final String _CLOSE_TAG_TOKEN_PICTURE = "</picture>";
 

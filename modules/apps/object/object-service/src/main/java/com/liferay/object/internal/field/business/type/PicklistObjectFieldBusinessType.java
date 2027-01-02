@@ -30,6 +30,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -304,8 +305,10 @@ public class PicklistObjectFieldBusinessType
 			ObjectFieldRenderingContext objectFieldRenderingContext)
 		throws PortalException {
 
+		Locale locale = objectFieldRenderingContext.getLocale();
+
 		DDMFormFieldOptions ddmFormFieldOptions = new DDMFormFieldOptions(
-			objectFieldRenderingContext.getLocale());
+			locale);
 
 		for (ListTypeEntry listTypeEntry :
 				_getListTypeEntries(objectField, objectFieldRenderingContext)) {
@@ -317,6 +320,17 @@ public class PicklistObjectFieldBusinessType
 					listTypeEntry.getKey(), entry.getKey(),
 					GetterUtil.getString(entry.getValue()));
 			}
+
+			if (nameMap.containsKey(locale)) {
+				continue;
+			}
+
+			Locale defaultLocale = LocaleUtil.fromLanguageId(
+				listTypeEntry.getDefaultLanguageId());
+
+			ddmFormFieldOptions.addOptionLabel(
+				listTypeEntry.getKey(), locale,
+				GetterUtil.getString(nameMap.get(defaultLocale)));
 		}
 
 		return ddmFormFieldOptions;

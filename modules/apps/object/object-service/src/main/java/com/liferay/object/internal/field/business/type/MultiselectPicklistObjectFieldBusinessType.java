@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterContext;
@@ -170,9 +171,10 @@ public class MultiselectPicklistObjectFieldBusinessType
 		).put(
 			"options",
 			() -> {
+				Locale locale = objectFieldRenderingContext.getLocale();
+
 				DDMFormFieldOptions ddmFormFieldOptions =
-					new DDMFormFieldOptions(
-						objectFieldRenderingContext.getLocale());
+					new DDMFormFieldOptions(locale);
 
 				for (ListTypeEntry listTypeEntry :
 						_listTypeEntryLocalService.getListTypeEntries(
@@ -185,6 +187,17 @@ public class MultiselectPicklistObjectFieldBusinessType
 							listTypeEntry.getKey(), entry.getKey(),
 							GetterUtil.getString(entry.getValue()));
 					}
+
+					if (nameMap.containsKey(locale)) {
+						continue;
+					}
+
+					Locale defaultLocale = LocaleUtil.fromLanguageId(
+						listTypeEntry.getDefaultLanguageId());
+
+					ddmFormFieldOptions.addOptionLabel(
+						listTypeEntry.getKey(), locale,
+						GetterUtil.getString(nameMap.get(defaultLocale)));
 				}
 
 				return ddmFormFieldOptions;

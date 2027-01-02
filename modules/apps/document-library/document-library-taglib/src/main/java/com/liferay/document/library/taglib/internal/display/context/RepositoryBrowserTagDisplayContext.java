@@ -257,8 +257,11 @@ public class RepositoryBrowserTagDisplayContext {
 			RepositoryEntry repositoryEntry)
 		throws Exception {
 
-		return DLURLHelperUtil.getThumbnailSrc(
-			(FileEntry)repositoryEntry, _themeDisplay);
+		if (!(repositoryEntry instanceof FileEntry fileEntry)) {
+			return null;
+		}
+
+		return DLURLHelperUtil.getThumbnailSrc(fileEntry, _themeDisplay);
 	}
 
 	public String getRepositoryEntryTitle(RepositoryEntry repositoryEntry) {
@@ -372,19 +375,6 @@ public class RepositoryBrowserTagDisplayContext {
 		}
 
 		return false;
-	}
-
-	public boolean isRepositoryEntryThumbnailAvailable(
-			RepositoryEntry repositoryEntry)
-		throws Exception {
-
-		if (!(repositoryEntry instanceof FileEntry) ||
-			Validator.isNull(getRepositoryEntryThumbnailSrc(repositoryEntry))) {
-
-			return false;
-		}
-
-		return true;
 	}
 
 	public boolean isStandaloneBreadcrumb() {

@@ -39,15 +39,20 @@ RepositoryBrowserTagDisplayContext repositoryBrowserTagDisplayContext = (Reposit
 		>
 			<c:choose>
 				<c:when test="<%= repositoryBrowserTagDisplayContext.isDescriptiveDisplayStyle() %>">
+
+					<%
+					String thumbnailSrc = repositoryBrowserTagDisplayContext.getRepositoryEntryThumbnailSrc(repositoryEntry);
+					%>
+
 					<c:choose>
-						<c:when test="<%= !repositoryBrowserTagDisplayContext.isRepositoryEntryThumbnailAvailable(repositoryEntry) %>">
+						<c:when test="<%= Validator.isNull(thumbnailSrc) %>">
 							<liferay-ui:search-container-column-icon
 								icon="<%= repositoryBrowserTagDisplayContext.getRepositoryEntryIcon(repositoryEntry) %>"
 							/>
 						</c:when>
 						<c:otherwise>
 							<liferay-ui:search-container-column-image
-								src="<%= repositoryBrowserTagDisplayContext.getRepositoryEntryThumbnailSrc(repositoryEntry) %>"
+								src="<%= thumbnailSrc %>"
 							/>
 						</c:otherwise>
 					</c:choose>

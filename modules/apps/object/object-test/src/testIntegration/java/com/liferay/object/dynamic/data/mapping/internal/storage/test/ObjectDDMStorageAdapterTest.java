@@ -34,6 +34,7 @@ import com.liferay.dynamic.data.mapping.util.DDMFormUtil;
 import com.liferay.list.type.entry.util.ListTypeEntryUtil;
 import com.liferay.list.type.model.ListTypeDefinition;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
+import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.object.constants.ObjectFieldSettingConstants;
 import com.liferay.object.field.builder.AttachmentObjectFieldBuilder;
 import com.liferay.object.field.builder.MultiselectPicklistObjectFieldBuilder;
@@ -329,6 +330,28 @@ public class ObjectDDMStorageAdapterTest {
 			"selectDDMFormField",
 			DDMFormValuesTestUtil.createLocalizedValue(
 				"[\"ListTypeEntry1\"]", LocaleUtil.US));
+
+		// Deleted list type entry
+
+		_listTypeEntryLocalService.deleteListTypeEntry(
+			_listTypeEntryLocalService.getListTypeEntry(
+				_listTypeDefinition.getListTypeDefinitionId(),
+				"ListTypeEntry1"));
+
+		ddmStorageAdapterGetResponse = objectDDMStorageAdapter.get(
+			DDMStorageAdapterGetRequest.Builder.newBuilder(
+				objectEntry.getObjectEntryId(), ddmForm
+			).build());
+
+		_assertDDMFormFieldValue(
+			ddmStorageAdapterGetResponse.getDDMFormValues(),
+			"multiselectDDMFormField",
+			DDMFormValuesTestUtil.createLocalizedValue(
+				"[\"ListTypeEntry2\"]", LocaleUtil.US));
+		_assertDDMFormFieldValue(
+			ddmStorageAdapterGetResponse.getDDMFormValues(),
+			"selectDDMFormField",
+			DDMFormValuesTestUtil.createLocalizedValue("[]", LocaleUtil.US));
 	}
 
 	@Test
@@ -527,6 +550,9 @@ public class ObjectDDMStorageAdapterTest {
 
 	@Inject
 	private ListTypeDefinitionLocalService _listTypeDefinitionLocalService;
+
+	@Inject
+	private ListTypeEntryLocalService _listTypeEntryLocalService;
 
 	private ObjectDefinition _objectDefinition;
 

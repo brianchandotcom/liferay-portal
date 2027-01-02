@@ -10,6 +10,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.action.JSONServiceAction;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
+import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -79,6 +80,16 @@ public class JSONWebServiceServiceAction extends JSONServiceAction {
 
 			if (throwable instanceof InvocationTargetException) {
 				throwable = throwable.getCause();
+			}
+
+			if (throwable instanceof SystemException) {
+				Throwable causeThrowable = throwable.getCause();
+
+				if (causeThrowable instanceof NoSuchModelException ||
+					causeThrowable instanceof PrincipalException) {
+
+					throwable = causeThrowable;
+				}
 			}
 
 			if (throwable instanceof NoSuchJSONWebServiceException) {

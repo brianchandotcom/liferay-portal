@@ -201,6 +201,9 @@ public class JSONWebServiceServiceActionTest
 		_testStatusNotFound("/foo/no-such-model-exception");
 		_testStatusNotFound("/foo/principal-exception");
 		_testStatusNotFound("/foo/security-exception");
+		_testStatusNotFound(
+			"/foo/system-exception-with-no-such-model-exception");
+		_testStatusNotFound("/foo/system-exception-with-principal-exception");
 
 		_testJSONRPCError(
 			"Invalid params", ClassCastException.class, "hello",

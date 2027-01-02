@@ -7,6 +7,7 @@ package com.liferay.portal.remote.json.web.service.web.internal;
 
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
+import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.FileUtil;
@@ -222,6 +223,14 @@ public class FooService {
 
 	public static ServiceContext srvcctx2(ServiceContext serviceContext) {
 		return serviceContext;
+	}
+
+	public static String systemExceptionWithNoSuchModelException() {
+		throw new SystemException(new NoSuchModelException());
+	}
+
+	public static String systemExceptionWithPrincipalException() {
+		throw new SystemException(new PrincipalException());
 	}
 
 	public static String uploadFiles(File firstFile, File[] otherFiles)

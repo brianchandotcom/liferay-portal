@@ -10,6 +10,7 @@ import com.liferay.dynamic.data.mapping.expression.DDMExpressionFunctionRegistry
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
@@ -71,13 +72,11 @@ public class DDMFormFunctionsServlet extends BaseDDMFormBuilderServlet {
 		Map.Entry<String, DDMExpressionFunctionFactory> entry,
 		ResourceBundle resourceBundle) {
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
 		String key = entry.getKey();
 
 		String labelLanguageKey = key + "_function";
 
-		jsonObject.put(
+		JSONObject jsonObject = JSONUtil.put(
 			"label", _language.get(resourceBundle, labelLanguageKey)
 		).put(
 			"value", key

@@ -1,0 +1,113 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilIncludePutCalls {
+
+	public JSONObject method1(String value) {
+		JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+		jsonObject.put("key2", value);
+
+		return jsonObject;
+	}
+
+	public JSONObject method2(String value) {
+		JSONObject jsonObject = JSONUtil.put(
+			"key1", "value1"
+		).put(
+			"key2", "value2"
+		);
+
+		String trimmedValue = value.trim();
+
+		jsonObject.put("key3", trimmedValue);
+
+		return jsonObject;
+	}
+
+	public JSONArray method3(String value) {
+		JSONArray jsonArray = JSONUtil.putAll("value1", "value2");
+
+		jsonArray.put(value);
+
+		return jsonArray;
+	}
+
+	public JSONObject method4(String value) {
+		JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+		String key = jsonObject.getString("key1");
+
+		jsonObject.put(key, value);
+
+		return jsonObject;
+	}
+
+	public JSONObject method5() {
+		JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+		jsonObject.put("size", jsonObject.length());
+
+		return jsonObject;
+	}
+
+	public JSONObject method6(String value) {
+		JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+		_put(jsonObject);
+
+		jsonObject.put("key2", value);
+
+		return jsonObject;
+	}
+
+	public JSONObject method7(String value) {
+		JSONObject jsonObject = JSONUtil.put("key1", "value1");
+
+		if (value != null) {
+			jsonObject.put("key2", value);
+		}
+
+		return jsonObject;
+	}
+
+	public JSONObject method8(String value) {
+		JSONObject jsonObject = JSONUtil.put(
+			"key1", "value1"
+		).put(
+			"key2", "value2"
+		);
+
+		jsonObject.put("key3", value);
+
+		return jsonObject;
+	}
+
+	public JSONObject method9() {
+		JSONObject jsonObject = JSONUtil.put("before", _count);
+
+		_count++;
+
+		jsonObject.put("after", _count);
+
+		return jsonObject;
+	}
+
+	private void _put(JSONObject jsonObject) {
+		jsonObject.put("key", "value");
+	}
+
+	private int _count;
+
+}

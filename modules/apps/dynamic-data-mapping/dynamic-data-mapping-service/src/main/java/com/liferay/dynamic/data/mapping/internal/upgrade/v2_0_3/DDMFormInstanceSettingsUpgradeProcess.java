@@ -9,6 +9,7 @@ import com.liferay.portal.kernel.dao.jdbc.AutoBatchPreparedStatementUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -90,9 +91,8 @@ public class DDMFormInstanceSettingsUpgradeProcess extends UpgradeProcess {
 	private void _convertToJSONArrayValue(
 		JSONObject fieldJSONObject, String defaultValue) {
 
-		JSONArray valueJSONArray = _jsonFactory.createJSONArray();
-
-		valueJSONArray.put(fieldJSONObject.getString("value", defaultValue));
+		JSONArray valueJSONArray = JSONUtil.put(
+			fieldJSONObject.getString("value", defaultValue));
 
 		fieldJSONObject.put("value", valueJSONArray);
 	}
@@ -100,17 +100,13 @@ public class DDMFormInstanceSettingsUpgradeProcess extends UpgradeProcess {
 	private JSONObject _createSettingJSONObject(
 		String propertyName, String value) {
 
-		JSONObject settingJSONObject = _jsonFactory.createJSONObject();
-
-		settingJSONObject.put(
+		return JSONUtil.put(
 			"instanceId", StringUtil.randomString()
 		).put(
 			"name", propertyName
 		).put(
 			"value", value
 		);
-
-		return settingJSONObject;
 	}
 
 	private JSONObject _getFieldValueJSONObject(

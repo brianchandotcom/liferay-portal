@@ -149,12 +149,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			_getItemSelectorCriterionFileEntryItemSelectorReturnType()
 		);
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"filebrowserImageBrowseLinkUrl",
-			getItemSelectorCriterionFileEntryItemSelectorReturnTypeName());
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"filebrowserImageBrowseLinkUrl",
+				getItemSelectorCriterionFileEntryItemSelectorReturnTypeName()
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -202,12 +201,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			_getItemSelectorCriterionFileEntryItemSelectorReturnType()
 		);
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"filebrowserImageBrowseLinkUrl",
-			getItemSelectorCriterionFileEntryItemSelectorReturnTypeName());
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"filebrowserImageBrowseLinkUrl",
+				getItemSelectorCriterionFileEntryItemSelectorReturnTypeName()
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -311,11 +309,10 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 
 	@Test
 	public void testImgIsAddedToAllowedContent() throws Exception {
-		JSONObject originalJSONObject = JSONUtil.put(
-			"allowedContent", "a[*](*); div(*);");
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"allowedContent", "a[*](*); div(*);"
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -324,11 +321,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			jsonObject, _inputEditorTaglibAttributes, _themeDisplay,
 			_requestBackedPortletURLFactory);
 
-		JSONObject expectedJSONObject = JSONUtil.put(
-			"allowedContent", "a[*](*); div(*); img[*](*){*};");
-
 		JSONAssert.assertEquals(
-			expectedJSONObject.toString(), jsonObject.toString(), true);
+			JSONUtil.put(
+				"allowedContent", "a[*](*); div(*); img[*](*){*};"
+			).toString(),
+			jsonObject.toString(), true);
 	}
 
 	@Test
@@ -355,11 +352,10 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 	public void testImgIsNotAddedToAllowedContentIfAlreadyPresent()
 		throws Exception {
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"allowedContent", "a[*](*); div(*); img[*](*){*};");
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"allowedContent", "a[*](*); div(*); img[*](*){*};"
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -368,22 +364,21 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			jsonObject, _inputEditorTaglibAttributes, _themeDisplay,
 			_requestBackedPortletURLFactory);
 
-		JSONObject expectedJSONObject = JSONUtil.put(
-			"allowedContent", "a[*](*); div(*); img[*](*){*};");
-
 		JSONAssert.assertEquals(
-			expectedJSONObject.toString(), jsonObject.toString(), true);
+			JSONUtil.put(
+				"allowedContent", "a[*](*); div(*); img[*](*){*};"
+			).toString(),
+			jsonObject.toString(), true);
 	}
 
 	@Test
 	public void testImgIsNotAddedToAllowedContentIfAnyContentAllowed()
 		throws Exception {
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"allowedContent", Boolean.TRUE.toString());
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"allowedContent", Boolean.TRUE.toString()
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -392,21 +387,21 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			jsonObject, _inputEditorTaglibAttributes, _themeDisplay,
 			_requestBackedPortletURLFactory);
 
-		JSONObject expectedJSONObject = JSONUtil.put(
-			"allowedContent", Boolean.TRUE.toString());
-
 		JSONAssert.assertEquals(
-			expectedJSONObject.toString(), jsonObject.toString(), true);
+			JSONUtil.put(
+				"allowedContent", Boolean.TRUE.toString()
+			).toString(),
+			jsonObject.toString(), true);
 	}
 
 	@Test
 	public void testImgIsNotAddedToAllowedContentIfEverythingWasAlreadyAllowed()
 		throws Exception {
 
-		JSONObject originalJSONObject = JSONUtil.put("allowedContent", true);
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"allowedContent", true
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -415,10 +410,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			jsonObject, _inputEditorTaglibAttributes, _themeDisplay,
 			_requestBackedPortletURLFactory);
 
-		JSONObject expectedJSONObject = JSONUtil.put("allowedContent", true);
-
 		JSONAssert.assertEquals(
-			expectedJSONObject.toString(), jsonObject.toString(), true);
+			JSONUtil.put(
+				"allowedContent", true
+			).toString(),
+			jsonObject.toString(), true);
 	}
 
 	@Test
@@ -530,12 +526,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			_getFileItemSelectorCriterionFileEntryItemSelectorReturnType()
 		);
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"filebrowserImageBrowseLinkUrl",
-			"fileItemSelectorCriterionFileEntryItemSelectorReturnType");
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"filebrowserImageBrowseLinkUrl",
+				"fileItemSelectorCriterionFileEntryItemSelectorReturnType"
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();
@@ -588,12 +583,11 @@ public abstract class BaseAMEditorConfigContributorTestCase {
 			_getItemSelectorCriterionFileEntryItemSelectorReturnType()
 		);
 
-		JSONObject originalJSONObject = JSONUtil.put(
-			"filebrowserImageBrowseLinkUrl",
-			getItemSelectorCriterionFileEntryItemSelectorReturnTypeName());
-
 		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-			originalJSONObject.toString());
+			JSONUtil.put(
+				"filebrowserImageBrowseLinkUrl",
+				getItemSelectorCriterionFileEntryItemSelectorReturnTypeName()
+			).toString());
 
 		BaseAMEditorConfigContributor baseAMEditorConfigContributor =
 			getBaseAMEditorConfigContributor();

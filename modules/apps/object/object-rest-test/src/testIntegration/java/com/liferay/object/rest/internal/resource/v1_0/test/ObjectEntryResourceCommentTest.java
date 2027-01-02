@@ -298,27 +298,29 @@ public class ObjectEntryResourceCommentTest
 		String externalReferenceCode = RandomTestUtil.randomString(
 			UniqueStringRandomizerBumper.INSTANCE);
 
-		JSONArray commentsJSONArray = JSONUtil.putAll(
-			JSONUtil.put(
-				"externalReferenceCode", externalReferenceCode
-			).put(
-				"text", RandomTestUtil.randomString()
-			),
-			JSONUtil.put(
-				"externalReferenceCode",
-				RandomTestUtil.randomString(
-					UniqueStringRandomizerBumper.INSTANCE)
-			).put(
-				"parentCommentExternalReferenceCode", externalReferenceCode
-			).put(
-				"text", RandomTestUtil.randomString()
-			));
-
 		JSONObject objectEntryJSONObject = HTTPTestUtil.invokeToJSONObject(
 			JSONUtil.put(
 				OBJECT_FIELD_NAME_1, RandomTestUtil.randomString()
 			).put(
-				"systemProperties", JSONUtil.put("comments", commentsJSONArray)
+				"systemProperties",
+				JSONUtil.put(
+					"comments",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"externalReferenceCode", externalReferenceCode
+						).put(
+							"text", RandomTestUtil.randomString()
+						),
+						JSONUtil.put(
+							"externalReferenceCode",
+							RandomTestUtil.randomString(
+								UniqueStringRandomizerBumper.INSTANCE)
+						).put(
+							"parentCommentExternalReferenceCode",
+							externalReferenceCode
+						).put(
+							"text", RandomTestUtil.randomString()
+						)))
 			).toString(),
 			getEndpoint(objectDefinition, groupId) +
 				"?nestedFields=systemProperties.comments",

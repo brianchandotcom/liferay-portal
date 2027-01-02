@@ -73,11 +73,11 @@ public class GetSegmentsFieldValueNameMVCResourceCommandTest {
 					RandomTestUtil.randomLong(), entityName, fieldName,
 					fieldValue, locale, RandomTestUtil.randomLong());
 
-		JSONObject expectedJSONObject = JSONUtil.put(
-			"fieldValueName", fieldValueName);
-
 		Assert.assertEquals(
-			expectedJSONObject.toString(), jsonObject.toString());
+			JSONUtil.put(
+				"fieldValueName", fieldValueName
+			).toString(),
+			jsonObject.toString());
 
 		long companyId = RandomTestUtil.randomLong();
 

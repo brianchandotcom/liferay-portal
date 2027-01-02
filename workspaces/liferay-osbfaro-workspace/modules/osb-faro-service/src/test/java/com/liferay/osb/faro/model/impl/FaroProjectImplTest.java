@@ -9,9 +9,7 @@ import com.liferay.osb.faro.model.FaroProject;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.configuration.ConfigurationFactoryUtil;
 import com.liferay.portal.kernel.internal.configuration.ConfigurationFactoryImpl;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 
 import org.junit.Assert;
@@ -88,15 +86,15 @@ public class FaroProjectImplTest {
 	}
 
 	private String _getIpAddresses(String... ipAddresses) {
-		JSONArray jsonArray = JSONUtil.putAll(ipAddresses);
-
-		return jsonArray.toString();
+		return JSONUtil.putAll(
+			ipAddresses
+		).toString();
 	}
 
 	private String _getSubscription(String name) {
-		JSONObject jsonObject = JSONUtil.put("name", name);
-
-		return jsonObject.toString();
+		return JSONUtil.put(
+			"name", name
+		).toString();
 	}
 
 }

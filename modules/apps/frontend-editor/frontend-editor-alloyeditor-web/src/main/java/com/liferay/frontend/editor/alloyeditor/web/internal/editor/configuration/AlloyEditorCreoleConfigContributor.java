@@ -62,16 +62,15 @@ public class AlloyEditorCreoleConfigContributor
 			}
 		}
 
-		JSONObject buttonCfgJSONObject = JSONUtil.put(
-			"linkEditBrowse",
-			JSONUtil.put(
-				"appendProtocol", false
-			).put(
-				"showTargetSelector", false
-			));
-
 		jsonObject.put(
-			"buttonCfg", buttonCfgJSONObject
+			"buttonCfg",
+			JSONUtil.put(
+				"linkEditBrowse",
+				JSONUtil.put(
+					"appendProtocol", false
+				).put(
+					"showTargetSelector", false
+				))
 		).put(
 			"decodeLinks", Boolean.TRUE
 		).put(

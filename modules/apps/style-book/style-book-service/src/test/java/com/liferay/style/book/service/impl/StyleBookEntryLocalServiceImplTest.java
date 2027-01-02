@@ -136,7 +136,7 @@ public class StyleBookEntryLocalServiceImplTest {
 	private String _getFrontendTokenDefinition(
 		JSONObject... frontendTokenSetJSONObjects) {
 
-		JSONObject jsonObject = JSONUtil.put(
+		return JSONUtil.put(
 			"frontendTokenCategories",
 			JSONUtil.putAll(
 				JSONUtil.put(
@@ -144,9 +144,8 @@ public class StyleBookEntryLocalServiceImplTest {
 					JSONUtil.putAll(frontendTokenSetJSONObjects)
 				).put(
 					"name", RandomTestUtil.randomString()
-				)));
-
-		return jsonObject.toString();
+				))
+		).toString();
 	}
 
 	private JSONObject _getFrontendTokenJSONObject(

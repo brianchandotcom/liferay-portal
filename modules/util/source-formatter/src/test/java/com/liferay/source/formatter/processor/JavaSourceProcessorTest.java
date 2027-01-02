@@ -914,6 +914,174 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testJSONUtilIncludePutCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilIncludePutCalls.testjava"
+			).addExpectedMessage(
+				"Include method call \"jsonObject.put\" (20) in " +
+					"\"JSONUtil.put\" (18)",
+				18
+			).addExpectedMessage(
+				"Include method call \"jsonArray.put\" (42) in " +
+					"\"JSONUtil.putAll\" (40)",
+				40
+			).addExpectedMessage(
+				"Include method call \"jsonObject.put\" (92) in " +
+					"\"JSONUtil.put\" (86)",
+				86
+			));
+	}
+
+	@Test
+	public void testJSONUtilPutAllCalls() throws Exception {
+		test(
+			"JSONUtilPutAllCalls.testjava",
+			"Use \"JSONUtil.putAll\" instead of chaining on \"JSONUtil.put\"",
+			17);
+	}
+
+	@Test
+	public void testJSONUtilPutCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutCalls.testjava"
+			).addExpectedMessage(
+				"Combine calls \"JSONFactoryUtil.createJSONObject\" (19) and " +
+					"\"jsonObject.put\" (21) into single call \"JSONUtil.put\"",
+				19
+			).addExpectedMessage(
+				"Combine calls \"JSONFactoryUtil.createJSONArray\" (27) and " +
+					"\"jsonArray.put\" (29) into single call \"JSONUtil.put\"",
+				27
+			).addExpectedMessage(
+				"Combine calls \"_jsonFactory.createJSONObject\" (45) and " +
+					"\"jsonObject.put\" (47) into single call \"JSONUtil.put\"",
+				45
+			).addExpectedMessage(
+				"Combine calls \"jsonFactory.createJSONArray\" (53) and " +
+					"\"jsonArray.put\" (55) into single call \"JSONUtil.put\"",
+				53
+			));
+	}
+
+	@Test
+	public void testJSONUtilPutToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutToStringCalls.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Call " +
+					"\"toString()\" directly on \"JSONUtil.put\" on line " +
+						"\"22\".",
+				20
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.putAll\" on line " +
+						"\"28\".",
+				26
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Call " +
+					"\"toString()\" directly on \"JSONUtil.put\" on line " +
+						"\"35\".",
+				32
+			).addExpectedMessage(
+				"Simplify by adding \"toString()\" to the chain on line \"39\"",
+				45
+			));
+	}
+
+	@Test
+	public void testJSONUtilPutVariableInline() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilPutVariableInline.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"actionIdsJSONArray\". Pass " +
+					"the method call directly as parameter on line \"20\".",
+				18
+			).addExpectedMessage(
+				"No need to declare variable \"actionIdsJSONArray\". Pass " +
+					"the method call directly as parameter on line \"26\".",
+				24
+			).addExpectedMessage(
+				"No need to declare variable \"jsonObject\". Pass the method " +
+					"call directly as parameter on line \"32\".",
+				30
+			));
+	}
+
+	@Test
+	public void testJSONUtilToJSONArrayCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToJSONArrayCalls.testjava"
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				29
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				39
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				51
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				61
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				71
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				175
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				282
+			).addExpectedMessage(
+				"Use \"JSONUtil.toJSONArray\" instead of calling " +
+					"\"jsonArray.put\" in a loop",
+				303
+			));
+	}
+
+	@Test
+	public void testJSONUtilToJSONArrayToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToJSONArrayToStringCalls.testjava"
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.toJSONArray\" on " +
+						"line \"24\".",
+				21
+			).addExpectedMessage(
+				"No need to declare variable \"jsonArray\". Call " +
+					"\"toString()\" directly on \"JSONUtil.toJSONArray\" on " +
+						"line \"31\".",
+				28
+			));
+	}
+
+	@Test
+	public void testJSONUtilToStringCalls() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"JSONUtilToStringCalls.testjava"
+			).addExpectedMessage(
+				"Use \"toString\" instead of \"String.valueOf\"", 16
+			).addExpectedMessage(
+				"Use \"toString\" instead of \"String.valueOf\"", 20
+			));
+	}
+
+	@Test
 	public void testJavaLogVariableDefinition() throws Exception {
 		test("JavaLogVariableDefinition.testjava");
 	}

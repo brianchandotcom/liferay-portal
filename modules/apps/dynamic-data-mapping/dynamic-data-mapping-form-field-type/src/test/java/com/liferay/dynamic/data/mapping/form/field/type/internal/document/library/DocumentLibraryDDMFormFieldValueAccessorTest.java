@@ -11,7 +11,7 @@ import com.liferay.dynamic.data.mapping.storage.DDMFormFieldValue;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -54,22 +54,19 @@ public class DocumentLibraryDDMFormFieldValueAccessorTest {
 
 	@Test
 	public void testNotEmpty() {
-		JSONObject valueJSONObject = _jsonFactory.createJSONObject();
-
-		valueJSONObject.put(
-			"groupId", _GROUP_ID
-		).put(
-			"title", "Welcome to Liferay Forms!"
-		).put(
-			"type", "document"
-		).put(
-			"uuid", _FILE_ENTRY_UUID
-		);
-
 		DDMFormFieldValue ddmFormFieldValue =
 			DDMFormValuesTestUtil.createDDMFormFieldValue(
 				"documentLibrary",
-				new UnlocalizedValue(valueJSONObject.toString()));
+				new UnlocalizedValue(
+					JSONUtil.put(
+						"groupId", _GROUP_ID
+					).put(
+						"title", "Welcome to Liferay Forms!"
+					).put(
+						"type", "document"
+					).put(
+						"uuid", _FILE_ENTRY_UUID
+					).toString()));
 
 		Assert.assertFalse(
 			_documentLibraryDDMFormFieldValueAccessor.isEmpty(

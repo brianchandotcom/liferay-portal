@@ -11,7 +11,6 @@ import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.asset.kernel.service.AssetTagLocalService;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.ClassName;
 import com.liferay.portal.kernel.model.SystemEventConstants;
@@ -139,12 +138,12 @@ public class SubscriptionLocalServiceImpl
 				className, classPK);
 
 			if (assetEntry != null) {
-				JSONObject extraDataJSONObject = JSONUtil.put(
-					"title", assetEntry.getTitle());
-
 				SocialActivityManagerUtil.addActivity(
 					userId, assetEntry, SocialActivityConstants.TYPE_SUBSCRIBE,
-					extraDataJSONObject.toString(), 0);
+					JSONUtil.put(
+						"title", assetEntry.getTitle()
+					).toString(),
+					0);
 			}
 		}
 
@@ -247,13 +246,13 @@ public class SubscriptionLocalServiceImpl
 			className.getClassName(), subscription.getClassPK());
 
 		if (assetEntry != null) {
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", assetEntry.getTitle());
-
 			SocialActivityManagerUtil.addActivity(
 				subscription.getUserId(), subscription,
 				SocialActivityConstants.TYPE_UNSUBSCRIBE,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", assetEntry.getTitle()
+				).toString(),
+				0);
 		}
 
 		return subscription;

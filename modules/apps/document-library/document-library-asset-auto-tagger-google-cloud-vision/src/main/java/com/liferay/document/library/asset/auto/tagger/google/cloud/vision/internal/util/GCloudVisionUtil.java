@@ -5,7 +5,6 @@
 
 package com.liferay.document.library.asset.auto.tagger.google.cloud.vision.internal.util;
 
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.FileVersion;
@@ -20,7 +19,7 @@ public class GCloudVisionUtil {
 	public static String getAnnotateImagePayload(FileEntry fileEntry)
 		throws Exception {
 
-		JSONObject jsonObject = JSONUtil.put(
+		return JSONUtil.put(
 			"requests",
 			JSONUtil.put(
 				JSONUtil.put(
@@ -38,9 +37,8 @@ public class GCloudVisionUtil {
 								FileUtil.getBytes(
 									fileVersion.getContentStream(false)));
 						})
-				)));
-
-		return jsonObject.toString();
+				))
+		).toString();
 	}
 
 }

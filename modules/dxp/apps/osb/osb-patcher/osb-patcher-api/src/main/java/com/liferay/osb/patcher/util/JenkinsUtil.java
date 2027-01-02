@@ -353,10 +353,9 @@ public class JenkinsUtil {
 		throws Exception {
 
 		if (Validator.isNull(patcherFixJenkinsResults)) {
-			JSONArray newJenkinsResultJSONArray = JSONUtil.put(
-				newJenkinsResultJSONObject);
-
-			return newJenkinsResultJSONArray.toString();
+			return JSONUtil.put(
+				newJenkinsResultJSONObject
+			).toString();
 		}
 
 		boolean newJenkinsResultJobNameExists = false;

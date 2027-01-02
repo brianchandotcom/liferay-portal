@@ -1,0 +1,74 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONObject;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilPutCalls {
+
+	public JSONObject method1() {
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject();
+
+		jsonObject.put("key", "value");
+
+		return jsonObject;
+	}
+
+	public JSONArray method2() {
+		JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
+
+		jsonArray.put("value");
+
+		return jsonArray;
+	}
+
+	public JSONObject method3(String value) {
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject();
+
+		if (value != null) {
+			jsonObject.put("key", value);
+		}
+
+		return jsonObject;
+	}
+
+	public JSONObject method4() {
+		JSONObject jsonObject = _jsonFactory.createJSONObject();
+
+		jsonObject.put("key", "value");
+
+		return jsonObject;
+	}
+
+	public JSONArray method5(JSONFactory jsonFactory) {
+		JSONArray jsonArray = jsonFactory.createJSONArray();
+
+		jsonArray.put("value");
+
+		return jsonArray;
+	}
+
+	public JSONObject method6() {
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject();
+
+		jsonObject.put("size", _getSize(jsonObject));
+
+		return jsonObject;
+	}
+
+	private int _getSize(JSONObject jsonObject) {
+		return jsonObject.length();
+	}
+
+	private JSONFactory _jsonFactory;
+
+}

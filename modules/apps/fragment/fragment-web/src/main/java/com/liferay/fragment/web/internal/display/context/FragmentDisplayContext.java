@@ -37,8 +37,6 @@ import com.liferay.portal.kernel.dao.search.EmptyOnClickRowChecker;
 import com.liferay.portal.kernel.dao.search.SearchContainer;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
-import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.Group;
@@ -184,26 +182,16 @@ public class FragmentDisplayContext {
 			}
 		).put(
 			"fragmentCollections",
-			() -> {
-				JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
-
-				for (FragmentCollection fragmentCollection :
-						FragmentCollectionLocalServiceUtil.
-							getFragmentCollections(
-								_themeDisplay.getScopeGroupId(),
-								QueryUtil.ALL_POS, QueryUtil.ALL_POS)) {
-
-					jsonArray.put(
-						JSONUtil.put(
-							"fragmentCollectionId",
-							fragmentCollection.getFragmentCollectionId()
-						).put(
-							"name", fragmentCollection.getName()
-						));
-				}
-
-				return jsonArray;
-			}
+			() -> JSONUtil.toJSONArray(
+				FragmentCollectionLocalServiceUtil.getFragmentCollections(
+					_themeDisplay.getScopeGroupId(), QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS),
+				fragmentCollection -> JSONUtil.put(
+					"fragmentCollectionId",
+					fragmentCollection.getFragmentCollectionId()
+				).put(
+					"name", fragmentCollection.getName()
+				))
 		).build();
 	}
 

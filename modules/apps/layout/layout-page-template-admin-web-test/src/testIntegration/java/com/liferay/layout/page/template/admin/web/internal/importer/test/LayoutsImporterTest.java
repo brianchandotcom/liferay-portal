@@ -2248,11 +2248,10 @@ public class LayoutsImporterTest {
 	}
 
 	private JSONObject _getSuccessMessageJSONObject() throws Exception {
-		JSONObject notificationTextJSONObject = JSONUtil.put(
-			String.valueOf(LocaleUtil.US), RandomTestUtil.randomString());
-
 		JSONObject successMessageJSONObject = JSONUtil.put(
-			"notificationText", notificationTextJSONObject);
+			"notificationText",
+			JSONUtil.put(
+				String.valueOf(LocaleUtil.US), RandomTestUtil.randomString()));
 
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
 			_addLayoutPageTemplateEntry();

@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.editor.configuration.EditorConfigurationFactory
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.license.util.App;
 import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.model.Group;
@@ -222,23 +223,16 @@ public class ContentEditorSidePanelComponentSectionFragmentRenderer
 							rootComment, _discussionPermission,
 							httpServletRequest);
 
-					List<Comment> childComments =
-						_commentManager.getChildComments(
-							rootComment.getCommentId(),
-							WorkflowConstants.STATUS_APPROVED,
-							QueryUtil.ALL_POS, QueryUtil.ALL_POS);
-
-					JSONArray childCommentsJSONArray =
-						_jsonFactory.createJSONArray();
-
-					for (Comment childComment : childComments) {
-						childCommentsJSONArray.put(
-							CommentUtil.getCommentJSONObject(
+					commentJSONObject.put(
+						"children",
+						JSONUtil.toJSONArray(
+							_commentManager.getChildComments(
+								rootComment.getCommentId(),
+								WorkflowConstants.STATUS_APPROVED,
+								QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+							childComment -> CommentUtil.getCommentJSONObject(
 								childComment, _discussionPermission,
-								httpServletRequest));
-					}
-
-					commentJSONObject.put("children", childCommentsJSONArray);
+								httpServletRequest)));
 
 					jsonArray.put(commentJSONObject);
 				}

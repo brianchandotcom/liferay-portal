@@ -6,8 +6,8 @@
 package com.liferay.testray.rest.internal.resource.v1_0;
 
 import com.liferay.petra.string.StringBundler;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.testray.rest.dto.v1_0.TestrayBuildAutofill;
@@ -85,9 +85,7 @@ public class TestrayBuildAutofillResourceImpl
 			throw new Exception("Unable to find more than one run");
 		}
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
+		return JSONUtil.put(
 			"testrayRunId1",
 			values.get(
 				0
@@ -102,12 +100,7 @@ public class TestrayBuildAutofillResourceImpl
 				"runid"
 			)
 		);
-
-		return jsonObject;
 	}
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private TestrayManager _testrayManager;

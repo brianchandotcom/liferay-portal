@@ -16,6 +16,7 @@ import com.liferay.portal.kernel.bean.BeanParamUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.template.StringTemplateResource;
@@ -76,8 +77,6 @@ public class DDMTemplateHelperImpl implements DDMTemplateHelper {
 			HttpServletRequest httpServletRequest, String language)
 		throws Exception {
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
 		JSONObject typesJSONObject = _jsonFactory.createJSONObject();
 		JSONObject variablesJSONObject = _jsonFactory.createJSONObject();
 
@@ -104,13 +103,11 @@ public class DDMTemplateHelperImpl implements DDMTemplateHelper {
 			}
 		}
 
-		jsonObject.put(
+		return JSONUtil.put(
 			"types", typesJSONObject
 		).put(
 			"variables", variablesJSONObject
-		);
-
-		return jsonObject.toString();
+		).toString();
 	}
 
 	@Override
@@ -135,8 +132,6 @@ public class DDMTemplateHelperImpl implements DDMTemplateHelper {
 		}
 
 		for (Method method : clazz.getMethods()) {
-			JSONObject methodJSONObject = _jsonFactory.createJSONObject();
-
 			JSONArray parametersTypesJSONArray = _jsonFactory.createJSONArray();
 
 			Class<?>[] parameterTypes = method.getParameterTypes();
@@ -145,7 +140,8 @@ public class DDMTemplateHelperImpl implements DDMTemplateHelper {
 				parametersTypesJSONArray.put(parameterType.getCanonicalName());
 			}
 
-			methodJSONObject.put("argumentTypes", parametersTypesJSONArray);
+			JSONObject methodJSONObject = JSONUtil.put(
+				"argumentTypes", parametersTypesJSONArray);
 
 			Class<?> returnTypeClass = method.getReturnType();
 
@@ -240,11 +236,7 @@ public class DDMTemplateHelperImpl implements DDMTemplateHelper {
 	}
 
 	private JSONObject _getAutocompleteVariableJSONObject(Class<?> clazz) {
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put("type", clazz.getName());
-
-		return jsonObject;
+		return JSONUtil.put("type", clazz.getName());
 	}
 
 	private static final String _TEMPLATE_CONTENT = "# Placeholder";

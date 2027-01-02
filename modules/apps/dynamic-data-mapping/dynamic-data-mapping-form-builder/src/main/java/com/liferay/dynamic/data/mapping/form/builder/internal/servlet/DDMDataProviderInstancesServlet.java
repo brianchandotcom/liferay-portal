@@ -11,7 +11,7 @@ import com.liferay.dynamic.data.mapping.util.comparator.DataProviderInstanceName
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -115,18 +115,14 @@ public class DDMDataProviderInstancesServlet extends BaseDDMFormBuilderServlet {
 		for (DDMDataProviderInstance ddmDataProviderInstance :
 				ddmDataProviderInstances) {
 
-			JSONObject dataProviderInstanceJSONObject =
-				_jsonFactory.createJSONObject();
-
-			dataProviderInstanceJSONObject.put(
-				"id", ddmDataProviderInstance.getDataProviderInstanceId()
-			).put(
-				"name", ddmDataProviderInstance.getName(locale)
-			).put(
-				"uuid", ddmDataProviderInstance.getUuid()
-			);
-
-			dataProviderInstancesJSONArray.put(dataProviderInstanceJSONObject);
+			dataProviderInstancesJSONArray.put(
+				JSONUtil.put(
+					"id", ddmDataProviderInstance.getDataProviderInstanceId()
+				).put(
+					"name", ddmDataProviderInstance.getName(locale)
+				).put(
+					"uuid", ddmDataProviderInstance.getUuid()
+				));
 		}
 
 		return dataProviderInstancesJSONArray;

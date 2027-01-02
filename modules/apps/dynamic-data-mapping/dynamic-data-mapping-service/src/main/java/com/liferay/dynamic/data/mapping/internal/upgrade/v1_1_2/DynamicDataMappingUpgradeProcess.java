@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.upgrade.UpgradeException;
@@ -137,11 +138,7 @@ public class DynamicDataMappingUpgradeProcess extends UpgradeProcess {
 					_log.debug(exception);
 				}
 
-				JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-				jsonArray.put(value);
-
-				return jsonArray;
+				return JSONUtil.put(value);
 			}
 		}
 

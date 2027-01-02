@@ -98,26 +98,29 @@ public class DDLImpl implements DDL {
 			String fieldType = field.getType();
 
 			if (fieldType.equals(DDMFormFieldType.DOCUMENT_LIBRARY)) {
-				JSONObject fieldJSONObject = JSONUtil.put(
-					"title",
-					StringUtil.merge(
-						TransformUtil.transformToList(
-							fieldValues, this::_getDocumentLibraryFieldValue),
-						StringPool.COMMA_AND_SPACE));
-
-				jsonObject.put(fieldName, fieldJSONObject.toString());
+				jsonObject.put(
+					fieldName,
+					JSONUtil.put(
+						"title",
+						StringUtil.merge(
+							TransformUtil.transformToList(
+								fieldValues,
+								this::_getDocumentLibraryFieldValue),
+							StringPool.COMMA_AND_SPACE)
+					).toString());
 			}
 			else if (fieldType.equals(DDMFormFieldType.LINK_TO_PAGE)) {
-				JSONObject fieldJSONObject = JSONUtil.put(
-					"name",
-					StringUtil.merge(
-						TransformUtil.transformToList(
-							fieldValues,
-							fieldValue -> _getLinkToPageFieldValue(
-								fieldValue, locale)),
-						StringPool.COMMA_AND_SPACE));
-
-				jsonObject.put(fieldName, fieldJSONObject.toString());
+				jsonObject.put(
+					fieldName,
+					JSONUtil.put(
+						"name",
+						StringUtil.merge(
+							TransformUtil.transformToList(
+								fieldValues,
+								fieldValue -> _getLinkToPageFieldValue(
+									fieldValue, locale)),
+							StringPool.COMMA_AND_SPACE)
+					).toString());
 			}
 			else if (fieldType.equals(DDMFormFieldType.SELECT)) {
 				JSONArray fieldJSONArray = _jsonFactory.createJSONArray();

@@ -60,7 +60,6 @@ import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -1306,7 +1305,7 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 	}
 
 	private String _toJSON(Permission[] permissions) throws Exception {
-		JSONArray jsonArray = JSONUtil.toJSONArray(
+		return JSONUtil.toJSONArray(
 			permissions,
 			permission -> JSONUtil.put(
 				"actionIds",
@@ -1318,9 +1317,8 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 				"roleName", permission.getRoleName()
 			).put(
 				"roleType", permission.getRoleType()
-			));
-
-		return jsonArray.toString();
+			)
+		).toString();
 	}
 
 	private static final Snapshot<BulkSelectionAction<Object>>

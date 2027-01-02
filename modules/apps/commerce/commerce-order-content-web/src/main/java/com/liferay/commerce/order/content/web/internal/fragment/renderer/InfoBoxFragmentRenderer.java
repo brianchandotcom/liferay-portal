@@ -42,6 +42,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -399,12 +400,10 @@ public class InfoBoxFragmentRenderer implements FragmentRenderer {
 			return StringPool.BLANK;
 		}
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
 		Country country = commerceAddress.getCountry();
 		Region region = commerceAddress.getRegion();
 
-		jsonObject.put(
+		return JSONUtil.put(
 			"city", commerceAddress.getCity()
 		).put(
 			"country", country.getName(locale)
@@ -420,9 +419,7 @@ public class InfoBoxFragmentRenderer implements FragmentRenderer {
 			"subtype", commerceAddress.getSubtype(locale)
 		).put(
 			"zip", commerceAddress.getZip()
-		);
-
-		return jsonObject.toString();
+		).toString();
 	}
 
 	private Map<String, String> _getAddressSubtypeConfiguration(

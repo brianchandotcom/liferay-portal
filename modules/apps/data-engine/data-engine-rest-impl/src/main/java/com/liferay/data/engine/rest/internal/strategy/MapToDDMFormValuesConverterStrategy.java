@@ -59,12 +59,11 @@ public interface MapToDDMFormValuesConverterStrategy {
 						jsonObject.toString());
 				}
 				else if (entry.getValue() instanceof Object[]) {
-					JSONArray jsonArray = JSONUtil.putAll(
-						(Object[])entry.getValue());
-
 					localizedValue.addString(
 						LocaleUtil.fromLanguageId(entry.getKey()),
-						jsonArray.toString());
+						JSONUtil.putAll(
+							(Object[])entry.getValue()
+						).toString());
 				}
 				else {
 					localizedValue.addString(
@@ -90,9 +89,11 @@ public interface MapToDDMFormValuesConverterStrategy {
 				localizedValue.addString(locale, jsonArray.toString());
 			}
 			else if (object instanceof Object[]) {
-				JSONArray jsonArray = JSONUtil.putAll((Object[])object);
-
-				localizedValue.addString(locale, jsonArray.toString());
+				localizedValue.addString(
+					locale,
+					JSONUtil.putAll(
+						(Object[])object
+					).toString());
 			}
 			else {
 				localizedValue.addString(

@@ -15,8 +15,8 @@ import com.liferay.friendly.url.model.FriendlyURLEntry;
 import com.liferay.friendly.url.service.FriendlyURLEntryLocalService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
@@ -135,23 +135,14 @@ public class AssetCategoriesImporter {
 			AssetVocabulary assetVocabulary)
 		throws PortalException {
 
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-		jsonObject.put(
-			"roleName", "User"
-		).put(
-			"scope", 4
-		);
-
-		JSONArray actionIdsJSONArray = _jsonFactory.createJSONArray();
-
-		actionIdsJSONArray.put("VIEW");
-
-		jsonObject.put("actionIds", actionIdsJSONArray);
-
-		jsonArray.put(jsonObject);
+		JSONArray jsonArray = JSONUtil.put(
+			JSONUtil.put(
+				"actionIds", JSONUtil.put("VIEW")
+			).put(
+				"roleName", "User"
+			).put(
+				"scope", 4
+			));
 
 		updatePermissions(
 			assetVocabulary.getCompanyId(), assetVocabulary.getModelClassName(),
@@ -335,9 +326,6 @@ public class AssetCategoriesImporter {
 
 	@Reference
 	private GroupLocalService _groupLocalService;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private Portal _portal;

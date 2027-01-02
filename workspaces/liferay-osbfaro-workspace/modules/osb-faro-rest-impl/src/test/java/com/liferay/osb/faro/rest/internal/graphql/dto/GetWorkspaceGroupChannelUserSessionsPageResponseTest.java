@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 
@@ -40,31 +39,32 @@ public class GetWorkspaceGroupChannelUserSessionsPageResponseTest {
 
 		String individualId = RandomTestUtil.randomString();
 
-		JSONObject jsonObject = JSONUtil.put(
-			"userSessionBag",
-			JSONUtil.put(
-				"totalPageGroupsMetric", JSONUtil.put("value", 7.0)
-			).put(
-				"userSessions",
-				JSONUtil.putAll(
-					JSONUtil.put(
-						"completeDate", "Tue Oct 20 06:52:32 GMT 2026"
-					).put(
-						"createDate", "Tue Oct 20 06:41:05 GMT 2026"
-					).put(
-						"events",
-						JSONUtil.putAll(
-							JSONUtil.put(
-								"eventDate", "Tue Oct 20 06:41:03 GMT 2026"))
-					).put(
-						"individualId", individualId
-					))
-			));
-
 		GetWorkspaceGroupChannelUserSessionsPageResponse
 			getWorkspaceGroupChannelUserSessionsPageResponse =
 				objectMapper.readValue(
-					jsonObject.toString(),
+					JSONUtil.put(
+						"userSessionBag",
+						JSONUtil.put(
+							"totalPageGroupsMetric", JSONUtil.put("value", 7.0)
+						).put(
+							"userSessions",
+							JSONUtil.putAll(
+								JSONUtil.put(
+									"completeDate",
+									"Tue Oct 20 06:52:32 GMT 2026"
+								).put(
+									"createDate", "Tue Oct 20 06:41:05 GMT 2026"
+								).put(
+									"events",
+									JSONUtil.putAll(
+										JSONUtil.put(
+											"eventDate",
+											"Tue Oct 20 06:41:03 GMT 2026"))
+								).put(
+									"individualId", individualId
+								))
+						)
+					).toString(),
 					GetWorkspaceGroupChannelUserSessionsPageResponse.class);
 
 		GetWorkspaceGroupChannelUserSessionsPageResponse.UserSessionBag

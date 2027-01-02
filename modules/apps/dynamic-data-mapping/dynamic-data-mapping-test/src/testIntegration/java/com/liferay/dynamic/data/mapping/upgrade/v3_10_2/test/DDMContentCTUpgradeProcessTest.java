@@ -19,8 +19,6 @@ import com.liferay.dynamic.data.mapping.test.util.DDMFormInstanceRecordTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormInstanceTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
-import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.change.tracking.CTModel;
@@ -105,20 +103,6 @@ public class DDMContentCTUpgradeProcessTest
 
 	@Override
 	protected CTModel<?> addCTModel() throws Exception {
-		JSONObject jsonObject = JSONUtil.put(
-			"name", RandomTestUtil.randomString());
-
-		JSONArray jsonArray = JSONUtil.putAll(
-			JSONUtil.put(
-				"fieldReference", RandomTestUtil.randomString()
-			).put(
-				"instanceId", RandomTestUtil.randomString()
-			).put(
-				"name", RandomTestUtil.randomString()
-			));
-
-		jsonObject.put("fieldValues", jsonArray);
-
 		DDMContent ddmContent = _ddmContentLocalService.createDDMContent(
 			RandomTestUtil.nextLong());
 
@@ -127,7 +111,20 @@ public class DDMContentCTUpgradeProcessTest
 		ddmContent.setUserId(TestPropsValues.getUserId());
 		ddmContent.setName(RandomTestUtil.randomString());
 		ddmContent.setDescription(RandomTestUtil.randomString());
-		ddmContent.setData(jsonObject.toString());
+		ddmContent.setData(
+			JSONUtil.put(
+				"fieldValues",
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"fieldReference", RandomTestUtil.randomString()
+					).put(
+						"instanceId", RandomTestUtil.randomString()
+					).put(
+						"name", RandomTestUtil.randomString()
+					))
+			).put(
+				"name", RandomTestUtil.randomString()
+			).toString());
 
 		ddmContent = _ddmContentLocalService.addDDMContent(ddmContent);
 

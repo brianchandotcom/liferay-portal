@@ -1,0 +1,68 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2027 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
+
+import java.util.List;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilPutToStringCalls {
+
+	public String method1(String value) {
+		JSONObject jsonObject = JSONUtil.put("key", value);
+
+		return jsonObject.toString();
+	}
+
+	public void method2(String value) {
+		JSONArray jsonArray = JSONUtil.putAll("value1", value);
+
+		_write(jsonArray.toString());
+	}
+
+	public void method3(String value) {
+		JSONObject jsonObject = JSONUtil.put(
+			"error", JSONUtil.put("message", value));
+
+		_write(jsonObject.toString());
+	}
+
+	public String method4(String value) {
+		JSONObject jsonObject = JSONUtil.put(
+			"key1", "value1"
+		).put(
+			"key2", value
+		);
+
+		return jsonObject.toString();
+	}
+
+	public JSONObject method5(String value) {
+		JSONObject jsonObject = JSONUtil.put("key", value);
+
+		_write(jsonObject.toString());
+
+		return jsonObject;
+	}
+
+	public String method6(String value) {
+		JSONObject jsonObject = JSONUtil.put("key", value);
+
+		return jsonObject.toString(4);
+	}
+
+	private void _write(String json) {
+		_jsons.add(json);
+	}
+
+	private List<String> _jsons;
+
+}

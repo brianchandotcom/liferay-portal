@@ -797,11 +797,9 @@ public class GetEntryRenderDataMVCResourceCommand
 		}
 
 		if (ArrayUtil.isNotEmpty(availableLanguageIds)) {
-			JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-			for (String languageId : availableLanguageIds) {
-				jsonArray.put(_getLocaleJSONObject(languageId));
-			}
+			JSONArray jsonArray = JSONUtil.toJSONArray(
+				availableLanguageIds,
+				languageId -> _getLocaleJSONObject(languageId));
 
 			jsonObject.put(
 				"locales", jsonArray

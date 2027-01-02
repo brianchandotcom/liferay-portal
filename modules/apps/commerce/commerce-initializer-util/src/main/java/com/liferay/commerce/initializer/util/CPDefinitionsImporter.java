@@ -962,10 +962,9 @@ public class CPDefinitionsImporter {
 						continue;
 					}
 
-					JSONArray valueJSONArray = JSONUtil.put(
-						cpDefinitionOptionValueRel.getKey());
-
-					jsonObject.put("value", valueJSONArray);
+					jsonObject.put(
+						"value",
+						JSONUtil.put(cpDefinitionOptionValueRel.getKey()));
 				}
 
 				jsonArray.put(jsonObject);

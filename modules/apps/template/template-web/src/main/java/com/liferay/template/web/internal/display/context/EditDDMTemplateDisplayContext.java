@@ -22,7 +22,6 @@ import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.template.TemplateConstants;
 import com.liferay.portal.kernel.template.TemplateHandler;
 import com.liferay.portal.kernel.template.TemplateHandlerRegistryUtil;
-import com.liferay.portal.kernel.template.TemplateVariableDefinition;
 import com.liferay.portal.kernel.template.TemplateVariableGroup;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -329,13 +328,9 @@ public class EditDDMTemplateDisplayContext {
 			}
 
 			JSONArray templateVariableDefinitionJSONArray =
-				JSONFactoryUtil.createJSONArray();
-
-			for (TemplateVariableDefinition templateVariableDefinition :
-					templateVariableGroup.getTemplateVariableDefinitions()) {
-
-				templateVariableDefinitionJSONArray.put(
-					JSONUtil.put(
+				JSONUtil.toJSONArray(
+					templateVariableGroup.getTemplateVariableDefinitions(),
+					templateVariableDefinition -> JSONUtil.put(
 						"content",
 						TemplateDDMTemplateUtil.getDataContent(
 							templateVariableDefinition)
@@ -354,7 +349,6 @@ public class EditDDMTemplateDisplayContext {
 							_themeDisplay.getRequest(), resourceBundle,
 							templateVariableDefinition)
 					));
-			}
 
 			templateVariableGroupJSONArray.put(
 				JSONUtil.put(

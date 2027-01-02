@@ -9,8 +9,7 @@ import com.liferay.analytics.rest.resource.v1_0.GraphQLResource;
 import com.liferay.analytics.settings.configuration.AnalyticsConfiguration;
 import com.liferay.analytics.settings.rest.manager.AnalyticsSettingsManager;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
@@ -49,18 +48,14 @@ public class GraphQLResourceImpl extends BaseGraphQLResourceImpl {
 				"Unable to proxy GraphQL request to Analytics Cloud",
 				exception);
 
-			JSONObject errorJSONObject = _jsonFactory.createJSONObject();
-
-			errorJSONObject.put(
-				"error", "Unable to reach Analytics Cloud"
-			).put(
-				"message", exception.getMessage()
-			);
-
 			return Response.status(
 				Response.Status.BAD_GATEWAY
 			).entity(
-				errorJSONObject.toString()
+				JSONUtil.put(
+					"error", "Unable to reach Analytics Cloud"
+				).put(
+					"message", exception.getMessage()
+				).toString()
 			).type(
 				MediaType.APPLICATION_JSON
 			).build();
@@ -121,8 +116,5 @@ public class GraphQLResourceImpl extends BaseGraphQLResourceImpl {
 
 	@Reference
 	private Http _http;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 }

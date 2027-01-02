@@ -318,11 +318,6 @@ public class DeleteFormStepMVCActionCommandTest {
 
 		FragmentEntry fragmentEntry = fragmentEntries.get("INPUTS-stepper");
 
-		JSONObject editableValuesJSONObject = JSONUtil.put(
-			FragmentEntryProcessorConstants.
-				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put("numberOfSteps", numberOfSteps));
-
 		FragmentEntryLink fragmentEntryLink =
 			_fragmentEntryLinkLocalService.addFragmentEntryLink(
 				null, TestPropsValues.getUserId(), _group.getGroupId(), null,
@@ -334,8 +329,12 @@ public class DeleteFormStepMVCActionCommandTest {
 				_draftLayout.getPlid(), fragmentEntry.getCss(),
 				fragmentEntry.getHtml(), fragmentEntry.getJs(),
 				fragmentEntry.getConfiguration(),
-				editableValuesJSONObject.toString(), StringPool.BLANK, 0,
-				"INPUTS-stepper", fragmentEntry.getType(),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put("numberOfSteps", numberOfSteps)
+				).toString(),
+				StringPool.BLANK, 0, "INPUTS-stepper", fragmentEntry.getType(),
 				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		layoutStructure.addFragmentStyledLayoutStructureItem(

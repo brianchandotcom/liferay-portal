@@ -16,6 +16,7 @@ import com.liferay.commerce.util.CommerceUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Company;
@@ -79,9 +80,7 @@ public class ViewCPAttachmentsMVCResourceCommand
 			for (CPAttachmentFileEntry cpAttachmentFileEntry :
 					cpAttachmentFileEntries) {
 
-				JSONObject jsonObject = _jsonFactory.createJSONObject();
-
-				jsonObject.put(
+				JSONObject jsonObject = JSONUtil.put(
 					"cpAttachmentFileEntryId",
 					cpAttachmentFileEntry.getCPAttachmentFileEntryId());
 
@@ -97,14 +96,10 @@ public class ViewCPAttachmentsMVCResourceCommand
 			if (cpAttachmentFileEntries.isEmpty()) {
 				Company company = _portal.getCompany(resourceRequest);
 
-				JSONObject jsonObject = _jsonFactory.createJSONObject();
-
 				String attachmentURL = _commerceMediaResolver.getDefaultURL(
 					company.getGroupId());
 
-				jsonObject.put("url", attachmentURL);
-
-				jsonArray.put(jsonObject);
+				jsonArray.put(JSONUtil.put("url", attachmentURL));
 			}
 
 			JSONPortletResponseUtil.writeJSON(

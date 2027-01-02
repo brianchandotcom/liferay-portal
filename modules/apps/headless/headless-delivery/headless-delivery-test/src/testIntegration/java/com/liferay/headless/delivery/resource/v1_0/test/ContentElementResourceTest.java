@@ -19,7 +19,6 @@ import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.petra.function.UnsafeTriConsumer;
 import com.liferay.petra.string.StringBundler;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -80,11 +79,11 @@ public class ContentElementResourceTest
 
 		Assert.assertEquals(1, page.getTotalCount());
 
-		JSONObject jsonObject = JSONUtil.put(
-			"content", JSONUtil.put("assetLibraryKey", name));
-
 		assertEquals(
-			ContentElementSerDes.toDTO(jsonObject.toString()),
+			ContentElementSerDes.toDTO(
+				JSONUtil.put(
+					"content", JSONUtil.put("assetLibraryKey", name)
+				).toString()),
 			page.fetchFirstItem());
 
 		assertValid(page);

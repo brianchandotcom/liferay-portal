@@ -28,7 +28,6 @@ import com.liferay.frontend.js.importmaps.extender.JSImportMapsContributor;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.editor.configuration.EditorConfigContributor;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.model.Release;
 import com.liferay.portal.kernel.module.service.Snapshot;
 import com.liferay.portal.kernel.portlet.ConfigurationAction;
@@ -228,7 +227,7 @@ public class CETDeployerImpl implements CETDeployer {
 				JSImportMapsContributor.class,
 				new ClientExtensionJSImportMapsContributor(
 					jsImportMapsEntryCET.getBareSpecifier(),
-					jsImportMapsEntryCET.getCompanyId(), _jsonFactory,
+					jsImportMapsEntryCET.getCompanyId(),
 					jsImportMapsEntryCET.getURL())));
 	}
 
@@ -263,9 +262,6 @@ public class CETDeployerImpl implements CETDeployer {
 			CETDeployerImpl.class, CommerceCETDeployer.class);
 
 	private BundleContext _bundleContext;
-
-	@Reference
-	private JSONFactory _jsonFactory;
 
 	@Reference
 	private Portal _portal;

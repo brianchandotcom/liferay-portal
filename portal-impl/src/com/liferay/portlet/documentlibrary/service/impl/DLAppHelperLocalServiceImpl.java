@@ -35,7 +35,6 @@ import com.liferay.portal.kernel.dao.orm.PropertyFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.interval.IntervalActionProcessor;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.messaging.async.Async;
 import com.liferay.portal.kernel.repository.Repository;
@@ -757,12 +756,13 @@ public class DLAppHelperLocalServiceImpl
 					activityType = DLActivityKeys.ADD_FILE_ENTRY;
 				}
 
-				JSONObject extraDataJSONObject = JSONUtil.put(
-					"title", fileEntry.getTitle());
-
 				SocialActivityManagerUtil.addUniqueActivity(
 					latestFileVersion.getStatusByUserId(), activityCreateDate,
-					fileEntry, activityType, extraDataJSONObject.toString(), 0);
+					fileEntry, activityType,
+					JSONUtil.put(
+						"title", fileEntry.getTitle()
+					).toString(),
+					0);
 			}
 		}
 		else {

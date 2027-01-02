@@ -328,13 +328,9 @@ public class JournalEditDDMTemplateDisplayContext {
 			}
 
 			JSONArray templateVariableDefinitionJSONArray =
-				JSONFactoryUtil.createJSONArray();
-
-			for (TemplateVariableDefinition templateVariableDefinition :
-					templateVariableGroup.getTemplateVariableDefinitions()) {
-
-				templateVariableDefinitionJSONArray.put(
-					JSONUtil.put(
+				JSONUtil.toJSONArray(
+					templateVariableGroup.getTemplateVariableDefinitions(),
+					templateVariableDefinition -> JSONUtil.put(
 						"content", _getDataContent(templateVariableDefinition)
 					).put(
 						"label",
@@ -350,7 +346,6 @@ public class JournalEditDDMTemplateDisplayContext {
 						_getPaletteItemTitle(
 							resourceBundle, templateVariableDefinition)
 					));
-			}
 
 			templateVariableGroupJSONArray.put(
 				JSONUtil.put(

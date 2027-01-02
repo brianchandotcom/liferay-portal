@@ -133,9 +133,7 @@ public class BlogsContentEditorConfigContributor
 		JSONObject styleJSONObject = _jsonFactory.createJSONObject();
 
 		if (Validator.isNotNull(cssClass)) {
-			JSONObject attributesJSONObject = JSONUtil.put("class", cssClass);
-
-			styleJSONObject.put("attributes", attributesJSONObject);
+			styleJSONObject.put("attributes", JSONUtil.put("class", cssClass));
 		}
 
 		styleJSONObject.put(

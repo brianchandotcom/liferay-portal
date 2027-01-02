@@ -109,50 +109,50 @@ public class BoundObjectDefinitionsExportImportTest
 			"label_i18n", "Approved"
 		);
 
-		JSONArray jsonArray = JSONUtil.putAll(
-			jsonFactory.createJSONObject(
-				defaultObjectDefinitionJSON
-			).put(
-				"externalReferenceCode", "TESTOBJECTDEFINITION2"
-			).put(
-				"name", "TestObjectDefinition2"
-			).put(
-				"objectDefinitionSettings",
-				JSONUtil.put(
-					JSONUtil.put(
-						"name",
-						ObjectDefinitionSettingConstants.
-							NAME_ALLOW_STANDALONE_OBJECT_ENTRY
-					).put(
-						"value", "true"
-					))
-			).put(
-				"scope", ObjectDefinitionConstants.SCOPE_COMPANY
-			).put(
-				"status", statusJSONObject
-			),
-			jsonFactory.createJSONObject(
-				defaultObjectDefinitionJSON
-			).put(
-				"externalReferenceCode", "TESTOBJECTDEFINITION1"
-			).put(
-				"name", "TestObjectDefinition1"
-			).put(
-				"objectRelationships",
-				JSONUtil.put(
-					createOneToManyObjectRelationship(
-						"TESTOBJECTDEFINITION1", "TESTOBJECTDEFINITION2",
-						"TestObjectDefinition2",
-						ObjectDefinitionConstants.SCOPE_COMPANY,
-						"objectRelationship1"))
-			).put(
-				"scope", ObjectDefinitionConstants.SCOPE_COMPANY
-			).put(
-				"status", statusJSONObject
-			));
-
 		importJSON(
-			"TESTOBJECTDEFINITION2", jsonArray.toString(),
+			"TESTOBJECTDEFINITION2",
+			JSONUtil.putAll(
+				jsonFactory.createJSONObject(
+					defaultObjectDefinitionJSON
+				).put(
+					"externalReferenceCode", "TESTOBJECTDEFINITION2"
+				).put(
+					"name", "TestObjectDefinition2"
+				).put(
+					"objectDefinitionSettings",
+					JSONUtil.put(
+						JSONUtil.put(
+							"name",
+							ObjectDefinitionSettingConstants.
+								NAME_ALLOW_STANDALONE_OBJECT_ENTRY
+						).put(
+							"value", "true"
+						))
+				).put(
+					"scope", ObjectDefinitionConstants.SCOPE_COMPANY
+				).put(
+					"status", statusJSONObject
+				),
+				jsonFactory.createJSONObject(
+					defaultObjectDefinitionJSON
+				).put(
+					"externalReferenceCode", "TESTOBJECTDEFINITION1"
+				).put(
+					"name", "TestObjectDefinition1"
+				).put(
+					"objectRelationships",
+					JSONUtil.put(
+						createOneToManyObjectRelationship(
+							"TESTOBJECTDEFINITION1", "TESTOBJECTDEFINITION2",
+							"TestObjectDefinition2",
+							ObjectDefinitionConstants.SCOPE_COMPANY,
+							"objectRelationship1"))
+				).put(
+					"scope", ObjectDefinitionConstants.SCOPE_COMPANY
+				).put(
+					"status", statusJSONObject
+				)
+			).toString(),
 			"TestObjectDefinition2");
 
 		com.liferay.object.model.ObjectDefinition childObjectDefinition =

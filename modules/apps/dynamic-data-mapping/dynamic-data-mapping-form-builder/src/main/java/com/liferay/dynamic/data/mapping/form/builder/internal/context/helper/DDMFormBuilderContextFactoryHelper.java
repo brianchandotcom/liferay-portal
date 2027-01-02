@@ -250,9 +250,7 @@ public class DDMFormBuilderContextFactoryHelper {
 		DDMFormFieldValidationExpression ddmFormFieldValidationExpression =
 			ddmFormFieldValidation.getDDMFormFieldValidationExpression();
 
-		JSONObject expressionJSONObject = _jsonFactory.createJSONObject();
-
-		expressionJSONObject.put(
+		JSONObject expressionJSONObject = JSONUtil.put(
 			"name",
 			GetterUtil.getString(ddmFormFieldValidationExpression.getName())
 		).put(
@@ -333,20 +331,18 @@ public class DDMFormBuilderContextFactoryHelper {
 		JSONArray jsonArray = _jsonFactory.createJSONArray();
 
 		for (String optionValue : ddmFormFieldOptions.getOptionsValues()) {
-			JSONObject jsonObject = _jsonFactory.createJSONObject();
-
 			LocalizedValue label = ddmFormFieldOptions.getOptionLabels(
 				optionValue);
 
-			jsonObject.put(
-				"label", label.getString(locale)
-			).put(
-				"reference", ddmFormFieldOptions.getOptionReference(optionValue)
-			).put(
-				"value", optionValue
-			);
-
-			jsonArray.put(jsonObject);
+			jsonArray.put(
+				JSONUtil.put(
+					"label", label.getString(locale)
+				).put(
+					"reference",
+					ddmFormFieldOptions.getOptionReference(optionValue)
+				).put(
+					"value", optionValue
+				));
 		}
 
 		return jsonArray;

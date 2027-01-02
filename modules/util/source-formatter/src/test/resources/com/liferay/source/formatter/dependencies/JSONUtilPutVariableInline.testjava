@@ -1,0 +1,73 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilPutVariableInline {
+
+	public void method1(JSONObject jsonObject) {
+		JSONArray actionIdsJSONArray = JSONUtil.put("VIEW");
+
+		jsonObject.put("actionIds", actionIdsJSONArray);
+	}
+
+	public void method2(JSONObject jsonObject) {
+		JSONArray actionIdsJSONArray = JSONUtil.putAll("ADD", "VIEW");
+
+		jsonObject.put("actionIds", actionIdsJSONArray);
+	}
+
+	public void method3(JSONArray jsonArray) {
+		JSONObject jsonObject = JSONUtil.put("key", "value");
+
+		jsonArray.put(jsonObject);
+	}
+
+	public void method4(JSONObject jsonObject) {
+		JSONArray actionIdsJSONArray = JSONUtil.put("VIEW");
+
+		jsonObject.put("actionIds", actionIdsJSONArray);
+
+		_log(actionIdsJSONArray);
+	}
+
+	public void method5() {
+		JSONArray actionIdsJSONArray = JSONUtil.put("VIEW");
+
+		_log(actionIdsJSONArray);
+	}
+
+	public void method6(JSONObject jsonObject, boolean view) {
+		JSONArray actionIdsJSONArray = JSONUtil.put("ADD");
+
+		if (view) {
+			actionIdsJSONArray = JSONUtil.put("VIEW");
+
+			jsonObject.put("actionIds", actionIdsJSONArray);
+		}
+	}
+
+	public void method7(JSONArray jsonArray, String[] names) {
+		JSONObject jsonObject = null;
+
+		for (String name : names) {
+			jsonObject = JSONUtil.put("name", name);
+
+			jsonArray.put(jsonObject);
+		}
+	}
+
+	private void _log(JSONArray jsonArray) {
+		jsonArray.length();
+	}
+
+}

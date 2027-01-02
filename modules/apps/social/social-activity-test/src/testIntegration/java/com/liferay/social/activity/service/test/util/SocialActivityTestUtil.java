@@ -8,7 +8,6 @@ package com.liferay.social.activity.service.test.util;
 import com.liferay.asset.kernel.model.AssetEntry;
 import com.liferay.asset.kernel.service.AssetEntryLocalServiceUtil;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
@@ -64,9 +63,9 @@ public class SocialActivityTestUtil {
 	}
 
 	public static String createExtraDataJSON(String key, String value) {
-		JSONObject extraDataJSONObject = JSONUtil.put(key, value);
-
-		return extraDataJSONObject.toString();
+		return JSONUtil.put(
+			key, value
+		).toString();
 	}
 
 	public static SocialActivityCounter getActivityCounter(

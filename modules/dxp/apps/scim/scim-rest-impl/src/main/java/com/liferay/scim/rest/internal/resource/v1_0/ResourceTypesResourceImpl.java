@@ -5,7 +5,6 @@
 
 package com.liferay.scim.rest.internal.resource.v1_0;
 
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -73,17 +72,9 @@ public class ResourceTypesResourceImpl extends BaseResourceTypesResourceImpl {
 			"itemsPerPage", 2
 		).put(
 			"Resources",
-			() -> {
-				JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-				for (Map.Entry<String, String> entry :
-						_resourceTypeFileNames.entrySet()) {
-
-					jsonArray.put(_read(entry.getValue()));
-				}
-
-				return jsonArray;
-			}
+			() -> JSONUtil.toJSONArray(
+				_resourceTypeFileNames.entrySet(),
+				entry -> _read(entry.getValue()))
 		).put(
 			"schemas",
 			JSONUtil.put("urn:ietf:params:scim:api:messages:2.0:ListResponse")

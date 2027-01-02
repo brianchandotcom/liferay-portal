@@ -114,22 +114,19 @@ public class InviteMembersPortlet extends MVCPortlet {
 			themeDisplay.getCompanyId(), themeDisplay.getScopeGroupId(),
 			keywords, start, end);
 
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		for (User user : users) {
-			jsonArray.put(
-				JSONUtil.put(
-					"hasPendingMemberRequest",
-					_memberRequestLocalService.hasPendingMemberRequest(
-						themeDisplay.getScopeGroupId(), user.getUserId())
-				).put(
-					"userEmailAddress", user.getEmailAddress()
-				).put(
-					"userFullName", user.getFullName()
-				).put(
-					"userId", user.getUserId()
-				));
-		}
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			users,
+			user -> JSONUtil.put(
+				"hasPendingMemberRequest",
+				_memberRequestLocalService.hasPendingMemberRequest(
+					themeDisplay.getScopeGroupId(), user.getUserId())
+			).put(
+				"userEmailAddress", user.getEmailAddress()
+			).put(
+				"userFullName", user.getFullName()
+			).put(
+				"userId", user.getUserId()
+			));
 
 		jsonObject.put("users", jsonArray);
 

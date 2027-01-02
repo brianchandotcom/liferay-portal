@@ -27,7 +27,6 @@ import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.dao.orm.custom.sql.CustomSQL;
 import com.liferay.portal.kernel.dao.orm.WildcardMode;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.lock.Lock;
 import com.liferay.portal.kernel.repository.Repository;
@@ -191,13 +190,13 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 			// Social
 
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", fileShortcut.getToTitle());
-
 			SocialActivityManagerUtil.addActivity(
 				userId, fileShortcut,
 				SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", fileShortcut.getToTitle()
+				).toString(),
+				0);
 		}
 
 		return _dlAppLocalService.updateFileShortcut(
@@ -233,12 +232,13 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", _trashHelper.getOriginalTitle(fileShortcut.getToTitle()));
-
 		SocialActivityManagerUtil.addActivity(
 			userId, fileShortcut, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title",
+				_trashHelper.getOriginalTitle(fileShortcut.getToTitle())
+			).toString(),
+			0);
 
 		// Trash
 
@@ -428,12 +428,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", fileEntry.getTitle());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, fileEntry, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", fileEntry.getTitle()
+			).toString(),
+			0);
 	}
 
 	@Override
@@ -460,13 +460,13 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", fileShortcut.getToTitle());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, fileShortcut,
 			SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", fileShortcut.getToTitle()
+			).toString(),
+			0);
 
 		// Trash
 
@@ -518,12 +518,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", folder.getName());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, folder, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", folder.getName()
+			).toString(),
+			0);
 	}
 
 	protected FileEntry doMoveFileEntryFromTrash(
@@ -632,12 +632,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", fileEntry.getTitle());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, fileEntry, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", fileEntry.getTitle()
+			).toString(),
+			0);
 
 		// Indexer
 
@@ -741,12 +741,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", _trashHelper.getOriginalTitle(fileEntry.getTitle()));
-
 		SocialActivityManagerUtil.addActivity(
 			userId, fileEntry, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", _trashHelper.getOriginalTitle(fileEntry.getTitle())
+			).toString(),
+			0);
 
 		// Workflow
 
@@ -813,12 +813,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 			// Social
 
-			JSONObject extraDataJSONObject = JSONUtil.put(
-				"title", folder.getName());
-
 			SocialActivityManagerUtil.addActivity(
 				userId, folder, SocialActivityConstants.TYPE_RESTORE_FROM_TRASH,
-				extraDataJSONObject.toString(), 0);
+				JSONUtil.put(
+					"title", folder.getName()
+				).toString(),
+				0);
 		}
 
 		return _dlAppLocalService.moveFolder(
@@ -866,12 +866,12 @@ public class TrashEntryDLAppHelperLocalServiceWrapper
 
 		// Social
 
-		JSONObject extraDataJSONObject = JSONUtil.put(
-			"title", folder.getName());
-
 		SocialActivityManagerUtil.addActivity(
 			userId, folder, SocialActivityConstants.TYPE_MOVE_TO_TRASH,
-			extraDataJSONObject.toString(), 0);
+			JSONUtil.put(
+				"title", folder.getName()
+			).toString(),
+			0);
 
 		// Indexer
 

@@ -10,7 +10,6 @@ import com.liferay.depot.model.DepotEntryGroupRel;
 import com.liferay.depot.service.DepotEntryGroupRelService;
 import com.liferay.depot.service.DepotEntryService;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
-import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryService;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
@@ -84,36 +83,27 @@ public class GetPreviewDataStrutsAction implements StrutsAction {
 		for (DepotEntryGroupRel depotEntryGroupRel : depotEntryGroupRels) {
 			long toGroupId = depotEntryGroupRel.getToGroupId();
 
-			List<LayoutPageTemplateEntry> layoutPageTemplateEntries =
+			JSONArray displayPagesJSONArray = JSONUtil.toJSONArray(
 				_layoutPageTemplateEntryService.getLayoutPageTemplateEntries(
 					toGroupId, classNameId, 0L,
 					LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE,
-					WorkflowConstants.STATUS_APPROVED);
-
-			JSONArray displayPagesJSONArray = _jsonFactory.createJSONArray();
-
-			for (LayoutPageTemplateEntry layoutPageTemplateEntry :
-					layoutPageTemplateEntries) {
-
-				displayPagesJSONArray.put(
-					JSONUtil.put(
-						"name", layoutPageTemplateEntry.getName()
-					).put(
-						"plid", layoutPageTemplateEntry.getPlid()
-					).put(
-						"url",
-						() -> HttpComponentsUtil.addParameters(
-							themeDisplay.getPortalURL() +
-								themeDisplay.getPathMain() +
-									"/portal/get_page_preview",
-							"className", objectDefinition.getClassName(),
-							"classPK", objectEntry.getObjectEntryId(),
-							"p_l_mode", Constants.PREVIEW, "selPlid",
-							layoutPageTemplateEntry.getPlid(), "p_p_state",
-							LiferayWindowState.POP_UP.toString())
-					));
-			}
-
+					WorkflowConstants.STATUS_APPROVED),
+				layoutPageTemplateEntry -> JSONUtil.put(
+					"name", layoutPageTemplateEntry.getName()
+				).put(
+					"plid", layoutPageTemplateEntry.getPlid()
+				).put(
+					"url",
+					() -> HttpComponentsUtil.addParameters(
+						themeDisplay.getPortalURL() +
+							themeDisplay.getPathMain() +
+								"/portal/get_page_preview",
+						"className", objectDefinition.getClassName(), "classPK",
+						objectEntry.getObjectEntryId(), "p_l_mode",
+						Constants.PREVIEW, "selPlid",
+						layoutPageTemplateEntry.getPlid(), "p_p_state",
+						LiferayWindowState.POP_UP.toString())
+				));
 			Group group = _groupService.getGroup(toGroupId);
 
 			jsonArray.put(

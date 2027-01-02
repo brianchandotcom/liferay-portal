@@ -369,13 +369,12 @@ public class AzureTranslatorTest {
 
 				texts.addAll(requestTexts);
 
-				JSONArray responseJSONArray = JSONUtil.toJSONArray(
+				return JSONUtil.toJSONArray(
 					requestTexts,
 					text -> JSONUtil.put(
 						"translations",
-						JSONUtil.put(JSONUtil.put("text", text))));
-
-				return responseJSONArray.toString();
+						JSONUtil.put(JSONUtil.put("text", text)))
+				).toString();
 			}
 		);
 

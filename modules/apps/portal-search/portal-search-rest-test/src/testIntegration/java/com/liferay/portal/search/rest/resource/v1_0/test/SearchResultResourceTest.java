@@ -1068,8 +1068,6 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 		LocalDateTime startOfDayLocalDateTime = LocalDateTime.of(
 			LocalDate.now(), LocalTime.MIN);
 
-		JSONArray rangesJSONArray = _jsonFactory.createJSONArray();
-
 		String range = StringBundler.concat(
 			StringPool.OPEN_BRACKET,
 			DateFormatUtils.format(
@@ -1079,13 +1077,6 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 			" TO ", DateFormatUtils.format(new Date(), "yyyyMMddHHmmss"),
 			StringPool.CLOSE_BRACKET);
 
-		rangesJSONArray.put(
-			JSONUtil.put(
-				"label", range
-			).put(
-				"range", range
-			));
-
 		SearchPage<SearchResult> searchPage = _assertFacetConfiguration(
 			false, null,
 			HashMapBuilder.<String, Object>put(
@@ -1093,7 +1084,13 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 			).put(
 				"format", "yyyyMMddHHmmss"
 			).put(
-				"ranges", rangesJSONArray
+				"ranges",
+				JSONUtil.put(
+					JSONUtil.put(
+						"label", range
+					).put(
+						"range", range
+					))
 			).build(),
 			"date-range", range, range);
 

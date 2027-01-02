@@ -1351,11 +1351,6 @@ public class UpdateFormItemConfigMVCActionCommandTest {
 			_fragmentCollectionContributorRegistry.getFragmentEntry(
 				"INPUTS-submit-button");
 
-		JSONObject editableValuesJSONObject = JSONUtil.put(
-			FragmentEntryProcessorConstants.
-				KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put("type", type));
-
 		FragmentEntryLink fragmentEntryLink =
 			_fragmentEntryLinkLocalService.addFragmentEntryLink(
 				null, TestPropsValues.getUserId(), _group.getGroupId(), null,
@@ -1363,8 +1358,13 @@ public class UpdateFormItemConfigMVCActionCommandTest {
 				_segmentsExperienceId, _draftLayout.getPlid(),
 				fragmentEntry.getCss(), fragmentEntry.getHtml(),
 				fragmentEntry.getJs(), fragmentEntry.getConfiguration(),
-				editableValuesJSONObject.toString(), StringPool.BLANK, 0,
-				fragmentEntry.getFragmentEntryKey(), fragmentEntry.getType(),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put("type", type)
+				).toString(),
+				StringPool.BLANK, 0, fragmentEntry.getFragmentEntryKey(),
+				fragmentEntry.getType(),
 				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		return fragmentEntryLink.getFragmentEntryLinkId();

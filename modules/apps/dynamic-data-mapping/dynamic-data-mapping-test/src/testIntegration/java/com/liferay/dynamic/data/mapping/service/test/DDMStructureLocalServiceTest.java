@@ -40,10 +40,9 @@ import com.liferay.dynamic.data.mapping.util.comparator.StructureIdComparator;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
-import com.liferay.portal.kernel.json.JSONFactory;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
@@ -266,10 +265,8 @@ public class DDMStructureLocalServiceTest extends BaseDDMServiceTestCase {
 
 		ddmFormField.setProperty("dataSourceType", "data-provider");
 
-		JSONArray dataProviderInstanceIdJSONArray =
-			_jsonFactory.createJSONArray();
-
-		dataProviderInstanceIdJSONArray.put(ddmDataProviderInstanceId);
+		JSONArray dataProviderInstanceIdJSONArray = JSONUtil.put(
+			ddmDataProviderInstanceId);
 
 		ddmFormField.setProperty(
 			"ddmDataProviderInstanceId", dataProviderInstanceIdJSONArray);
@@ -1450,8 +1447,6 @@ public class DDMStructureLocalServiceTest extends BaseDDMServiceTestCase {
 
 	@Inject
 	private DDMStructureVersionLocalService _ddmStructureVersionLocalService;
-
-	private final JSONFactory _jsonFactory = new JSONFactoryImpl();
 
 	@Inject
 	private UserLocalService _userLocalService;

@@ -29,7 +29,6 @@ import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestHelper;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
@@ -664,9 +663,9 @@ public class DDLExporterTest {
 	}
 
 	protected String createListDDMFormFieldValue() throws Exception {
-		JSONArray jsonArray = JSONUtil.put("Value 1");
-
-		return jsonArray.toString();
+		return JSONUtil.put(
+			"Value 1"
+		).toString();
 	}
 
 	protected String formatDate(Date date) {

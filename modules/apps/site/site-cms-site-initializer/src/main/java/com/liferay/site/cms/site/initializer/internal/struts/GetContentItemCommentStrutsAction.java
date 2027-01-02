@@ -90,20 +90,16 @@ public class GetContentItemCommentStrutsAction implements StrutsAction {
 			JSONObject commentJSONObject = CommentUtil.getCommentJSONObject(
 				rootComment, _discussionPermission, httpServletRequest);
 
-			List<Comment> childComments = _commentManager.getChildComments(
-				rootComment.getCommentId(), WorkflowConstants.STATUS_APPROVED,
-				QueryUtil.ALL_POS, QueryUtil.ALL_POS);
-
-			JSONArray childCommentsJSONArray = _jsonFactory.createJSONArray();
-
-			for (Comment childComment : childComments) {
-				childCommentsJSONArray.put(
-					CommentUtil.getCommentJSONObject(
+			commentJSONObject.put(
+				"children",
+				JSONUtil.toJSONArray(
+					_commentManager.getChildComments(
+						rootComment.getCommentId(),
+						WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS),
+					childComment -> CommentUtil.getCommentJSONObject(
 						childComment, _discussionPermission,
-						httpServletRequest));
-			}
-
-			commentJSONObject.put("children", childCommentsJSONArray);
+						httpServletRequest)));
 
 			jsonArray.put(commentJSONObject);
 		}

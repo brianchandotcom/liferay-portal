@@ -8,7 +8,6 @@ package com.liferay.wiki.web.internal.portlet.action;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -99,10 +98,7 @@ public class AutocompletePageTitleMVCResourceCommand
 		Hits hits = _wikiPageSearcher.search(searchContext);
 
 		for (Document document : hits.getDocs()) {
-			JSONObject jsonObject = JSONUtil.put(
-				"title", document.get(Field.TITLE));
-
-			jsonArray.put(jsonObject);
+			jsonArray.put(JSONUtil.put("title", document.get(Field.TITLE)));
 		}
 
 		return jsonArray;

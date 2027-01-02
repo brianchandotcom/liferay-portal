@@ -162,9 +162,6 @@ public class FunctionCommerceTaxEngine implements CommerceTaxEngine {
 			CommerceTaxCalculateRequest commerceTaxCalculateRequest)
 		throws Exception {
 
-		JSONObject commerceTaxCalculateRequestJSONObject =
-			_jsonFactory.createJSONObject();
-
 		DTOConverter<?, ?> billingAddressrDTOConverter =
 			_dtoConverterRegistry.getDTOConverter("BillingAddress");
 
@@ -188,7 +185,7 @@ public class FunctionCommerceTaxEngine implements CommerceTaxEngine {
 			commerceCurrencyCode = commerceChannel.getCommerceCurrencyCode();
 		}
 
-		commerceTaxCalculateRequestJSONObject.put(
+		JSONObject commerceTaxCalculateRequestJSONObject = JSONUtil.put(
 			"billingAddress", commerceBillingAddressJSONObject
 		).put(
 			"currencyCode", commerceCurrencyCode

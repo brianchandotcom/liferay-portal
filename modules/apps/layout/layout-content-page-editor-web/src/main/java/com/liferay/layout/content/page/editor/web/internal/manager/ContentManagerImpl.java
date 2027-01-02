@@ -833,21 +833,14 @@ public class ContentManagerImpl implements ContentManager {
 			HttpServletResponse httpServletResponse)
 		throws Exception {
 
-		JSONArray addItemsJSONArray = _jsonFactory.createJSONArray();
-
-		for (AssetPublisherAddItemHolder assetPublisherAddItemHolder :
-				_getAssetPublisherAddItemHolders(
-					assetListEntry, httpServletRequest, httpServletResponse)) {
-
-			addItemsJSONArray.put(
-				JSONUtil.put(
-					"href", assetPublisherAddItemHolder.getPortletURL()
-				).put(
-					"label", assetPublisherAddItemHolder.getModelResource()
-				));
-		}
-
-		return addItemsJSONArray;
+		return JSONUtil.toJSONArray(
+			_getAssetPublisherAddItemHolders(
+				assetListEntry, httpServletRequest, httpServletResponse),
+			assetPublisherAddItemHolder -> JSONUtil.put(
+				"href", assetPublisherAddItemHolder.getPortletURL()
+			).put(
+				"label", assetPublisherAddItemHolder.getModelResource()
+			));
 	}
 
 	private String _getAssetListEntryEditURL(

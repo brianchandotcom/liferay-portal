@@ -17,7 +17,6 @@ import com.liferay.object.service.ObjectEntryFolderLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.license.util.App;
 import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
@@ -88,7 +87,7 @@ public class CMPAnalyticsAttributesContributor
 	private String _getAnalyticsCMPProjects(
 		long[] cmpProjectObjectEntryIds, ObjectDefinition objectDefinition) {
 
-		JSONArray jsonArray = JSONUtil.toJSONArray(
+		return JSONUtil.toJSONArray(
 			ListUtil.fromArray(cmpProjectObjectEntryIds),
 			cmpProjectObjectEntryId -> JSONUtil.put(
 				"id", cmpProjectObjectEntryId
@@ -98,9 +97,8 @@ public class CMPAnalyticsAttributesContributor
 					objectDefinition.getObjectDefinitionId(),
 					cmpProjectObjectEntryId)
 			),
-			_log);
-
-		return jsonArray.toString();
+			_log
+		).toString();
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

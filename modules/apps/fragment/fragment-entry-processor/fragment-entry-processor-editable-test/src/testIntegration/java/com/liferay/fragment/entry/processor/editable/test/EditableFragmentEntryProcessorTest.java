@@ -3074,13 +3074,11 @@ public class EditableFragmentEntryProcessorTest {
 	}
 
 	private String _getEditableValues(String defaultValue, String editableId) {
-		JSONObject jsonObject = JSONUtil.put(
+		return JSONUtil.put(
 			FragmentEntryProcessorConstants.
 				KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
-			JSONUtil.put(
-				editableId, JSONUtil.put("defaultValue", defaultValue)));
-
-		return jsonObject.toString();
+			JSONUtil.put(editableId, JSONUtil.put("defaultValue", defaultValue))
+		).toString();
 	}
 
 	private Element _getElement(

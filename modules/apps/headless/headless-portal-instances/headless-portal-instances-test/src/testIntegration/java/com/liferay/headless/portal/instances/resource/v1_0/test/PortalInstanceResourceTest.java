@@ -733,13 +733,10 @@ public class PortalInstanceResourceTest
 			randomPortalInstance(), randomPortalInstance());
 
 		try {
-			JSONArray jsonArray = JSONFactoryUtil.createJSONArray();
-
-			for (PortalInstance portalInstance : portalInstances) {
-				jsonArray.put(
-					JSONFactoryUtil.createJSONObject(
-						portalInstance.toString()));
-			}
+			JSONArray jsonArray = JSONUtil.toJSONArray(
+				portalInstances,
+				portalInstance -> JSONFactoryUtil.createJSONObject(
+					portalInstance.toString()));
 
 			HttpResponse httpResponse =
 				portalInstanceResource.postPortalInstanceBatchHttpResponse(
@@ -760,14 +757,10 @@ public class PortalInstanceResourceTest
 				assertValid(getPortalInstance);
 			}
 
-			jsonArray = JSONFactoryUtil.createJSONArray();
-
-			for (PortalInstance portalInstance : portalInstances) {
-				jsonArray.put(
-					JSONUtil.put(
-						"portalInstanceId",
-						portalInstance.getPortalInstanceId()));
-			}
+			jsonArray = JSONUtil.toJSONArray(
+				portalInstances,
+				portalInstance -> JSONUtil.put(
+					"portalInstanceId", portalInstance.getPortalInstanceId()));
 
 			httpResponse =
 				portalInstanceResource.deletePortalInstanceBatchHttpResponse(

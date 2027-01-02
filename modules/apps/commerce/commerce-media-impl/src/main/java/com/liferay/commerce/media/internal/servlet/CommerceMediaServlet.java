@@ -33,7 +33,6 @@ import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -252,15 +251,15 @@ public class CommerceMediaServlet extends HttpServlet {
 		try {
 			PrintWriter printWriter = httpServletResponse.getWriter();
 
-			JSONObject jsonObject = JSONUtil.put(
-				CommerceMediaConstants.RESPONSE_ERROR,
+			printWriter.write(
 				JSONUtil.put(
-					CommerceMediaConstants.RESPONSE_CODE, status
-				).put(
-					CommerceMediaConstants.RESPONSE_MESSAGE, message
-				));
-
-			printWriter.write(jsonObject.toString());
+					CommerceMediaConstants.RESPONSE_ERROR,
+					JSONUtil.put(
+						CommerceMediaConstants.RESPONSE_CODE, status
+					).put(
+						CommerceMediaConstants.RESPONSE_MESSAGE, message
+					)
+				).toString());
 
 			httpServletResponse.setContentType(ContentTypes.APPLICATION_JSON);
 			httpServletResponse.setStatus(status);

@@ -23,6 +23,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Country;
@@ -67,9 +68,7 @@ public class PunchOut2GoReturnServiceImpl implements PunchOutReturnService {
 				return null;
 			}
 
-			JSONObject cartJSONObject = _jsonFactory.createJSONObject();
-
-			cartJSONObject.put(
+			JSONObject cartJSONObject = JSONUtil.put(
 				"contract_id", StringPool.BLANK
 			).put(
 				"discount", commerceOrder.getTotalDiscountAmount()
@@ -99,9 +98,7 @@ public class PunchOut2GoReturnServiceImpl implements PunchOutReturnService {
 			for (CommerceOrderItem commerceOrderItem :
 					commerceOrder.getCommerceOrderItems()) {
 
-				JSONObject cartItemJSONObject = _jsonFactory.createJSONObject();
-
-				cartItemJSONObject.put(
+				JSONObject cartItemJSONObject = JSONUtil.put(
 					"skuid", commerceOrderItem.getCPInstanceId()
 				).put(
 					"supplierauxid",
@@ -256,9 +253,7 @@ public class PunchOut2GoReturnServiceImpl implements PunchOutReturnService {
 	}
 
 	private JSONObject _buildCountryJSONObject(long countryId) {
-		JSONObject countryJSONObject = _jsonFactory.createJSONObject();
-
-		countryJSONObject.put("id", countryId);
+		JSONObject countryJSONObject = JSONUtil.put("id", countryId);
 
 		if (countryId < 1) {
 			return countryJSONObject;
@@ -284,9 +279,7 @@ public class PunchOut2GoReturnServiceImpl implements PunchOutReturnService {
 	}
 
 	private JSONObject _buildRegionJSONObject(long regionId) {
-		JSONObject regionJSONObject = _jsonFactory.createJSONObject();
-
-		regionJSONObject.put("id", regionId);
+		JSONObject regionJSONObject = JSONUtil.put("id", regionId);
 
 		if (regionId < 1) {
 			return regionJSONObject;
@@ -308,9 +301,8 @@ public class PunchOut2GoReturnServiceImpl implements PunchOutReturnService {
 	}
 
 	private JSONObject _buildShippingAddressJSONObject(long shippingAddressId) {
-		JSONObject shippingAddressJSONObject = _jsonFactory.createJSONObject();
-
-		shippingAddressJSONObject.put("shippingAddressId", shippingAddressId);
+		JSONObject shippingAddressJSONObject = JSONUtil.put(
+			"shippingAddressId", shippingAddressId);
 
 		if (shippingAddressId < 1) {
 			return shippingAddressJSONObject;

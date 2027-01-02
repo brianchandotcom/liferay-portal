@@ -257,9 +257,10 @@ public class SocialActivitySettingLocalServiceImpl
 			activitySetting.setName(name);
 		}
 
-		JSONObject jsonObject = JSONUtil.put("enabled", enabled);
-
-		activitySetting.setValue(jsonObject.toString());
+		activitySetting.setValue(
+			JSONUtil.put(
+				"enabled", enabled
+			).toString());
 
 		socialActivitySettingPersistence.update(activitySetting);
 	}

@@ -5,7 +5,6 @@
 
 package com.liferay.scim.rest.internal.resource.v1_0;
 
-import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -106,17 +105,8 @@ public class SchemaResourceImpl extends BaseSchemaResourceImpl {
 			"itemsPerPage", 3
 		).put(
 			"Resources",
-			() -> {
-				JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-				for (Map.Entry<String, String> entry :
-						_schemaFileNames.entrySet()) {
-
-					jsonArray.put(_read(entry.getValue()));
-				}
-
-				return jsonArray;
-			}
+			() -> JSONUtil.toJSONArray(
+				_schemaFileNames.entrySet(), entry -> _read(entry.getValue()))
 		).put(
 			"schemas",
 			JSONUtil.put("urn:ietf:params:scim:api:messages:2.0:ListResponse")

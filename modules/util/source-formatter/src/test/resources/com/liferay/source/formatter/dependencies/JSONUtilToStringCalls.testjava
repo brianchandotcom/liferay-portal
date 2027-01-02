@@ -1,0 +1,40 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.portal.kernel.json.JSONUtil;
+
+/**
+ * @author Alan Huang
+ */
+public class JSONUtilToStringCalls {
+
+	public String method1() {
+		return String.valueOf(JSONUtil.put("key", "value"));
+	}
+
+	public String method2() {
+		return String.valueOf(
+			JSONUtil.put(
+				"key1", "value1"
+			).put(
+				"key2", "value2"
+			));
+	}
+
+	public String method3() {
+		return JSONUtil.put(
+			"key1", "value1"
+		).put(
+			"key2", "value2"
+		).toString();
+	}
+
+	public String method4(long value) {
+		return String.valueOf(value);
+	}
+
+}

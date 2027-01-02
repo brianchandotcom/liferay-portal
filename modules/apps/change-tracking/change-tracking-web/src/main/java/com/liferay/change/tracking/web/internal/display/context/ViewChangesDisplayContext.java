@@ -113,6 +113,7 @@ import java.io.Serializable;
 import java.text.Format;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -439,6 +440,7 @@ public class ViewChangesDisplayContext {
 		CTClosure ctClosure = null;
 
 		Map<Long, Set<Long>> classNameIdClassPKsMap = new HashMap<>();
+		Map<Long, Map<Long, CTEntry>> ctEntryMaps = new HashMap<>();
 		Map<ModelInfoKey, ModelInfo> modelInfoMap = new HashMap<>();
 
 		List<CTEntry> ctEntries = _ctEntryLocalService.getCTCollectionCTEntries(
@@ -456,6 +458,11 @@ public class ViewChangesDisplayContext {
 				ctEntry.getModelClassNameId(), key -> new HashSet<>());
 
 			classPKs.add(ctEntry.getModelClassPK());
+
+			Map<Long, CTEntry> ctEntryMap = ctEntryMaps.computeIfAbsent(
+				ctEntry.getModelClassNameId(), key -> new HashMap<>());
+
+			ctEntryMap.put(ctEntry.getModelClassPK(), ctEntry);
 		}
 
 		if ((_modelClassNameId != 0) && (_modelClassPK != 0) &&
@@ -524,8 +531,11 @@ public class ViewChangesDisplayContext {
 			}
 
 			_populateEntryValues(
-				ctEntryDocuments, modelInfoMap, entry.getKey(),
-				entry.getValue(), typeNameCacheMap);
+				ctEntryDocuments,
+				ctEntryMaps.getOrDefault(
+					entry.getKey(), Collections.emptyMap()),
+				modelInfoMap, entry.getKey(), entry.getValue(),
+				typeNameCacheMap);
 		}
 
 		_reactData = HashMapBuilder.<String, Object>put(
@@ -1635,21 +1645,12 @@ public class ViewChangesDisplayContext {
 	}
 
 	private <T extends BaseModel<T>> void _populateEntryValues(
-			Map<Long, Document> ctEntryDocuments,
+			Map<Long, Document> ctEntryDocuments, Map<Long, CTEntry> ctEntryMap,
 			Map<ModelInfoKey, ModelInfo> modelInfoMap, long modelClassNameId,
 			Set<Long> classPKs, Map<Long, String> typeNameCacheMap)
 		throws Exception {
 
 		Map<Serializable, T> baseModelMap = null;
-
-		Map<Serializable, CTEntry> ctEntryMap = new HashMap<>();
-
-		for (CTEntry ctEntry :
-				_ctEntryLocalService.getCTEntries(
-					_ctCollection.getCtCollectionId(), modelClassNameId)) {
-
-			ctEntryMap.put(ctEntry.getModelClassPK(), ctEntry);
-		}
 
 		for (long classPK : classPKs) {
 			ModelInfo modelInfo = modelInfoMap.get(

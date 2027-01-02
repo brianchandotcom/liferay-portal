@@ -85,7 +85,10 @@ public class ProcessListDisplayContext {
 		_searchContainer = new SearchContainer(
 			(PortletRequest)_httpServletRequest.getAttribute(
 				JavaConstants.JAKARTA_PORTLET_REQUEST),
-			_getPortletURL(), null, "no-publish-processes-were-found");
+			_getPortletURL(), null,
+			GetterUtil.getString(
+				_httpServletRequest.getAttribute(
+					"liferay-staging:process-list:emptyResultsMessage")));
 
 		_searchContainer.setOrderByCol(_getOrderByCol());
 		_searchContainer.setOrderByComparator(

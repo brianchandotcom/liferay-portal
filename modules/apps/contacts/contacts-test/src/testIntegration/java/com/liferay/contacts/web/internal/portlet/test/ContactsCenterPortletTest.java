@@ -202,6 +202,7 @@ public class ContactsCenterPortletTest {
 	public void testServeResource() throws Exception {
 		_testServeResourceGetContact();
 		_testServeResourceGetContacts();
+		_testServeResourceGetContactsWithFollowers();
 	}
 
 	@Test
@@ -657,6 +658,41 @@ public class ContactsCenterPortletTest {
 				usersJSONArray.toString(), 0, usersJSONArray.length());
 
 			Assert.assertEquals(0, jsonObject.getInt("count"));
+		}
+	}
+
+	private void _testServeResourceGetContactsWithFollowers() throws Exception {
+		User user = UserTestUtil.addUser();
+
+		for (int i = 0; i < 2; i++) {
+			User followerUser = UserTestUtil.addUser();
+
+			_socialRelationLocalService.addRelation(
+				followerUser.getUserId(), user.getUserId(),
+				SocialRelationConstants.TYPE_UNI_FOLLOWER);
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			JSONObject jsonObject = _jsonFactory.createJSONObject(
+				_getContent(
+					_serveResource(
+						HashMapBuilder.put(
+							"end", "1"
+						).put(
+							"filterBy", ContactsConstants.FILTER_BY_FOLLOWERS
+						).put(
+							"start", "0"
+						).build(),
+						"getContacts", user)));
+
+			JSONArray usersJSONArray = jsonObject.getJSONArray("users");
+
+			Assert.assertEquals(
+				usersJSONArray.toString(), 1, usersJSONArray.length());
+
+			Assert.assertEquals(2, jsonObject.getInt("count"));
 		}
 	}
 

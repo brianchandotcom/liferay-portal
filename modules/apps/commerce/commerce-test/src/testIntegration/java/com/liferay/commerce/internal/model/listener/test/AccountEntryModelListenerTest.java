@@ -6,6 +6,7 @@
 package com.liferay.commerce.internal.model.listener.test;
 
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.exception.RequiredAccountEntryException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
@@ -113,7 +114,10 @@ public class AccountEntryModelListenerTest {
 			catch (CommerceAccountOrdersException
 						commerceAccountOrdersException) {
 
-				Assert.assertNotNull(commerceAccountOrdersException);
+				Throwable throwable = commerceAccountOrdersException.getCause();
+
+				Assert.assertEquals(
+					RequiredAccountEntryException.class, throwable.getClass());
 			}
 		}
 

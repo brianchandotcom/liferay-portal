@@ -298,7 +298,9 @@ public class ObjectDDMStorageAdapter implements DDMStorageAdapter {
 						locale, new String((byte[])objectFieldValue));
 				}
 				else {
-					value.addString(locale, String.valueOf(objectFieldValue));
+					value.addString(
+						locale,
+						Objects.toString(objectFieldValue, StringPool.BLANK));
 				}
 
 				ddmFormFieldValue.setValue(value);
@@ -408,7 +410,7 @@ public class ObjectDDMStorageAdapter implements DDMStorageAdapter {
 				jsonArray.put(listEntry.getName());
 			}
 		}
-		else {
+		else if (objectFieldValue != null) {
 			ListEntry listEntry = (ListEntry)objectFieldValue;
 
 			jsonArray.put(listEntry.getName());

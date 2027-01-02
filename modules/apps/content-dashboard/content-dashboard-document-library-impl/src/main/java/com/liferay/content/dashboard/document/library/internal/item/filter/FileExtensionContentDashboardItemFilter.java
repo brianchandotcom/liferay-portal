@@ -84,7 +84,7 @@ public class FileExtensionContentDashboardItemFilter
 			return null;
 		}
 
-		TermsFilter termsFilter = new TermsFilter("fileExtension");
+		TermsFilter termsFilter = new TermsFilter("extension");
 
 		for (String fileExtension : fileExtensions) {
 			termsFilter.addValue(fileExtension);

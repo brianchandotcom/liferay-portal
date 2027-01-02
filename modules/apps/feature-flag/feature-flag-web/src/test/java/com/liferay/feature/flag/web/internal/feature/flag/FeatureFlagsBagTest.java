@@ -5,7 +5,10 @@
 
 package com.liferay.feature.flag.web.internal.feature.flag;
 
+import com.liferay.feature.flag.web.internal.manager.FeatureFlagPreferencesManager;
+import com.liferay.feature.flag.web.internal.model.DependencyAwareFeatureFlag;
 import com.liferay.feature.flag.web.internal.model.FeatureFlagImpl;
+import com.liferay.feature.flag.web.internal.model.PreferenceAwareFeatureFlag;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.feature.flag.FeatureFlag;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagType;
@@ -15,6 +18,7 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.test.randomizerbumpers.NumericStringRandomizerBumper;
 import com.liferay.portal.kernel.test.randomizerbumpers.UniqueStringRandomizerBumper;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.util.HashMap;
@@ -27,6 +31,8 @@ import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
+
+import org.mockito.Mockito;
 
 /**
  * @author Drew Brokke
@@ -113,6 +119,41 @@ public class FeatureFlagsBagTest {
 					" is not available for company ", _COMPANY_ID),
 				illegalStateException.getMessage());
 		}
+	}
+
+	@Test
+	public void testSetEnabled() {
+		FeatureFlag dependencyFeatureFlag = new PreferenceAwareFeatureFlag(
+			_COMPANY_ID, _betaFeatureFlag,
+			Mockito.mock(FeatureFlagPreferencesManager.class));
+
+		FeatureFlag featureFlag = new DependencyAwareFeatureFlag(
+			new PreferenceAwareFeatureFlag(
+				_COMPANY_ID, _releaseFeatureFlag,
+				Mockito.mock(FeatureFlagPreferencesManager.class)),
+			dependencyFeatureFlag);
+
+		FeatureFlagsBag featureFlagsBag = new FeatureFlagsBag(
+			_COMPANY_ID,
+			HashMapBuilder.put(
+				dependencyFeatureFlag.getKey(), dependencyFeatureFlag
+			).put(
+				featureFlag.getKey(), featureFlag
+			).build());
+
+		featureFlagsBag.setEnabled(dependencyFeatureFlag.getKey(), true);
+		featureFlagsBag.setEnabled(featureFlag.getKey(), true);
+
+		Assert.assertTrue(featureFlagsBag.isEnabled(featureFlag.getKey()));
+
+		featureFlagsBag.setEnabled(dependencyFeatureFlag.getKey(), false);
+
+		Assert.assertFalse(featureFlagsBag.isEnabled(featureFlag.getKey()));
+
+		featureFlagsBag.setEnabled(featureFlag.getKey(), false);
+		featureFlagsBag.setEnabled(dependencyFeatureFlag.getKey(), true);
+
+		Assert.assertFalse(featureFlagsBag.isEnabled(featureFlag.getKey()));
 	}
 
 	private FeatureFlag _createFeatureFlag(FeatureFlagType featureFlagType) {
